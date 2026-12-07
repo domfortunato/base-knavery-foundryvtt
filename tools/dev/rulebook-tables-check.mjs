@@ -32,6 +32,10 @@ const pdfjsDir = opt("--pdfjs", process.env.PDFJS_DIR
 const offset = Number(opt("--offset", 6));
 const show = opt("--show", null);
 
+// pdf.js 6 (Foundry 14.371) calls Uint8Array.prototype.toHex, which browsers have and Node 24 does not.
+if (!Uint8Array.prototype.toHex) {
+  Object.defineProperty(Uint8Array.prototype, "toHex", { value() { return Array.from(this, (b) => b.toString(16).padStart(2, "0")).join(""); } });
+}
 const pdfjs = await import(pathToFileURL(path.join(pdfjsDir, "pdf.mjs")).href);
 pdfjs.GlobalWorkerOptions.workerSrc = pathToFileURL(path.join(pdfjsDir, "pdf.worker.mjs")).href;
 const task = pdfjs.getDocument({ data: new Uint8Array(fs.readFileSync(pdfPath)) });
