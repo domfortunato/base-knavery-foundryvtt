@@ -1399,12 +1399,13 @@
       "Build": "Build the ticked tables",
       "NoneChosen": "No table is ticked.",
       "Done": "Rulebook tables: {created} created, {replaced} rebuilt, {kept} kept as you left them.",
-      "KeptList": "Kept, because you made or edited them: {names}. Delete or rename one to rebuild it from the book.",
+      "KeptList": "Kept, because you made or edited them: {names}. To build the book's instead, delete yours, or rename it and tick it here again: the book's then takes over, and yours stays under its new name.",
       "BuildFailed": "Building the tables stopped partway. Tables already written stay; see the browser console.",
       "Status": {
         "new": "new",
         "replace": "will be rebuilt",
-        "keep": "yours: kept"
+        "keep": "yours: kept",
+        "aside": "yours, renamed: tick to build the book's"
       }
     },
 

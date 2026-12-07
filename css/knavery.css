@@ -4780,7 +4780,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-rulebook-tables .rt-page, .knavery-rulebook-tables .rt-status { color: var(--kn-muted); font-size: 12px; }
 .knavery-rulebook-tables .rt-count { font-size: 12px; font-variant-numeric: tabular-nums; }
 .knavery-rulebook-tables .rt-count.rt-short { color: var(--kn-peril); font-weight: bold; }
-.knavery-rulebook-tables .rt-keep .rt-status { color: var(--kn-amber); }
+.knavery-rulebook-tables .rt-keep .rt-status, .knavery-rulebook-tables .rt-aside .rt-status { color: var(--kn-amber); }
 .knavery-rulebook-tables .rt-table textarea { width: 100%; margin: 2px 0 6px; font-family: monospace; font-size: 12px; resize: vertical; }
 .knavery-rulebook-tables .rt-foot { display: flex; justify-content: flex-end; }
 .knavery-rulebook-tables .rt-foot button { width: auto; }

@@ -382,7 +382,9 @@ puts every rule back.
   the GM's browser, shows a review, and writes world RollTables only when the GM presses Build. Each
   built table carries `flags.base-knavery.rulebook.hash`. A rebuild replaces a table only if that flag
   is present and the rows still match it; a table the GM edited, imported or made by hand is kept and
-  reported. The Spells table also writes a spellbook and scroll per spell into the world compendium
+  reported. One the GM renamed (or made under another name with **Use as**) is set aside (`tableStatus`
+  "aside"): the system still finds it by its key, and the review offers the book's table beside it,
+  unticked; once built, the book's takes the key and the GM's keeps its own name's. The Spells table also writes a spellbook and scroll per spell into the world compendium
   `world.rulebook-spells`.
 - **Table importer** ([table-importer.js](../module/table-importer.js)): paste rows, get a world table
   of the same name as the shell. **Use as** makes a table under any name stand for one of the system's.

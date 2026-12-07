@@ -203,6 +203,44 @@ ok(rb.bookPages === 88 && /#page=6$/.test(rb.spreadUrl) && rb.spreadBack.join() 
 ok(rb.had || rb.opened === null, "no rulebook set: the reader does not open", JSON.stringify(rb));
 ok(rb.careers === 5 && rb.traits === null, "page map: Careers p. 5, trait tables none", JSON.stringify(rb));
 
+// 12b. A book table the GM edited is kept; renamed, it is set aside and the book's is built beside it (2026-12-07).
+const aside = await page.evaluate(async () => {
+  const m = await import("/systems/base-knavery/module/rulebook-import.js");
+  const { keyOf, worldTable } = await import("/systems/base-knavery/module/keys.js");
+  const name = "Probe Aside Table";
+  const hadFolder = game.folders.some((f) => f.type === "RollTable" && f.getFlag("base-knavery", "rulebookFolder"));
+  const spec = { name, formula: "1d2", pages: [1], rows: [{ range: [1, 1], text: "one" }, { range: [2, 2], text: "two" }] };
+  const out = {};
+  try {
+    out.first = m.tableStatus(name);
+    await m.writeRulebookTables([spec]);
+    out.built = m.tableStatus(name);
+    const mine = worldTable(name);
+    await mine.results.contents[0].update({ name: "one, edited" });
+    out.edited = m.tableStatus(name);
+    await mine.update({ name: `${name} (mine)` });
+    out.renamed = m.tableStatus(name);
+    out.stillUsed = worldTable(name)?.id === mine.id;
+    const report = await m.writeRulebookTables([spec]);
+    out.created = report.created;
+    out.bookName = worldTable(name)?.name ?? null;
+    out.bookIsNew = worldTable(name)?.id !== mine.id;
+    out.mineKey = mine.getFlag("base-knavery", "key");
+    out.mineKeyWant = keyOf(`${name} (mine)`);
+    out.after = m.tableStatus(name);
+  } finally {
+    for (const t of game.tables.filter((t) => t.name.startsWith(name))) await t.delete();
+    if (!hadFolder) await game.folders.find((f) => f.type === "RollTable" && f.getFlag("base-knavery", "rulebookFolder"))?.delete();
+  }
+  return out;
+});
+ok(aside.first === "new" && aside.built === "replace" && aside.edited === "keep",
+  "book table: new, then rebuilt while unchanged, kept once the GM edits it", JSON.stringify(aside));
+ok(aside.renamed === "aside" && aside.stillUsed,
+  "the GM renames the edited table: set aside, and the system still rolls on it until the book's is built", JSON.stringify(aside));
+ok(aside.created?.length === 1 && aside.bookName === "Probe Aside Table" && aside.bookIsNew && aside.mineKey === aside.mineKeyWant && aside.after === "replace",
+  "building beside it: the book's table takes over, the GM's keeps its new name's key", JSON.stringify(aside));
+
 // 13. Every Configure submenu renders (its template was missing until 2026-11-13).
 const menus = await page.evaluate(async () => {
   const out = {};

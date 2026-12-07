@@ -147,7 +147,8 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     the listing's images load from the mirror's `master` (raw.githubusercontent).
   - `rulebook-import.js`: build world roll tables from the GM's PDF, with a
     review first; a rebuild replaces only tables it built that are unchanged
-    (`flags.base-knavery.rulebook.hash`), never the GM's own. The Spells table also
+    (`flags.base-knavery.rulebook.hash`), never the GM's own; a renamed one is set aside, and the book's
+    can be built beside it, taking its key (user, 2026-12-07). The Spells table also
     makes a spellbook and a scroll per spell in the world compendium
     `world.rulebook-spells` and links its rows to the books (`writeSpellItems`; same
     keep-what-the-GM-edited rule; still only the GM's browser and world)

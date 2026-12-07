@@ -14,7 +14,8 @@
  *     flags.base-knavery.rulebook.hash, a digest of its rows as written. A
  *     rebuild replaces a world table only when that flag is there and the rows
  *     still match it; a table imported or made by hand, or edited since it was
- *     built, is kept and reported.
+ *     built, is kept and reported. Renamed, it is set aside: the review offers
+ *     the book's table beside it, which then takes over (tableStatus "aside").
  *   - Nothing is written until they press Build in the review.
  */
 import { FLAG_SCOPE, RULEBOOK, SETTINGS_NS, SYS_PATH } from "./config.js";
@@ -200,8 +201,10 @@ export const tableStatus = (name) => {
   const table = worldTable(name);
   if (!table) return "new";
   const flag = table.getFlag(FLAG_SCOPE, "rulebook");
-  if (!flag?.hash) return "keep";
-  return flag.hash === digest(table) ? "replace" : "keep";
+  if (flag?.hash && flag.hash === digest(table)) return "replace";
+  // The GM's own under another name (renamed, or chosen with the importer's Use as): the system still rolls
+  // on it, found by its key, but the book's table may be built beside it (user, 2026-12-07).
+  return table.name === name ? "keep" : "aside";
 };
 
 /** Rows → TableResult data. Spells become a name with the effect as its description. */
@@ -228,7 +231,9 @@ const tableFolder = async () => {
 
 /**
  * Write tables into the world, honouring tableStatus: new ones created,
- * unchanged book tables replaced, everything else kept.
+ * unchanged book tables replaced, everything else kept. A table set aside
+ * ("aside", ticked in the review) gets the book's beside it, which takes its key:
+ * the system rolls on the book's from then on, and the GM's keeps its new name.
  * @param {{name:string, kind?:string, formula:string, pages:number[], rows:{range:number[], text:string}[]}[]} tables
  * @returns {Promise<{created:string[], replaced:string[], kept:string[]}>}
  */
@@ -246,6 +251,12 @@ export const writeRulebookTables = async (tables) => {
     // The key (keys.js) keeps the table found by the system after a rename or a translation.
     const flags = { [FLAG_SCOPE]: { key: keyOf(t.name), rulebook: { page: t.pages?.[0] ?? null, built: game.system.version } } };
     let table = worldTable(t.name);
+    if (status === "aside") {
+      // The GM's table takes its own name's key, so the system finds the book's by this one.
+      const own = keyOf(table.name);
+      await (own ? table.setFlag(FLAG_SCOPE, "key", own) : table.unsetFlag(FLAG_SCOPE, "key"));
+      table = null;
+    }
     if (table) {
       await table.deleteEmbeddedDocuments("TableResult", table.results.map((r) => r.id));
       await table.createEmbeddedDocuments("TableResult", results);
@@ -314,7 +325,7 @@ export class RulebookTablesReview extends HandlebarsApplicationMixin(Application
         missing: t.missing.join(", "),
         status,
         statusLabel: L(`KNAVERY.RulebookTables.Status.${status}`),
-        checked: status !== "keep" && t.rows.length > 0,
+        checked: ["new", "replace"].includes(status) && t.rows.length > 0,
         disabled: status === "keep" || !t.rows.length,
         text: rowsToText(t.rows),
         lines: Math.min(12, Math.max(4, t.rows.length)),
