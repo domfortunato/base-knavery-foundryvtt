@@ -2,12 +2,13 @@
 
 ## 0.4.4
 
-- **Knave 2e PDFs from DriveThruRPG.** Both PDFs sold there work, as well as the itch.io PDF. The "Spreads" PDF,
-  which sets two pages side by side, now builds every table, and the rulebook reader opens it at the right page.
-  The "Pages" PDF already worked. The page offset stays 6 for all three.
-- Building tables from the book: renaming a table you edited now lets you rebuild it, as the warning says. The
-  review offers the book's table beside yours (tick it); once built, the system rolls on the book's, and yours
-  stays under its new name. Until then, the system keeps using yours.
+- Knave 2e PDFs purchased from DriveThruRPG now import correctly, as the itch.io PDF does. The "Spreads" PDF, which
+  sets two pages side by side, now builds every table, and the rulebook reader opens it at the right page. The
+  "Pages" PDF already worked as of the 0.4.3 release; it is the same file as the itch.io PDF. The page offset stays
+  6 for all three.
+- Building tables from the book: renaming a table you edited now lets you rebuild it. When you build tables from
+  the book again, the review lists your renamed table with an unticked box. Tick it and build: the system then rolls
+  on the book's table, and yours stays under its new name. Until you do, the system keeps rolling on yours.
 
 ## 0.4.3
 
