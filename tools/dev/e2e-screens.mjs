@@ -141,7 +141,12 @@ await withSettings(page, async () => {
   await page.locator("#knavery-rulebook-tables details").first().evaluate((d) => { d.open = true; });
   await shot(page, "#knavery-rulebook-tables", "rulebook-tables");
   await page.locator('#knavery-rulebook-tables button[type="submit"]').click();
-  await page.waitForFunction((n) => game.tables.getName(n)?.results.size === 6, SPEC.name, { timeout: 15000 });
+  // The build's last write is the rows' digest (rulebook.hash): wait for it, not the rows, or the status below
+  // races it and reads the table as the GM's own (failed once on 14.371, 2026-12-07).
+  await page.waitForFunction((n) => {
+    const t = game.tables.getName(n);
+    return t?.results.size === 6 && !!t.getFlag("base-knavery", "rulebook")?.hash;
+  }, SPEC.name, { timeout: 15000 });
   const built = await page.evaluate(async (spec) => {
     const m = await import("/systems/base-knavery/module/rulebook-import.js");
     const t = game.tables.getName(spec.name);
