@@ -13,6 +13,9 @@
  *      a name from the system's list, 1e spells, 1e d6 initiative.
  *   3. The book: the PDF in knavery-rulebook/ is set, its tables read and written: Careers and
  *      Spells with 100 rows, the spell items compendium.
+ *   3b. Every PDF in the folder reads as the same book (the itch.io PDF, DriveThruRPG's "Pages" and
+ *      its "Spreads", two book pages to a landscape page; 2026-12-07): 88 book pages, every table
+ *      complete, the same rows as the first, compared by digest so no book text reaches the report.
  *   4. The offer: Knave 2e rules? Yes. The world plays 2e; the stamp stays 1e; the old knave is
  *      untouched; a new knave gets careers and coins; the Spells table takes over from 1e's.
  *   5. A rebuild keeps the GM's edit and replaces an untouched table.
@@ -94,16 +97,50 @@ const book = await gm.evaluate(async (sys) => {
   const m = await import(`${sys}/rulebook-import.js`);
   const { tables, pages } = await m.readRulebookTables();
   const read = Date.now() - t0;
+  // A digest of each table's rows, for 3b.
+  const hash = (text) => { let h = 5381; for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+  const digests = Object.fromEntries(tables.map((t) => [t.name, hash(JSON.stringify(t.rows))]));
   const report = await m.writeRulebookTables(tables);
   const sizes = Object.fromEntries(["Careers", "Spells", "Names", "Weather", "Signs"].map((n) => [n, game.tables.getName(n)?.results.size ?? 0]));
   const spellPack = game.packs.get("world.rulebook-spells");
   const spellItems = spellPack ? (await spellPack.getIndex()).size : 0;
-  return { pdf, pages, read, ms: Date.now() - t0, tables: tables.length, created: report.created.length, kept: report.kept.length, sizes, spellItems };
+  return { pdf, pages, read, ms: Date.now() - t0, tables: tables.length, created: report.created.length, kept: report.kept.length, sizes, spellItems, digests };
 }, SYS);
 ok(book.pdf && book.pages > 50, "the GM's own PDF sits in knavery-rulebook/ and is set as the rulebook", JSON.stringify({ pdf: book.pdf, pages: book.pages }));
 ok(book.created >= 40 && book.sizes.Careers === 100 && book.sizes.Spells === 100 && book.sizes.Names >= 100 && book.sizes.Weather === 11,
   "the book's tables are built: Careers and Spells with 100 rows, Names, Weather", JSON.stringify({ created: book.created, kept: book.kept, sizes: book.sizes, ms: book.ms }));
 ok(book.spellItems >= 100, "a spellbook and a scroll per spell in the world's compendium", String(book.spellItems));
+
+// 3b. Every PDF in the folder reads as the same book.
+const editions = await gm.evaluate(async ([sys, first, digests]) => {
+  const FP = foundry.applications.apps.FilePicker.implementation;
+  const m = await import(`${sys}/rulebook-import.js`);
+  const r = await import(`${sys}/rulebook.js`);
+  const listing = await FP.browse("data", "knavery-rulebook").catch(() => ({ files: [] }));
+  const hash = (text) => { let h = 5381; for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+  const out = [];
+  for (const file of (listing.files ?? []).filter((f) => /\.pdf$/i.test(f) && f !== first)) {
+    const path = decodeURIComponent(file);
+    const t0 = Date.now();
+    const { tables, pages } = await m.readRulebookTables({ path });
+    const layout = await r.rulebookLayout(path);
+    out.push({
+      file: path.split("/").pop(), pages, ms: Date.now() - t0,
+      pdfPages: layout?.length ? Math.max(...layout.map((p) => p.pdf)) : null, layoutPages: layout?.length ?? null,
+      complete: tables.filter((t) => t.rows.length === t.last - t.first + 1 && !t.duplicates.length).length, tables: tables.length,
+      differ: tables.filter((t) => hash(JSON.stringify(t.rows)) !== digests[t.name]).map((t) => t.name),
+    });
+  }
+  return out;
+}, [SYS, book.pdf, book.digests]);
+ok(editions.length >= 2, "the other editions are staged beside it (DriveThruRPG's Pages and Spreads)", JSON.stringify(editions.map((e) => e.file)));
+for (const e of editions) {
+  ok(e.pages === book.pages && e.layoutPages === book.pages && e.complete === e.tables && e.tables === book.tables && !e.differ.length,
+    `${e.file} (${e.pdfPages} PDF pages) reads as the same ${book.pages}-page book: every table complete, the same rows`,
+    JSON.stringify({ pages: e.pages, layoutPages: e.layoutPages, complete: `${e.complete}/${e.tables}`, differ: e.differ, ms: e.ms }));
+}
+ok(editions.some((e) => e.pdfPages < e.pages), "one of them is a spreads PDF (two book pages to a PDF page)",
+  JSON.stringify(editions.map((e) => [e.file, e.pdfPages, e.pages])));
 
 // 4. The offer.
 const offerPromise = gm.evaluate(async (sys) => (await import(`${sys}/rules.js`)).offerRulesSwitch(), SYS);
