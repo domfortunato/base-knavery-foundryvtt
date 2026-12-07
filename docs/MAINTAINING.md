@@ -372,9 +372,12 @@ puts every rule back.
   offset. The PDF must be in the server's user data, since players are shown pages from it; "Choose
   from this computer" uploads it there (`pickLocalRulebook`, folder `RULEBOOK_DIR`). Players read it
   only if `rulebook-for-players` is on. The B key toggles it.
-- **Page numbers** are printed pages. The PDF index is the printed page plus `rulebook-page-offset`
-  (default from `RULEBOOK.pageOffset` in [config.js](../module/config.js)). A PDF with another page
-  count than `RULEBOOK.pdfPages` warns once.
+- **Page numbers** are printed pages. The book page is the printed page plus `rulebook-page-offset`
+  (default from `RULEBOOK.pageOffset` in [config.js](../module/config.js)), and the PDF page is the one
+  that holds it: a landscape PDF page holds two (DriveThruRPG's "Spreads", 45 PDF pages for the 88;
+  `bookPages` in [rulebook-tables.js](../module/rulebook-tables.js)). The importer reads book pages; the
+  reader reads the page sizes first (`rulebookLayout`), since the viewer's URL must name the right PDF
+  page. A PDF with another book page count than `RULEBOOK.pdfPages` warns once.
 - **Build tables from the book** ([rulebook-import.js](../module/rulebook-import.js)): reads the PDF in
   the GM's browser, shows a review, and writes world RollTables only when the GM presses Build. Each
   built table carries `flags.base-knavery.rulebook.hash`. A rebuild replaces a table only if that flag

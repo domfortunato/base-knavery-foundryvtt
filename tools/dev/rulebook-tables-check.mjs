@@ -15,7 +15,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { RULEBOOK_TABLES } from "../../module/rulebook-catalogue.js";
-import { pageItems, parseTable } from "../../module/rulebook-tables.js";
+import { bookPageReader, parseTable, readLayout } from "../../module/rulebook-tables.js";
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => {
@@ -34,24 +34,18 @@ const show = opt("--show", null);
 
 const pdfjs = await import(pathToFileURL(path.join(pdfjsDir, "pdf.mjs")).href);
 pdfjs.GlobalWorkerOptions.workerSrc = pathToFileURL(path.join(pdfjsDir, "pdf.worker.mjs")).href;
-const doc = await pdfjs.getDocument({ data: new Uint8Array(fs.readFileSync(pdfPath)) }).promise;
-
-const cache = {};
-const page = async (index) => {
-  if (!cache[index]) {
-    const p = await doc.getPage(index);
-    const vp = p.getViewport({ scale: 1 });
-    cache[index] = { items: pageItems(await p.getTextContent(), vp.height), width: vp.width };
-  }
-  return cache[index];
-};
+const task = pdfjs.getDocument({ data: new Uint8Array(fs.readFileSync(pdfPath)) });
+const doc = await task.promise;
+// Book pages, as the system reads them: a landscape page is a spread of two.
+const layout = await readLayout(doc);
+const page = bookPageReader(doc, layout);
 
 let short = 0;
-console.log(`${doc.numPages} pages, offset ${offset}`);
+console.log(`${doc.numPages} PDF pages, ${layout.length} book pages, offset ${offset}`);
 for (const spec of RULEBOOK_TABLES) {
   const pdfPages = spec.pages.map((p) => p + offset);
   const pages = {};
-  for (const i of pdfPages) if (i <= doc.numPages) pages[i] = await page(i);
+  for (const i of pdfPages) if (i <= layout.length) pages[i] = await page(i);
   const { rows, missing, duplicates } = parseTable({ ...spec, pdfPages }, pages);
   const want = spec.last - spec.first + 1;
   if (rows.length < want) short++;
@@ -61,4 +55,5 @@ for (const spec of RULEBOOK_TABLES) {
   if (show && spec.name === show) for (const r of rows) console.log(`      ${r.range[0]} ${r.text}`);
 }
 console.log(short ? `\n${short} table(s) short.` : "\nevery table complete.");
+await task.destroy();
 process.exit(short ? 1 : 0);

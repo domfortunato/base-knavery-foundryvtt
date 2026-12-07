@@ -852,7 +852,7 @@ journal(GUIDE_NAME, [
 <ul>
 <li><b>Your rulebook PDF:</b> <b>Choose from this computer</b> uploads your copy to the server's <code>knavery-rulebook</code> folder; the folder button picks a PDF already on the server. Only the path is stored; anyone logged in who knows the address can fetch the file.</li>
 <li><b>Players may read it:</b> players get the reader and you can show them a page. Off hides the reader; the file stays reachable.</li>
-<li><b>Page offset:</b> PDF page minus printed page. In the Knave 2e PDF, printed page 1 is PDF page 7, so 6.</li>
+<li><b>Page offset:</b> book page minus printed page, a two-page spread counting as two. In the Knave 2e PDF, printed page 1 is the seventh page, so 6.</li>
 <li><b>Build tables from the book</b> is here too. See ${gref(PAGE.rulebook, "Your Rulebook and the Tables")}.</li>
 </ul>
 <h2>Configure Printing</h2>
@@ -908,7 +908,7 @@ journal(GUIDE_NAME, [
 <li>Press <b>B</b>, or use <b>Rulebook</b> in the Settings sidebar, to open or close it. The reader is Foundry's own PDF viewer; <b>Open in a new tab</b> is on its title bar.</li>
 </ol>
 <p>On the dashboard's <b>Tables</b> page, a book icon beside a table opens the rulebook at its page; the table importer offers the page too. Tick <b>Players may read it</b> (Configure Rulebook) to let players open the reader. Then <b>Show to players</b>, on the reader's title bar or the Tables page, opens the same page for everyone connected.</p>
-<p>Page numbers are the book's printed pages. If your PDF numbers its pages differently, change <b>Page offset</b>: PDF page minus printed page. A PDF with another page count than the 88-page edition warns you once.</p>
+<p>Page numbers are the book's printed pages. The Knave 2e PDF from itch.io and both from DriveThruRPG (Pages, and Spreads with two pages side by side) need no change. If your PDF numbers its pages differently, change <b>Page offset</b>: book page minus printed page. A PDF with another page count than the 88-page edition warns you once.</p>
 <h2>Tables from the book</h2>
 <p><b>Build tables from the book</b> (on the dashboard's <b>Tables</b> page, in Configure Rulebook, and right after you choose your PDF) reads every table in your copy: careers, spells, names, surnames, reaction and some seventy more, from weather to weaknesses. A review lists them with their rows, the ones the system itself rolls on first: open one to correct a line (one row per line, as the importer reads them), untick any you do not want, then <b>Build the ticked tables</b>.</p>
 <p>They become world roll tables in a <i>From your rulebook</i> folder. The system rolls on Careers, Spells, Names, Surnames and Reaction at once, since a world table wins over the shipped one by name. The Spells table also makes a spellbook and a spell scroll for each spell, with its effect, in a world compendium <i>Spells (from your rulebook)</i>, and links its rows to the books, so a random character gets the real item.</p>

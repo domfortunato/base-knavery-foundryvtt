@@ -16,11 +16,13 @@
  *
  * The window never re-renders to turn a page, since that would reload the
  * frame: it drives the viewer's PDFViewerApplication (same origin) instead.
- * Page numbers are PRINTED pages; the PDF index adds `rulebook-page-offset`.
+ * Page numbers are PRINTED pages; the book page adds `rulebook-page-offset`, and the PDF page is the one
+ * that book page is on (two to a landscape page in DriveThruRPG's "Spreads"; rulebook-tables.js bookPages).
  */
 import { RULEBOOK, SETTINGS_NS, SYS_PATH } from "./config.js";
 import { emit, onSocket } from "./socket.js";
 import { cataloguePage } from "./rulebook-catalogue.js";
+import { bookPageOf, pdfPageOf, readLayout } from "./rulebook-tables.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const L = (k) => game.i18n.localize(k);
@@ -42,17 +44,63 @@ const pageOffset = () => Number(game.settings.get(SETTINGS_NS, "rulebook-page-of
 /** The printed page a table is on, or null (config.js RULEBOOK.pages, then the table catalogue). */
 export const tablePage = (name) => RULEBOOK.pages[name] ?? cataloguePage(name);
 
-/** Printed page → PDF index, never below 1. */
-export const toIndex = (printed, offset = pageOffset()) => Math.max(1, Math.round(Number(printed) || 1) + offset);
+let pdfjs = null;
+/** Foundry's own pdf.js build, loaded once. */
+export const loadPdfjs = async () => {
+  if (pdfjs) return pdfjs;
+  pdfjs = await import(foundry.utils.getRoute("scripts/pdfjs/build/pdf.mjs"));
+  pdfjs.GlobalWorkerOptions.workerSrc = foundry.utils.getRoute("scripts/pdfjs/build/pdf.worker.mjs");
+  return pdfjs;
+};
+
+/** Each PDF's book pages by path, read once a session (a promise; null when the PDF could not be read, tried again next time). */
+const layouts = new Map();
+/** The same, once read, for the callers that cannot wait (opening a tab from a click). */
+const knownLayouts = new Map();
+
+/**
+ * A PDF's book pages (rulebook-tables.js bookPages). Only the page sizes are read: the viewer needs
+ * the right PDF page in its URL before it loads, as it turns to that page itself after its own setup.
+ */
+export const rulebookLayout = (path = rulebookPath()) => {
+  if (!layouts.has(path)) {
+    layouts.set(path, (async () => {
+      const lib = await loadPdfjs();
+      const task = lib.getDocument({ url: URL.parse(path) ? path : foundry.utils.getRoute(path), disableAutoFetch: true, disableStream: true });
+      try {
+        const layout = await readLayout(await task.promise);
+        knownLayouts.set(path, layout);
+        return layout;
+      } finally {
+        await task.destroy();
+      }
+    })().catch((err) => {
+      console.warn("Base Knavery | reading the rulebook's page sizes failed; one book page to a PDF page", err);
+      layouts.delete(path);
+      return null;
+    }));
+  }
+  return layouts.get(path);
+};
+
+/** Printed page → PDF page, never below 1. Without a layout, one book page to a PDF page. */
+export const toIndex = (printed, offset = pageOffset(), layout = knownLayouts.get(rulebookPath())) => {
+  const book = Math.round(Number(printed) || 1) + offset;
+  return layout?.length ? pdfPageOf(layout, book) : Math.max(1, book);
+};
+
+/** PDF page → the printed page (a spread's left page), never below 1. */
+export const toPrinted = (index, offset = pageOffset(), layout = knownLayouts.get(rulebookPath())) => (
+  Math.max(1, (layout?.length ? bookPageOf(layout, index) : index) - offset));
 
 /**
  * The viewer's URL for a PDF under the user data folder (or an absolute URL),
  * opened at a printed page. Pure apart from getRoute, so a probe can check it.
  */
-export const viewerUrl = (path, { page = null, offset } = {}) => {
+export const viewerUrl = (path, { page = null, offset, layout = knownLayouts.get(path) } = {}) => {
   const file = URL.parse(path) ? path : foundry.utils.getRoute(path);
   const params = new URLSearchParams({ file });
-  const hash = page ? `#page=${toIndex(page, offset ?? pageOffset())}` : "";
+  const hash = page ? `#page=${toIndex(page, offset ?? pageOffset(), layout)}` : "";
   return `${foundry.utils.getRoute("scripts/pdfjs/web/viewer.html")}?${params}${hash}`;
 };
 
@@ -99,6 +147,8 @@ export class RulebookReader extends HandlebarsApplicationMixin(ApplicationV2) {
   /** The printed page to open at, and one asked for before the viewer was ready. */
   #page;
   #pending = null;
+  /** The shown PDF's book pages, or null (one to a PDF page). */
+  #layout = null;
 
   constructor({ page = null, ...options } = {}) {
     super(options);
@@ -145,7 +195,8 @@ export class RulebookReader extends HandlebarsApplicationMixin(ApplicationV2) {
     // A re-render reopens the book where the reader is, not where it was opened.
     if (this.#viewer()?.pdfDocument) this.#page = this.currentPage;
     this.shownPath = rulebookPath();
-    return { src: viewerUrl(this.shownPath, { page: this.#page }), title: L("KNAVERY.Rulebook.Title") };
+    this.#layout = await rulebookLayout(this.shownPath);
+    return { src: viewerUrl(this.shownPath, { page: this.#page, layout: this.#layout }), title: L("KNAVERY.Rulebook.Title") };
   }
 
   _onRender(context, options) {
@@ -173,17 +224,19 @@ export class RulebookReader extends HandlebarsApplicationMixin(ApplicationV2) {
     try { app.pdfLinkService.externalLinkTarget = 2; } catch { /* older viewer */ }
     // Remember the page as it turns, so a reload of the frame comes back to it.
     app.eventBus?.on("pagechanging", (e) => {
-      if (Number.isFinite(e?.pageNumber)) this.#page = Math.max(1, e.pageNumber - pageOffset());
+      if (Number.isFinite(e?.pageNumber)) this.#page = toPrinted(e.pageNumber, pageOffset(), this.#layout);
     });
     app.eventBus?.on("pagesinit", () => {
       const path = rulebookPath();
-      if (app.pagesCount !== RULEBOOK.pdfPages && !warnedEdition.has(path)) {
+      // Book pages: the Spreads edition's 45 PDF pages are the same 88.
+      const pages = this.#layout?.length ?? app.pagesCount;
+      if (pages !== RULEBOOK.pdfPages && !warnedEdition.has(path)) {
         warnedEdition.add(path);
-        ui.notifications.warn("KNAVERY.Rulebook.OtherEdition", { format: { pages: app.pagesCount, expected: RULEBOOK.pdfPages } });
+        ui.notifications.warn("KNAVERY.Rulebook.OtherEdition", { format: { pages, expected: RULEBOOK.pdfPages } });
       }
       const page = this.#pending ?? this.#page;
       this.#pending = null;
-      if (page) app.page = toIndex(page);
+      if (page) app.page = toIndex(page, pageOffset(), this.#layout);
     });
     // Key presses inside the PDF never reach Foundry's keyboard manager, so the
     // reader's own key (B by default) is heard here too, to close it again.
@@ -204,14 +257,14 @@ export class RulebookReader extends HandlebarsApplicationMixin(ApplicationV2) {
   /** The printed page on screen. */
   get currentPage() {
     const app = this.#viewer();
-    return app?.pdfDocument ? Math.max(1, app.page - pageOffset()) : (this.#pending ?? this.#page ?? 1);
+    return app?.pdfDocument ? toPrinted(app.page, pageOffset(), this.#layout) : (this.#pending ?? this.#page ?? 1);
   }
 
   /** Turn to a printed page without reloading the frame. */
   goToPage(printed) {
     if (!printed) return;
     const app = this.#viewer();
-    if (app?.pdfDocument) app.page = toIndex(printed);
+    if (app?.pdfDocument) app.page = toIndex(printed, pageOffset(), this.#layout);
     else this.#pending = printed;
   }
 
@@ -267,6 +320,9 @@ export const uploadRulebook = async (file) => {
     if (!root.dirs.includes(RULEBOOK_DIR)) await FP.createDirectory("data", RULEBOOK_DIR, {});
     const result = await FP.upload("data", RULEBOOK_DIR, file, {}, { notify: false });
     if (!result?.path) return null;
+    // A file uploaded under an old name may be another edition: read its pages again.
+    layouts.delete(result.path);
+    knownLayouts.delete(result.path);
     await game.settings.set(SETTINGS_NS, "rulebook-pdf", result.path);
     ui.notifications.info("KNAVERY.Rulebook.Uploaded", { format: { name: file.name } });
     openRulebook();

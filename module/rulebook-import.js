@@ -17,12 +17,12 @@
  *     built, is kept and reported.
  *   - Nothing is written until they press Build in the review.
  */
-import { FLAG_SCOPE, SETTINGS_NS, SYS_PATH } from "./config.js";
+import { FLAG_SCOPE, RULEBOOK, SETTINGS_NS, SYS_PATH } from "./config.js";
 import { keyOf, worldTable } from "./keys.js";
 import { listOf } from "./i18n.js";
 import { COMBINED_TABLES, RULEBOOK_TABLES } from "./rulebook-catalogue.js";
-import { capitalise, pageItems, parseTable, splitNamed } from "./rulebook-tables.js";
-import { rulebookPath, hasRulebook } from "./rulebook.js";
+import { bookPageReader, capitalise, parseTable, readLayout, splitNamed } from "./rulebook-tables.js";
+import { loadPdfjs, rulebookPath, hasRulebook } from "./rulebook.js";
 import { parseRows } from "./table-importer.js";
 import { offerRulesSwitch } from "./rules.js";
 
@@ -35,15 +35,6 @@ const REVIEW_ID = "knavery-rulebook-tables";
 /* -------------------------------------------- */
 /*  Reading                                      */
 /* -------------------------------------------- */
-
-let pdfjs = null;
-/** Foundry's own pdf.js build, loaded once. */
-const loadPdfjs = async () => {
-  if (pdfjs) return pdfjs;
-  pdfjs = await import(foundry.utils.getRoute("scripts/pdfjs/build/pdf.mjs"));
-  pdfjs.GlobalWorkerOptions.workerSrc = foundry.utils.getRoute("scripts/pdfjs/build/pdf.worker.mjs");
-  return pdfjs;
-};
 
 /** Shape a parsed row for its table's kind: careers "Name: items", spells name + effect. */
 const shapeRow = (kind, row) => {
@@ -65,24 +56,23 @@ export const readRulebookTables = async ({ path = rulebookPath(), specs = RULEBO
   // Keep the loading task: it is what gets destroyed. pdf.js 6 (Foundry 14.371) removed the document's own
   // destroy(), which was only ever an alias for this one.
   const task = lib.getDocument({ url });
-  const doc = await task.promise;
   const off = offset ?? (Number(game.settings.get(SETTINGS_NS, "rulebook-page-offset")) || 0);
-  const cache = {};
-  const page = async (index) => {
-    if (!cache[index]) {
-      const p = await doc.getPage(index);
-      const vp = p.getViewport({ scale: 1 });
-      cache[index] = { items: pageItems(await p.getTextContent(), vp.height), width: vp.width };
-    }
-    return cache[index];
-  };
   const tables = [];
-  for (const spec of specs) {
-    const pdfPages = spec.pages.map((p) => p + off).filter((i) => i >= 1 && i <= doc.numPages);
-    const pages = {};
-    for (const i of pdfPages) pages[i] = await page(i);
-    const { rows, missing, duplicates } = parseTable({ ...spec, pdfPages }, pages);
-    tables.push({ ...spec, rows: rows.map((r) => shapeRow(spec.kind, r)), missing, duplicates });
+  let layout;
+  try {
+    const doc = await task.promise;
+    // Book pages, so a two-page spread reads as two pages (rulebook-tables.js bookPages).
+    layout = await readLayout(doc);
+    const page = bookPageReader(doc, layout);
+    for (const spec of specs) {
+      const pdfPages = spec.pages.map((p) => p + off).filter((i) => i >= 1 && i <= layout.length);
+      const pages = {};
+      for (const i of pdfPages) pages[i] = await page(i);
+      const { rows, missing, duplicates } = parseTable({ ...spec, pdfPages }, pages);
+      tables.push({ ...spec, rows: rows.map((r) => shapeRow(spec.kind, r)), missing, duplicates });
+    }
+  } finally {
+    await task.destroy();
   }
   for (const c of combined) {
     const parts = c.from.map((n) => tables.find((t) => t.name === n));
@@ -96,9 +86,7 @@ export const readRulebookTables = async ({ path = rulebookPath(), specs = RULEBO
     const last = base;
     tables.push({ ...c, first: 1, last, rows, missing: parts.flatMap((p) => p.missing), duplicates: [], combined: true });
   }
-  const pages = doc.numPages;
-  await task.destroy();
-  return { tables, pages };
+  return { tables, pages: layout.length };
 };
 
 /* -------------------------------------------- */
@@ -336,7 +324,8 @@ export class RulebookTablesReview extends HandlebarsApplicationMixin(Application
     return {
       tables: rows,
       summary: F("KNAVERY.RulebookTables.Summary", { n: rows.length, complete: rows.filter((r) => r.complete).length }),
-      otherEdition: this.#pages !== 88 ? F("KNAVERY.Rulebook.OtherEdition", { pages: this.#pages, expected: 88 }) : "",
+      otherEdition: this.#pages !== RULEBOOK.pdfPages
+        ? F("KNAVERY.Rulebook.OtherEdition", { pages: this.#pages, expected: RULEBOOK.pdfPages }) : "",
     };
   }
 

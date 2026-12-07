@@ -186,11 +186,20 @@ ok(imported.n === 2 && imported.formula === "1d100" && imported.ranges.includes(
 const rb = await page.evaluate(async () => {
   const m = await import("/systems/base-knavery/module/rulebook.js");
   const url = m.viewerUrl("knavery-rulebook/x.pdf", { page: 5, offset: 6 });
+  // DriveThruRPG's Spreads: the cover, 43 landscape pages of two, the back cover.
+  const { bookPages } = await import("/systems/base-knavery/module/rulebook-tables.js");
+  const single = { width: 396, height: 612 };
+  const spreads = bookPages([single, ...Array(43).fill({ width: 792, height: 612 }), single]);
+  const spreadUrl = m.viewerUrl("knavery-rulebook/x.pdf", { page: 5, offset: 6, layout: spreads });
+  const spreadBack = [m.toPrinted(9, 6, spreads), m.toPrinted(45, 6, spreads)];
   const had = m.hasRulebook();
   const opened = had ? "skipped: this world has a book" : m.openRulebook();
-  return { url, had, opened: opened === null ? null : String(opened), careers: m.tablePage("Careers"), traits: m.tablePage("Physique") };
+  return { url, spreadUrl, spreadBack, bookPages: spreads.length, had, opened: opened === null ? null : String(opened), careers: m.tablePage("Careers"), traits: m.tablePage("Physique") };
 });
 ok(/scripts\/pdfjs\/web\/viewer\.html\?file=%2Fknavery-rulebook%2Fx\.pdf#page=11$/.test(rb.url), "rulebook viewer URL: printed p. 5 + offset 6 = PDF page 11", rb.url);
+ok(rb.bookPages === 88 && /#page=6$/.test(rb.spreadUrl) && rb.spreadBack.join() === "10,82",
+  "Spreads PDF: 45 PDF pages are 88 book pages; printed p. 5 on PDF page 6; PDF pages 9 and 45 show printed 10 and 82",
+  JSON.stringify({ bookPages: rb.bookPages, spreadUrl: rb.spreadUrl, spreadBack: rb.spreadBack }));
 ok(rb.had || rb.opened === null, "no rulebook set: the reader does not open", JSON.stringify(rb));
 ok(rb.careers === 5 && rb.traits === null, "page map: Careers p. 5, trait tables none", JSON.stringify(rb));
 

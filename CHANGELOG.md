@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Knave 2e PDFs from DriveThruRPG.** Both editions sold there work, as well as the itch.io PDF. The "Spreads" PDF,
+  which sets two pages side by side, now builds every table, and the rulebook reader opens it at the right page.
+  The "Pages" PDF already worked. The page offset stays 6 for all three.
+
 ## 0.4.3
 
 - **Validated for Foundry 14.371.** Tested on Foundry 14.371, 14.370, 14.369 and 14.368. Minimum version for install is 14.365 and later.

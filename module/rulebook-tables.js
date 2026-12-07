@@ -15,6 +15,11 @@
  * page. Text above a table's first entry (its heading) and bare page numbers
  * are dropped. `below` names a heading the table starts under, for a region
  * that holds prose first.
+ *
+ * Pages are BOOK pages, not PDF pages: the 88-page PDF (itch.io, and DriveThruRPG's "Pages") has one per
+ * PDF page, but DriveThruRPG's "Spreads" (45 PDF pages) sets two side by side on each landscape page
+ * after the cover. `bookPages` maps one to the other, so the catalogue, the page offset and the reader
+ * count the same pages in every edition.
  */
 
 /** Items closer than this (PDF points) on one line join into one segment. */
@@ -40,6 +45,58 @@ const entryNumber = (m) => (m[1] === "00" ? 100 : Number(m[1]));
 export const pageItems = (textContent, pageHeight) => textContent.items
   .filter((it) => typeof it.str === "string" && it.str.trim())
   .map((it) => ({ str: it.str, x: it.transform[4], y: pageHeight - it.transform[5], w: it.width }));
+
+/**
+ * The book's pages, from its PDF's page sizes in order: a landscape PDF page holds two (a spread, left
+ * then right), any other holds one.
+ * @param {{width:number, height:number}[]} sizes
+ * @returns {{pdf:number, half:"full"|"left"|"right"}[]}  book page n is entry n - 1
+ */
+export const bookPages = (sizes) => sizes.flatMap(({ width, height }, i) => (width > height
+  ? [{ pdf: i + 1, half: "left" }, { pdf: i + 1, half: "right" }]
+  : [{ pdf: i + 1, half: "full" }]));
+
+/** The PDF page a book page is on, within the book. */
+export const pdfPageOf = (layout, book) => layout[Math.min(Math.max(1, book), layout.length) - 1].pdf;
+
+/** The first book page on a PDF page (a spread's left page). */
+export const bookPageOf = (layout, pdf) => {
+  const i = layout.findIndex((p) => p.pdf >= pdf);
+  return i < 0 ? layout.length : i + 1;
+};
+
+/** A pdf.js document's book pages (bookPages). */
+export const readLayout = async (doc) => {
+  const sizes = await Promise.all(Array.from({ length: doc.numPages }, async (_, i) => {
+    const { width, height } = (await doc.getPage(i + 1)).getViewport({ scale: 1 });
+    return { width, height };
+  }));
+  return bookPages(sizes);
+};
+
+/**
+ * Reads a pdf.js document's book pages as {items, width}, each PDF page once. A spread's right page
+ * is shifted left by half the spread, so it stands like a page of its own.
+ */
+export const bookPageReader = (doc, layout) => {
+  const pdfCache = new Map();
+  const pdfPage = async (index) => {
+    if (!pdfCache.has(index)) {
+      const p = await doc.getPage(index);
+      const vp = p.getViewport({ scale: 1 });
+      pdfCache.set(index, { items: pageItems(await p.getTextContent(), vp.height), width: vp.width });
+    }
+    return pdfCache.get(index);
+  };
+  return async (book) => {
+    const { pdf, half } = layout[book - 1];
+    const { items, width } = await pdfPage(pdf);
+    if (half === "full") return { items, width };
+    const mid = width / 2;
+    const left = half === "left";
+    return { width: mid, items: items.filter((it) => (it.x < mid) === left).map((it) => (left ? it : { ...it, x: it.x - mid })) };
+  };
+};
 
 /** Lines of segments in a region, top to bottom. */
 const segments = (items, { pageWidth, region, belowY = -Infinity }) => {
@@ -164,9 +221,9 @@ export const parseRegion = (items, { pageWidth, region = "full", below = null, f
 };
 
 /**
- * Parse a table spec over its pages. `pages` maps a PDF page index to its
- * {items, width}. Continuation text at the top of a later page joins the last
- * entry of the page before.
+ * Parse a table spec over its pages. `spec.pdfPages` lists its book pages (printed page plus the
+ * offset) and `pages` maps each to its {items, width}. Continuation text at the top of a later page
+ * joins the last entry of the page before.
  * @returns {{rows: {range:[number,number], text:string}[], missing:number[], duplicates:number[]}}
  */
 export const parseTable = (spec, pages) => {

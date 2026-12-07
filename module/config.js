@@ -160,10 +160,11 @@ export const GEAR_1E_PACK = "base-knavery.gear-1e";
 /**
  * The GM's own rulebook PDF (module/rulebook.js). Nothing of the book ships:
  * the world stores a path, and these are page numbers only, read from the Knave
- * 2e PDF's outline and headings. Pages are PRINTED pages; the PDF index is the
+ * 2e PDF's outline and headings. Pages are PRINTED pages; the book page is the
  * printed page plus the world's offset setting (6 in that PDF, whose printed
- * page 1 is its seventh). `pdfPages` is the edition the numbers come from; a
- * file with another page count warns once. The ten trait tables and both
+ * page 1 is its seventh), a two-page spread counting as two (rulebook-tables.js
+ * bookPages). `pdfPages` is the book pages of the edition the numbers come from;
+ * a file with another count warns once. The ten trait tables and both
  * mishap tables have no page: they are not in the 2e book.
  */
 export const RULEBOOK = {

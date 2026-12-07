@@ -1332,7 +1332,7 @@
       "RulebookForPlayers": "Players may read it",
       "RulebookForPlayersHint": "Players get the reader and you can show them a page. Off hides the reader; the file stays reachable.",
       "RulebookPageOffset": "Page offset",
-      "RulebookPageOffsetHint": "PDF page minus printed page. In the Knave 2e PDF, printed page 1 is PDF page 7: offset 6."
+      "RulebookPageOffsetHint": "Book page minus printed page, a two-page spread counting as two. In the Knave 2e PDF (itch.io, or DriveThruRPG's Pages or Spreads), printed page 1 is the seventh page: offset 6."
     },
 
     "Rulebook": {
