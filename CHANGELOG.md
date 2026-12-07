@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.4.4
 
-- **Knave 2e PDFs from DriveThruRPG.** Both editions sold there work, as well as the itch.io PDF. The "Spreads" PDF,
+- **Knave 2e PDFs from DriveThruRPG.** Both PDFs sold there work, as well as the itch.io PDF. The "Spreads" PDF,
   which sets two pages side by side, now builds every table, and the rulebook reader opens it at the right page.
   The "Pages" PDF already worked. The page offset stays 6 for all three.
 - Building tables from the book: renaming a table you edited now lets you rebuild it, as the warning says. The
