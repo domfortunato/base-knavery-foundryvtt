@@ -3963,13 +3963,6 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery.sheet.actor:not(.knavery-npc-sheet) { min-width: 380px; }
 
 /* ---- Name block: name + pronouns / careers / level / counters ------------ */
-.knavery-name-section {
-    grid-template-columns: 1fr;
-    grid-template-rows: 46px auto auto 1fr;
-}
-.knavery-name-section > * { grid-column: 1 / -1; }
-.knavery-name-section .name-line { grid-row: 1; }
-.knavery-name-section .name-input { flex: 1 1 auto; min-width: 0; }
 .knavery .pronouns-input {
     flex: 0 0 110px;
     height: 100% !important;
@@ -4007,7 +4000,6 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery .level-line .level-input { width: 38px; text-align: center; }
 .knavery .level-line .xp-input { width: 80px; text-align: right; }
 .knavery .level-line .level-title { font-size: 13px; font-style: italic; color: var(--kn-muted); margin-right: 8px; }
-.knavery .level-line .xp-next { color: var(--kn-faint); }
 .knavery .level-line .attacks-text { flex: 1; }
 .knavery .level-up-button {
     flex: 0 0 auto; width: auto; height: 26px; margin-left: auto; padding: 0 8px;
@@ -4023,19 +4015,10 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-counter-row .resource-counter > label,
 .knavery-counter-row .resource-counter > a { width: 50%; padding: 0 2px; white-space: nowrap; overflow: hidden; }
 .knavery-counter-row .resource-input-wrapper { width: 50%; }
-.knavery-counter-row .hp-counter > label { width: 34%; }
-.knavery-counter-row .hp-counter .resource-input-wrapper { width: 66%; }
-.knavery-counter-row .wounds-counter .resource-input-wrapper span { white-space: nowrap; padding-right: 3px; }
-.knavery .wounds-counter.peril { border-color: var(--kn-peril); }
-.knavery .wounds-counter.peril input { color: var(--kn-peril); font-weight: bold; }
-.knavery .hp-counter.peril { border-color: var(--kn-peril); }
-.knavery .hp-counter.peril input[name$=".value"] { color: var(--kn-peril); font-weight: bold; }
 .knavery .ac-counter input { width: 100%; text-align: center; background: none; border: none; }
 .knavery .ac-counter.armor-overridden input { color: var(--kn-amber); }
 
 /* ---- Abilities: two columns of three, value and defense -------------------- */
-.knavery .character-sheet-section-abilities .resource-counter > a { width: 55%; cursor: pointer; }
-.knavery .character-sheet-section-abilities .resource-input-wrapper { width: 45%; }
 .knavery .ability-defense { color: var(--kn-faint); font-size: 12px; padding-right: 4px; }
 .knavery .npc-no-abilities { display: flex; align-items: center; }
 
@@ -4064,7 +4047,6 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery .wound-slot-icon { color: var(--kn-peril); align-self: center; margin-left: 32px; }
 .knavery .gold-slot-icon { margin-left: 32px; }
 .knavery .knavery-item-description { padding: 4px 8px 8px 36px; font-size: 13px; }
-.knavery .spells-left { font-style: italic; color: var(--kn-muted); }
 .knavery .item-control.equipped { color: var(--kn-accent); opacity: 1; }
 
 /* ---- Careers and their features ------------------------------------------ */
@@ -4110,7 +4092,6 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
     background: var(--kn-accent-wash); border-left: 3px solid var(--kn-accent);
     padding: 4px 8px; margin: 4px 0; font-style: italic;
 }
-.knavery-roll-prompt .roll-mode-hint { font-size: 12px; color: var(--kn-muted); }
 /* Roll Straight is the default: bold, with the accent border and wash. */
 .knavery-roll-prompt footer.form-footer button[data-action="normal"] {
     font-weight: bold; border-color: var(--kn-accent); background: var(--kn-accent-wash); box-shadow: 0 0 6px var(--kn-accent);
@@ -4311,8 +4292,6 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-counter-row { grid-template-columns: 1.25fr 0.85fr 1.35fr 1fr; }
 .knavery-counter-row .resource-counter > label,
 .knavery-counter-row .resource-counter > a { font-size: 15px; }
-.knavery-counter-row .wounds-counter > label { width: 56%; }
-.knavery-counter-row .wounds-counter .resource-input-wrapper { width: 44%; }
 .knavery-item-sheet h3 {
     font-family: "Alegreya", Times, serif; font-size: 17px; font-variant: small-caps;
     border-bottom: 1px solid var(--kn-rule); padding-bottom: 2px;
@@ -4439,8 +4418,6 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
     font-size: 14px !important; text-align: left; padding: 0 2px;
 }
 .knavery .pronouns-line .pronouns-input::placeholder { color: var(--kn-faint); opacity: 1; }
-.knavery .slots-counter.peril { border-color: var(--kn-peril); }
-.knavery .slots-counter.peril .resource-input-wrapper span { color: var(--kn-peril); font-weight: bold; }
 
 /* ---- The Knave page: abilities | vitals | attacks ------------------------- */
 .knavery-body {

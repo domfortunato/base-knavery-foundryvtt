@@ -46,9 +46,6 @@ const coinsTakeSlots = () => {
 export const levelLadder = () => {
   try { return game.settings.get("base-knavery", "knave1e-xp") === true ? LEVELS_1E : LEVELS; } catch { return LEVELS; }
 };
-/** The level whose XP threshold `xp` has reached. */
-export const levelForXp = (xp) =>
-  levelLadder().reduce((lvl, row) => (xp >= row.xp ? row.level : lvl), 1);
 /** XP needed for the level after `level`, or null at the top. */
 export const nextLevelXp = (level) => levelLadder().find((r) => r.level === level + 1)?.xp ?? null;
 
@@ -96,7 +93,6 @@ export class CharacterData extends KnaveryActorData {
     this.acOverridden = this.acOverride !== null && this.acOverride !== this.acDerived;
     this.slotsMax = SLOT_BASE + (a.CON?.value ?? 0);
     this.coinSlots = coinsTakeSlots() ? Math.floor(this.coins / coinsPerSlot()) : 0;
-    this.levelFromXp = levelForXp(this.xp);
     this.nextXp = nextLevelXp(this.level);
     this.canLevelUp = this.nextXp !== null && this.xp >= this.nextXp;
     // Knave 2e: INT spellbooks a day. Knave 1e: no daily total, each book once a day (p6).

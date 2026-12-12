@@ -28,7 +28,6 @@ const esc = (s) => foundry.utils.escapeHTML(String(s ?? ""));
 
 export const DAY_SECONDS = 24 * 60 * 60;
 export const MONTH_DAYS = 30;
-export const MONTH_SECONDS = MONTH_DAYS * DAY_SECONDS;
 
 /** NPCs who test morale: every NPC but a companion. */
 export const testsMorale = (actor) => actor?.type === "npc" && actor.system.role !== "companion";

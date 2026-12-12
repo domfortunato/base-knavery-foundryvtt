@@ -581,7 +581,6 @@ export const rollMorale = async (actor, { rallied = false } = {}) => {
   return postRolls(actor, [roll], content, { morale: { total: roll.total, holds } });
 };
 
-/** A hazard die (travel or dungeon), rolled by the GM. */
 /**
  * Roll a hazard die and whisper the card to the GM. Fatigue, burn and depletion carry the
  * button that applies them (hazard.js); `resting` sets fatigue aside, `forcedMarch` adds the

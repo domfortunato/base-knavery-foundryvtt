@@ -132,7 +132,4 @@ export const welcomeDue = () => {
 export const maybeOpenWelcome = async () => {
   if (!welcomeDue()) return;
   await openWelcome();
-  if (game.settings.get(SETTINGS_NS, "welcome-shown-version") !== game.system.version) {
-    await game.settings.set(SETTINGS_NS, "welcome-shown-version", game.system.version);
-  }
 };

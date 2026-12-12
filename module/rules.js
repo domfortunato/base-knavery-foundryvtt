@@ -12,7 +12,10 @@ import { COINS_PER_SLOT, CORE_RULE_KEYS, RULES_ALSO, RULES_PRESETS, SETTINGS_NS 
 import { isDutyGM } from "./duty.js";
 
 const RULE_KEYS = Object.keys(RULES_PRESETS["1e"]);
-/** Settings a fresh world writes by itself, which do not make it an old world. */
+/**
+ * Settings a fresh world writes by itself, which do not make it an old world
+ * (welcome-shown-version: written by earlier versions, retired since).
+ */
 const AUTOMATIC_KEYS = new Set(["rules-stamp", "rules-keys", "welcome-shown-version"]);
 
 /** A rule's value; before settings exist, the 1e default. */

@@ -161,14 +161,6 @@ export const setActorArt = async (actor, img) => {
 /*  The picker                                   */
 /* -------------------------------------------- */
 
-/**
- * Open the gallery.
- * @param {object} o
- * @param {string} o.current     the image in use now (marked selected)
- * @param {string} o.title
- * @param {"person"|"monster"|"item"} [o.kind]
- * @param {(src:string)=>Promise} o.onPick
- */
 /** Each gallery's credit, its artist linked to the gallery's page (ART_CREDITS, the welcome's list). */
 const CREDIT_LINKS = {
   "KNAVERY.Art.CreditAspeheim": { credit: "Lemurs Portraits", text: "Jon Aspeheim" },
@@ -183,6 +175,15 @@ const creditHtml = (key) => {
   return game.i18n.format(key, { link });
 };
 
+/**
+ * Open the gallery.
+ * @param {object} o
+ * @param {string} o.current     the image in use now (marked selected)
+ * @param {string} o.title
+ * @param {"person"|"monster"|"item"} [o.kind]
+ * @param {(src:string)=>Promise} o.onPick
+ * @param {()=>Promise} [o.onRoll]  Char Gen Mode: adds a button that rolls a random portrait
+ */
 export async function pickArt({ current, title, kind = "person", onPick, onRoll = null }) {
   const isGM = game.user.isGM;
   const cellFor = (src, label = null) => {

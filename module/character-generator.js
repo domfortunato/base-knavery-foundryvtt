@@ -75,7 +75,6 @@ const STANDARD_KIT = [
 /** Knave 1e's kit (p1): the weapon is the player's choice, the rest is rolled. */
 const KNAVE_1E_KIT = [{ name: "Rations", quantity: 2 }];
 
-/** Every weapon a new character may choose (Knave 1e kit): world items and the Item compendia, by name. */
 /**
  * Item packs in lookup order: the world's price list first (Knave 1e's gear-1e, or the rest),
  * so a name both lists know ("Shield") resolves to the price list's item.
@@ -86,6 +85,7 @@ const itemPacks = ({ only = false } = {}) => {
   return only ? packs.filter(mine) : [...packs.filter(mine), ...packs.filter((p) => !mine(p))];
 };
 
+/** Every weapon a new character may choose (Knave 1e kit): world items and the Item compendia, by name. */
 export const weaponChoices = async () => {
   const seen = new Map();
   for (const i of game.items.filter((it) => it.type === "weapon")) seen.set(i.name, { name: i.name, img: i.img });
@@ -206,8 +206,6 @@ export const careerFromResult = async (result, text) => {
     },
   };
 };
-
-export const careerFromText = async (actor, result, text) => addCareer(actor, await careerFromResult(result, text));
 
 /** A career from the Careers table whose name is not in `avoid`, or null. */
 export const drawCareerExcept = async (avoid = []) => {

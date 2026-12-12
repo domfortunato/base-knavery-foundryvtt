@@ -1076,7 +1076,6 @@
       "RandomHint": "Rolled stats, careers, coins, portrait, etc.",
       "Blank": "Blank Sheet",
       "BlankHint": "An empty sheet for building your character yourself.",
-      "ChooseLevel": "Choose a level",
       "PlacePoints": "Place the 3 ability points myself",
       "StartsAt": "Starts at level {level}, {title}: the level the Game Master set.",
       "HpTitle": "{name}: max HP",

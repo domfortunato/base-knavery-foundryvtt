@@ -9,7 +9,6 @@ import { worldTable } from "./keys.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
-/** Re-render every open actor sheet, so a live toggle takes effect at once. */
 /**
  * Recompute every actor's derived data after a setting it reads changes: world actors and
  * the synthetic actors of unlinked tokens. reset() rebuilds from the source first, so Active
@@ -38,6 +37,7 @@ export const traitShown = (key) => {
   try { return game.settings.get(SETTINGS_NS, `show-${key}`) === true; } catch { return true; }
 };
 
+/** Re-render every open actor sheet, so a live toggle takes effect at once. */
 export const rerenderActorSheets = () => {
   for (const app of foundry.applications.instances.values()) {
     if (app.document instanceof Actor) app.render();
@@ -270,7 +270,9 @@ export const registerSettings = () => {
   game.settings.register(SETTINGS_NS, "rules-keys", {
     scope: "world", config: false, type: Array, default: [],
   });
-  // The system version the welcome window last opened for (module/welcome.js).
+  // Retired: the system version the welcome window last opened for. Nothing writes or reads it
+  // since the welcome opens at every GM login (welcome.js); it stays registered because old
+  // worlds have it stored, and rules.js AUTOMATIC_KEYS ignores it in isExistingWorld.
   game.settings.register(SETTINGS_NS, "welcome-shown-version", {
     scope: "world", config: false, type: String, default: "",
   });
@@ -438,5 +440,3 @@ const registerSettingMenus = (namespace, groups) => {
     });
   }
 };
-
-export const setting = (key) => game.settings.get(SETTINGS_NS, key);

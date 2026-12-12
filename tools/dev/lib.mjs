@@ -198,11 +198,11 @@ export function watchdog(ms = 120000, label = "probe", cleanup = null) {
  * in the live page, asserted absent, and switched back on — seconds, one session, and
  * the repo is never dirty.
  *
- * The alternative cost real time and left a hazard: stubbing `module/cairn.js` and
- * re-running meant a full browser launch per direction, and when the harness killed
- * one run mid-flight the stub stayed in the working tree. Same reasoning as
- * `withSettings` above — the restore belongs in a Node-level `finally`, where a throw
- * inside the page cannot skip it.
+ * The alternative costs real time and leaves a hazard: stubbing a module and re-running
+ * means a full browser launch per direction, and a run killed mid-flight leaves the stub
+ * in the working tree. Same reasoning as `withSettings` above — the restore belongs in a
+ * Node-level `finally`, where a throw inside the page cannot skip it. No probe calls it
+ * today; it is kept for the next negative control.
  *
  * Identifies the handler by FUNCTION NAME, so the hook must be registered as a named
  * function expression. That is deliberate: matching on `fn.toString()` would silently
@@ -394,13 +394,4 @@ export async function joinAsGM(page) {
 
 export async function joinAs(page, name) {
   return joinWith(page, name);
-}
-
-export async function confirmImportOptions(page) {
-  await page.waitForSelector(".kwi-options", { timeout: 15000 });
-  await page.evaluate(() => {
-    const btn = [...document.querySelectorAll(".dialog-v2 button, .application.dialog button, dialog.application button")]
-      .find((b) => b.dataset.action === "import");
-    btn?.click();
-  });
 }

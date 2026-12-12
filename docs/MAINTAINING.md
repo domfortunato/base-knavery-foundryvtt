@@ -258,9 +258,11 @@ General, Creation, Inventory, Rules, Rulebook, Printing.
   `…<label>Hint`. A missing hint key simply shows no hint.
 - A setting that changes derived data calls `reprepareActors()` (which uses `actor.reset()`) and
   `rerenderActorSheets()` in its `onChange`.
-- Hidden state settings: `rules-stamp`, `rules-keys`, `welcome-shown-version`, `market-hidden-aisles`,
+- Hidden state settings: `rules-stamp`, `rules-keys`, `market-hidden-aisles`,
   `market-hidden-aisles-1e`, `custom-portrait-list`, `portrait-galleries`, `random-portrait-source`.
 - `knave1e-starting-gear` is retired but still registered, so the stamp can read it in an old world.
+- `welcome-shown-version` is retired but still registered: nothing writes or reads it since the welcome
+  opens at every GM login, and old worlds have it stored (`rules.js` `AUTOMATIC_KEYS` ignores it).
 
 ### 1.10 The GM dashboard
 
