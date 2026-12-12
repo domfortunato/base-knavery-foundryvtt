@@ -804,6 +804,11 @@ await withSettings(gm, async () => {
       };
     });
     await closeDialogs();
+    // Creation ends by leaving Char Gen Mode and opening the sheet: wait for both, then close it, so it does not
+    // open later on top of the next sheet this section measures.
+    await gm.waitForFunction(() => { const a = game.actors.getName("Probe Rolled"); return a?.system.generationEnabled === false && a.sheet.rendered; },
+      null, { timeout: T(15000) }).catch(() => {});
+    await gm.evaluate(() => game.actors.getName("Probe Rolled")?.sheet.close());
     ok(placeBox === false && rolled.made && !rolled.pointsWindow && (rolled.level > 1 || rolled.total === 3),
       "Random creation rolls the abilities (3d6) without the points window; placing them is a box to tick", JSON.stringify({ placeBox, ...rolled }));
 
