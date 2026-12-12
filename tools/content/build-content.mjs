@@ -731,7 +731,7 @@ journal(GUIDE_NAME, [
 <p>In the Actors sidebar, click <b>Create Character</b>. Type a name or leave it blank for a random one, choose a level from the range the Game Master allows, and press <b>Randomly Generated</b>. Under Knave 2e you may first tick <b>Place the 3 ability points myself</b>; otherwise 3d6 place them. Under Knave 1e a window shows your six scores, each the lowest of 3d6, and lets you <b>Swap</b> two; then <b>Choose your weapon</b>. A whispered card lists every roll. If you may not create actors, the GM's client makes the character for you, so the GM must be online.</p>
 <h2>The Knave page</h2>
 <ul>
-<li><b>Portrait:</b> click it to choose one from the galleries. <b>Name</b> and <b>Pronouns</b> beside it; <b>Alignment</b> and <b>Background</b> when the GM shows them; under Knave 2e your two <b>Careers</b>.</li>
+<li><b>Portrait:</b> click it to choose one from the galleries; <b>Show to all</b> under it puts it on everyone's screen. <b>Name</b> and <b>Pronouns</b> beside it; <b>Alignment</b> and <b>Background</b> when the GM shows them; under Knave 2e your two <b>Careers</b>.</li>
 <li><b>Abilities:</b> click the d20 by an ability to roll a check. The big number is the bonus, the small one its defense, 11 + bonus; the line under each says what it is for.</li>
 <li><b>Level, XP and Coins</b> under the abilities, with the XP bar.</li>
 <li><b>AC</b> in the shield: 11 + the armor points of your equipped armor. Type a number to override it; the arrow goes back to the armor.</li>
@@ -941,6 +941,7 @@ journal(GUIDE_NAME, [
 <p>The <b>Bestiary</b> compendium holds statistics only, under generic names: AC, HP, level, attacks, movement, morale and number appearing, and the three hirelings. Drag one to the scene, or let Create NPC roll its HP.</p>
 <h2>Portraits</h2>
 <p>Click a portrait to open the picker. Its tabs are the galleries: <b>Yours</b> (your portrait folder; <b>Rescan folder</b> after adding files, and players see the list you scanned), <b>Portraits</b> by Jon Aspeheim, <b>Lydia Comer</b> (people, or monsters for a monster), <b>Tlomdev</b> and <b>Icons</b> from game-icons.net, the last two in folders. Below: paste an image path or URL, or <b>Browse files</b>. Each gallery credits its artist with a link, and a shipped portrait brings its matching token. In Char Gen Mode a die rolls a random portrait from the source the Toggles page names: any gallery that is on, or one gallery (your folder among them).</p>
+<p><b>Show to all</b> under a portrait puts it on everyone else's screen: yours on any sheet, a player's on their own. A player who can't see the sheet gets the picture without the name, so a monster's face can be shown before it is named.</p>
 
 <p>The Toggles page decides which galleries show, and where random portraits come from.</p>
 `],

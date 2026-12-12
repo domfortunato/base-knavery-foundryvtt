@@ -19,11 +19,16 @@
   <section class="content knavery-pages">
     <div class="tab knavery-page knavery-page-knave {{tabs.knave.cssClass}}" data-group="primary" data-tab="knave">
       <div class="knavery-head">
-        <div class="portrait-wrap">
-          <img class="portrait" src="{{actor.img}}" data-action="editPortrait" data-tooltip="KNAVERY.ChoosePortrait" alt="" />
-          {{#if generationEnabled}}
-          <a class="portrait-roll" data-action="rollPortrait" data-tooltip="KNAVERY.RollPortrait"><i class="fas fa-dice-d20"></i></a>
-          <a class="portrait-pick" data-action="editPortrait" data-tooltip="KNAVERY.ChoosePortrait"><i class="fas fa-list-ul"></i></a>
+        <div class="portrait-col">
+          <div class="portrait-wrap">
+            <img class="portrait" src="{{actor.img}}" data-action="editPortrait" data-tooltip="KNAVERY.ChoosePortrait" alt="" />
+            {{#if generationEnabled}}
+            <a class="portrait-roll" data-action="rollPortrait" data-tooltip="KNAVERY.RollPortrait"><i class="fas fa-dice-d20"></i></a>
+            <a class="portrait-pick" data-action="editPortrait" data-tooltip="KNAVERY.ChoosePortrait"><i class="fas fa-list-ul"></i></a>
+            {{/if}}
+          </div>
+          {{#if canShowPortrait}}
+          <a class="portrait-show" data-action="showPortrait" data-tooltip="KNAVERY.ShowPortraitTip"><i class="fas fa-eye"></i> {{localize "KNAVERY.ShowPortrait"}}</a>
           {{/if}}
         </div>
 

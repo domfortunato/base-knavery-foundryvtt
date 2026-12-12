@@ -2581,6 +2581,35 @@ ol.combat-tracker li.combatant.knavery-drop-below {
     right: 32px;
 }
 
+/* The portrait's cell in the head grid: the portrait, then Show to all under it (2026-12-12). The link
+   sits outside .portrait-wrap, so the badges above keep to the portrait's corner. */
+.portrait-col {
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.knavery .portrait-show {
+    align-self: center;
+    margin-top: 3px;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--kn-muted);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.knavery .portrait-show i {
+    font-size: 11px;
+    margin-right: 2px;
+}
+
+.knavery .portrait-show:hover {
+    color: var(--kn-accent);
+    text-shadow: none;
+}
+
 .knavery-portrait-gallery {
     display: flex;
     flex-direction: column;

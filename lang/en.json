@@ -327,6 +327,8 @@
     "RollPortrait": "Roll a portrait",
     "ChoosePortrait": "Choose a portrait",
     "ChooseImage": "Choose an image",
+    "ShowPortrait": "Show to all",
+    "ShowPortraitTip": "Show this portrait to everyone. Anyone who can't see this sheet gets the picture without the name.",
 
     "RollCharacter": "Roll Character",
     "RollNpc": "Roll NPC",
@@ -1132,6 +1134,7 @@
 
     "Notify": {
       "NotEditable": "You can't edit {name}.",
+      "PortraitShown": "Showing {name}'s portrait to everyone.",
       "RandomizationDisabled": "The Game Master has turned off Char Gen Mode for players.",
       "TwoCareers": "A knave has two careers. Change one on the Growth page.",
       "AbilityBudget": "At level {level} a knave has {max} ability points in all; {n} were left to place.",

@@ -102,6 +102,9 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   attacks column.
   Every attack window lists the tokens the user can see as its Target (`visibleTargets`;
   other PCs hidden by default for a character), and the choice becomes the user's target.
+  **Show to all** under every sheet's portrait (2026-12-12; `art.js` `showPortrait`): the GM on any sheet, an owner
+  on theirs. It goes over the system socket, since core's `shareImage` relay drops a plain Player's, and each client
+  checks the sender and shows the actor's own image; the name only to those who can see the sheet.
 - Feature modules:
   - `rolls.js`: the edge prompt, checks, attacks, spells, dice
   - `damage.js`: chat-card buttons and the GM relay

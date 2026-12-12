@@ -6,8 +6,11 @@
  * and monsters), game-icons.net and tlomdev (category folders), and the GM's
  * own folder, whose file list the GM caches in a hidden world setting so
  * players (who usually cannot browse files) see it too.
+ *
+ * Show to all (2026-12-12): the link under a sheet's portrait puts it on every other user's screen.
  */
 import { SETTINGS_NS, SYS_PATH } from "./config.js";
+import { emit, onSocket } from "./socket.js";
 import { ART_CREDITS } from "./welcome-data.js";
 
 const L = (k) => game.i18n.localize(k);
@@ -327,3 +330,50 @@ export async function pickArt({ current, title, kind = "person", onPick, onRoll 
   });
   return dialog;
 }
+
+/* -------------------------------------------- */
+/*  Show to all                                  */
+/* -------------------------------------------- */
+
+/** Who may show an actor's portrait to the table: the GM, or the actor's owner; never Foundry's blank portrait. */
+export const mayShowPortrait = (actor, user = game.user) =>
+  !!actor?.img && actor.img !== CONST.DEFAULT_TOKEN && (user.isGM || actor.testUserPermission(user, "OWNER"));
+
+/**
+ * Show an actor's portrait to every other user. Core's `shareImage` relay drops a plain Player's share
+ * (the server takes it only from a Trusted Player or the GM), so the system's own channel carries it and each
+ * client checks the sender. The one who clicked gets a note, not the picture.
+ */
+export const showPortrait = (actor) => {
+  if (!mayShowPortrait(actor)) return;
+  emit("showPortrait", { uuid: actor.uuid, img: actor.img, name: actor.name });
+  ui.notifications.info("KNAVERY.Notify.PortraitShown", { format: { name: actor.name } });
+};
+
+/**
+ * The receiving side. A player's message counts only for an actor they own, and shows that actor's own image,
+ * never a path from the message; a GM's falls back to the path sent when the actor can't be loaded here (a
+ * compendium actor, a scene this user can't see). The name is the title only for those who can see the sheet.
+ */
+const shownPortraits = new Map(); // src → the picture window this client opened for it, while it loads and after
+export const registerPortraitShow = () => onSocket("showPortrait", (msg, senderId) => {
+  const sender = game.users.get(senderId);
+  if (!sender || senderId === game.user.id) return;
+  let actor = null;
+  try { actor = foundry.utils.fromUuidSync(String(msg.uuid ?? ""), { strict: false }); } catch { actor = null; }
+  if (!(actor instanceof Actor)) actor = null;
+  if (actor ? !mayShowPortrait(actor, sender) : !sender.isGM) return;
+  const src = actor ? actor.img : String(msg.img ?? "");
+  if (!src || src === CONST.DEFAULT_TOKEN) return;
+  // Shown again: the window already open (or still loading its picture) comes forward, no second one.
+  const ImagePopout = foundry.applications.apps.ImagePopout;
+  const mine = shownPortraits.get(src);
+  const open = (mine && mine.state >= foundry.applications.api.ApplicationV2.RENDER_STATES.NONE ? mine : null)
+    ?? [...foundry.applications.instances.values()].find((a) => a instanceof ImagePopout && a.rendered && a.options.src === src);
+  if (open) return void (open.rendered && open.bringToFront());
+  const name = actor ? actor.name : String(msg.name ?? "").slice(0, 200);
+  const showTitle = actor ? actor.testUserPermission(game.user, "LIMITED") : game.user.isGM;
+  const app = new ImagePopout({ src, uuid: actor?.uuid ?? null, showTitle, window: { title: name } });
+  shownPortraits.set(src, app);
+  app.render({ force: true });
+});

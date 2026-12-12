@@ -16,6 +16,7 @@ import { KnaveryActorSheet } from "./sheets/actor-sheet.js";
 import { KnaveryItemSheet } from "./sheets/item-sheet.js";
 import { registerSettings } from "./settings.js";
 import { initSocket, onSocket } from "./socket.js";
+import { registerPortraitShow } from "./art.js";
 import { bindRollCard, handleApplyDamage } from "./damage.js";
 import { bindOfferCard, registerOfferSocket } from "./item-offer.js";
 import { rebuildChangeLogCard, registerChangeLogTab } from "./change-log.js";
@@ -74,6 +75,7 @@ Hooks.once("init", () => {
   onSocket("applyDamage", handleApplyDamage);
   registerOfferSocket();
   registerCreationSocket();
+  registerPortraitShow();
   registerRequestSocket();
   registerPartyRefresh();
   registerCombatRefresh();

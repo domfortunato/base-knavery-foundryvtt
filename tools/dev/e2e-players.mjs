@@ -12,6 +12,9 @@
  *   5. Alice (no actor-create permission) creates a character through the GM.
  *   6. The GM's rulebook: Alice cannot open it until the GM lets players read
  *      it; then the GM's "show this page" opens it on Alice's client.
+ *   7. Show to all, under a sheet's portrait: the GM's monster reaches both
+ *      players without its name; Alice's own portrait reaches the GM and Bob;
+ *      a forged message from Bob reaches nobody; a blank portrait has no link.
  */
 import path from "node:path";
 import fs from "node:fs";
@@ -181,6 +184,69 @@ await waitForRulebook(alice);
 ok(true, "the GM's \"show this page\" opens the rulebook on Alice's client");
 await alice.locator("#knavery-rulebook").screenshot({ path: path.join(OUT, "rulebook-shown.png") });
 await alice.evaluate(() => foundry.applications.instances.get("knavery-rulebook")?.close());
+
+// 7. Show to all: the link under a sheet's portrait puts it on every other user's screen (2026-12-12).
+const popouts = (page) => page.evaluate(() => [...foundry.applications.instances.values()]
+  .filter((a) => a instanceof foundry.applications.apps.ImagePopout && a.rendered)
+  .map((a) => ({ src: a.options.src, title: a.options.window.title ?? "" })));
+const closePopouts = (page) => page.evaluate(() => Promise.all([...foundry.applications.instances.values()]
+  .filter((a) => a instanceof foundry.applications.apps.ImagePopout).map((a) => a.close())));
+const waitPopout = (page, src) => page.waitForFunction((s) => [...foundry.applications.instances.values()]
+  .some((a) => a instanceof foundry.applications.apps.ImagePopout && a.rendered && a.options.src === s), src, { timeout: 15000 });
+const openSheet = async (page, id) => {
+  const sheetId = await page.evaluate(async (x) => { const s = game.actors.get(x).sheet; await s.render({ force: true }); return s.id; }, id);
+  await page.waitForSelector(`[id="${sheetId}"] .knavery-head`, { timeout: 15000 });
+  return `[id="${sheetId}"]`;
+};
+const SKULL = "icons/svg/skull.svg";
+const ALICE_IMG = "systems/base-knavery/art/jon-aspeheim/portraits/dwarf_02.webp";
+const monsterId = await gm.evaluate(async (img) => (await Actor.create({
+  name: "Probe Portrait Monster", type: "npc", img, ownership: { default: 0 }, system: { role: "monster" },
+})).id, SKULL);
+const monsterSheet = await openSheet(gm, monsterId);
+const place = await gm.evaluate((sel) => {
+  const root = document.querySelector(sel);
+  const img = root.querySelector(".portrait-wrap .portrait")?.getBoundingClientRect();
+  const link = root.querySelector('.portrait-show[data-action="showPortrait"]')?.getBoundingClientRect();
+  return img && link ? { under: link.top >= img.bottom - 1, inside: link.left >= img.left - 1 && link.right <= img.right + 1, text: root.querySelector(".portrait-show").textContent.trim() } : null;
+}, monsterSheet);
+ok(place?.under && place?.inside && place?.text === "Show to all", "the GM's monster sheet has Show to all under its portrait", JSON.stringify(place));
+await gm.locator(`${monsterSheet} [data-action="showPortrait"]`).click();
+await waitPopout(alice, SKULL);
+await waitPopout(bob, SKULL);
+await gm.locator(`${monsterSheet} [data-action="showPortrait"]`).click();
+await gm.waitForTimeout(2000);
+const [mA, mB, mG] = [await popouts(alice), await popouts(bob), await popouts(gm)];
+ok(mA.length === 1 && mB.length === 1 && mA[0].title === "" && mB[0].title === "",
+  "the GM's Show to all puts the monster on Alice's and Bob's screens without its name, once after two clicks", JSON.stringify({ mA, mB }));
+ok(mG.length === 0, "the GM, who clicked, gets no picture", JSON.stringify(mG));
+await alice.locator(".image-popout").screenshot({ path: path.join(OUT, "portrait-shown.png") }).catch(() => {});
+await Promise.all([alice, bob, gm].map(closePopouts));
+await gm.evaluate((id) => game.actors.get(id).sheet.close(), monsterId);
+
+const aliceSheet = await openSheet(alice, ids.a);
+await alice.evaluate(([id, img]) => game.actors.get(id).update({ img }), [ids.a, ALICE_IMG]);
+await alice.waitForSelector(`${aliceSheet} [data-action="showPortrait"]`, { timeout: 15000 });
+await alice.locator(`${aliceSheet} [data-action="showPortrait"]`).click();
+await waitPopout(gm, ALICE_IMG);
+await waitPopout(bob, ALICE_IMG);
+await alice.waitForTimeout(1000);
+const [aG, aB, aA] = [await popouts(gm), await popouts(bob), await popouts(alice)];
+ok(aG[0]?.title === "Probe Alice PC" && aB.length === 1 && aA.length === 0,
+  "Alice's Show to all on her own character reaches the GM (with the name) and Bob, not herself", JSON.stringify({ aG, aB, aA }));
+await Promise.all([alice, bob, gm].map(closePopouts));
+
+await bob.evaluate((uuid) => {
+  game.socket.emit("system.base-knavery", { action: "showPortrait", uuid, img: "icons/svg/eye.svg", name: "Forged" });
+  game.socket.emit("system.base-knavery", { action: "showPortrait", uuid: "Actor.noSuchActor00000", img: "icons/svg/eye.svg", name: "Forged" });
+}, `Actor.${ids.a}`);
+await gm.waitForTimeout(2000);
+const [fG, fA] = [await popouts(gm), await popouts(alice)];
+ok(fG.length === 0 && fA.length === 0, "a Show to all Bob forges for Alice's character, or for no actor, reaches nobody", JSON.stringify({ fG, fA }));
+const bobSheet = await openSheet(bob, ids.b);
+const blank = await bob.evaluate((sel) => document.querySelectorAll(`${sel} [data-action="showPortrait"]`).length, bobSheet);
+ok(blank === 0, "Bob's character, still on the blank portrait, has no Show to all", String(blank));
+await bob.evaluate((id) => game.actors.get(id).sheet.close(), ids.b);
 
 // Cleanup.
 await gm.evaluate(async () => {

@@ -18,7 +18,7 @@ import { abilityHint, healingRule, usesCareers, usesQuality, usesWounds } from "
 import { canRepair, qualityOf, repairAny, repairCost, repairsByQuality } from "../quality.js";
 import { canSell, sellItem } from "../treasure.js";
 import { attackRow, castSpell, openAttack, rollAttack, rollCheck, rollDamage, rollDieOfFate, rollMorale } from "../rolls.js";
-import { pickArt, randomPortraitPair, setActorArt } from "../art.js";
+import { mayShowPortrait, pickArt, randomPortraitPair, setActorArt, showPortrait } from "../art.js";
 import { drawFrom, pickFrom } from "../compendium.js";
 import {
   addCareer, chooseCareer, drawCareerExcept, pickCareerItem, postGenerationCard, regenerateCharacter,
@@ -144,6 +144,8 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
       printSheet: KnaveryActorSheet.#onPrint,
       editPortrait: owned(KnaveryActorSheet.#onEditPortrait),
       rollPortrait: owned(mayRandomize(KnaveryActorSheet.#onRollPortrait)),
+      // The GM's or the owner's, whether or not the sheet is editable (a compendium's, a locked one): art.js checks.
+      showPortrait: KnaveryActorSheet.#onShowPortrait,
       rollName: owned(mayRandomize(KnaveryActorSheet.#onRollName)),
       pickName: owned(mayRandomize(KnaveryActorSheet.#onPickName)),
       rollTrait: owned(mayRandomize(KnaveryActorSheet.#onRollTrait)),
@@ -506,6 +508,7 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
       isGM: game.user.isGM,
       editable: this.isEditable,
       limitedView: actor.limited && !actor.isOwner,
+      canShowPortrait: mayShowPortrait(actor),
       idp: this.id,
       generationEnabled: gen,
       mayEditAbilities: this.isEditable && mayEditAbilities(actor),
@@ -754,6 +757,11 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
       onRoll: this.actor.system.generationEnabled === true && this._mayRandomize()
         ? () => KnaveryActorSheet.#onRollPortrait.call(this) : null,
     });
+  }
+
+  /** Show to all: the portrait on every other user's screen (art.js). */
+  static #onShowPortrait() {
+    showPortrait(this.actor);
   }
 
   static async #onRollPortrait() {
