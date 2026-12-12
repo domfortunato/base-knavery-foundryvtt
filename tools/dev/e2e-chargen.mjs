@@ -617,15 +617,18 @@ await withSettings(gm, async () => {
         strRaised: el.querySelector(".STR-ability")?.classList.contains("raised") ?? null,
         footer: el.querySelector(".knavery-compat-caption")?.textContent ?? "",
       };
-      // Opened again with the fonts already in, the way a GM opens a sheet mid-session: the fit once ran too early
-      // there and left the window at its opening 660px (user, 2026-12-12).
-      await pc.sheet.close();
+      // A sheet first opened with the fonts already in, the way a GM opens one mid-session: the fit once ran too
+      // early there and left the window at its opening 660px (user, 2026-12-12). A copy of the character, since a
+      // sheet reopened keeps the size it had.
       await document.fonts.ready;
-      await pc.sheet.render({ force: true });
+      const twin = await Actor.create({ ...pc.toObject(), _id: undefined, name: "Probe Fit Twin" });
+      await twin.sheet.render({ force: true });
       await wait(900);
-      const again = pc.sheet.element;
+      const again = twin.sheet.element;
       out.height2 = Math.round(again.getBoundingClientRect().height);
       out.over2 = (() => { const c = again.querySelector(".window-content"); return c ? c.scrollHeight - c.clientHeight : null; })();
+      await twin.sheet.close();
+      await twin.delete();
       const npc = await Actor.create({ name: "Probe Wolf", type: "npc" });
       await npc.sheet.render({ force: true });
       await wait(900);
@@ -645,8 +648,8 @@ await withSettings(gm, async () => {
     ok(Math.abs(r.width - exp) < 30 && Math.abs(r.npcWidth - 640 * r.k) < 40, "a character sheet opens narrow (440px); an NPC's stays at 640", JSON.stringify(r));
     ok(r.height >= 660 * r.k - 40 && r.over !== null && (r.over <= 1 || r.height >= r.vh - 2),
       "and opens tall enough for the whole Knave page (or the whole screen)", JSON.stringify(r));
-    ok(r.over2 !== null && (r.over2 <= 1 || r.height2 >= r.vh - 2),
-      "and again when reopened with the fonts already loaded", JSON.stringify(r));
+    ok(r.over2 !== null && (r.over2 <= 1 || r.height2 >= r.vh - 2) && Math.abs(r.height2 - r.height) <= 2,
+      "and so does a sheet first opened with the fonts already loaded", JSON.stringify(r));
     ok(!r.playColumn && !r.disabled && r.enabled, "no attacks column; the Attack button is always there (an improvised attack needs no weapon)", JSON.stringify(r));
     ok(r.dexRaised === true && r.strRaised === false, "a score above 0 is marked raised, a 0 is not", JSON.stringify(r));
     ok(r.footer.includes("unofficial fan-made Foundry system for Knave (first and second editions)"), "the sheet footer reads the new sentence", r.footer);
