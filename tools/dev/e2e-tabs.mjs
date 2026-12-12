@@ -25,8 +25,12 @@ const ok = (cond, label, extra = "") => {
 };
 
 // A Web Lock needs a secure page: the fleet reaches its boxes over plain http, so the browser is told to treat the
-// server as secure, as https or localhost would be. Part 5 forces the lease that plain http uses.
-const browser = await chromium.launch({ args: [`--unsafely-treat-insecure-origin-as-secure=${new URL(FOUNDRY_URL).origin}`] });
+// server as secure, as https or localhost would be (full Chromium: the headless shell ignores the switch). Part 5
+// forces the lease that plain http uses.
+const browser = await chromium.launch({
+  channel: "chromium",
+  args: [`--unsafely-treat-insecure-origin-as-secure=${new URL(FOUNDRY_URL).origin}`],
+});
 watchdog(300000, "e2e-tabs", () => browser.close());
 const errors = [];
 const track = (page) => { errors.push(watchErrors(page)); return page; };
