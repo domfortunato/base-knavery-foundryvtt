@@ -648,7 +648,7 @@ await withSettings(gm, async () => {
     ok(Math.abs(r.width - exp) < 30 && Math.abs(r.npcWidth - 640 * r.k) < 40, "a character sheet opens narrow (440px); an NPC's stays at 640", JSON.stringify(r));
     ok(r.height >= 660 * r.k - 40 && r.over !== null && (r.over <= 1 || r.height >= r.vh - 2),
       "and opens tall enough for the whole Knave page (or the whole screen)", JSON.stringify(r));
-    ok(r.over2 !== null && (r.over2 <= 1 || r.height2 >= r.vh - 2) && Math.abs(r.height2 - r.height) <= 2,
+    ok(r.over2 !== null && r.height2 > 660 * r.k && (r.over2 <= 1 || r.height2 >= r.vh - 2),
       "and so does a sheet first opened with the fonts already loaded", JSON.stringify(r));
     ok(!r.playColumn && !r.disabled && r.enabled, "no attacks column; the Attack button is always there (an improvised attack needs no weapon)", JSON.stringify(r));
     ok(r.dexRaised === true && r.strRaised === false, "a score above 0 is marked raised, a 0 is not", JSON.stringify(r));
