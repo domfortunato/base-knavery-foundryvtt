@@ -218,6 +218,7 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
   };
 
   #expandedRows = new Set();
+  #fitOnOpen = false;
   #traitsCollapsed = false;
   #dragDrop = null;
 
@@ -640,7 +641,21 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
     });
     this.#countBackstory(root);
     placeRailSoon(this);
-    if (options.isFirstRender && this.actor.type === "character") this.#fitKnavePage();
+    if (options.isFirstRender && this.actor.type === "character") this.#fitOnOpen = true;
+  }
+
+  /**
+   * Core gives a window its opening size last in a render, after `_onRender` and `_postRender`; until then the
+   * window is as tall as its content, so a page measured there never overflows. The fit waits for the whole render.
+   * (Measured from `_onRender`, it worked only while the sheet's fonts were still loading: user, 2026-12-12.)
+   */
+  async render(options = {}, _options = {}) {
+    const result = await super.render(options, _options);
+    if (this.#fitOnOpen) {
+      this.#fitOnOpen = false;
+      await this.#fitKnavePage();
+    }
+    return result;
   }
 
   /**
