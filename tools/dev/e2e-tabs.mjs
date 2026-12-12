@@ -5,18 +5,34 @@
  *   FOUNDRY_URL=http://<your-foundry-host>:30000 node tools/dev/e2e-tabs.mjs
  *
  * The GM in two tabs of one browser, Alice in another browser.
- *   1. The first GM tab is the duty tab, the second waits, by a Web Lock (the browser treats the server as
- *      secure, as it would over https).
+ *   1. The first GM tab is the duty tab, the second waits, by a Web Lock (the pages reach the server through a
+ *      relay on 127.0.0.1, which the browser trusts as it would https).
  *   2. Alice asks the GM for a character: one is made, not one a tab.
  *   3. A change made in the second tab posts one change-log card; an item added in the first, one.
  *   4. The duty tab closes: the second takes over, and Alice's next character is made once.
  *   5. The lease (forced, as on plain http): the first tab holds it, the second answers for it when the
  *      first closes, and a new tab takes over a lease whose holder no longer answers.
  */
+import net from "node:net";
 import { chromium } from "playwright";
-import {
+
+// A Web Lock needs a secure page, and the fleet reaches its boxes over plain http. A relay on 127.0.0.1 (which the
+// browser trusts, as it would https) passes every byte to the server, so the pages, the joins and the sockets go
+// through it. Part 5 forces the lease that plain http uses.
+const server = new URL(process.env.FOUNDRY_URL ?? "http://localhost:30000");
+const relay = net.createServer((client) => {
+  const upstream = net.connect(Number(server.port || 80), server.hostname);
+  const end = () => { client.destroy(); upstream.destroy(); };
+  client.on("error", end);
+  upstream.on("error", end);
+  client.pipe(upstream).pipe(client);
+});
+await new Promise((resolve) => { relay.listen(0, "127.0.0.1", resolve); });
+relay.unref();
+process.env.FOUNDRY_URL = `http://127.0.0.1:${relay.address().port}`;
+const {
   FOUNDRY_URL, TIME_SCALE, VIEWPORT, dismissChrome, joinAs, joinAsGM, watchErrors, watchdog,
-} from "./lib.mjs";
+} = await import("./lib.mjs");
 
 let failures = 0;
 const ok = (cond, label, extra = "") => {
@@ -24,13 +40,7 @@ const ok = (cond, label, extra = "") => {
   else { failures++; console.error(`  FAIL  ${label} ${extra}`); }
 };
 
-// A Web Lock needs a secure page: the fleet reaches its boxes over plain http, so the browser is told to treat the
-// server as secure, as https or localhost would be (full Chromium: the headless shell ignores the switch). Part 5
-// forces the lease that plain http uses.
-const browser = await chromium.launch({
-  channel: "chromium",
-  args: [`--unsafely-treat-insecure-origin-as-secure=${new URL(FOUNDRY_URL).origin}`],
-});
+const browser = await chromium.launch();
 watchdog(300000, "e2e-tabs", () => browser.close());
 const errors = [];
 const track = (page) => { errors.push(watchErrors(page)); return page; };
