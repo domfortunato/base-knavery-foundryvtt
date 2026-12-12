@@ -8,8 +8,23 @@
  * Gated by the `change-log` world setting.
  */
 import { ABILITIES, FLAG_SCOPE, SETTINGS_NS } from "./config.js";
+import { TAB_ID } from "./duty.js";
 
 const esc = (s) => foundry.utils.escapeHTML(String(s ?? ""));
+
+/**
+ * The tab that makes a change posts its card. Every tab of a user sees that user's `userId` as its own, so
+ * the operation carries the tab it came from (`knaveryTab`; options reach every client with the change).
+ * An operation without the mark is taken as this tab's, as before.
+ */
+export const registerChangeLogTab = () => {
+  const mark = (options) => { if (options && typeof options === "object") options.knaveryTab = TAB_ID; };
+  Hooks.on("preUpdateActor", (_doc, _changes, options) => mark(options));
+  Hooks.on("preCreateItem", (_doc, _data, options) => mark(options));
+  Hooks.on("preUpdateItem", (_doc, _changes, options) => mark(options));
+  Hooks.on("preDeleteItem", (_doc, options) => mark(options));
+};
+const fromThisTab = (options, userId) => userId === game.user.id && (options.knaveryTab ?? TAB_ID) === TAB_ID;
 const L = (k) => game.i18n.localize(k);
 
 /** Tracked scalar fields: source path -> label thunk. */
@@ -98,7 +113,7 @@ const post = (actor, entries, userId, action = null) => {
 
 /** After an actor update: diff against the stash and post. */
 export const postActorChanges = (actor, before, options, userId) => {
-  if (!before || userId !== game.user.id || options.knNoLog || !enabled()) return;
+  if (!before || !fromThisTab(options, userId) || options.knNoLog || !enabled()) return;
   const src = actor.toObject();
   const entries = [];
   for (const p of Object.keys(before)) {
@@ -110,7 +125,7 @@ export const postActorChanges = (actor, before, options, userId) => {
 
 /** After items were created or deleted on an actor. */
 export const postItemChanges = (actor, added, documents, options, userId) => {
-  if (userId !== game.user.id || options.knNoLog || !enabled()) return;
+  if (!fromThisTab(options, userId) || options.knNoLog || !enabled()) return;
   const entries = documents.map((d) => ({ k: "item", added, name: d.name }));
   if (entries.length) post(actor, entries, userId);
 };
@@ -131,7 +146,7 @@ export const stashItemAudit = (actor, changes, options) => {
 
 /** After embedded item updates. */
 export const postItemUpdates = (actor, documents, options, userId) => {
-  if (userId !== game.user.id || options.knNoLog || !enabled()) return;
+  if (!fromThisTab(options, userId) || options.knNoLog || !enabled()) return;
   const entries = [];
   for (const d of documents) {
     const before = options.knavery?.[d.id]?.itemAudit;

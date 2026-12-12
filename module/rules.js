@@ -9,6 +9,7 @@
  * stores nothing and plays the 1e defaults.
  */
 import { COINS_PER_SLOT, CORE_RULE_KEYS, RULES_ALSO, RULES_PRESETS, SETTINGS_NS } from "./config.js";
+import { isDutyGM } from "./duty.js";
 
 const RULE_KEYS = Object.keys(RULES_PRESETS["1e"]);
 /** Settings a fresh world writes by itself, which do not make it an old world. */
@@ -108,7 +109,7 @@ const topUpRules = async (stamp) => {
  * the client to do it. A stamped world still learns rules added since (`topUpRules`).
  */
 export const stampRules = async () => {
-  if (!game.user.isGM || !game.users.activeGM?.isSelf) return null;
+  if (!isDutyGM()) return null;
   const stamped = game.settings.get(SETTINGS_NS, "rules-stamp");
   if (stamped) { await topUpRules(stamped); return null; }
   const stored = storedKeys();

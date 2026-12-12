@@ -6,6 +6,7 @@
  */
 import { FLAG_SCOPE } from "./config.js";
 import { emit } from "./socket.js";
+import { whenDutyGM } from "./duty.js";
 import { rollDamage } from "./rolls.js";
 import { openWearDialog, wearTaken } from "./quality.js";
 
@@ -72,7 +73,7 @@ export const applyDamageToTargets = async (uuids, amount, { direct = false, sour
  */
 export const handleApplyDamage = async (msg, senderId) => {
   const sender = game.users.get(senderId);
-  if (!game.user.isActiveGM || !sender) return;
+  if (!sender || !(await whenDutyGM())) return;
   const message = game.messages.get(String(msg?.messageId ?? ""));
   const total = cardDamage(message);
   if (!message || message.author?.id !== senderId || total === null) return;

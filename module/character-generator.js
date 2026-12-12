@@ -29,6 +29,7 @@ import { firstLevelHpFormula, randomAbilityPicks, rollLevelHp } from "./level-up
 import { levelLadder } from "./data-models.js";
 import { randomPortraitPair } from "./art.js";
 import { emit, onSocket } from "./socket.js";
+import { isDutyGM, whenDutyGM } from "./duty.js";
 import { mayEditCareers } from "./edit-gates.js";
 import { traitShown } from "./settings.js";
 import { abilityHint, creationAbilities, startingKit, usesCareers, usesPrices1e } from "./rules.js";
@@ -43,7 +44,7 @@ const OLD_CAREER_ICON = `${SYS_PATH}/icons/background.svg`;
 
 /** The active GM swaps the old career art for the scroll, on world and actor careers. */
 export const updateCareerIcons = async () => {
-  if (!game.user.isActiveGM) return;
+  if (!isDutyGM()) return;
   const stale = (i) => i.type === "career" && i.img === OLD_CAREER_ICON;
   const fix = (i) => ({ _id: i.id, img: CAREER_ICON });
   const world = game.items.filter(stale).map(fix);
@@ -821,7 +822,7 @@ const generationInFlight = new Set();
 /** GM side of a player's creation request. The player is always answered. */
 export const registerCreationSocket = () => {
   onSocket("generatePC", async (msg, senderId) => {
-    if (!game.user.isActiveGM) return;
+    if (!(await whenDutyGM())) return;
     const user = game.users.get(senderId);
     if (!user || generationInFlight.has(senderId)) return;
     const answer = (data) => emit("pcGenerated", data, { recipients: [senderId] });

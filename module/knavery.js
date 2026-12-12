@@ -18,7 +18,7 @@ import { registerSettings } from "./settings.js";
 import { initSocket, onSocket } from "./socket.js";
 import { bindRollCard, handleApplyDamage } from "./damage.js";
 import { bindOfferCard, registerOfferSocket } from "./item-offer.js";
-import { rebuildChangeLogCard } from "./change-log.js";
+import { rebuildChangeLogCard, registerChangeLogTab } from "./change-log.js";
 import { createCharacter, createCharacterInteractive, registerCreationSocket, updateCareerIcons } from "./character-generator.js";
 import { createNpc, createNpcInteractive } from "./npc-generator.js";
 import { openSpellGenerator } from "./spell-generator.js";
@@ -35,6 +35,7 @@ import { applyRules, currentRules, offerRulesSwitch, stampRules } from "./rules.
 import { openRulebookTablesReview } from "./rulebook-import.js";
 import { loadKeyIndexes, registerKeyIndexFields, stampTableKeys } from "./keys.js";
 import { registerI18nHelpers } from "./i18n.js";
+import { dutyMode, dutySettled, isDutyGM, isDutyTab, startDutyElection } from "./duty.js";
 import { bindHazardCard, endTurn, registerClockSetting } from "./hazard.js";
 import { bindMoraleCard, checkBreakingPoints, payWage, rally } from "./hirelings.js";
 
@@ -44,6 +45,9 @@ Hooks.once("init", () => {
   console.log("Base Knavery | init");
 
   CONFIG.KNAVERY = KNAVERY;
+  // One tab of each user does the once-only jobs (duty.js), before any socket message is handled.
+  startDutyElection();
+  registerChangeLogTab();
   registerKeyIndexFields();
   registerI18nHelpers();
   CONFIG.Actor.documentClass = KnaveryActor;
@@ -122,6 +126,8 @@ Hooks.once("init", () => {
     currentRules,
     applyRules,
     offerRulesSwitch,
+    /** Whether this tab does the once-only jobs, of its user (`isTab`) or of the GM (`isGM`); duty.js. */
+    duty: { isTab: isDutyTab, isGM: isDutyGM, mode: dutyMode, settled: dutySettled },
     /** Flip one of the player-tool switches (used by the shipped macros). */
     toggle: async (key) => {
       if (!game.user.isGM) return ui.notifications.warn("KNAVERY.Notify.GmOnly", { localize: true });
@@ -300,6 +306,8 @@ Hooks.once("ready", async () => {
   console.log("Base Knavery | ready");
   // The packs' indexes with the key flags (keys.js), before anything looks a table or item up.
   await loadKeyIndexes();
+  // The login jobs below run in one tab only (duty.js): know which first.
+  await dutySettled();
   // An older world keeps Knave 2e, a new one plays 1e (rules.js), before the welcome says which.
   await stampRules().catch((err) => console.error("Base Knavery | stamping the rules failed", err));
   maybeOpenWelcome();

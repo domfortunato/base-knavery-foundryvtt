@@ -24,6 +24,7 @@
  * core's setting says so, and is stored, so a client that reloads agrees.
  */
 import { FLAG_SCOPE, SETTINGS_NS } from "./config.js";
+import { isDutyGM } from "./duty.js";
 
 const L = (k) => game.i18n.localize(k);
 const F = (k, d) => game.i18n.format(k, d);
@@ -216,7 +217,7 @@ export class KnaveryCombat extends foundry.documents.Combat {
   _onUpdate(changed, options, userId) {
     super._onUpdate(changed, options, userId);
     if (!("round" in changed) || options.direction === -1 || !(this.round > 0)) return;
-    if (!game.user.isActiveGM || !sidesOn() || this.groupInitiative?.round === this.round) return;
+    if (!isDutyGM() || !sidesOn() || this.groupInitiative?.round === this.round) return;
     if (!this.combatants.size) return;
     this.#advanceRound();
   }
@@ -229,7 +230,7 @@ export class KnaveryCombat extends foundry.documents.Combat {
   /** A combatant added after the round's roll takes its side's place. */
   _onCreateDescendantDocuments(parent, collection, documents, data, options, userId) {
     super._onCreateDescendantDocuments(parent, collection, documents, data, options, userId);
-    if (collection !== "combatants" || !game.user.isActiveGM || !sidesOn()) return;
+    if (collection !== "combatants" || !isDutyGM() || !sidesOn()) return;
     const group = this.groupInitiative;
     if (group?.round !== this.round) return;
     const updates = documents.filter((c) => c.initiative === null).map((c) => ({ _id: c.id, initiative: sideValue(c, group.pcsFirst) }));

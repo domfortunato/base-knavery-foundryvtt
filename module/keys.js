@@ -15,6 +15,7 @@
  * English pattern, so items made before 0.4.0 keep working.
  */
 import { FLAG_SCOPE } from "./config.js";
+import { isDutyGM } from "./duty.js";
 
 /** The key of an English name: lower case, accents dropped, runs of anything else one "-". */
 export const keyOf = (name) => String(name ?? "").normalize("NFKD").replace(/[̀-ͯ]/g, "")
@@ -115,7 +116,7 @@ export const loadKeyIndexes = () => Promise.all(game.packs
  * it; the stamp only makes the name free to change.
  */
 export const stampTableKeys = async () => {
-  if (!game.user.isActiveGM) return;
+  if (!isDutyGM()) return;
   const updates = game.tables.filter((t) => !docKey(t) && keyOf(t.name))
     .map((t) => ({ _id: t.id, [`flags.${FLAG_SCOPE}.key`]: keyOf(t.name) }));
   if (updates.length) await RollTable.implementation.updateDocuments(updates);

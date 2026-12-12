@@ -1,0 +1,149 @@
+#!/usr/bin/env node
+/**
+ * Two-tab probe: one tab of each user does the once-only jobs (module/duty.js).
+ *
+ *   FOUNDRY_URL=http://<your-foundry-host>:30000 node tools/dev/e2e-tabs.mjs
+ *
+ * The GM in two tabs of one browser, Alice in another browser.
+ *   1. The first GM tab is the duty tab, the second waits (a Web Lock on a secure page, else the lease).
+ *   2. Alice asks the GM for a character: one is made, not one a tab.
+ *   3. A change made in the second tab posts one change-log card; an item added in the first, one.
+ *   4. The duty tab closes: the second takes over, and Alice's next character is made once.
+ *   5. The lease (forced, as on plain http): the first tab holds it, the second answers for it when the
+ *      first closes, and a new tab takes over a lease whose holder no longer answers.
+ */
+import { chromium } from "playwright";
+import {
+  FOUNDRY_URL, TIME_SCALE, VIEWPORT, dismissChrome, joinAs, joinAsGM, watchErrors, watchdog,
+} from "./lib.mjs";
+
+let failures = 0;
+const ok = (cond, label, extra = "") => {
+  if (cond) console.log(`  ok    ${label}`);
+  else { failures++; console.error(`  FAIL  ${label} ${extra}`); }
+};
+
+const browser = await chromium.launch();
+watchdog(300000, "e2e-tabs", () => browser.close());
+const errors = [];
+const track = (page) => { errors.push(watchErrors(page)); return page; };
+
+/** A second tab of a signed-in browser: straight to the game, no join form. */
+const openGame = async (page) => {
+  await page.goto(`${FOUNDRY_URL}/game`, { waitUntil: "domcontentloaded", timeout: 60000 });
+  await page.waitForFunction(() => globalThis.game?.ready === true, null, { timeout: 90000 * TIME_SCALE });
+  await dismissChrome(page);
+};
+const duty = (page) => page.evaluate(async () => {
+  await game.knavery.duty.settled();
+  return { tab: game.knavery.duty.isTab(), gm: game.knavery.duty.isGM(), mode: game.knavery.duty.mode() };
+});
+const waitDuty = (page, timeout = 25000) => page.waitForFunction(() => game.knavery.duty.isTab(), null, { timeout: timeout * TIME_SCALE });
+
+const ctxG = await browser.newContext({ viewport: VIEWPORT });
+const A = track(await ctxG.newPage());
+await joinAsGM(A);
+const ids = await A.evaluate(async () => {
+  const keep = {
+    gen: game.settings.get("base-knavery", "allow-player-generate"),
+    log: game.settings.get("base-knavery", "change-log"),
+  };
+  await game.settings.set("base-knavery", "allow-player-generate", true);
+  await game.settings.set("base-knavery", "change-log", true);
+  for (const a of game.actors.filter((x) => x.name.startsWith("Probe Tabs"))) await a.delete();
+  const pc = await Actor.create({ name: "Probe Tabs PC", type: "character", system: { coins: 10 } });
+  return { keep, pc: pc.id, lease: `base-knavery.duty.${game.world.id}.${game.user.id}`, secure: window.isSecureContext };
+});
+const B = track(await ctxG.newPage());
+await openGame(B);
+const alice = track(await (await browser.newContext({ viewport: VIEWPORT })).newPage());
+await joinAs(alice, "Alice");
+
+// 1. Two GM tabs: one duty tab.
+const expectMode = ids.secure ? "lock" : "lease";
+const dA = await duty(A);
+const dB = await duty(B);
+ok(dA.tab && dA.gm && dA.mode === expectMode, `the first GM tab does the GM's jobs (${expectMode})`, JSON.stringify(dA));
+ok(!dB.tab && !dB.gm && dB.mode === expectMode, "the second GM tab waits", JSON.stringify(dB));
+
+/** Alice asks the GM for a character; how many came of it. */
+const madeFor = async (gm, name) => {
+  await alice.evaluate((n) => game.socket.emit("system.base-knavery", { action: "generatePC", level: 1, name: n }), name);
+  await gm.waitForFunction((n) => game.actors.some((a) => a.name === n), name, { timeout: 30000 * TIME_SCALE });
+  await gm.waitForTimeout(3000 * TIME_SCALE);
+  return gm.evaluate((n) => game.actors.filter((a) => a.name === n).length, name);
+};
+
+// 2. A player's request: once.
+const one = await madeFor(A, "Probe Tabs One");
+ok(one === 1, "Alice's character is made once, not once a GM tab", `made ${one}`);
+
+// 3. The change log: the tab that made the change posts its card.
+const logs = (page) => page.evaluate((id) => game.messages
+  .filter((m) => m.getFlag("base-knavery", "changeLog") && m.speaker?.actor === id).length, ids.pc);
+const logged = async (page, before) => {
+  await page.waitForFunction(([id, n]) => game.messages
+    .filter((m) => m.getFlag("base-knavery", "changeLog") && m.speaker?.actor === id).length > n, [ids.pc, before],
+  { timeout: 15000 * TIME_SCALE }).catch(() => {});
+  await page.waitForTimeout(2500 * TIME_SCALE);
+  return (await logs(page)) - before;
+};
+let before = await logs(A);
+await B.evaluate((id) => game.actors.get(id).update({ "system.coins": 25 }), ids.pc);
+const coinCards = await logged(A, before);
+ok(coinCards === 1, "a change made in the second tab posts one change-log card", `posted ${coinCards}`);
+before = await logs(A);
+await A.evaluate((id) => game.actors.get(id).createEmbeddedDocuments("Item", [{ name: "Probe Tabs Rope", type: "item" }]), ids.pc);
+const itemCards = await logged(A, before);
+ok(itemCards === 1, "an item added in the first tab posts one change-log card", `posted ${itemCards}`);
+
+// 4. The duty tab closes: the other takes over.
+await A.close();
+const tookOver = await waitDuty(B).then(() => true, () => false);
+ok(tookOver, "closing the duty tab hands the GM's jobs to the other tab");
+const two = await madeFor(B, "Probe Tabs Two");
+ok(two === 1, "after the hand-over, Alice's next character is made once", `made ${two}`);
+await ctxG.close();
+await alice.waitForFunction(() => !game.users.find((u) => u.isGM)?.active, null, { timeout: 15000 * TIME_SCALE }).catch(() => {});
+
+// 5. The lease, as on plain http.
+const ctxL = await browser.newContext({ viewport: VIEWPORT });
+await ctxL.addInitScript(() => localStorage.setItem("base-knavery.duty-mode", "lease"));
+const C = track(await ctxL.newPage());
+await joinAsGM(C);
+const D = track(await ctxL.newPage());
+await openGame(D);
+const dC = await duty(C);
+const dD = await duty(D);
+ok(dC.tab && dC.mode === "lease" && !dD.tab && dD.mode === "lease", "lease: the first tab holds it, the second waits",
+  JSON.stringify({ dC, dD }));
+const three = await madeFor(C, "Probe Tabs Three");
+ok(three === 1, "lease: Alice's character is made once", `made ${three}`);
+await C.close();
+const leaseOver = await waitDuty(D).then(() => true, () => false);
+ok(leaseOver, "lease: closing the holder hands it to the other tab");
+const four = await madeFor(D, "Probe Tabs Four");
+ok(four === 1, "lease: after the hand-over, Alice's next character is made once", `made ${four}`);
+await D.close();
+// A lease left by a tab that died without closing: a new tab asks, hears nothing, and takes over.
+const E = track(await ctxL.newPage());
+await E.addInitScript((key) => localStorage.setItem(key, JSON.stringify({ tab: "probe-ghost", at: Date.now() })), ids.lease);
+await openGame(E);
+const dE = await duty(E);
+ok(dE.tab && dE.gm, "lease: a new tab takes over a lease whose holder no longer answers", JSON.stringify(dE));
+
+// Cleanup.
+await E.evaluate(async ({ keep }) => {
+  const mine = game.actors.filter((x) => x.name.startsWith("Probe Tabs"));
+  const ids = new Set(mine.map((a) => a.id));
+  const cards = game.messages.filter((m) => ids.has(m.speaker?.actor)).map((m) => m.id);
+  if (cards.length) await ChatMessage.implementation.deleteDocuments(cards);
+  for (const a of mine) await a.delete();
+  await game.settings.set("base-knavery", "allow-player-generate", keep.gen);
+  await game.settings.set("base-knavery", "change-log", keep.log);
+}, ids);
+const real = errors.flat().filter((e) => !/favicon|DEPRECATED/i.test(e));
+ok(real.length === 0, "no console errors", `\n    ${real.join("\n    ")}`);
+await browser.close();
+console.log(failures ? `\n${failures} failed.` : "\nall passed.");
+process.exit(failures ? 1 : 0);

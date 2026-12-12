@@ -9,6 +9,7 @@ import {
 import { stripLockedChanges } from "../edit-gates.js";
 import { healingRule, usesWounds } from "../rules.js";
 import { isKind } from "../keys.js";
+import { isDutyGM } from "../duty.js";
 import { P } from "../i18n.js";
 
 /** Food: an item of kind "rations" (keys.js: its flag, else its name). */
@@ -368,7 +369,7 @@ export class KnaveryActor extends Actor {
   _onUpdate(changed, options, userId) {
     super._onUpdate(changed, options, userId);
     postActorChanges(this, options.knavery?.[this.id]?.audit, options, userId);
-    if (game.user.isActiveGM && (foundry.utils.hasProperty(changed, "system.hp.value") || foundry.utils.hasProperty(changed, "system.wounds"))) {
+    if (isDutyGM() && (foundry.utils.hasProperty(changed, "system.hp.value") || foundry.utils.hasProperty(changed, "system.wounds"))) {
       this.#clearDefeated();
     }
   }

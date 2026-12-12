@@ -3,7 +3,8 @@
  *
  * Rules, carried over from Air Bladder: trust only the sender id Foundry
  * attaches; rebuild every payload field by field; GM-only handlers check
- * `isActiveGM` so exactly one client acts; replies go to `recipients`.
+ * `isDutyGM` (duty.js: the active GM, and one of their tabs) so exactly one client acts; replies go to
+ * `recipients`.
  */
 import { SYSTEM_ID } from "./config.js";
 

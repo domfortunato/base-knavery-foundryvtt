@@ -19,6 +19,7 @@ import { FLAG_SCOPE } from "./config.js";
 import { usesQuality } from "./rules.js";
 import { onPcSide } from "./initiative.js";
 import { P, listOf } from "./i18n.js";
+import { isDutyGM } from "./duty.js";
 
 const { DialogV2 } = foundry.applications.api;
 const L = (k) => game.i18n.localize(k);
@@ -80,7 +81,7 @@ const promptMorale = async (combat, reason, actors) => {
  * active combat. Active GM only; each point fires once per battle.
  */
 export const checkBreakingPoints = async (actor) => {
-  if (!game.user.isActiveGM) return;
+  if (!isDutyGM()) return;
   const found = inCombat(actor);
   if (!found) return;
   const { combat, combatant: mine } = found;

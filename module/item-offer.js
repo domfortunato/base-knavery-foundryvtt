@@ -9,6 +9,7 @@
  */
 import { FLAG_SCOPE } from "./config.js";
 import { emit, onSocket } from "./socket.js";
+import { whenDutyTab } from "./duty.js";
 import { listOf } from "./i18n.js";
 
 const FLAG = "itemOffer";
@@ -294,9 +295,10 @@ const runLocal = async (message) => {
 
 const reply = (action, messageId, extra, userId) => emit(action, { messageId, ...extra }, { recipients: [userId] });
 
+// The giver's side runs in one of the giver's tabs (duty.js): each would answer and remove the item.
 const onGiverSide = async (msg, senderId) => {
   const message = game.messages.get(msg?.messageId ?? "");
-  if (!message?.isAuthor) return;
+  if (!message?.isAuthor || !(await whenDutyTab())) return;
   const offer = message.getFlag(FLAG_SCOPE, FLAG);
   const sender = game.users.get(senderId);
   if (offer && !authorGives(message, offer)) return;
@@ -352,7 +354,7 @@ const onRelease = async (msg, senderId) => {
 
 const onDone = async (msg, senderId) => {
   const message = game.messages.get(msg.messageId ?? "");
-  if (!message?.isAuthor) return;
+  if (!message?.isAuthor || !(await whenDutyTab())) return;
   const offer = message.getFlag(FLAG_SCOPE, FLAG);
   if (offer?.state !== "accepted" || offer.settled || senderId !== offer.acceptorUserId) return;
   if (msg.action === "offerFail") {

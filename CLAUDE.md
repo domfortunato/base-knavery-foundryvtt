@@ -157,6 +157,11 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     catalogue against a local PDF with
     `node tools/dev/rulebook-tables-check.mjs "<pdf>" --pdfjs <foundry>/node_modules/@foundryvtt/pdfjs/build`
   - `socket.js`: one channel, handlers by action
+  - `duty.js` (2026-12-12): one tab of each user does the once-only jobs. GM jobs check `isDutyGM()` (in socket
+    handlers `await whenDutyGM()`), never `game.user.isActiveGM`; a user's own socket jobs (an item offer's giver
+    side) `whenDutyTab()`. A Web Lock on a secure page, else a localStorage lease with a BroadcastChannel ping.
+    Change-log cards come from the tab that made the change (`knaveryTab` in the operation, `change-log.js`).
+    Probe `e2e-tabs.mjs`
 - `css/knavery.css`: Air Bladder's stylesheet renamed (`cairn`→`knavery`,
   `--ab-`→`--kn-`), plus a Base Knavery section at the end. Colours only
   through `--kn-*` tokens.
@@ -272,6 +277,9 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
 
 
 ## Foundry v14 gotchas met so far
+- A user may be signed in in several tabs, and each tab is that user: `game.user.isActiveGM` holds in every tab of
+  the active GM, a socket message for a user reaches all their tabs, and `userId === game.user.id` holds in each.
+  A job meant to run once ran once a tab (a player's character made twice). Use `duty.js`.
 - An AppV2 window with `height: "auto"` is capped at the screen by core's `.application` max-height, and its
   `.window-content` hides overflow: a long window clipped its rows and its Save footer. Give the long part
   `flex: 1 1 auto; min-height: 0; overflow: auto` (settings menus, 0.3.0). A `#name` key in a settings group
