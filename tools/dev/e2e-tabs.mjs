@@ -5,7 +5,8 @@
  *   FOUNDRY_URL=http://<your-foundry-host>:30000 node tools/dev/e2e-tabs.mjs
  *
  * The GM in two tabs of one browser, Alice in another browser.
- *   1. The first GM tab is the duty tab, the second waits (a Web Lock on a secure page, else the lease).
+ *   1. The first GM tab is the duty tab, the second waits, by a Web Lock (the browser treats the server as
+ *      secure, as it would over https).
  *   2. Alice asks the GM for a character: one is made, not one a tab.
  *   3. A change made in the second tab posts one change-log card; an item added in the first, one.
  *   4. The duty tab closes: the second takes over, and Alice's next character is made once.
@@ -23,7 +24,9 @@ const ok = (cond, label, extra = "") => {
   else { failures++; console.error(`  FAIL  ${label} ${extra}`); }
 };
 
-const browser = await chromium.launch();
+// A Web Lock needs a secure page: the fleet reaches its boxes over plain http, so the browser is told to treat the
+// server as secure, as https or localhost would be. Part 5 forces the lease that plain http uses.
+const browser = await chromium.launch({ args: [`--unsafely-treat-insecure-origin-as-secure=${new URL(FOUNDRY_URL).origin}`] });
 watchdog(300000, "e2e-tabs", () => browser.close());
 const errors = [];
 const track = (page) => { errors.push(watchErrors(page)); return page; };
@@ -60,7 +63,8 @@ const alice = track(await (await browser.newContext({ viewport: VIEWPORT })).new
 await joinAs(alice, "Alice");
 
 // 1. Two GM tabs: one duty tab.
-const expectMode = ids.secure ? "lock" : "lease";
+ok(ids.secure, "the page is a secure context, so the tabs use a Web Lock", JSON.stringify(ids.secure));
+const expectMode = "lock";
 const dA = await duty(A);
 const dB = await duty(B);
 ok(dA.tab && dA.gm && dA.mode === expectMode, `the first GM tab does the GM's jobs (${expectMode})`, JSON.stringify(dA));
