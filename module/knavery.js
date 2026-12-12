@@ -35,6 +35,7 @@ import { maybeOpenWelcome, openGuide, openWelcome } from "./welcome.js";
 import { applyRules, currentRules, offerRulesSwitch, stampRules } from "./rules.js";
 import { openRulebookTablesReview } from "./rulebook-import.js";
 import { loadKeyIndexes, registerKeyIndexFields, stampTableKeys } from "./keys.js";
+import { stampParty } from "./party.js";
 import { registerI18nHelpers } from "./i18n.js";
 import { dutyMode, dutySettled, isDutyGM, isDutyTab, startDutyElection } from "./duty.js";
 import { bindHazardCard, endTurn, registerClockSetting } from "./hazard.js";
@@ -315,4 +316,5 @@ Hooks.once("ready", async () => {
   maybeOpenWelcome();
   updateCareerIcons().catch((err) => console.error("Base Knavery | updating career art failed", err));
   stampTableKeys().catch((err) => console.error("Base Knavery | stamping the table keys failed", err));
+  stampParty().catch((err) => console.error("Base Knavery | making the Party folder failed", err));
 });

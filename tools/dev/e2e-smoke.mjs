@@ -139,22 +139,23 @@ ok(dmg.pc.hp === 0 && dmg.pc.wounds === 2, "damage beyond HP fills 2 wound slots
 ok(dmg.mon === 3, "direct damage on a monster is tripled (12 − 9)", JSON.stringify(dmg));
 ok(dmg.afterRest.hp === dmg.afterRest.max && dmg.afterRest.wounds === 1, "rest heals HP; heal wound removes one");
 
-// 9. Level Up visibility: only with Creation Mode on and enough XP.
+// 9. Level Up visibility: enough XP, Char Gen Mode on or off (user, 2026-12-12).
 const lvl = await page.evaluate(async (id) => {
   const a = game.actors.get(id);
+  const noXp = !!a.sheet.element.querySelector(".level-up-button");
   await a.update({ "system.generationEnabled": false, "system.xp": 8000 });
   await new Promise((r) => setTimeout(r, 400));
   const offBtn = !!a.sheet.element.querySelector(".level-up-button");
   await a.update({ "system.generationEnabled": true });
   await new Promise((r) => setTimeout(r, 400));
-  const onBtn = !!a.sheet.element.querySelector(".level-up-button");
+  const onBtn = !!a.sheet.element.querySelector(".level-up-button") && !noXp;
   const { applyLevelUp } = await import("/systems/base-knavery/module/level-up.js");
   const sumBefore = Object.values(a.system.abilities).reduce((n, x) => n + x.value, 0);
   await applyLevelUp(a, ["STR", "DEX", "CON"].filter((k) => a.system.abilities[k].value < 10));
   const sumAfter = Object.values(a.system.abilities).reduce((n, x) => n + x.value, 0);
   return { offBtn, onBtn, level: a.system.level, gained: sumAfter - sumBefore };
 }, actorId);
-ok(!lvl.offBtn && lvl.onBtn, "Level Up shows only in Creation Mode with the XP", JSON.stringify(lvl));
+ok(lvl.offBtn && lvl.onBtn, "Level Up shows with the XP, Char Gen Mode on or off, and not without it", JSON.stringify(lvl));
 ok(lvl.level === 4 && lvl.gained >= 1, "level-up raises the level and abilities", JSON.stringify(lvl));
 
 // 10. Dashboard, marketplace, marketplace manager.

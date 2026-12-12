@@ -17,11 +17,12 @@
  *             amount to each, a total split evenly, or treasure brought back
  *             (treasure.js: Knave 2e p12, companions a half share p59).
  *   Market    the marketplace's aisles, their rows and prices; Create Item (marketplace.js, create-item.js).
- *   Toggles   the live switches for the players' tools, the portrait galleries and the random-portrait source.
+ *   Toggles   the live switches for the players' tools, the level new characters start at, the portrait galleries
+ *             and the random-portrait source.
  *   Tables    roll any table, import rows, the rulebook.
  */
 import {
-  ABILITIES, CHECK_BASE, DEFAULT_DIFFICULTY, FLAG_SCOPE, SAVE_CATEGORIES, SETTINGS_NS, SYS_PATH, TABLES,
+  ABILITIES, CHECK_BASE, DEFAULT_DIFFICULTY, FLAG_SCOPE, LEVELS, SAVE_CATEGORIES, SETTINGS_NS, SYS_PATH, TABLES,
 } from "./config.js";
 import { emit, onSocket } from "./socket.js";
 import { isRollable, rollCheck, rollHazard, rollMorale, rollSave } from "./rolls.js";
@@ -39,6 +40,7 @@ import { initiativeRule, onPcSide, sidesOn } from "./initiative.js";
 import { placeRail, placeRailSoon } from "./sheets/tab-rail.js";
 import { openSpellGenerator } from "./spell-generator.js";
 import { isLight, party } from "./hazard.js";
+import { createPartyFolder, moveIntoParty, partyCharacters, partyFolder, partyMembers, unfiledCharacters } from "./party.js";
 import { customPortraitFolder, GALLERIES, galleryOn, getCustomPortraitPaths, randomPortraitSource, refreshCustomPortraits } from "./art.js";
 import { spellRule, usesQuality, usesWounds } from "./rules.js";
 import { P, listOf } from "./i18n.js";
@@ -150,6 +152,9 @@ export class GmDashboard extends HandlebarsApplicationMixin(ApplicationV2) {
       rollEvent: GmDashboard.#onRollEvent,
       surprise: GmDashboard.#onSurprise,
       quickNpc: GmDashboard.#onQuickNpc,
+      // The Party page: move the characters with a player into the Party folder, or make the folder again.
+      moveIntoParty: async function () { await moveIntoParty(unfiledCharacters()); this.render({ parts: ["party", "xp"] }); },
+      makePartyFolder: async function () { await createPartyFolder(); this.render({ parts: ["party", "xp"] }); },
       // The rail's Guide opens the dashboard's page at the open page's section.
       openGuide() {
         // The Guide's headings carry these ids (tools/content/build-content.mjs), so a translated heading keeps its anchor.
@@ -214,14 +219,17 @@ export class GmDashboard extends HandlebarsApplicationMixin(ApplicationV2) {
 
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
-    const characters = game.actors.filter((a) => a.type === "character" && a.hasPlayerOwner).map((a) => {
+    const pcRow = (a) => {
       const owners = game.users.filter((u) => !u.isGM && a.testUserPermission(u, "OWNER"));
       return {
         id: a.id, name: a.name, img: a.img, level: a.system.level, xp: a.system.xp,
         players: listOf(owners.map((u) => u.name)),
         online: owners.some((u) => u.active),
       };
-    });
+    };
+    // Requests and Combat: every character a player owns. XP: the characters in the Party folder (party.js).
+    const characters = game.actors.filter((a) => a.type === "character" && a.hasPlayerOwner).map(pcRow);
+    const xpCharacters = partyCharacters().map(pcRow);
     const tableNames = [TABLES.careers, TABLES.spells, TABLES.namesA, TABLES.surnames, ...Object.values(TABLES.traits),
       TABLES.reaction, TABLES.mishaps, TABLES.spells1e, ...Object.values(TABLES.gear1e)];
     // Index lookups only: loading every compendium table to count its rows
@@ -248,6 +256,7 @@ export class GmDashboard extends HandlebarsApplicationMixin(ApplicationV2) {
     for (const tab of Object.values(context.tabs ?? {})) tab.tip = L(tab.label);
     return Object.assign(context, {
       characters,
+      xpCharacters,
       abilities: ABILITIES.map((k) => ({ value: `ability:${k}`, label: L(`KNAVERY.Ability.${k}`) })),
       saves: Object.entries(SAVE_CATEGORIES).map(([k, a]) => ({ value: `save:${k}`, label: F("KNAVERY.WithAbility", { name: L(`KNAVERY.Save.${k}`), ability: L(`KNAVERY.AbilityShort.${a}`) }) })),
       difficulty: DEFAULT_DIFFICULTY,
@@ -271,11 +280,25 @@ export class GmDashboard extends HandlebarsApplicationMixin(ApplicationV2) {
       }, {}),
       railGuide: true,
       party: partyRows(),
+      partyFolder: (() => {
+        const folder = partyFolder();
+        const unfiled = folder ? unfiledCharacters() : [];
+        return {
+          exists: !!folder,
+          note: F("KNAVERY.Party.FolderNote", { folder: folder?.name ?? L("KNAVERY.Party.FolderName") }),
+          unfiled: unfiled.length ? F("KNAVERY.Party.Unfiled", { names: listOf(unfiled.map((a) => a.name)), folder: folder.name }) : "",
+        };
+      })(),
       usesWounds: usesWounds(),
       treasure: treasureContext(),
       tables,
       rulebook,
       toggles: TOGGLES.map((t) => ({ ...t, on: game.settings.get(SETTINGS_NS, t.key) })),
+      // The one level every new character starts at (character-generator.js startLevel; user, 2026-12-12).
+      startLevels: LEVELS.map((_, i) => ({
+        level: i + 1, title: L(`KNAVERY.LevelTitle.${i + 1}`),
+        selected: i + 1 === (Number(game.settings.get(SETTINGS_NS, "min-creation-level")) || 1),
+      })),
       // Toggles: the portrait galleries and where random portraits come from (art.js).
       galleries: GALLERIES.map((g) => ({ ...g, on: galleryOn(g.id) })),
       randomSource: {
@@ -324,6 +347,9 @@ export class GmDashboard extends HandlebarsApplicationMixin(ApplicationV2) {
     if (this.#freshPage("tools")) {
       this.element.querySelector('select[name="randomPortraitSource"]')?.addEventListener("change", (e) => {
         setWorldSetting("random-portrait-source", e.target.value).then((done) => { if (!done) this.render({ parts: ["tools"] }); });
+      });
+      this.element.querySelector('select[name="startLevel"]')?.addEventListener("change", (e) => {
+        setWorldSetting("min-creation-level", Number(e.target.value)).then((done) => { if (!done) this.render({ parts: ["tools"] }); });
       });
     }
     // Combat: the leaders' selects write the combat's flag; a hazard preset fills the damage box.
@@ -909,11 +935,12 @@ export const xpAwards = (mode, amount, actors, valueFor = () => 0) => {
   return list.filter((a) => a.xp > 0);
 };
 
-/** The Party tab's rows: every character a player owns. */
+/** The Party tab's rows: everyone in the Party folder, characters first (party.js), NPCs with their role. */
 export const partyRows = () => {
   const capped = spellRule() === "int-per-day";
   return party().map((a) => {
     const s = a.system;
+    const npc = a.type === "npc";
     const owners = game.users.filter((u) => !u.isGM && a.testUserPermission(u, "OWNER"));
     const books = a.items.filter((i) => i.type === "spellbook" && !i.system.scroll);
     const ready = books.filter((i) => !i.system.castToday).length;
@@ -921,16 +948,16 @@ export const partyRows = () => {
     const slotsUsed = a.calcSlotsUsed();
     return {
       id: a.id, name: a.name, img: a.img, level: s.level,
-      players: listOf(owners.map((u) => u.name)),
+      players: npc ? L(`KNAVERY.Role.${s.role}`) : listOf(owners.map((u) => u.name)),
       hp: { value: s.hp?.value ?? 0, max: s.hp?.max ?? 0 },
       dead: s.dead, unconscious: s.unconscious,
       status: s.dead ? L("KNAVERY.Party.Dead") : (s.unconscious ? L("KNAVERY.Party.Unconscious") : ""),
       wounds: s.wounds ?? 0,
-      slotsUsed, slotsMax: s.slotsMax ?? 0, over: slotsUsed > (s.slotsMax ?? 0),
+      slotsUsed, slotsMax: s.slotsMax ?? 0, over: slotsUsed > (s.slotsMax ?? 0), showSlots: !npc || (s.slotsMax ?? 0) > 0,
       coins: s.coins ?? 0,
       books: books.length,
       // Knave 2e caps spells a day at INT; Knave 1e only once a book (rules.js spell-rule).
-      booksLine: capped ? F("KNAVERY.Party.BooksCapped", { ready, total: books.length, left: spellsLeft })
+      booksLine: capped && !npc ? F("KNAVERY.Party.BooksCapped", { ready, total: books.length, left: spellsLeft })
         : F("KNAVERY.Party.Books", { ready, total: books.length }),
       lights: a.items.filter((i) => isLight(i)).map((i) => ({
         lit: i.system.lit,
@@ -960,15 +987,20 @@ export const registerPartyRefresh = () => {
     const app = foundry.applications.instances.get("knavery-gm-dashboard");
     if (app?.rendered) app.render({ parts: ["party", "xp"] });
   }, 150);
-  const isParty = (actor) => actor?.type === "character" && actor.hasPlayerOwner;
-  const onActor = (actor) => { if (game.user.isGM && isParty(actor)) redraw(); };
-  const onItem = (item) => onActor(item?.parent);
+  // A party member changed, or someone moved into or out of a folder (the Party folder decides the party).
+  const inParty = (actor) => !!actor && partyMembers().includes(actor);
+  const onActor = (actor, changes) => {
+    if (game.user.isGM && (inParty(actor) || (changes && "folder" in changes) || actor?.type === "character")) redraw();
+  };
+  const onItem = (item) => { if (game.user.isGM && inParty(item?.parent)) redraw(); };
+  const onFolder = (folder) => { if (game.user.isGM && folder?.type === "Actor") redraw(); };
   Hooks.on("updateActor", onActor);
-  Hooks.on("createActor", onActor);
-  Hooks.on("deleteActor", onActor);
+  Hooks.on("createActor", (actor) => onActor(actor, { folder: actor.folder?.id ?? null }));
+  Hooks.on("deleteActor", (actor) => onActor(actor, { folder: null }));
   Hooks.on("createItem", onItem);
   Hooks.on("updateItem", onItem);
   Hooks.on("deleteItem", onItem);
+  for (const hook of ["createFolder", "updateFolder", "deleteFolder"]) Hooks.on(hook, onFolder);
 };
 
 /** Whether this GM may write a world setting: an Assistant GM may have had "Modify Configuration Settings" taken away. */

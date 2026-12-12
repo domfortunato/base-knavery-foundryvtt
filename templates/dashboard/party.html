@@ -1,5 +1,16 @@
-{{!-- The party at a glance (user, 2026-11-14): every character a player owns. --}}
+{{!-- The party at a glance (user, 2026-11-14): everyone in the Party folder (party.js; user, 2026-12-12),
+      characters first, then the NPCs the GM brought along, with their role where a player's name would be. --}}
 <section class="tab {{tab.cssClass}}" data-tab="party" data-group="primary">
+  {{#if partyFolder.exists}}
+  <p class="hint dash-party-note"><i class="fas fa-folder-open"></i> {{partyFolder.note}}</p>
+  {{#if partyFolder.unfiled}}
+  <p class="hint dash-party-unfiled">{{partyFolder.unfiled}}
+    <button type="button" data-action="moveIntoParty"><i class="fas fa-folder-plus"></i> {{localize "KNAVERY.Party.MoveIn"}}</button></p>
+  {{/if}}
+  {{else}}
+  <p class="hint dash-party-note">{{localize "KNAVERY.Party.NoFolder"}}
+    <button type="button" data-action="makePartyFolder"><i class="fas fa-folder-plus"></i> {{localize "KNAVERY.Party.MakeFolder"}}</button></p>
+  {{/if}}
   {{#if party.length}}
   <div class="dash-party">
     {{#each party}}
@@ -11,7 +22,7 @@
       <div class="dash-party-stats">
         <span class="dash-party-stat hp" data-tooltip="KNAVERY.HP"><i class="fas fa-heart"></i> {{this.hp.value}}/{{this.hp.max}}{{#if this.status}} <em>{{this.status}}</em>{{/if}}</span>
         {{#if ../usesWounds}}<span class="dash-party-stat wounds{{#if this.wounds}} hurt{{/if}}" data-tooltip="KNAVERY.Party.Wounds"><i class="fas fa-droplet"></i> {{this.wounds}}</span>{{/if}}
-        <span class="dash-party-stat slots{{#if this.over}} over{{/if}}" data-tooltip="{{#if this.over}}KNAVERY.Party.Overloaded{{else}}KNAVERY.Party.Slots{{/if}}"><i class="fas fa-box-open"></i> {{this.slotsUsed}}/{{this.slotsMax}}</span>
+        {{#if this.showSlots}}<span class="dash-party-stat slots{{#if this.over}} over{{/if}}" data-tooltip="{{#if this.over}}KNAVERY.Party.Overloaded{{else}}KNAVERY.Party.Slots{{/if}}"><i class="fas fa-box-open"></i> {{this.slotsUsed}}/{{this.slotsMax}}</span>{{/if}}
         <span class="dash-party-stat coins" data-tooltip="KNAVERY.Coins"><i class="fas fa-coins"></i> {{knNum this.coins}}</span>
         {{#if this.books}}<span class="dash-party-stat books" data-tooltip="KNAVERY.Party.BooksTip"><i class="fas fa-book"></i> {{this.booksLine}}</span>{{/if}}
       </div>

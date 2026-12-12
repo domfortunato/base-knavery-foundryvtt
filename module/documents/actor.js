@@ -10,6 +10,7 @@ import { stripLockedChanges } from "../edit-gates.js";
 import { healingRule, usesWounds } from "../rules.js";
 import { isKind } from "../keys.js";
 import { isDutyGM } from "../duty.js";
+import { fileInParty } from "../party.js";
 import { P } from "../i18n.js";
 
 /** Food: an item of kind "rations" (keys.js: its flag, else its name). */
@@ -51,13 +52,17 @@ export class KnaveryActor extends Actor {
     const updates = {};
     const token = data.prototypeToken ?? {};
     const D = CONST.TOKEN_DISPOSITIONS;
+    let observers = false;
     if (this.type === "character") {
       if (token.actorLink === undefined) updates["prototypeToken.actorLink"] = true;
-      // The party can see each other's portrait and name (the LIMITED view).
-      if ((data.ownership?.default ?? 0) === 0) updates["ownership.default"] = CONST.DOCUMENT_OWNERSHIP_LEVELS.LIMITED;
+      // Every player can read the party's sheets, not change them (Observer; user, 2026-12-12; Limited before).
+      observers = (data.ownership?.default ?? 0) === 0;
       if (token.disposition === undefined) updates["prototypeToken.disposition"] = D.FRIENDLY;
       // Foundry's blank portrait until one is picked or rolled (user, 2026-11-14).
       if (!data.img) updates.img = CONST.DEFAULT_TOKEN;
+      // Into the Party folder unless a folder was chosen (party.js).
+      const folder = fileInParty(this, data, options);
+      if (folder) updates.folder = folder;
     } else {
       // Monsters are hostile, people met on the road neutral, the party's hirelings and companions friendly.
       const role = data.system?.role ?? "monster";
@@ -67,6 +72,10 @@ export class KnaveryActor extends Actor {
     }
     if (token.bar1?.attribute === undefined) updates["prototypeToken.bar1.attribute"] = "hp";
     this.updateSource(updates);
+    // A new object, never a write into the one the actor holds: on 14.368 to 14.370 core hands every document made
+    // without ownership the same object, its field's initial, so a write into it reached every document made after
+    // it in the session (Air Bladder's and Pumpkin Coach's finding). Last, after every updateSource.
+    if (observers) this._source.ownership = { ...(this._source.ownership ?? {}), default: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER };
     return true;
   }
 

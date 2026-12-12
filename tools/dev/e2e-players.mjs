@@ -15,6 +15,11 @@
  *   7. Show to all, under a sheet's portrait: the GM's monster reaches both
  *      players without its name; Alice's own portrait reaches the GM and Bob;
  *      a forged message from Bob reaches nobody; a blank portrait has no link.
+ *   8. The Party folder and its Party page (a hireling dragged in, a knave
+ *      moved out and back); new characters Friendly, Observer, filed in the
+ *      folder, out of Char Gen Mode; Bob reads Alice's sheet but cannot roll
+ *      from it; a lit torch hangs a flame on the rail; the GM's one starting
+ *      level reaches a player's Create Character.
  */
 import path from "node:path";
 import fs from "node:fs";
@@ -32,7 +37,7 @@ const ok = (cond, label, extra = "") => {
 };
 
 const browser = await chromium.launch();
-watchdog(300000, "e2e-players", () => browser.close());
+watchdog(480000, "e2e-players", () => browser.close());
 const ctx = () => browser.newContext({ viewport: VIEWPORT });
 const gm = await (await ctx()).newPage();
 const alice = await (await ctx()).newPage();
@@ -247,6 +252,130 @@ const bobSheet = await openSheet(bob, ids.b);
 const blank = await bob.evaluate((sel) => document.querySelectorAll(`${sel} [data-action="showPortrait"]`).length, bobSheet);
 ok(blank === 0, "Bob's character, still on the blank portrait, has no Show to all", String(blank));
 await bob.evaluate((id) => game.actors.get(id).sheet.close(), ids.b);
+
+// 8. The Party folder, Observer, the lit-light flame, one starting level (user, 2026-12-12).
+const PARTY = "/systems/base-knavery/module/party.js";
+await gm.waitForFunction(() => game.settings.get("base-knavery", "party-folder-made"), null, { timeout: 20000 });
+const made = await gm.evaluate(async ([p, a, b]) => {
+  const { partyFolder, partyMembers } = await import(p);
+  const folder = partyFolder();
+  const relay = game.actors.getName("Probe Relay");
+  const hire = await Actor.create({ name: "Probe Party Hireling", type: "npc", system: { role: "hireling" } });
+  const before = partyMembers().map((x) => x.id);
+  await hire.update({ folder: folder.id });
+  const after = partyMembers().map((x) => x.id);
+  return {
+    folder: folder?.name ?? null,
+    filed: [a, b, relay?.id].map((x) => game.actors.get(x)?.folder?.id === folder?.id),
+    relay: relay ? {
+      observer: relay.ownership.default === CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER,
+      friendly: relay.prototypeToken.disposition === CONST.TOKEN_DISPOSITIONS.FRIENDLY,
+      gen: relay.system.generationEnabled,
+    } : null,
+    hireBefore: before.includes(hire.id), hireAfter: after.includes(hire.id), hire: hire.id,
+  };
+}, [PARTY, ids.a, ids.b]);
+ok(made.folder && made.filed.every(Boolean), "the world has a Party folder, and the new characters were filed in it", JSON.stringify(made));
+ok(made.relay?.observer && made.relay.friendly && made.relay.gen === false,
+  "the character the GM made for Alice is Friendly, Observer for everyone, and out of Char Gen Mode", JSON.stringify(made.relay));
+ok(!made.hireBefore && made.hireAfter, "a hireling joins the party once dragged into the folder", JSON.stringify(made));
+
+// The Party page: the note, the hireling's row with its role, a knave moved out and back in.
+await gm.evaluate(() => game.knavery.openDashboard("party"));
+const D = "#knavery-gm-dashboard";
+await gm.waitForSelector(`${D} .dash-party-note`, { timeout: 10000 });
+const row = (id) => `${D} .dash-party-row[data-actor-id="${id}"]`;
+await gm.waitForSelector(row(made.hire), { timeout: 10000 });
+const page = await gm.evaluate(([D, a, h]) => ({
+  note: document.querySelector(`${D} .dash-party-note`)?.textContent.trim() ?? "",
+  alice: !!document.querySelector(`${D} .dash-party-row[data-actor-id="${a}"]`),
+  hire: document.querySelector(`${D} .dash-party-row[data-actor-id="${h}"]`)?.textContent.replace(/\s+/g, " ").trim() ?? "",
+}), [D, ids.a, made.hire]);
+ok(/Only characters in the Party folder/.test(page.note) && page.alice && /Hireling/.test(page.hire),
+  "the Party page says only the Party folder counts, and lists Alice's knave and the hireling with its role", JSON.stringify(page));
+await gm.evaluate((id) => game.actors.get(id).update({ folder: null }), ids.b);
+await gm.waitForSelector(`${D} .dash-party-unfiled`, { timeout: 10000 });
+const out = await gm.evaluate(([D, b]) => ({
+  line: document.querySelector(`${D} .dash-party-unfiled`)?.textContent.trim() ?? "",
+  row: !!document.querySelector(`${D} .dash-party-row[data-actor-id="${b}"]`),
+}), [D, ids.b]);
+ok(/Probe Bob PC/.test(out.line) && !out.row, "Bob's knave moved out leaves the page, and the page names him as outside the folder", JSON.stringify(out));
+await gm.screenshot({ path: path.join(OUT, "dashboard-party-folder.png") });
+await gm.locator(`${D} button[data-action="moveIntoParty"]`).click();
+await gm.waitForSelector(row(ids.b), { timeout: 10000 });
+ok(true, "Move them in brings Bob's knave back onto the Party page");
+await gm.evaluate(async () => {
+  const app = foundry.applications.instances.get("knavery-gm-dashboard");
+  app.changeTab("xp", "primary");
+});
+const xpRows = await gm.evaluate(([D, a, h]) => ({
+  alice: !!document.querySelector(`${D} input[name="xpPc"][value="${a}"]`),
+  hire: !!document.querySelector(`${D} input[name="xpPc"][value="${h}"]`),
+}), [D, ids.a, made.hire]);
+ok(xpRows.alice && !xpRows.hire, "the XP page lists the Party folder's characters, not its hireling", JSON.stringify(xpRows));
+
+// Bob reads Alice's sheet (Observer) but cannot roll from it.
+const readSheet = await openSheet(bob, ids.a);
+const read = await bob.evaluate((sel) => {
+  const root = document.querySelector(sel);
+  return {
+    limited: !!root.querySelector(".knavery-limited-sheet"),
+    rail: root.querySelectorAll("nav.knavery-tab-rail button[data-action=\"tab\"]:not(:disabled)").length,
+    nameLocked: root.querySelector('input[name="name"]')?.disabled ?? null,
+    attack: root.querySelector('nav.knavery-tab-rail button[data-action="attack"]')?.disabled ?? null,
+  };
+}, readSheet);
+const chatBefore = await gm.evaluate(() => game.messages.size);
+await bob.evaluate((sel) => document.querySelector(`${sel} [data-action="rollAbility"]`)?.click(), readSheet);
+await bob.waitForTimeout(1500);
+const chatAfter = await gm.evaluate(() => game.messages.size);
+ok(!read.limited && read.rail >= 3 && read.nameLocked === true && read.attack === true && chatAfter === chatBefore,
+  "Bob reads all of Alice's sheet, cannot change it, and its rolls and Attack do nothing for him", JSON.stringify({ read, chatBefore, chatAfter }));
+
+// A lit torch hangs a flame on the rail; putting it out takes it away.
+const aliceOwn = await openSheet(alice, ids.a);
+const torchId = await gm.evaluate(async (a) => (await game.actors.get(a).createEmbeddedDocuments("Item", [
+  { name: "Torch", type: "item", system: { slots: 1, lit: false } }]))[0].id, ids.a);
+await alice.waitForTimeout(1000);
+const flameUnlit = await alice.evaluate((sel) => !!document.querySelector(`${sel} .knavery-rail-light`), aliceOwn);
+await gm.evaluate(([a, t]) => game.actors.get(a).items.get(t).update({ "system.lit": true }), [ids.a, torchId]);
+await alice.waitForSelector(`${aliceOwn} .knavery-rail-light`, { timeout: 10000 });
+const flame = await alice.evaluate((sel) => document.querySelector(`${sel} .knavery-rail-light`)?.dataset.tooltipText ?? "", aliceOwn);
+await bob.waitForSelector(`${readSheet} .knavery-rail-light`, { timeout: 10000 });
+const bobFlame = await bob.evaluate((sel) => document.querySelector(`${sel} .knavery-rail-light`)?.disabled, readSheet);
+await alice.locator(`${aliceOwn} .knavery-rail-light`).click();
+const tab = await alice.evaluate((id) => game.actors.get(id).sheet.tabGroups.primary, ids.a);
+await alice.locator(aliceOwn).screenshot({ path: path.join(OUT, "sheet-lit-light.png") }).catch(() => {});
+ok(!flameUnlit && /Torch/.test(flame) && bobFlame === false && tab === "inventory",
+  "a lit torch puts a flame on the rail (Bob sees it too), and the flame turns to the Inventory page", JSON.stringify({ flameUnlit, flame, bobFlame, tab }));
+await gm.evaluate(([a, t]) => game.actors.get(a).items.get(t).delete(), [ids.a, torchId]);
+await alice.waitForFunction((sel) => !document.querySelector(`${sel} .knavery-rail-light`), aliceOwn, { timeout: 10000 });
+ok(true, "dropping the torch takes the flame away");
+await alice.evaluate((id) => game.actors.get(id).sheet.close(), ids.a);
+await bob.evaluate((id) => game.actors.get(id).sheet.close(), ids.a);
+
+// One starting level, on the Toggles page, for every new character.
+const keepLevel = await gm.evaluate(() => game.settings.get("base-knavery", "min-creation-level"));
+await gm.evaluate(() => foundry.applications.instances.get("knavery-gm-dashboard").changeTab("tools", "primary"));
+await gm.locator(`${D} select[name="startLevel"]`).selectOption("2");
+await alice.waitForFunction(() => Number(game.settings.get("base-knavery", "min-creation-level")) === 2, null, { timeout: 10000 });
+alice.evaluate(() => { game.knavery.createCharacterInteractive(); });
+await alice.waitForSelector(".knavery-create .kn-create-level", { timeout: 10000 });
+const win = await alice.evaluate(() => ({
+  line: document.querySelector(".knavery-create .kn-create-level")?.textContent.trim() ?? "",
+  select: !!document.querySelector('.knavery-create select[name="level"]'),
+}));
+await alice.locator('.knavery-create input[name="name"]').fill("Probe Started");
+await alice.locator('.knavery-create button[data-action="random"]').click();
+await gm.waitForFunction(() => game.actors.getName("Probe Started")?.items.size > 0, null, { timeout: 30000 }).catch(() => {});
+const started = await gm.evaluate(() => {
+  const a = game.actors.getName("Probe Started");
+  return a ? { level: a.system.level, gen: a.system.generationEnabled } : null;
+});
+ok(/level 2/.test(win.line) && !win.select && started?.level === 2 && started.gen === false,
+  "the GM's starting level reaches Alice's Create Character (no level to choose), and her knave starts there", JSON.stringify({ win, started }));
+await gm.evaluate((lvl) => game.settings.set("base-knavery", "min-creation-level", lvl), keepLevel);
+await gm.evaluate(() => foundry.applications.instances.get("knavery-gm-dashboard")?.close());
 
 // Cleanup.
 await gm.evaluate(async () => {

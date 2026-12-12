@@ -4601,6 +4601,18 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery.knavery-railed > .window-content > nav.knavery-tab-rail .knavery-rail-divider { display: block; height: 1px; margin: 2px 4px; background: var(--kn-rule-strong); }
 .knavery.knavery-railed > .window-content > nav.knavery-tab-rail button.knavery-rail-attack i { color: var(--kn-peril); }
 .knavery.knavery-railed > .window-content > nav.knavery-tab-rail button.knavery-rail-attack:disabled { opacity: 0.4; cursor: default; }
+/* A lit torch, candle or lantern carried (2026-12-12): the flame glows, and flickers unless motion is reduced. */
+.knavery.knavery-railed > .window-content > nav.knavery-tab-rail button.knavery-rail-light i {
+    color: var(--kn-amber); text-shadow: 0 0 4px var(--kn-amber), 0 0 10px var(--kn-amber);
+    animation: knavery-flicker 2.4s ease-in-out infinite;
+}
+@keyframes knavery-flicker { 0%, 100% { opacity: 1; } 40% { opacity: 0.8; } 55% { opacity: 1; } 70% { opacity: 0.88; } }
+@media (prefers-reduced-motion: reduce) {
+    .knavery.knavery-railed > .window-content > nav.knavery-tab-rail button.knavery-rail-light i { animation: none; }
+}
+/* The Party page's note on the Party folder, and its buttons. */
+.knavery-gm-dashboard .dash-party-note, .knavery-gm-dashboard .dash-party-unfiled { margin: 0 0 6px; }
+.knavery-gm-dashboard .dash-party-note button, .knavery-gm-dashboard .dash-party-unfiled button { display: inline-flex; width: auto; margin-left: 6px; padding: 0 8px; line-height: 22px; }
 .knavery-play { min-width: 0; }
 .knavery-play .knavery-items-list-header { height: 30px; line-height: 30px; }
 .knavery-empty { font-size: 12px; font-style: italic; color: var(--kn-muted); margin: 4px 0; }

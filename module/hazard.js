@@ -11,12 +11,13 @@
  *   travel     each watch of travel after the third in a day: 1 direct damage
  *              unless a CON check is passed (a note on the card; the GM asks)
  *
- * The party is every character a player owns (user, 2026-11-14). Torches, candles
+ * The party is everyone in the Party folder, characters and NPCs (party.js; user, 2026-12-12). Torches, candles
  * and lanterns carry a lit toggle on the Inventory row; burn only touches torches.
  */
 import { FLAG_SCOPE, SETTINGS_NS } from "./config.js";
 import { isKind } from "./keys.js";
 import { isRations, isTorch } from "./documents/actor.js";
+import { partyMembers } from "./party.js";
 
 const { DialogV2 } = foundry.applications.api;
 const L = (k) => game.i18n.localize(k);
@@ -32,8 +33,8 @@ export const TRAVEL_WATCHES_FREE = 3;
 /** Light sources: a torch, candle or lantern (keys.js kinds). Only torches (documents/actor.js isTorch) burn out on a 3. */
 export const isLight = (item) => ["torch", "candle", "lantern"].some((k) => isKind(item, k));
 
-/** The party: every character a player owns. */
-export const party = () => game.actors.filter((a) => a.type === "character" && a.hasPlayerOwner);
+/** The party: everyone in the Party folder (party.js). */
+export const party = () => partyMembers();
 
 /* -------------------------------------------- */
 /*  The clock                                    */

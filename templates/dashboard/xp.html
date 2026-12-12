@@ -31,7 +31,7 @@
   <fieldset>
     <legend>{{localize "KNAVERY.Dashboard.ChosenPcs"}} <a class="dash-xp-all" data-action="selectAll" data-field="xpPc" data-tooltip="KNAVERY.Dashboard.SelectAll"><i class="fas fa-check-double"></i></a></legend>
     <div class="dash-xp-rows">
-      {{#each characters}}
+      {{#each xpCharacters}}
       <div class="dash-xp-row">
         <label class="dash-pc"><input type="checkbox" name="xpPc" value="{{this.id}}" /><img src="{{this.img}}" alt="" /><span>{{this.name}}</span></label>
         <span class="dash-xp-now">{{localize "KNAVERY.Dashboard.XpNow" level=this.level xp=(knNum this.xp)}}</span>

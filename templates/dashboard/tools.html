@@ -1,5 +1,5 @@
 {{!-- Toggles (Player Tools before 0.3.0): the live switches for the players' tools and the rulebook
-      reader; the portrait galleries and where random portraits
+      reader; the level new characters start at (2026-12-12); the portrait galleries and where random portraits
       come from (art.js GALLERIES, randomPortraitPair). --}}
 <section class="tab {{tab.cssClass}}" data-tab="tools" data-group="primary">
   <h3>{{localize "KNAVERY.Dashboard.PlayerTools"}}</h3>
@@ -9,6 +9,15 @@
       <i class="fas {{this.icon}}"></i> {{localize this.label}} <i class="fas {{#if this.on}}fa-toggle-on{{else}}fa-toggle-off{{/if}}"></i>
     </button>
     {{/each}}
+  </div>
+  <div class="form-group dash-start-level">
+    <label for="kn-start-level">{{localize "KNAVERY.Dashboard.StartLevel"}}</label>
+    <div class="form-fields">
+      <select name="startLevel" id="kn-start-level">
+        {{#each startLevels}}<option value="{{this.level}}"{{#if this.selected}} selected{{/if}}>{{this.level}} — {{this.title}}</option>{{/each}}
+      </select>
+    </div>
+    <p class="hint">{{localize "KNAVERY.Dashboard.StartLevelHint"}}</p>
   </div>
   <h3>{{localize "KNAVERY.Dashboard.Galleries"}}</h3>
   <div class="dash-toggles">

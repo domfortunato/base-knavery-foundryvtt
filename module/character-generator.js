@@ -96,11 +96,12 @@ export const weaponChoices = async () => {
   return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang));
 };
 
-const creationLevels = () => {
-  const min = Number(game.settings.get(SETTINGS_NS, "min-creation-level")) || 1;
-  const max = Math.max(min, Number(game.settings.get(SETTINGS_NS, "max-creation-level")) || LEVELS.length);
-  return { min, max };
-};
+/**
+ * The level every new character starts at: one setting, on the dashboard's Toggles page (user, 2026-12-12, after
+ * Pumpkin Coach; before, a lowest and a highest under Configure Settings, and the player chose between them). Its key
+ * stays `min-creation-level`, so a world keeps the lowest level it had.
+ */
+export const startLevel = () => Math.min(LEVELS.length, Math.max(1, Number(game.settings.get(SETTINGS_NS, "min-creation-level")) || 1));
 
 /* -------------------------------------------- */
 /*  Item lookups                                 */
@@ -551,10 +552,9 @@ const applyBuilt = async (actor, built) => {
 /** Re-roll an existing character in place (title-bar Roll Character). */
 export const regenerateCharacter = async (actor) => {
   if (actor.type !== "character") return ui.notifications.info("KNAVERY.Notify.NpcRollManual", { localize: true });
-  const { min, max } = creationLevels();
-  const chosen = await promptLevel({ min, max, initial: Math.max(min, actor.system.level) });
+  const level = startLevel();
+  const chosen = await promptLevel({ level });
   if (!chosen) return;
-  const { level } = chosen;
   // The dice decide unless the player asked to place the points.
   const points = chosen.place && creationAbilities() !== "lowest" ? await promptAbilityPoints() : "dice";
   if (!points) return;
@@ -703,19 +703,22 @@ export const promptWeapon = async (weapons) => {
   });
 };
 
-const promptLevel = ({ min, max, initial }) => {
+/** Roll Character's first window: the starting level it rolls at (the GM's, not chosen here), and the points box. */
+const promptLevel = ({ level }) => {
   const idp = foundry.utils.randomID(); // ids unique to this window
   return foundry.applications.api.DialogV2.prompt({
   classes: ["knavery"],
-  window: { title: L("KNAVERY.Gen.ChooseLevel") },
-  content: `<div class="form-group"><label>${L("KNAVERY.Level")}</label><select name="level">${Array.from(
-    { length: max - min + 1 }, (_, i) => min + i).map((l) => `<option value="${l}"${l === initial ? " selected" : ""}>${l} — ${esc(L(`KNAVERY.LevelTitle.${l}`))}</option>`).join("")}</select></div>`
+  window: { title: L("KNAVERY.RollCharacter") },
+  content: `<p class="kn-create-level">${esc(levelLine(level))}</p>`
     + (creationAbilities() === "lowest" ? "" : `<div class="form-group"><label for="kn-level-place-${idp}">${esc(L("KNAVERY.Gen.PlacePoints"))}</label>`
     + `<div class="form-fields"><input type="checkbox" id="kn-level-place-${idp}" name="place" /></div></div>`),
-  ok: { callback: (_e, b) => ({ level: Number(b.form.elements.level.value), place: !!b.form.elements.place?.checked }) },
+  ok: { callback: (_e, b) => ({ place: !!b.form.elements.place?.checked }) },
   rejectClose: false,
   });
 };
+
+/** "Starts at level 2 (title), the level the GM set." */
+const levelLine = (level) => F("KNAVERY.Gen.StartsAt", { level, title: L(`KNAVERY.LevelTitle.${level}`) });
 
 /* -------------------------------------------- */
 /*  The creation dialog                          */
@@ -726,11 +729,10 @@ export const createCharacterInteractive = async () => {
   if (!game.user.isGM && !game.settings.get(SETTINGS_NS, "allow-player-generate")) {
     return ui.notifications.warn("KNAVERY.Notify.CreationClosed", { localize: true });
   }
-  const { min, max } = creationLevels();
+  const level = startLevel();
   const content = await foundry.applications.handlebars.renderTemplate(`${SYS_PATH}/templates/dialog/create-character.html`, {
     idp: foundry.utils.randomID(), // ids unique to this window
-    levels: Array.from({ length: max - min + 1 }, (_, i) => ({ level: min + i, title: L(`KNAVERY.LevelTitle.${min + i}`) })),
-    min,
+    levelLine: levelLine(level),
     // Knave 1e rolls every score: there are no points to place.
     placeAllowed: creationAbilities() !== "lowest",
   });
@@ -754,20 +756,19 @@ export const createCharacterInteractive = async () => {
       {
         action: "random", label: "KNAVERY.Gen.Random", icon: "fas fa-dice-d6", default: true,
         callback: (_e, b) => ({
-          mode: "random", level: Number(b.form.elements.level.value) || min, name: b.form.elements.name.value.trim(),
+          mode: "random", level, name: b.form.elements.name.value.trim(),
           place: !!b.form.elements.place?.checked,
         }),
       },
       // A blank sheet is the Game Master's tool (user ruling 2026-11-14).
       ...(game.user.isGM ? [{
         action: "blank", label: "KNAVERY.Gen.Blank", icon: "fas fa-file-lines",
-        callback: (_e, b) => ({ mode: "blank", level: Number(b.form.elements.level.value) || min, name: b.form.elements.name.value.trim() }),
+        callback: (_e, b) => ({ mode: "blank", level, name: b.form.elements.name.value.trim() }),
       }] : []),
     ],
     rejectClose: false,
   });
   if (!choice) return null;
-  choice.level = Math.min(max, Math.max(min, choice.level));
   // Random rolls the abilities (3d6) unless the player asked to place the 3 points.
   if (choice.mode === "random" && choice.place && creationAbilities() !== "lowest") {
     const points = await promptAbilityPoints();
@@ -810,6 +811,8 @@ export const createCharacter = async ({ mode = "random", level = 1, name = "", o
     const traits = await rollTraits();
     if (Object.keys(traits).length) await actor.update({ "system.traits": traits }, { knNoLog: true });
   }
+  // Made: Char Gen Mode off (user, 2026-12-12). The title-bar toggle turns it back on; Level Up no longer needs it.
+  await actor.update({ "system.generationEnabled": false }, { knNoLog: true, knCreation: true });
   const user = game.users.get(owner);
   if (user && !user.isGM && !user.character) await user.update({ character: actor.id });
   if (!owner || owner === game.user.id) actor.sheet.render(true);
@@ -829,8 +832,8 @@ export const registerCreationSocket = () => {
     if (!game.settings.get(SETTINGS_NS, "allow-player-generate")) return answer({ refused: true });
     generationInFlight.add(senderId);
     try {
-      const { min, max } = creationLevels();
-      const level = Math.min(max, Math.max(min, Number(msg.level) || min));
+      // The GM's starting level, whatever the request says.
+      const level = startLevel();
       const actor = await createCharacter({
         // Players get random characters only: Blank Sheet is the GM's (2026-11-14).
         mode: "random", level, name: String(msg.name ?? "").slice(0, 80), owner: senderId,

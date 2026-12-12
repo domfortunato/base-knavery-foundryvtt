@@ -62,8 +62,7 @@ export const SETTING_GROUPS = [
     hint: "KNAVERY.Settings.GroupGenerationHint",
     icon: "fa-solid fa-user-plus",
     keys: [
-      "allow-player-generate", "allow-player-randomization", "allow-player-level-xp", "min-creation-level",
-      "max-creation-level", "custom-portrait-folder",
+      "allow-player-generate", "allow-player-randomization", "allow-player-level-xp", "custom-portrait-folder",
     ],
   },
   {
@@ -163,8 +162,9 @@ export const registerSettings = () => {
   });
   reg("level-hp-rule", { label: "LevelHpRule", type: String, choices: LEVEL_HP_RULES, default: D["level-hp-rule"], onChange: rerenderActorSheets });
   const levels = Object.fromEntries(Array.from({ length: MAX_LEVEL }, (_, i) => [i + 1, String(i + 1)]));
-  reg("min-creation-level", { label: "MinCreationLevel", type: Number, choices: levels, default: 1 });
-  reg("max-creation-level", { label: "MaxCreationLevel", type: Number, choices: levels, default: MAX_LEVEL });
+  // The level every new character starts at, set on the dashboard's Toggles page (character-generator.js startLevel;
+  // user, 2026-12-12). The key is the old lowest starting level's, so a world keeps it; the highest is gone.
+  reg("min-creation-level", { label: "StartLevel", type: Number, choices: levels, default: 1 });
   reg("custom-portrait-folder", {
     label: "CustomPortraitFolder", type: String, filePicker: "folder", default: "knavery-portraits",
   });
@@ -259,6 +259,9 @@ export const registerSettings = () => {
   // from ("any" or a gallery id): the dashboard's Toggles page (art.js GALLERIES; user, 2026-11-14).
   game.settings.register(SETTINGS_NS, "portrait-galleries", { scope: "world", config: false, type: Object, default: {} });
   game.settings.register(SETTINGS_NS, "random-portrait-source", { scope: "world", config: false, type: String, default: "any" });
+  // The Party folder made once per world, and the characters raised from Limited to Observer once (party.js).
+  game.settings.register(SETTINGS_NS, "party-folder-made", { scope: "world", config: false, type: Boolean, default: false });
+  game.settings.register(SETTINGS_NS, "pc-observer-stamped", { scope: "world", config: false, type: Boolean, default: false });
   // Which edition this world was stamped with at its first GM login on 0.2.0 or later (rules.js stampRules).
   game.settings.register(SETTINGS_NS, "rules-stamp", {
     scope: "world", config: false, type: String, default: "",

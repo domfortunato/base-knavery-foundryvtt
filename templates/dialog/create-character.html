@@ -3,14 +3,8 @@
     <label for="kn-create-name-{{idp}}">{{localize "KNAVERY.Name"}}</label>
     <div class="form-fields"><input type="text" id="kn-create-name-{{idp}}" name="name" placeholder="{{localize 'KNAVERY.Gen.NameHint'}}" /></div>
   </div>
-  <div class="form-group">
-    <label for="kn-create-level-{{idp}}">{{localize "KNAVERY.Level"}}</label>
-    <div class="form-fields">
-      <select id="kn-create-level-{{idp}}" name="level">
-        {{#each levels}}<option value="{{this.level}}" {{#if (eq this.level ../min)}}selected{{/if}}>{{this.level}} — {{this.title}}</option>{{/each}}
-      </select>
-    </div>
-  </div>
+  {{!-- One starting level, the GM's, on the dashboard's Toggles page (user, 2026-12-12). --}}
+  <p class="kn-create-level">{{levelLine}}</p>
   {{!-- Random rolls the abilities unless this is ticked (user, 2026-11-14); Knave 1e always rolls. --}}
   {{#if placeAllowed}}
   <div class="form-group">

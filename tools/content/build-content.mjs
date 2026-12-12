@@ -708,7 +708,7 @@ journal(GUIDE_NAME, [
 <li><b>Choose the rules.</b> <i>Configure Settings → Base Knavery → Configure Rules</i>: the <b>Rules</b> choice at the top sets every rule to Knave 1e or Knave 2e; change any row afterwards to mix them. See ${gref(PAGE.rules, "Rules")}.</li>
 <li><b>Playing 2e? Upload the book and build its tables.</b> Click <b>Choose from this computer</b> in the welcome window, on the dashboard's <b>Tables</b> page or in <i>Configure Rulebook</i>. The review of the book's tables opens by itself: press <b>Build the ticked tables</b>, then answer <b>Switch to 2e</b>. See ${gref(PAGE.rulebook, "Your Rulebook and the Tables")}.</li>
 <li><b>Set the game's options</b> in the other four windows under <i>Configure Settings → Base Knavery</i>: General, Creation, Inventory and Rulebook. See ${gref(PAGE.settings, "Settings")}.</li>
-<li><b>Let players in.</b> Players click <b>Create Character</b> in the Actors sidebar for a random knave at a level you allow; a player who may not create actors has your client make it, so be logged in. A <b>Blank Sheet</b> is yours to make. See ${gref(PAGE.characters, "Characters, NPCs and Monsters")}.</li>
+<li><b>Let players in.</b> Players click <b>Create Character</b> in the Actors sidebar for a random knave at the level you set on the Toggles page; a player who may not create actors has your client make it, so be logged in. A <b>Blank Sheet</b> is yours to make. See ${gref(PAGE.characters, "Characters, NPCs and Monsters")}.</li>
 <li><b>Open the dashboard.</b> The big button at the top of the left toolbar opens the <b>Game Master's Dashboard</b>: Requests, Combat, Time, Party, Random, XP, Marketplace, Toggles and Tables, each a page on its rail. See ${gref(PAGE.dashboard, "The Game Master's Dashboard")}.</li>
 </ol>
 <h2>Where everything is</h2>
@@ -726,9 +726,9 @@ journal(GUIDE_NAME, [
 <p>The Marketplace Manager macro opens the dashboard's <b>Marketplace</b> page; the manager has no window of its own any more.</p>
 `],
   [PAGE.knave, `
-<p>Your sheet has four pages on a thumb rail at the window's edge, <b>Knave</b>, <b>Inventory</b>, <b>Growth</b> and <b>Description</b>, with an <b>Attack</b> button under them. Pop Out and Print are the icons in the title bar. Drag a weapon or a spellbook to Foundry's hotbar to attack or cast from there.</p>
+<p>Your sheet has four pages on a thumb rail at the window's edge, <b>Knave</b>, <b>Inventory</b>, <b>Growth</b> and <b>Description</b>, with an <b>Attack</b> button under them; while you carry a lit torch, candle or lantern a glowing flame joins them, and it goes when none is lit. Other players can read your sheet, not change it or roll from it. Pop Out and Print are the icons in the title bar. Drag a weapon or a spellbook to Foundry's hotbar to attack or cast from there.</p>
 <h2>Create Character</h2>
-<p>In the Actors sidebar, click <b>Create Character</b>. Type a name or leave it blank for a random one, choose a level from the range the Game Master allows, and press <b>Randomly Generated</b>. Under Knave 2e you may first tick <b>Place the 3 ability points myself</b>; otherwise 3d6 place them. Under Knave 1e a window shows your six scores, each the lowest of 3d6, and lets you <b>Swap</b> two; then <b>Choose your weapon</b>. A whispered card lists every roll. If you may not create actors, the GM's client makes the character for you, so the GM must be online.</p>
+<p>In the Actors sidebar, click <b>Create Character</b>. Type a name or leave it blank for a random one, and press <b>Randomly Generated</b>: your knave starts at the level the Game Master set, in the Party folder, with Char Gen Mode off. Under Knave 2e you may first tick <b>Place the 3 ability points myself</b>; otherwise 3d6 place them. Under Knave 1e a window shows your six scores, each the lowest of 3d6, and lets you <b>Swap</b> two; then <b>Choose your weapon</b>. A whispered card lists every roll. If you may not create actors, the GM's client makes the character for you, so the GM must be online.</p>
 <h2>The Knave page</h2>
 <ul>
 <li><b>Portrait:</b> click it to choose one from the galleries; <b>Show to all</b> under it puts it on everyone's screen. <b>Name</b> and <b>Pronouns</b> beside it; <b>Alignment</b> and <b>Background</b> when the GM shows them; under Knave 2e your two <b>Careers</b>.</li>
@@ -744,7 +744,7 @@ journal(GUIDE_NAME, [
 <h2>Spellbooks and scrolls</h2>
 <p>Cast from the row. Knave 2e: as many spellbooks a day as your INT, each once; the Inventory's strip counts <b>Spells left today</b>. Knave 1e: each book once a day, no total. A scroll is cast once by anyone, does not count, and crumbles. The card gives the spell's level: your INT (2e) or your level, L (1e).</p>
 <h2>Growth</h2>
-<p>The XP bar, what the next level brings, the ladder of levels and titles, your careers (2e), and notes the GM writes for you. When your XP reaches the next level and Char Gen Mode is on, an up arrow in the title bar and a <b>Level Up</b> button open the level-up window: tick three different abilities or press <b>Random</b>; max HP follows the GM's rule.</p>
+<p>The XP bar, what the next level brings, the ladder of levels and titles, your careers (2e), and notes the GM writes for you. When your XP reaches the next level, an up arrow in the title bar and a <b>Level Up</b> button open the level-up window: tick three different abilities or press <b>Random</b>; max HP follows the GM's rule.</p>
 <h2>Description</h2>
 <p>Your traits: Knave 2e's (Personality, Mannerism) when the GM's book is in, and Knave's (Physique to Misfortune). A <b>Backstory</b> with a counter that guides you to 35 words, never a limit. <b>Notes</b>.</p>
 <h2>Char Gen Mode</h2>
@@ -837,9 +837,8 @@ journal(GUIDE_NAME, [
 <h2>Configure Creation</h2>
 <ul>
 <li><b>Players may create characters:</b> shows Create Character to players. Off, only you make them.</li>
-<li><b>Players may use Char Gen Mode:</b> the title-bar toggle on their sheets, with its dice and pick-lists, editable abilities, Roll Character and Level Up.</li>
+<li><b>Players may use Char Gen Mode:</b> the title-bar toggle on their sheets, with its dice and pick-lists, editable abilities and Roll Character; and Level Up, which needs only the XP.</li>
 <li><b>Players may change level &amp; XP:</b> in Char Gen Mode. Off, only you may; Level Up still works.</li>
-<li><b>Lowest</b> and <b>Highest starting level:</b> the levels Create Character offers.</li>
 <li><b>Your portrait folder:</b> a folder in your user data (<code>knavery-portraits</code> unless you change it). Its images come first in the portrait picker and in random portraits; <b>Rescan folder</b> on the picker's Yours tab after adding files, and players see the list you scanned.</li>
 </ul>
 <h2>Configure Inventory</h2>
@@ -875,24 +874,26 @@ journal(GUIDE_NAME, [
 <p>Hazard presets (Knave 2e p21: falling, fire, on fire, freezing, lightning) fill the formula and Direct for you.</p>
 <h2>Time</h2>
 <p>Choose <b>Dungeon: 10-minute turns</b> or <b>Travel: 4-hour watches</b>. <b>End the turn</b> (or <b>End the watch</b>) moves the world clock on and rolls the hazard die; the line above counts the turn, or the day, its watch of six and the watches travelled today. <b>Roll the hazard die only</b> leaves the clock alone; <b>Start again</b> resets the count. Tick <b>The party is resting</b> and fatigue is ignored; untick <b>Travelling this watch</b> for a watch in camp. More than three watches of travel in a day adds the forced-march note to the card: 1 direct damage unless a CON check is passed.</p>
-<p>The hazard card is whispered to you with the face and what it means. Three faces carry a button, and nothing on a sheet changes until you click it. <b>Deal the fatigue</b> lists the party (every character a player owns) so you can untick whoever rests, then deals 1 damage to the others. <b>Burn out the lit torches</b> uses up one torch from each lit stack and puts it out. <b>Roll for spoiled rations</b> rolls a d6 per ration and each 1 spoils. A second press asks first. Encounters, shifts and signs are yours to play out; the Dice page helps.</p>
+<p>The hazard card is whispered to you with the face and what it means. Three faces carry a button, and nothing on a sheet changes until you click it. <b>Deal the fatigue</b> lists the party (everyone in the Party folder) so you can untick whoever rests, then deals 1 damage to the others. <b>Burn out the lit torches</b> uses up one torch from each lit stack and puts it out. <b>Roll for spoiled rations</b> rolls a d6 per ration and each 1 spoils. A second press asks first. Encounters, shifts and signs are yours to play out; the Dice page helps.</p>
 <p><b>Forage</b> (Knave 2e p8) spends a watch on a WIS check for d6 rations; the watch then ends and the hazard die rolls.</p>
 <p><b>Wages</b> lists every hireling with a wage, who employs them and when it is due: a month is 30 days of the world clock, and a Knave 1e henchman is owed by the day. <b>Pay</b> takes the coins from the employer named on the hireling's sheet and moves the due date on, settling every day owed.</p>
 <h2>Party</h2>
-<p>Every player character at a glance: HP (and whether they are unconscious or dead), wounds, slots used, coins, their lights and which are lit, and the spellbooks still ready today. Click a name to open the sheet.</p>
+<p>Everyone in the <b>Party</b> folder of the Actors tab (or a folder inside it) at a glance: HP (and whether they are unconscious or dead), wounds, slots used, coins, their lights and which are lit, and the spellbooks still ready today. Click a name to open the sheet.</p>
+<p>Only they appear here, and only they count on the Time page (fatigue, torches, rations, carousing, foraging) and the XP page. Base Knavery makes the folder and files each new character in it. Drag a knave out to bench them; drag a hireling or another NPC in to bring them along, its role shown where a player's name would be. Characters with a player who are outside the folder are named at the top, with <b>Move them in</b>; if you delete the folder, <b>Make the Party folder</b> brings it back.</p>
 <h2>Dice</h2>
 <p>Rolls for you, whispered. <b>Hazard dice</b>: the dungeon and travel dice alone, without moving the clock. <b>Encounters</b>: <b>Reaction (2d6)</b> on your Reaction table (Knave 1e's ships; one built from the 2e book wins), <b>Activity</b>, <b>Surprise</b> (sets up the closest PC's WIS check on Requests: tick that PC, type the closest creature's WIS as the difficulty and send; a win by 5 or more surprises), the encounter <b>Distance</b> in a dungeon or the wilderness, and <b>Morale: selected</b> for the NPC tokens you have selected. <b>Events</b>: weather, travel and delve shifts, signs, city events and disasters. <b>On the fly</b>: a <b>Monster</b>, and a quick <b>NPC</b> (a name, personality, profession and detail in one card). <b>Downtime</b>: a carousing mishap. A table's button stays off until the table exists: build it from your Knave 2e book or import it by name.</p>
 
 <p><b>Carousing</b> (Knave 2e p52) is a window: the cost by settlement size, XP equal to the coins spent, the morning's CON check and the mishap on a failure.</p>
 
 <h2>XP</h2>
-<p>Choose <b>How</b>: the same amount to each, a different amount to each (a box per character), a total split evenly, or, when the Rules give XP for treasure, <b>Treasure brought back</b>. Tick the characters and press <b>Award XP</b>; a card lists the awards. Treasure mode lists the treasure the ticked characters carry, each item once, adds the coins you type and splits the XP evenly; a companion of one of them takes a half share, noted on the card. See ${gref(PAGE.items, "Items, Careers and the Marketplace")}.</p>
+<p>The characters in the Party folder. Choose <b>How</b>: the same amount to each, a different amount to each (a box per character), a total split evenly, or, when the Rules give XP for treasure, <b>Treasure brought back</b>. Tick the characters and press <b>Award XP</b>; a card lists the awards. Treasure mode lists the treasure the ticked characters carry, each item once, adds the coins you type and splits the XP evenly; a companion of one of them takes a half share, noted on the card. See ${gref(PAGE.items, "Items, Careers and the Marketplace")}.</p>
 
 <h2>Marketplace</h2>
 <p>Your side of the shop: the aisles, <b>Customize</b>, prices, stock and hiding, as ${gref(PAGE.items, "Items, Careers and the Marketplace")} describes.</p>
 
 <h2>Toggles</h2>
 <p>Live switches, the same the macros flip: the player marketplace, player character creation, player Char Gen Mode, players changing level &amp; XP, and the change log.</p>
+<p><b>New characters start at level</b>: every character made from now on starts there, players' Create Character, your Blank Sheet and Roll Character alike.</p>
 
 <p>Also here: <b>Players may read the rulebook</b>.</p>
 
@@ -928,7 +929,8 @@ journal(GUIDE_NAME, [
   [PAGE.characters, `
 <p><b>Create Character</b> and <b>Create NPC</b> are in the Actors sidebar. Players see Create Character while <i>Players may create characters</i> is on; Create NPC is yours.</p>
 <h2>Player characters</h2>
-<p>A player's Create Character makes a random knave at a level between your lowest and highest starting levels. A player who may not create actors sends the request to your client, which creates the actor, gives them ownership and opens it for them; you must be logged in, and the request is answered once, made or refused. The <b>Blank Sheet</b> tile is yours: an empty sheet with its traits rolled, to build by hand in Char Gen Mode. <b>Roll Character</b> on a sheet in Char Gen Mode rerolls it from scratch.</p>
+<p>A player's Create Character makes a random knave at the level you set on the Toggles page, files it in the Party folder and turns Char Gen Mode off. A player who may not create actors sends the request to your client, which creates the actor, gives them ownership and opens it for them; you must be logged in, and the request is answered once, made or refused. The <b>Blank Sheet</b> tile is yours: an empty sheet with its traits rolled, to build by hand (turn Char Gen Mode on for its dice). <b>Roll Character</b> on a sheet in Char Gen Mode rerolls it from scratch at the starting level.</p>
+<p>Every player can read the characters' sheets (Observer); only a character's owner changes it or rolls from it. A world made before this raised its characters from Limited once, at your login.</p>
 <p>Char Gen Mode from your side: your toggle works on any sheet whatever the players' switch says. With it on, the abilities hold to the level's points for you too (3 at level 1 and 3 more a level, no score above level + 2; under Knave 1e's rolled scores only the cap); with it off you type any score. Careers change at level 1 for players and at any level for you, two at most, and the marketplace's <b>Take</b> gives gear for free. You may add a third career (Knave 2e's career training); the limit holds for players.</p>
 <h2>Create NPC</h2>
 <p>Four tiles. <b>Monster</b>: one from the bestiary (or <i>Random</i>), with its HP rolled, a d8 per level or level × 4, and a whispered card with the roll. <b>Person</b>: someone met on the road, with a random name, traits and portrait, on the hireling's line (AC 11, HP 3, level 1). <b>Hireling</b>: a hireling (300c a month), mercenary (600c) or expert (600, 1,200 or 2,400c) with the book's AC, morale and attack; on Knave 1e's price list, the ten henchmen at their daily wages in copper, laborer to knight. Name it or leave the name blank.</p>

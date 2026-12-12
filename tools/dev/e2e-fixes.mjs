@@ -403,6 +403,9 @@ await withSettings(gm, async () => {
   });
   // 15. A LIMITED viewer gets no rail.
   await section("15. A LIMITED viewer gets no rail.", async () => {
+  // Characters start Observer (user, 2026-12-12): Alice's is set back to the old Limited for this check.
+  await gm.evaluate((id) => game.actors.get(id).update({ "ownership.default": CONST.DOCUMENT_OWNERSHIP_LEVELS.LIMITED }), ids.a);
+  await bob.waitForFunction((id) => game.actors.get(id)?.limited, ids.a, { timeout: T(10000) });
   await bob.evaluate((id) => game.actors.get(id).sheet.render({ force: true }), ids.a);
   await bob.waitForSelector(".knavery-limited-sheet", { timeout: T(10000) });
   const limited = await bob.evaluate(() => {
@@ -411,6 +414,7 @@ await withSettings(gm, async () => {
   });
   ok(limited.buttons === 0 && (limited.hidden || !limited.nav) && limited.shown !== "flex", "Bob's LIMITED view of Alice's character has no page rail", JSON.stringify(limited));
   await bob.evaluate((id) => game.actors.get(id).sheet.close(), ids.a);
+  await gm.evaluate((id) => game.actors.get(id).update({ "ownership.default": CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER }), ids.a);
 
   });
   // 16. Free Take follows "Players may use the creation tools".

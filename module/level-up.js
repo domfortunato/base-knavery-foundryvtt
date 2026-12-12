@@ -10,8 +10,9 @@
  *
  * The Random button raises three different abilities at random.
  *
- * The sheet offers Level Up (the title-bar arrow and the Growth button) only
- * while Char Gen Mode is on AND the character's XP has reached the next level.
+ * The sheet offers Level Up (the title-bar arrow and the Growth button) once the
+ * character's XP has reached the next level, Char Gen Mode on or off (user, 2026-12-12;
+ * before, it needed Char Gen Mode on); a player's only while the GM allows the creation tools.
  */
 import {
   ABILITIES, ABILITY_MAX, CREATION_POINTS, FLAG_SCOPE, LEVEL_UP_ABILITIES, LOWEST_DIE_MAX, MAX_LEVEL, SETTINGS_NS, SYS_PATH,

@@ -134,7 +134,11 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   - `hazard.js`: the dashboard's Time tab (dungeon turns, travel watches, the world
     clock, the hazard die) and the hazard cards' apply buttons: fatigue, burn,
     depletion, applied only when the GM clicks (user ruling 2026-11-14); the party
-    is every player-owned character; light items carry `system.lit`
+    is the Party folder (`party.js`, 2026-12-12); light items carry `system.lit`
+  - `party.js` (2026-12-12): the Party folder (flag `party`, else named Party), made once at the duty GM's
+    login (setting `party-folder-made`); characters and NPCs in it (subfolders too) are the Party, Time and
+    XP pages' party; a new character is filed in it unless it brings a folder (`fileInParty`, the Actor's
+    `_preCreate`); `stampParty` also raises Limited characters to Observer once (`pc-observer-stamped`)
   - `hirelings.js`: morale prompts at breaking points in a running combat (the active
     GM; once a battle each, flagged on the Combat), the leader's CHA rally once per side
     a battle, companions exempt (p59); hirelings' wages: `system.employer` pays, due
@@ -222,7 +226,8 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   Wear armor button (the dialog records the card on the actor, flag `wornBy`); 0 quality
   = Broken, kept, repairable at 10% of the price a point; daily wages: Pay settles every
   day owed. Lodging & Meals and Buildings are service rows, hidden by default.
-- Features C-E (user rulings 2026-11-14): the party view is the dashboard's Party tab;
+- Features C-E (user rulings 2026-11-14): the party view is the dashboard's Party tab (from 2026-12-12
+  the Party folder's actors);
   an item sells for half its price, treasure (`system.treasure`) at full value (`treasure.js`);
   rule `treasure-xp`: 2e "coin" (p12, 1 XP a coin, companions a half share p59), 1e "off",
   or 1e's designer's-note "gold" (1 XP per 100c), which still reads as Knave 1e
@@ -264,6 +269,16 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   `_prepareSubmitData`; user ruling 2026-11-14). With Char Gen Mode off the GM sets any score.
 - Random creation rolls 3d6 for the abilities unless the player ticks "Place the 3 ability points
   myself" (user, 2026-11-14).
+- The Party and levels (user rulings 2026-12-12, after Pumpkin Coach):
+  - Only the Party folder's actors appear on the Party, Time and XP pages; the GM drags NPCs and
+    hirelings in. The Party page says so, and offers to move in player characters filed elsewhere.
+  - A new character is Friendly and Observer for everyone (other players read its sheet; its rolls are
+    the owner's only, `ROLL_ACTIONS`); a world's Limited characters were raised to Observer once.
+  - Creation ends with Char Gen Mode off (Blank Sheet too; Roll Character leaves it as it is).
+  - Level Up needs only the XP, not Char Gen Mode.
+  - One starting level for every new character, on the dashboard's Toggles page (setting key
+    `min-creation-level`, kept for old worlds; the highest-level setting is gone).
+  - A character carrying a lit light shows a flame on its thumb-tab rail, to the Inventory page.
 
 - Combat (0.3.0, user rulings 2026-11-14): a power attack is declared in the Attack window (the tick stays;
   no card button); Knave 1e hits only above the defense; the Damage page is the Combat page; a fall marks
@@ -295,6 +310,9 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
 - `system.json` `gmOnlyFields` makes the server refuse a player's write (gmNotes).
 - `FilePathField({categories: []})` throws in init; use `type: String` with
   `filePicker: "folder"`.
+- On 14.368 to 14.370 core hands every document made without `ownership` the same initial object, so an
+  `updateSource` into `ownership` leaks into later documents. Replace `this._source.ownership` with a new
+  object instead (the Actor's `_preCreate`).
 - Pack YAML must carry `folder: null`, `sort: 0` and `ownership: {default: 0}`
   on top-level documents. Otherwise the first world launch migrates the pack
   and the build guard reports drift.

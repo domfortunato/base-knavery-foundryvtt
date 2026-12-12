@@ -22,6 +22,14 @@
     <i class="fas fa-book-open-reader" inert></i>
   </button>
   {{/if}}
+  {{#if litLights}}
+  {{!-- Not a page: a lit torch, candle or lantern carried (user, 2026-12-12); it goes when none is lit. --}}
+  <span class="knavery-rail-divider" aria-hidden="true"></span>
+  <button type="button" class="knavery-rail-light" data-action="showLights" data-always-live
+    aria-label="{{litLights}}" data-tooltip-text="{{litLights}}">
+    <i class="fas fa-fire-flame-curved" inert></i>
+  </button>
+  {{/if}}
   {{#if isCharacter}}
   {{!-- Not a page: the Attack window, from any page (an improvised attack needs no weapon). --}}
   <span class="knavery-rail-divider" aria-hidden="true"></span>

@@ -31,6 +31,7 @@ import { printActorSheet } from "../print.js";
 import { placeRail, placeRailSoon } from "./tab-rail.js";
 import { enrichForSheet } from "../clean-html.js";
 import { isLight } from "../hazard.js";
+import { listOf } from "../i18n.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
@@ -115,6 +116,17 @@ const itemBadge = (item) => {
   return null;
 };
 
+/**
+ * Guard: rolls are the owner's (and the GM's). Players can read each other's characters (Observer, user 2026-12-12),
+ * and a roll from someone else's sheet would speak as that character.
+ */
+const ownerRoll = (fn) => function (event, target) {
+  if (!this.actor.isOwner) return undefined;
+  return fn.call(this, event, target);
+};
+/** The roll buttons that stay live on a sheet its owner cannot edit (a locked one), but not for a reader. */
+const ROLL_ACTIONS = new Set(["attack", "dieOfFate", "rollAbility", "rollMorale"]);
+
 /** Guard: Char Gen Mode must be allowed for this user. */
 const mayRandomize = (fn) => function (event, target) {
   if (!this._mayRandomize()) {
@@ -146,6 +158,8 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
       rollPortrait: owned(mayRandomize(KnaveryActorSheet.#onRollPortrait)),
       // The GM's or the owner's, whether or not the sheet is editable (a compendium's, a locked one): art.js checks.
       showPortrait: KnaveryActorSheet.#onShowPortrait,
+      // The rail's lit-light marker: to the Inventory page, where the light's lit toggle is.
+      showLights() { this.changeTab("inventory", "primary"); },
       rollName: owned(mayRandomize(KnaveryActorSheet.#onRollName)),
       pickName: owned(mayRandomize(KnaveryActorSheet.#onPickName)),
       rollTrait: owned(mayRandomize(KnaveryActorSheet.#onRollTrait)),
@@ -158,12 +172,12 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
       rollHp: owned(mayRandomize(KnaveryActorSheet.#onRollHp)),
       rollCoins: owned(mayRandomize(KnaveryActorSheet.#onRollCoins)),
       openCareer: KnaveryActorSheet.#onOpenCareer,
-      rollAbility: KnaveryActorSheet.#onRollAbility,
-      rollMorale: KnaveryActorSheet.#onRollMorale,
-      attack: KnaveryActorSheet.#onAttack,
-      rollWeaponDamage: KnaveryActorSheet.#onRollWeaponDamage,
+      rollAbility: ownerRoll(KnaveryActorSheet.#onRollAbility),
+      rollMorale: ownerRoll(KnaveryActorSheet.#onRollMorale),
+      attack: ownerRoll(KnaveryActorSheet.#onAttack),
+      rollWeaponDamage: ownerRoll(KnaveryActorSheet.#onRollWeaponDamage),
       castSpell: owned(KnaveryActorSheet.#onCastSpell),
-      dieOfFate: KnaveryActorSheet.#onDieOfFate,
+      dieOfFate: ownerRoll(KnaveryActorSheet.#onDieOfFate),
       rest: owned(KnaveryActorSheet.#onRest),
       healWound: owned(KnaveryActorSheet.#onHealWound),
       addWound: owned(KnaveryActorSheet.#onAddWound),
@@ -185,7 +199,7 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
       itemRepair: owned(KnaveryActorSheet.#onItemRepair),
       toggleTraits: KnaveryActorSheet.#onToggleTraits,
       featureTrack: owned(KnaveryActorSheet.#onFeatureTrack),
-      rollFeatureDie: KnaveryActorSheet.#onRollFeatureDie,
+      rollFeatureDie: ownerRoll(KnaveryActorSheet.#onRollFeatureDie),
     },
   };
 
@@ -347,9 +361,9 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
     const on = this.actor.system.generationEnabled === true;
     toggle?.classList.toggle("knavery-header-hidden", denied);
     roll?.classList.toggle("knavery-header-hidden", !on || denied);
-    // Up arrow: Char Gen Mode on and XP enough for the next level.
+    // Up arrow: XP enough for the next level, Char Gen Mode on or off (user, 2026-12-12).
     root?.querySelector('.window-header button[data-action="levelUp"]')
-      ?.classList.toggle("knavery-header-hidden", denied || !on || !this.actor.system.canLevelUp || !this.isEditable);
+      ?.classList.toggle("knavery-header-hidden", denied || !this.actor.system.canLevelUp || !this.isEditable);
     if (!toggle) return;
     const label = L(on ? "KNAVERY.CreationModeOn" : "KNAVERY.CreationModeOff");
     toggle.setAttribute("aria-label", label);
@@ -465,7 +479,8 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
       current: r.level === s.level, reached: s.xp >= r.xp,
     })) : [];
     const slotsUsed = actor.calcSlotsUsed();
-    const showLevelUp = isChar && s.canLevelUp && s.generationEnabled === true && this.isEditable && this._mayRandomize();
+    // XP enough for the next level, Char Gen Mode on or off (user, 2026-12-12); a player while the GM allows the creation tools.
+    const showLevelUp = isChar && s.canLevelUp && this.isEditable && this._mayRandomize();
     // Char Gen Mode holds the abilities to the level's points (user, 2026-11-14).
     let abilityPoints = null;
     if (gen && isChar) {
@@ -510,6 +525,11 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
       editable: this.isEditable,
       limitedView: actor.limited && !actor.isOwner,
       canShowPortrait: mayShowPortrait(actor),
+      // A lit torch, candle or lantern carried: a glowing marker on the rail, gone once none is lit (user, 2026-12-12).
+      litLights: (() => {
+        const lit = actor.items.filter((i) => isLight(i) && i.system.lit);
+        return lit.length ? F("KNAVERY.LitLights", { names: listOf(lit.map((i) => i.name)) }) : "";
+      })(),
       idp: this.id,
       generationEnabled: gen,
       mayEditAbilities: this.isEditable && mayEditAbilities(actor),
@@ -629,8 +649,10 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
     await super._onRender(context, options);
     this.#syncFrameButtons();
     const root = this.element;
-    // The rail, the Die of Fate and the rolls stay live on sheets this user cannot edit.
-    root.querySelectorAll("[data-always-live]").forEach((el) => { el.disabled = false; });
+    // The rail stays live on sheets this user cannot edit; the Die of Fate and the rolls only for an owner (a locked
+    // sheet's), not for a player reading someone else's (Observer).
+    const owner = this.actor.isOwner;
+    root.querySelectorAll("[data-always-live]").forEach((el) => { if (owner || !ROLL_ACTIONS.has(el.dataset.action)) el.disabled = false; });
 
     // A character's AC is derived; typing a value sets an override, the reset
     // icon clears it. An NPC's AC input is a plain form field (it has a name).

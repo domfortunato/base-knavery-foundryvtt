@@ -131,15 +131,17 @@ await withSettings(gm, async () => {
 
   /* ------------------------------------------------------------------ */
   await section("2. The Level Up arrow and window.", async () => {
-    await gm.evaluate((x) => game.actors.get(x).update({ "system.xp": 2000 }), ids.a);
+    // Level Up needs only the XP, Char Gen Mode on or off (user, 2026-12-12).
     await openAs(alice, ids.a);
     await settle();
     const arrow = `${sheet}[id$="${ids.a}"] .window-header button[data-action="levelUp"]`;
-    const hiddenOff = await alice.evaluate((s) => document.querySelector(s)?.classList.contains("knavery-header-hidden"), arrow);
-    await gm.evaluate((x) => game.actors.get(x).update({ "system.generationEnabled": true }), ids.a);
+    const hiddenLow = await alice.evaluate((s) => document.querySelector(s)?.classList.contains("knavery-header-hidden"), arrow);
+    await gm.evaluate((x) => game.actors.get(x).update({ "system.xp": 2000 }), ids.a);
     await settle();
-    const hiddenOn = await alice.evaluate((s) => document.querySelector(s)?.classList.contains("knavery-header-hidden"), arrow);
-    ok(hiddenOff === true && hiddenOn === false, "the arrow shows only with the XP AND Char Gen Mode on", JSON.stringify({ hiddenOff, hiddenOn }));
+    const hiddenOff = await alice.evaluate((s) => document.querySelector(s)?.classList.contains("knavery-header-hidden"), arrow);
+    const growthOff = await alice.evaluate((x) => !!game.actors.get(x).sheet.element.querySelector(".level-up-button"), ids.a);
+    ok(hiddenLow === true && hiddenOff === false && growthOff, "the arrow and the Growth button show with the XP, Char Gen Mode off",
+      JSON.stringify({ hiddenLow, hiddenOff, growthOff }));
     await alice.locator(arrow).click();
     await alice.waitForSelector(".kn-levelup", { timeout: T(10000) });
     for (const k of ["STR", "DEX", "CON"]) await alice.locator(`.kn-levelup input[name="pick"][value="${k}"]`).check();
@@ -812,6 +814,9 @@ await withSettings(gm, async () => {
       await wait(1200);
       const el = () => pc.sheet.element;
       const out = { img: pc.img, gen: pc.system.generationEnabled, careers0: pc.items.filter((i) => i.type === "career").length };
+      // A made character leaves Char Gen Mode (user, 2026-12-12); the GM turns it on to build by hand.
+      await pc.update({ "system.generationEnabled": true });
+      await wait(900);
       // The portrait die is not hidden under the list button.
       const die = el().querySelector(".portrait-roll");
       if (die) {
@@ -862,7 +867,7 @@ await withSettings(gm, async () => {
       return { id: pc.id, ...out };
     }, SYS);
     await gm.screenshot({ path: `${SHOTS}/chargen-blank-build.png` });
-    ok(r.img === "icons/svg/mystery-man.svg" && r.gen === true && r.careers0 === 0, "a Blank Sheet starts with Foundry's blank portrait, in Char Gen Mode, with no careers", JSON.stringify(r));
+    ok(r.img === "icons/svg/mystery-man.svg" && r.gen === false && r.careers0 === 0, "a Blank Sheet starts with Foundry's blank portrait, Char Gen Mode off, with no careers", JSON.stringify(r));
     ok(r.dieOnTop === true, "the portrait's die is visible beside the list button, not under it", JSON.stringify(r));
     ok(r.str === 3 && r.strField === "3" && r.dex === 0 && /3 \/ 3/.test(r.counter), "24 typed into STR at level 1 leaves 3, with nothing left for DEX; the counter reads 3 / 3", JSON.stringify(r));
     ok(r.moved[0] === 2 && r.moved[1] === 1, "lowering STR frees a point for DEX", JSON.stringify(r.moved));
