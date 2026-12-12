@@ -126,7 +126,10 @@ const mayRandomize = (fn) => function (event, target) {
 
 /** A character sheet's width. NPCs keep DEFAULT_OPTIONS' 640. */
 const CHARACTER_SHEET_WIDTH = 440;
-/** Tall enough for the Knave page and no more; the longer pages scroll (user, 2026-11-14). */
+/**
+ * The height a character's sheet opens at before it fits the Knave page (`#fitKnavePage`): tall enough for that page
+ * and no more; the longer pages scroll (user, 2026-11-14).
+ */
 const CHARACTER_SHEET_HEIGHT = 660;
 
 export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
@@ -634,6 +637,20 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
     });
     this.#countBackstory(root);
     placeRailSoon(this);
+    if (options.isFirstRender && this.actor.type === "character") this.#fitKnavePage();
+  }
+
+  /**
+   * Opening on the Knave page, the sheet grows to show all of it: a fixed height stopped fitting as the page grew
+   * (the Attack and Rest buttons, careers on two lines, the traits). Foundry keeps the window on the screen, and a
+   * screen too short still scrolls. Measured once the fonts are in, since the headings' font sets their height.
+   */
+  async #fitKnavePage() {
+    await document.fonts?.ready;
+    const content = this.element?.querySelector(".window-content");
+    if (!this.rendered || !content || this.tabGroups.primary !== "knave") return;
+    const extra = content.scrollHeight - content.clientHeight;
+    if (extra > 1) this.setPosition({ height: this.position.height + extra });
   }
 
   /** The backstory's word counter: the saved text, then live while the editor is open. */
