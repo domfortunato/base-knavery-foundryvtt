@@ -123,7 +123,8 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   - `edit-gates.js`: who may change abilities, level, XP and the GM's notes
     (Char Gen Mode and the GM's level & XP switch), and on NPCs what only a GM
     changes: whom it belongs to (`employer`) and an animal's or vehicle's role,
-    capacity, crew and speed (`mayEditTransport`); the sheet disables, and
+    capacity, crew and speed (`mayEditTransport`), and a transport item's capacity,
+    crew and speed (`stripLockedItemChanges`, `KnaveryItem._preUpdate`); the sheet disables, and
     `KnaveryActor._preUpdate` drops the rest (client-side only), warning with the
     key `stripLockedChanges` returns
   - `gm-dashboard.js` (its pages on the same thumb-tab rail, frame class `knavery-railed`;
@@ -382,10 +383,12 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     "transport" is dropped, with capacity, crew and speed in that update, and a player's Role select on another NPC
     has no "Animal or vehicle". The builder's own extra: a player whose NPC write is trimmed (these four, or any
     NPC's employer) is warned with `KNAVERY.Notify.GmOnlyField`, not the Char Gen Mode warning (`FieldLocked`) an
-    employer write showed before. Known limits of that lock, left for the user to decide: it is client-side, as the
-    other gates are; an Active Effect on an item packed onto it (any owner may add one on the item sheet) still
-    changes its prepared capacity; and a row waiting with Lead out keeps the item's own Capacity, Crew and Speed,
-    which its owner may edit on the item sheet before the lead-out copies them.
+    employer write showed before. A row waiting with Lead out keeps what it was bought with: a transport ITEM's
+    Capacity, Crew and Speed are the GM's as well (user ruling 2026-12-13, "close the mule gap"; `edit-gates.js`
+    `stripLockedItemChanges` from `KnaveryItem._preUpdate`, the item sheet's `transportLocked`). Known limits, left as
+    they are: the lock is client-side, as the other gates are; an Active Effect on an item packed onto it (any owner
+    may add one on the item sheet) still changes its prepared capacity; its Max HP and AC stay its owners' (the user
+    locked only the four fields).
     Loading past its slots is allowed and the count turns red (`actor.overloaded`,
     the strip's `.peril`). Its sheet hides morale, attacks, wage and checks and shows HP, AC, Slots, Crew, Speed and
     Belongs to. Animals with no capacity (dog, goat) stay rows. Knave 1e's prices give no capacities (1e p3), so its

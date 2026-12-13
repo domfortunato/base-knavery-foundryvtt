@@ -46,6 +46,9 @@
  *      beside them land); her mule sheet shows those four disabled, its name
  *      not; the GM's write goes through; on her hireling the Role select offers
  *      no Animal or vehicle and her change of its role to one is dropped.
+ *  15b. A mule waiting for its Lead out: Alice's write to the row's Capacity,
+ *      Crew and Speed changes nothing (its name beside them lands); its item
+ *      sheet shows those three disabled to her; the GM's write goes through.
  */
 import path from "node:path";
 import fs from "node:fs";
@@ -1258,6 +1261,92 @@ ok(lk.roleSelect?.disabled === false && lk.roleSelect.transport === false && lk.
   && lk.hireAfter?.role === "hireling" && lk.hireAfter.capacity === 0 && lk.hireAfter.morale === 8,
 "on a hireling Alice owns, her Role select offers no Animal or vehicle, and her change of its role to one, with slots, is dropped while the morale beside it lands",
 JSON.stringify({ error: lk.error, roleSelect: lk.roleSelect, hireWrite: lk.hireWrite, moraleLanded: lk.moraleLanded, hireAfter: lk.hireAfter }));
+
+// 15b. A mule still waiting for its Lead out (user ruling 2026-12-13, "close the mule gap"): the transport row on Alice's
+// knave keeps what it was bought with. Her write to its Capacity, Crew and Speed changes none of them as the GM reads
+// them, while its name in the same write lands, and she is warned; its item sheet shows those three disabled for her;
+// the GM's own write goes through. The row and every chat card the step made are deleted.
+const waitKeep = await gm.evaluate(() => game.messages.map((m) => m.id));
+let waiting = null;
+let waitStep = null;
+try {
+  waiting = await gm.evaluate(async (a) => {
+    const [row] = await game.actors.get(a).createEmbeddedDocuments("Item", [
+      { name: "Probe Waiting Cart", type: "transport", system: { capacity: 200, crew: 1, speed: "30'" } },
+    ], { knNoLog: true });
+    return row.id;
+  }, ids.a);
+  const rowReads = () => gm.evaluate(([a, r]) => {
+    const it = game.actors.get(a)?.items.get(r);
+    return it ? { name: it.name, capacity: it.system.capacity, crew: it.system.crew, speed: it.system.speed } : null;
+  }, [ids.a, waiting]);
+  const aliceHas = await alice.waitForFunction(([a, r]) => game.actors.get(a)?.items.get(r)?.isOwner === true,
+    [ids.a, waiting], { timeout: T(10000) }).then(() => true, () => false);
+  const write = aliceHas ? await alice.evaluate(async ([a, r, scale]) => {
+    const warns = [];
+    const hadOwn = Object.hasOwn(ui.notifications, "warn");
+    const prevWarn = ui.notifications.warn;
+    ui.notifications.warn = function (msg, opts) { warns.push(String(msg)); return prevWarn.call(this, msg, opts); };
+    try {
+      const res = await Promise.race([
+        game.actors.get(a).items.get(r).update({ name: "Probe Waiting Wagon", system: { capacity: 800, crew: 9, speed: "99'" } })
+          .then(() => "done", (e) => `threw: ${e?.message ?? e}`),
+        new Promise((done) => setTimeout(() => done("timeout"), 10000 * scale)),
+      ]);
+      return { res, warned: warns.filter((k) => k === "KNAVERY.Notify.GmOnlyField").length };
+    } finally {
+      if (hadOwn) ui.notifications.warn = prevWarn;
+      else delete ui.notifications.warn;
+    }
+  }, [ids.a, waiting, TIME_SCALE]) : { skipped: "Alice's client does not own the row" };
+  // The name is the last write that may land: once the GM's client has it, nothing of hers is still on the way.
+  const nameLanded = write.res === "done" ? await gm.waitForFunction(([a, r]) => game.actors.get(a)?.items.get(r)?.name === "Probe Waiting Wagon",
+    [ids.a, waiting], { timeout: T(10000) }).then(() => true, () => false) : false;
+  await gm.waitForTimeout(T(1000));
+  const afterAlice = await rowReads();
+  // Its item sheet in Alice's client: the three inputs disabled, its name not.
+  const sheetSel = await alice.evaluate(async ([a, r]) => {
+    const s = game.actors.get(a).items.get(r).sheet;
+    await s.render({ force: true });
+    return `[id="${s.id}"]`;
+  }, [ids.a, waiting]);
+  await alice.waitForSelector(`${sheetSel} [name="system.capacity"]`, { state: "attached", timeout: T(15000) });
+  const inputs = await alice.evaluate((sel) => {
+    const root = document.querySelector(sel);
+    const off = (name) => { const el = root?.querySelector(`[name="${name}"]`); return el ? el.disabled : null; };
+    return { capacity: off("system.capacity"), crew: off("system.crew"), speed: off("system.speed"), name: off("name") };
+  }, sheetSel);
+  const gmRes = await gm.evaluate(([a, r, scale]) => Promise.race([
+    game.actors.get(a).items.get(r).update({ "system.capacity": 150 }).then(() => "done", (e) => `threw: ${e?.message ?? e}`),
+    new Promise((done) => setTimeout(() => done("timeout"), 10000 * scale)),
+  ]), [ids.a, waiting, TIME_SCALE]);
+  const gmWrite = { res: gmRes, ...(await rowReads()) };
+  waitStep = { aliceHas, write, nameLanded, afterAlice, inputs, gmWrite };
+} catch (e) {
+  waitStep = { error: String(e?.message ?? e).split("\n")[0] };
+} finally {
+  await alice.evaluate(([a, r]) => game.actors.get(a)?.items.get(r)?.sheet?.close(), [ids.a, waiting]).catch(() => {});
+  await gm.evaluate(async ([a, r, keep, scale]) => {
+    const actor = game.actors.get(a);
+    const rows = r ? [actor?.items.get(r)].filter(Boolean)
+      : (actor?.items.filter((i) => ["Probe Waiting Cart", "Probe Waiting Wagon"].includes(i.name)) ?? []);
+    if (rows.length) await actor.deleteEmbeddedDocuments("Item", rows.map((i) => i.id), { knNoLog: true });
+    for (let i = 0; i < 2; i++) {
+      const fresh = game.messages.filter((x) => !keep.includes(x.id)).map((x) => x.id);
+      if (fresh.length) await ChatMessage.implementation.deleteDocuments(fresh);
+      await new Promise((res) => setTimeout(res, 500 * scale));
+    }
+  }, [ids.a, waiting, waitKeep, TIME_SCALE]).catch(() => {});
+}
+const wt = waitStep ?? {};
+ok(wt.aliceHas && wt.write?.res === "done" && wt.nameLanded && wt.afterAlice?.name === "Probe Waiting Wagon"
+  && wt.afterAlice.capacity === 200 && wt.afterAlice.crew === 1 && wt.afterAlice.speed === "30'" && wt.write.warned >= 1,
+"a mule waiting for its Lead out: Alice's write to its Capacity, Crew and Speed changes none of them, while its name in the same write lands, and she is warned",
+JSON.stringify({ error: wt.error, aliceHas: wt.aliceHas, write: wt.write, nameLanded: wt.nameLanded, afterAlice: wt.afterAlice }));
+ok(wt.inputs?.capacity === true && wt.inputs.crew === true && wt.inputs.speed === true && wt.inputs.name === false
+  && wt.gmWrite?.res === "done" && wt.gmWrite.capacity === 150,
+"its item sheet shows Alice its Capacity, Crew and Speed disabled and its name not, and the GM's own write to its Capacity goes through",
+JSON.stringify({ error: wt.error, inputs: wt.inputs, gmWrite: wt.gmWrite }));
 
 // Cleanup.
 await gm.evaluate(async () => {

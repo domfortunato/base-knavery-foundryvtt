@@ -80,9 +80,9 @@
 
   {{#if isType.transport}}
   <div class="item-stats">
-    <div class="form-group"><label>{{localize "KNAVERY.Capacity"}}</label><input type="number" name="system.capacity" value="{{system.capacity}}" min="0" data-dtype="Number" /></div>
-    <div class="form-group"><label>{{localize "KNAVERY.Crew"}}</label><input type="number" name="system.crew" value="{{system.crew}}" min="0" data-dtype="Number" /></div>
-    <div class="form-group"><label>{{localize "KNAVERY.Speed"}}</label><input type="text" name="system.speed" value="{{system.speed}}" /></div>
+    <div class="form-group"><label>{{localize "KNAVERY.Capacity"}}</label><input type="number" name="system.capacity" value="{{system.capacity}}" min="0" data-dtype="Number" {{#if transportLocked}}disabled{{/if}} /></div>
+    <div class="form-group"><label>{{localize "KNAVERY.Crew"}}</label><input type="number" name="system.crew" value="{{system.crew}}" min="0" data-dtype="Number" {{#if transportLocked}}disabled{{/if}} /></div>
+    <div class="form-group"><label>{{localize "KNAVERY.Speed"}}</label><input type="text" name="system.speed" value="{{system.speed}}" {{#if transportLocked}}disabled{{/if}} /></div>
   </div>
   {{/if}}
 

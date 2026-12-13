@@ -5,6 +5,7 @@
  */
 import { SYS_PATH } from "../config.js";
 import { hackBundle, INVENTORY_TYPES } from "./actor.js";
+import { stripLockedItemChanges } from "../edit-gates.js";
 
 /**
  * Where an arriving item goes on a character's list (user, 2026-11-14, on every
@@ -100,6 +101,9 @@ export class KnaveryItem extends Item {
    */
   async _preUpdate(changed, options, user) {
     if ((await super._preUpdate(changed, options, user)) === false) return false;
+    // A transport item's Capacity, Crew and Speed are the GM's (edit-gates.js).
+    const locked = stripLockedItemChanges(this, changed, user);
+    if (locked && user.id === game.user.id) ui.notifications.warn(locked, { localize: true });
     const src = this._source.system ?? {};
     if (src.blessingActive === true && !foundry.utils.hasProperty(changed, "system.blessingActive")) {
       const kind = foundry.utils.getProperty(changed, "system.kind") ?? src.kind;

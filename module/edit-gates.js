@@ -56,6 +56,8 @@ const drop = (changed, path) => {
 
 /** An animal's or vehicle's fields only a GM sets (user ruling 2026-12-13). */
 const TRANSPORT_GM_FIELDS = ["system.role", "system.capacity", "system.crew", "system.speed"];
+/** The same on a transport item, which a lead-out copies onto its sheet (user ruling 2026-12-13). */
+const TRANSPORT_ITEM_GM_FIELDS = ["system.capacity", "system.crew", "system.speed"];
 
 /**
  * May this user set an animal's or vehicle's role, slots, crew and speed, or make an NPC one? The sheet's lock;
@@ -88,4 +90,16 @@ export const stripLockedChanges = (actor, changed, options, user) => {
     hit = drop(changed, "system.xp") || hit;
   }
   return hit && "KNAVERY.Notify.FieldLocked";
+};
+
+/**
+ * Strip what `user` may not change from an item update: a transport item's Capacity, Crew and Speed are the GM's, so a
+ * mule still waiting on a knave's sheet for its Lead out cannot be given more slots before the lead-out copies them
+ * (user ruling 2026-12-13). Returns the key of the warning to show if anything was removed, else false.
+ */
+export const stripLockedItemChanges = (item, changed, user) => {
+  if (user.isGM || item.type !== "transport") return false;
+  let hit = false;
+  for (const path of TRANSPORT_ITEM_GM_FIELDS) hit = drop(changed, path) || hit;
+  return hit && "KNAVERY.Notify.GmOnlyField";
 };

@@ -11,6 +11,7 @@ import { pickArt } from "../art.js";
 import { postItemCard } from "../rolls.js";
 import { isRelic } from "../relics.js";
 import { ammoField } from "../ammo.js";
+import { mayEditTransport } from "../edit-gates.js";
 import { enrichForSheet } from "../clean-html.js";
 import { L } from "../i18n.js";
 
@@ -60,6 +61,9 @@ export class KnaveryItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       isRelic: isRelic(item),
       // What a ranged weapon shoots (ammo.js): a kind to pick, or the name of the GM's own ammo.
       ammo: item.type === "weapon" && s.attackType === "ranged" ? ammoField(item) : null,
+      // A transport's Capacity, Crew and Speed are the GM's (user ruling 2026-12-13): disabled for the rest, so a row
+      // waiting for its Lead out keeps what it was bought with (edit-gates.js drops them from any other path).
+      transportLocked: item.type === "transport" && !mayEditTransport(),
       featureTypes: FEATURE_TYPES.map((t) => ({ value: t, label: L(`KNAVERY.FeatureType.${t}`) })),
       features: (s.features ?? []).map((f, i) => ({ ...f, index: i })),
       startingItems: (s.startingItems ?? []).map((entry, i) => ({
