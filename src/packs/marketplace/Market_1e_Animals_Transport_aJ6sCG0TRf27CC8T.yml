@@ -211,7 +211,7 @@ results:
     type: document
     name: Raft
     description: ''
-    img: systems/base-knavery/icons/smallcraft.svg
+    img: systems/base-knavery/icons/raft.svg
     documentUuid: Compendium.base-knavery.gear-1e.Item.9HBBF7ADnZJPShJB
     weight: 1
     range:

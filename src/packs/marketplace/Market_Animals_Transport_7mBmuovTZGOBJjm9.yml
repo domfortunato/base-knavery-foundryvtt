@@ -172,7 +172,7 @@ results:
     type: document
     name: Rowboat
     description: ''
-    img: systems/base-knavery/icons/smallcraft.svg
+    img: systems/base-knavery/icons/rowboat.svg
     documentUuid: Compendium.base-knavery.gear.Item.OJkpBVd9vBMb6kRI
     weight: 1
     range:

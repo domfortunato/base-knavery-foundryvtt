@@ -29,9 +29,10 @@
   counting its coins the old way. It now recomputes them at once.
 - Fixed: Create NPC posted a change-log card when it named a new person or hireling.
 - Fixed: the Sloop, the Caravel and the Galleon, ships with crews of 10 to 200, were pictured as a canoe, and so was
-  the Fishing Boat. The ships now show a sailing ship (Galleon, by Lorc) and the Fishing Boat a small fishing
-  sailboat (Sinagot, by Delapouite), both from game-icons.net, in both price lists and their Marketplace aisles. A
-  copy already in a world keeps its old picture.
+  the Fishing Boat, the Rowboat and Knave 1e's Raft. The ships now show a sailing ship (Galleon, by Lorc), the
+  Fishing Boat a small fishing sailboat (Sinagot), the Rowboat a rowing boat (Boat Fishing) and the Raft a raft (the
+  last three by Delapouite), all from game-icons.net, in both price lists and their Marketplace aisles. A copy
+  already in a world keeps its old picture.
 - The portrait picker's Icons gallery has a **Vehicles** folder: 24 game-icons.net pictures of ships, boats, carts,
   wagons, a chariot and siege engines. The sci-fi "Bubble Field" left the Shields folder.
 - Fixed: on a narrow NPC sheet a field could wrap onto the next line without its label, and a long knave's name

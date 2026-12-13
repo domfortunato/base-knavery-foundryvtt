@@ -6,7 +6,7 @@ _id: 9HBBF7ADnZJPShJB
 _key: '!items!9HBBF7ADnZJPShJB'
 name: Raft
 type: transport
-img: systems/base-knavery/icons/smallcraft.svg
+img: systems/base-knavery/icons/raft.svg
 system:
   slots: 0
   quantity: 1
