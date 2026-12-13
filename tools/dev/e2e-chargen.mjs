@@ -44,6 +44,22 @@ let currentSection = "before the first section";
 for (const [who, page] of [["GM", gm], ["Alice", alice], ["Bob", bob]]) {
   page.on("pageerror", (e) => console.log(`  info  page error on ${who}'s page during ${currentSection.split(":")[0]}: ${String(e?.message ?? e).split("\n")[0]}`));
 }
+/**
+ * Delete a world compendium a part made, once the players' pages have taken it in. Made and deleted in one second,
+ * Alice's page still asked the server about the pack after it was gone, and Foundry's server threw
+ * ("Cannot read properties of undefined (reading 'packData')", 14.369, 2026-12-13): a probe race, not the system's.
+ */
+const dropProbePack = async (id) => {
+  if (!id) return;
+  for (const page of [alice, bob]) {
+    await page.waitForFunction((x) => !!game.packs.get(x), id, { timeout: T(5000) }).catch(() => {});
+  }
+  await gm.waitForTimeout(T(1500));
+  await gm.evaluate(async (x) => { await game.packs.get(x)?.deleteCompendium(); }, id);
+  for (const page of [alice, bob]) {
+    await page.waitForFunction((x) => !game.packs.get(x), id, { timeout: T(5000) }).catch(() => {});
+  }
+};
 const closeDialogs = async () => {
   for (const page of [gm, alice, bob]) {
     await page.evaluate(() => { for (const app of [...foundry.applications.instances.values()]) if (app instanceof foundry.applications.api.DialogV2) app.close(); }).catch(() => {});
@@ -1193,9 +1209,11 @@ await withSettings(gm, async () => {
       out.keptEdit = docs.find((d) => d.name === "Probe Spark")?.system.description.includes("My own");
       for (const d of docs) await d.delete();
       await table.delete();
-      if (!had) await pack.deleteCompendium();
+      // Deleted from here once the players' pages have it (dropProbePack).
+      out.drop = had ? null : pack.collection;
       return out;
     });
+    await dropProbePack(spells.drop);
     ok(spells.books === 2 && spells.scrolls === 2 && spells.described && spells.linked,
       "a spellbook and a scroll for each Spells row, in the world compendium, with the effect, and the rows linked to the books", JSON.stringify(spells));
     ok(spells.second?.kept === 1 && spells.keptEdit, "a rebuild keeps a spell item the GM edited", JSON.stringify(spells));
@@ -1357,9 +1375,9 @@ await withSettings(gm, async () => {
       const after = digest(table);
       for (const d of docs) await d.delete();
       await table.delete();
-      if (!had) await pack.deleteCompendium();
-      return { same: hash === after, linked: !!book };
+      return { same: hash === after, linked: !!book, drop: had ? null : pack.collection };
     });
+    await dropProbePack(dig.drop);
     ok(dig.linked && dig.same, "editing a spellbook the Spells table links to does not mark the table as edited", JSON.stringify(dig));
 
     // Knave 1e group initiative. The GM's Next Round rolls before the round changes: core keeps the turn
