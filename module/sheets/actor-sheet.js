@@ -12,7 +12,7 @@ import {
 } from "../config.js";
 import { slotsForItem } from "../documents/actor.js";
 import { levelLadder } from "../data-models.js";
-import { mayEditAbilities, mayEditCareers, mayEditLevelXp, mayUseCharGen } from "../edit-gates.js";
+import { mayEditAbilities, mayEditCareers, mayEditLevelXp, mayEditTransport, mayUseCharGen } from "../edit-gates.js";
 import { KNAVE_PAGE_TRAITS, traitShown } from "../settings.js";
 import { abilityHint, healingRule, usesCareers, usesWounds } from "../rules.js";
 import { canRepair, repairAny, repairCost, repairsByQuality } from "../quality.js";
@@ -437,7 +437,8 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
         canLight: isLight(item),
         lit: isLight(item) && item.system.lit,
         // A character's relic with its Blessing written: the switch (owner, GM) and, once on, the Blessed tag (all
-        // readers). NPCs, and so their animals and vehicles, get neither (user ruling 2026-12-12).
+        // readers). NPCs, and so their animals and vehicles, get neither (user ruling 2026-12-12); an NPC's opened row
+        // still shows the Blessing text below (user ruling 2026-12-13).
         canBless: isChar && hasBlessing(item),
         blessed: isChar && blessingOn(item),
         blessingText: hasBlessing(item) ? item.system.blessing.trim() : "",
@@ -577,6 +578,9 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
       slotsMax: s.slotsMax,
       overburdened,
       isTransport: carrier,
+      // An animal's or vehicle's Role, Speed, Slots and Crew are the GM's (user ruling 2026-12-13): disabled for the rest,
+      // as Belongs to is, so the form sends none of them (edit-gates.js drops them from any other path).
+      transportLocked: carrier && !mayEditTransport(),
       banners,
       careers,
       showCareers: isChar && (usesCareers() || careers.length > 0),
@@ -602,7 +606,9 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
       showTraits: game.settings.get(SETTINGS_NS, "show-traits"),
       traitsCollapsed: this.#traitsCollapsed,
       showShop: isChar && this.isEditable && !playerMarketClosed(),
-      roles: NPC_ROLES.map((r) => ({ value: r, label: L(`KNAVERY.Role.${r}`) })),
+      // Only the GM makes an NPC an animal or vehicle: a player's Role select on any other NPC offers no such choice.
+      roles: NPC_ROLES.filter((r) => r !== "transport" || carrier || mayEditTransport())
+        .map((r) => ({ value: r, label: L(`KNAVERY.Role.${r}`) })),
       // A hireling's employer (hirelings.js pays the wage from them), an animal's or vehicle's knave: the player
       // characters, and the one already chosen. Only the GM changes it (edit-gates.js); players see it disabled.
       employers: isChar ? [] : game.actors.filter((a) => a.type === "character"

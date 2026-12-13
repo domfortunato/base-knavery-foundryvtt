@@ -387,9 +387,9 @@ export class KnaveryActor extends Actor {
 
   async _preUpdate(changed, options, user) {
     if ((await super._preUpdate(changed, options, user)) === false) return false;
-    if (stripLockedChanges(this, changed, options, user) && user.id === game.user.id) {
-      ui.notifications.warn("KNAVERY.Notify.FieldLocked", { localize: true });
-    }
+    // Char Gen Mode's fields on a character; on an NPC, whom it belongs to and an animal's or vehicle's own fields.
+    const locked = stripLockedChanges(this, changed, options, user);
+    if (locked && user.id === game.user.id) ui.notifications.warn(locked, { localize: true });
     const audit = stashAudit(this, changed);
     if (audit) (options.knavery ??= {})[this.id] = { audit };
     return true;

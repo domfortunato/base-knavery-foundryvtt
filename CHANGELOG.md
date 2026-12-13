@@ -47,11 +47,12 @@
   marketplace. Bought, it leaves the knave's Inventory for a sheet of its own (an NPC of the new role Animal or
   vehicle) with that many slots, filed in the Party folder: the knave's players own it and everyone else can read
   it. Drag gear onto it and back (it carries what it gets and never wields or wears it); loading it past its
-  capacity is allowed, and its count turns red. Its Belongs to is the GM's to change, and its owners follow. Its HP
-  start blank for the GM to set. A row bought while no GM is online waits on the sheet with a Lead out control.
-  Animals that carry nothing (a dog, a goat) stay rows. Knave 1e's price list gives no capacities (p3), so its pack
-  beasts, horses, carts and boats take those of the nearest Knave 2e entries (p38): this system's own mapping. Only
-  a GM changes any NPC's employer now.
+  capacity is allowed, and its count turns red. Its Belongs to is the GM's to change, and its owners follow. Only
+  the GM sets its slots, crew, speed and role: its owners find those fields locked, and a player cannot make another
+  NPC an animal or vehicle. Its HP start blank for the GM to set. A row bought while no GM is online waits on the
+  sheet with a Lead out control. Animals that carry nothing (a dog, a goat) stay rows. Knave 1e's price list gives
+  no capacities (p3), so its pack beasts, horses, carts and boats take those of the nearest Knave 2e entries (p38):
+  this system's own mapping. Only a GM changes any NPC's employer now.
 - **A hurt mule.** Until the Game Master sets an animal's or vehicle's Max HP, damage and fatigue change nothing,
   and its damage card says so. After that it loses HP only (no wounds, no tripled direct damage) and dies at 0, its
   load still on its sheet. Animals and vehicles never test morale and do not count toward a side's breaking points;

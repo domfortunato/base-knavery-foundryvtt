@@ -3,7 +3,9 @@
       then abilities | vitals | attacks; Inventory and Description follow on
       the rail. An animal or vehicle (role transport, transport.js) shows its
       speed, whom it belongs to (the GM's to change), the slots it carries and
-      its crew instead, HP and AC, and no attacks, morale or checks. --}}
+      its crew instead, HP and AC, and no attacks, morale or checks. Its role,
+      speed, slots and crew are the GM's too (user ruling 2026-12-13): disabled
+      for anyone else, as Belongs to is (edit-gates.js). --}}
 {{#if limitedView}}
 <div class="knavery-limited-sheet">
   <img class="portrait" src="{{actor.img}}" alt="" />
@@ -45,12 +47,12 @@
           </div>
           <div class="npc-role-line">
             <label>{{localize "KNAVERY.Role.Label"}}</label>
-            <select name="system.role">
+            <select name="system.role" {{#if transportLocked}}disabled{{/if}}>
               {{#each roles}}<option value="{{this.value}}" {{#if (eq this.value ../system.role)}}selected{{/if}}>{{this.label}}</option>{{/each}}
             </select>
             {{#if isTransport}}
             <label>{{localize "KNAVERY.Speed"}}</label>
-            <input type="text" name="system.speed" value="{{source.speed}}" class="short-input" />
+            <input type="text" name="system.speed" value="{{source.speed}}" class="short-input" {{#if transportLocked}}disabled{{/if}} />
             <label data-tooltip="KNAVERY.Transport.BelongsToTip">{{localize "KNAVERY.Transport.BelongsTo"}}</label>
             <select name="system.employer" class="employer-select kn-belongs-to" {{#unless isGM}}disabled{{/unless}}>
               <option value="">—</option>
@@ -87,13 +89,13 @@
             <div class="resource-counter kn-capacity-counter">
               <label data-tooltip="KNAVERY.Transport.CapacityTip">{{localize "KNAVERY.Slots"}}</label>
               <div class="resource-input-wrapper">
-                <input type="number" min="0" step="1" name="system.capacity" value="{{source.capacity}}" data-dtype="Number" />
+                <input type="number" min="0" step="1" name="system.capacity" value="{{source.capacity}}" data-dtype="Number" {{#if transportLocked}}disabled{{/if}} />
               </div>
             </div>
             <div class="resource-counter kn-crew-counter">
               <label data-tooltip="KNAVERY.Transport.CrewTip">{{localize "KNAVERY.Crew"}}</label>
               <div class="resource-input-wrapper">
-                <input type="number" min="0" step="1" name="system.crew" value="{{source.crew}}" data-dtype="Number" />
+                <input type="number" min="0" step="1" name="system.crew" value="{{source.crew}}" data-dtype="Number" {{#if transportLocked}}disabled{{/if}} />
               </div>
             </div>
             {{else}}

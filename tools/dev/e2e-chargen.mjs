@@ -3521,11 +3521,12 @@ await withSettings(gm, async () => {
   });
 
   /* ------------------------------------------------------------------ */
-  await section("40b. Relic blessings (1.0.0, issue #2): a Blessing line on a relic, a switch on a character's row capped at CHA, red when CHA falls, off when it changes hands, in both editions.", async () => {
+  await section("40b. Relic blessings (1.0.0, issue #2): a Blessing line on a relic, a switch on a character's row capped at CHA, red when CHA falls, off when it changes hands, in both editions; an NPC's opened row shows the Blessing, with no switch.", async () => {
     const BELL = "Rings away fear once a day";
     const ANTLER = "Calls a gust of wind";
     let r1 = null;
     let r2 = null;
+    let r3 = null;
     let restored = false;
     try {
       // Part 1: a knave with CHA 1, two relics and a plain stone; the item sheet's line; the switch and the cap; CHA 0.
@@ -3675,8 +3676,47 @@ await withSettings(gm, async () => {
         await sheet.close();
         return out;
       }, [SYS, TIME_SCALE, ANTLER]);
+      // Part 3 (user ruling 2026-12-13, behaviour kept as it was): on an NPC's sheet, a hireling's and a mule's alike, a
+      // relic with its Blessing written shows the Blessing line in its opened row, with no switch and no Blessed tag.
+      r3 = await gm.evaluate(async ([scale, BELL]) => {
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        const until = async (fn, ms) => {
+          const end = Date.now() + ms * scale;
+          let v = fn();
+          while (!v && Date.now() < end) { await wait(100); v = fn(); }
+          return v;
+        };
+        const keep = globalThis.knProbeRelics;
+        if (!keep) return { missing: true };
+        const out = { want: game.i18n.format("KNAVERY.Blessing.Line", { text: BELL }) };
+        for (const role of ["hireling", "transport"]) {
+          const npc = await Actor.create({
+            name: `Probe Relic NPC ${role}`, type: "npc",
+            system: { role, level: 1, hp: { value: 3, max: 3 }, capacity: role === "transport" ? 10 : 0 },
+          });
+          keep.actors.push(npc.id);
+          const [relic] = await npc.createEmbeddedDocuments("Item", [
+            { name: "Probe NPC Relic", type: "item", system: { kind: "relic", blessing: BELL } }], { knNoLog: true });
+          const sheet = npc.sheet;
+          const row = () => sheet.element?.querySelector(`.knavery-items-list-row[data-item-id="${relic.id}"]`) ?? null;
+          await sheet.render({ force: true });
+          await until(() => sheet.rendered && row(), 10000);
+          sheet.changeTab("inventory", "primary");
+          const closedLine = !!row()?.querySelector(".knavery-item-blessing");
+          // Opening the row (its name) shows the description, the Blessing line first.
+          row()?.querySelector(".knavery-item-title")?.click();
+          const line = await until(() => row()?.querySelector(".knavery-item-description .knavery-item-blessing"), 10000);
+          out[role] = {
+            row: !!row(), closedLine, line: line ? line.textContent.replace(/\s+/g, " ").trim() : null,
+            toggles: sheet.element?.querySelectorAll('[data-action="itemToggleBlessing"]').length ?? null,
+            tag: !!row()?.querySelector(".blessed-tag"),
+          };
+          await sheet.close();
+        }
+        return out;
+      }, [TIME_SCALE, BELL]);
     } finally {
-      // The rules put back; the probe knaves (and with them their CHA and relics) and their change-log cards deleted.
+      // The rules put back; the probe knaves and NPCs (with their CHA and relics) and their change-log cards deleted.
       restored = await gm.evaluate(async (sys) => {
         const ns = "base-knavery";
         const keep = globalThis.knProbeRelics;
@@ -3713,6 +3753,11 @@ await withSettings(gm, async () => {
     JSON.stringify({ antlerOn: b.antlerOn, moved: b.moved, back: b.back }));
     ok(b.editions?.["1e"]?.toggle && b.editions["1e"].strip && b.editions["2e"]?.toggle && b.editions["2e"].strip && restored,
       "the switch and the strip are there under Knave 1e and under Knave 2e; the rules are put back", JSON.stringify({ editions: b.editions, restored }));
+    const c = r3 ?? {};
+    const npcRow = (v) => v?.row && !v.closedLine && v.line === c.want && v.toggles === 0 && !v.tag;
+    ok(npcRow(c.hireling) && npcRow(c.transport),
+      "on a hireling's sheet and a mule's, a relic's opened row shows its Blessing line, with no switch and no Blessed tag (user ruling 2026-12-13)",
+      JSON.stringify(c));
   });
 
   await section("41a. Animals and vehicles (1.0.0, issue #2): a Mule's aisle row says what it carries; bought, it leaves the knave for a sheet of its own (one NPC, owned by the knave's players, filed with the party); a Dog stays a row; gear dragged on, overloaded in red; Belongs to moves the owners; Knave 1e's Donkey/Pack Horse the same.", async () => {

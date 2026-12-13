@@ -1217,6 +1217,7 @@
       "AbilityCap": "At level {level} no ability can be above {cap}.",
       "CareersLocked": "Careers change only at level 1, in Char Gen Mode (the Game Master can always change them).",
       "FieldLocked": "That needs Char Gen Mode on (and, for level and XP, the Game Master's permission).",
+      "GmOnlyField": "Only the Game Master changes that: whom an NPC belongs to, and an animal's or vehicle's slots, crew, speed and role.",
       "CreationClosed": "The Game Master has turned off character creation.",
       "CreationRequested": "Asked the Game Master to create your character.",
       "NoGmForCreation": "A Game Master must be online to create your character.",

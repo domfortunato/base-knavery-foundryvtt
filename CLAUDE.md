@@ -121,8 +121,11 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     `acted`). `combat-tracker.js`: `KnaveryCombatTracker` (`CONFIG.ui.combat`) groups the rows under
     side headers with a Next side button
   - `edit-gates.js`: who may change abilities, level, XP and the GM's notes
-    (Char Gen Mode and the GM's level & XP switch); the sheet disables, and
-    `KnaveryActor._preUpdate` drops the rest (client-side only)
+    (Char Gen Mode and the GM's level & XP switch), and on NPCs what only a GM
+    changes: whom it belongs to (`employer`) and an animal's or vehicle's role,
+    capacity, crew and speed (`mayEditTransport`); the sheet disables, and
+    `KnaveryActor._preUpdate` drops the rest (client-side only), warning with the
+    key `stripLockedChanges` returns
   - `gm-dashboard.js` (its pages on the same thumb-tab rail, frame class `knavery-railed`;
     opened from the GM's big button atop the left toolbar, `#knavery-dashboard-hud`; pages: Requests, Damage,
     Time, Party, Dice (Random before 2026-11-15), XP, Marketplace (the aisles; `marketplace.js` `MARKET_ACTIONS`), Toggles (the players'
@@ -186,8 +189,10 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     `employer` = the knave, linked Friendly token with the item's art, the Party folder else the knave's) and deletes
     the row (`knNoLog`), or takes one off a stack. The asking tab opens the new sheet on Inventory (operation option
     `knLeadOut`). A GM's change of a transport's `employer` makes the duty GM replace its ownership
-    (`ForcedReplacement`). `edit-gates.js` drops a player's write to any NPC's `employer` (client-side, like the other
-    gates; no `gmOnlyFields`); `capacityVerdict` (`item-offer.js`) never refuses an overload for a transport. Gear on a
+    (`ForcedReplacement`). `edit-gates.js` drops a player's write to any NPC's `employer`, and to a transport's
+    `role`, `capacity`, `crew` and `speed` or an update making an NPC one (client-side, like the other gates; no
+    `gmOnlyFields`; the sheet's `transportLocked` disables those four, and a player's Role select offers no
+    "transport"); `capacityVerdict` (`item-offer.js`) never refuses an overload for a transport. Gear on a
     transport is carried, never wielded or worn: it arrives unequipped (`KnaveryItem._preCreate`), its rows get no d20
     or hand, and a fist only to take off what it wore before it became one (the sheet's `canAttack`, `canCast`,
     `canEquip`, refused in the handlers too); `calcArmorPoints` is 0. Elsewhere `isTransport` spares it: the Actor's
@@ -356,20 +361,31 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   - Relic blessings (ruling 5): a relic (`system.kind` "relic", any item type) gets a Blessing line on its item
     sheet (`system.blessing`, shown when Kind is Relic; no active box there). Once written, a CHARACTER's relic row
     gets a switch (`itemToggleBlessing`) and, when on, a Blessed tag; NPC sheets (so animals and vehicles) get
-    neither. Usable at any time; the tooltip says the book (2e p32) sets blessings each morning and the table keeps
-    to that itself (no Rest picker for 1.0.0). Capped at CHA (2e p4, p32) for everyone, the GM too, with a warning
-    naming CHA; switching off always works. The Inventory strip shows "Blessings n / CHA" while the knave carries a
-    relic with a Blessing written, red (`.peril`) when CHA falls below the count; nothing switches off by itself.
-    Only the knave's own items count. A relic that changes hands (offer, drag, market, compendium: all creates)
-    arrives switched off, its Blessing kept (`KnaveryItem._preCreate`). The same in 1e and 2e worlds. Not for
-    1.0.0: the one-slot minimum (2e p32), the pilgrim's relic mark, effects that follow the blessing.
+    neither. An NPC row's opened description still shows the Blessing text (`.knavery-item-blessing`), with no switch
+    (user ruling 2026-12-13). Usable at any time; the tooltip says the book (2e p32) sets blessings each morning and
+    the table keeps to that itself (no Rest picker for 1.0.0). Capped at CHA (2e p4, p32) for everyone, the GM too,
+    with a warning naming CHA; switching off always works. The Inventory strip shows "Blessings n / CHA" while the
+    knave carries a relic with a Blessing written, red (`.peril`) when CHA falls below the count; nothing switches
+    off by itself. Only the knave's own items count. A relic that changes hands (offer, drag, market, compendium: all
+    creates) arrives switched off, its Blessing kept (`KnaveryItem._preCreate`). The same in 1e and 2e worlds. Not
+    for 1.0.0: the one-slot minimum (2e p32), the pilgrim's relic mark, effects that follow the blessing.
   - Animals and vehicles (rulings 1 and 2): a transport item with a Capacity (mule, horse, cart, boat) is an actor
     with its own sheet and Inventory, Air Bladder's way: an NPC of role "transport" ("Animal or vehicle", never
     "companion", 2e p53's half-share follower). Bought, it leaves the knave for its own sheet (`transport.js`); a row
     already on a character's sheet, or one bought while no GM was online, has Lead out. The buying knave's players
     own and load it, everyone else observes it; what another player drops on it becomes an offer the owner accepts
     (`offerFromDrop`). Only the GM hands it to another knave (Belongs to, `system.employer`, refused to players on
-    every NPC), and its owners follow. Loading past its slots is allowed and the count turns red (`actor.overloaded`,
+    every NPC), and its owners follow. Only the GM sets its Slots, Crew, Speed and Role too (user ruling 2026-12-13):
+    its owners' writes to them are dropped and its sheet shows them disabled; its owners keep its name, HP, AC,
+    Inventory and description. This project's consequence, not the ruling: a player's change of any NPC's role to
+    "transport" is dropped, with capacity, crew and speed in that update, and a player's Role select on another NPC
+    has no "Animal or vehicle". The builder's own extra: a player whose NPC write is trimmed (these four, or any
+    NPC's employer) is warned with `KNAVERY.Notify.GmOnlyField`, not the Char Gen Mode warning (`FieldLocked`) an
+    employer write showed before. Known limits of that lock, left for the user to decide: it is client-side, as the
+    other gates are; an Active Effect on an item packed onto it (any owner may add one on the item sheet) still
+    changes its prepared capacity; and a row waiting with Lead out keeps the item's own Capacity, Crew and Speed,
+    which its owner may edit on the item sheet before the lead-out copies them.
+    Loading past its slots is allowed and the count turns red (`actor.overloaded`,
     the strip's `.peril`). Its sheet hides morale, attacks, wage and checks and shows HP, AC, Slots, Crew, Speed and
     Belongs to. Animals with no capacity (dog, goat) stay rows. Knave 1e's prices give no capacities (1e p3), so its
     beasts, carts and boats keep the 2e capacities they ship with (2e p38), a house mapping the Guide states.

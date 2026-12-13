@@ -15,8 +15,9 @@
  * knave's). Then the row goes, or one of a stack.
  *
  * Whom it belongs to is the GM's to change (edit-gates.js refuses a player's write to an NPC's employer); when a GM
- * changes it, the duty GM rewrites the ownership to match the new knave's players. Loading past capacity is allowed
- * (ruling 2): the count turns red and the GM rules.
+ * changes it, the duty GM rewrites the ownership to match the new knave's players. Its slots, crew, speed and role are
+ * the GM's too (user ruling 2026-12-13): edit-gates.js drops a player's write to them, and the sheet disables them.
+ * Loading past capacity is allowed (ruling 2): the count turns red and the GM rules.
  *
  * What packed gear counts for (ruling 4): the knave's Inventory page lists the animals and vehicles that belong to it
  * ("With you: Mule 12/50", `withYou`), each opening its sheet; a rest with no ration in the knave's own pack eats one

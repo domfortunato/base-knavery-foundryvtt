@@ -41,6 +41,11 @@
  *      to belong to Bob's knave; Bob owns it, loads a ration onto it from
  *      his own client, and his rest, with no ration on his knave, eats it
  *      from the mule, the rest card naming the mule.
+ *  15. Animals and vehicles, the GM's fields (user ruling 2026-12-13): Alice's
+ *      writes to her mule's slots, crew, speed and role change nothing (her HP
+ *      beside them land); her mule sheet shows those four disabled, its name
+ *      not; the GM's write goes through; on her hireling the Role select offers
+ *      no Animal or vehicle and her change of its role to one is dropped.
  */
 import path from "node:path";
 import fs from "node:fs";
@@ -1110,6 +1115,149 @@ ok(hd.bobOwnsIt && hd.bobSees && hd.loaded?.dragged && hd.loaded.owner && hd.mov
 ok(hd.rested?.res === "done" && hd.eaten && hd.card && hd.after?.last && hd.after.lines?.includes(hd.rested.want),
   "Bob rests from his own client with no ration on his knave: it eats the mule's, and the rest card, the last message, names the mule",
   JSON.stringify({ error: hd.error, rested: hd.rested, eaten: hd.eaten, card: hd.card, after: hd.after }));
+
+// 15. Animals and vehicles, the GM's fields (user ruling 2026-12-13): Alice owns a mule. From her own client her writes
+// to its slots, crew, speed and role, flat and then expanded, change none of them as the GM reads them, while the HP in
+// the same write go through, and she is warned; on her open mule sheet those four inputs are disabled and its name is
+// not; the GM's own write to its slots goes through and reaches her sheet. On a hireling she owns, her Role select
+// offers no Animal or vehicle, and her change of its role to one (with slots) is dropped. The mule, the hireling and
+// every chat card the step made are deleted.
+const lockKeep = await gm.evaluate(() => game.messages.map((m) => m.id));
+let locked = null;
+let lockStep = null;
+try {
+  // Inside the try: a setup that throws fails the step's checks, and the finally still cleans up.
+  locked = await gm.evaluate(async (a) => {
+    const { OBSERVER, OWNER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
+    const al = game.users.getName("Alice");
+    const mule = await Actor.create({
+      name: "Probe Locked Mule", type: "npc", ownership: { default: OBSERVER, [al.id]: OWNER }, prototypeToken: { actorLink: true },
+      system: { role: "transport", level: 0, hp: { value: 0, max: 0 }, capacity: 50, crew: 1, speed: "40'", employer: a },
+    });
+    const hire = await Actor.create({
+      name: "Probe Locked Hireling", type: "npc", ownership: { default: 0, [al.id]: OWNER },
+      system: { role: "hireling", level: 1, hp: { value: 3, max: 3 }, morale: 7 },
+    });
+    return { mule: mule.id, hire: hire.id };
+  }, ids.a);
+  /** The mule's four GM-only fields and its Max HP, as the GM's client reads them. */
+  const gmReads = (id) => gm.evaluate((m) => {
+    const s = game.actors.get(m)?.system;
+    return s ? { capacity: s.capacity, crew: s.crew, speed: s.speed, role: s.role, hpMax: s.hp.max } : null;
+  }, id);
+  // Alice's client has both and owns both before she writes.
+  const aliceOwns = await alice.waitForFunction(([m, h]) => game.actors.get(m)?.isOwner === true && game.actors.get(h)?.isOwner === true,
+    [locked.mule, locked.hire], { timeout: T(10000) }).then(() => true, () => false);
+  // Her writes, each awaited and bounded: flat keys, then expanded ones with her Max HP, which may change, riding along.
+  const writes = aliceOwns ? await alice.evaluate(async ([m, scale]) => {
+    const mule = game.actors.get(m);
+    const bounded = (p) => Promise.race([
+      p.then(() => "done", (e) => `threw: ${e?.message ?? e}`),
+      new Promise((r) => setTimeout(() => r("timeout"), 10000 * scale)),
+    ]);
+    // The warnings her client shows meanwhile, by key.
+    const warns = [];
+    const hadOwn = Object.hasOwn(ui.notifications, "warn");
+    const prevWarn = ui.notifications.warn;
+    ui.notifications.warn = function (msg, opts) { warns.push(String(msg)); return prevWarn.call(this, msg, opts); };
+    try {
+      const flat = await bounded(mule.update({ "system.capacity": 999, "system.crew": 9, "system.speed": "999'", "system.role": "monster" }));
+      const expanded = await bounded(mule.update({ system: { capacity: 998, crew: 8, speed: "998'", role: "hireling", hp: { max: 4 } } }));
+      return { flat, expanded, warned: warns.filter((k) => k === "KNAVERY.Notify.GmOnlyField").length };
+    } finally {
+      if (hadOwn) ui.notifications.warn = prevWarn;
+      else delete ui.notifications.warn;
+    }
+  }, [locked.mule, TIME_SCALE]) : { skipped: "Alice's client does not own the mule" };
+  // Her Max HP is the last write that may land: once the GM's client has it, nothing of hers is still on the way.
+  const hpLanded = writes.expanded === "done" ? await gm.waitForFunction((m) => game.actors.get(m)?.system.hp.max === 4,
+    locked.mule, { timeout: T(10000) }).then(() => true, () => false) : false;
+  await gm.waitForTimeout(T(1000));
+  const afterAlice = await gmReads(locked.mule);
+  // Her mule sheet, on its first page: the four inputs disabled, its name and HP not.
+  const muleSheet = await openSheet(alice, locked.mule);
+  await alice.evaluate((m) => game.actors.get(m).sheet.changeTab("knave", "primary"), locked.mule);
+  const inputs = await alice.evaluate((s) => {
+    const root = document.querySelector(s);
+    const off = (name) => { const el = root?.querySelector(`[name="${name}"]`); return el ? el.disabled : null; };
+    return {
+      role: off("system.role"), speed: off("system.speed"), capacity: off("system.capacity"), crew: off("system.crew"),
+      name: off("name"), hpMax: off("system.hp.max"), employer: off("system.employer"),
+    };
+  }, muleSheet);
+  // The GM's own write to its slots goes through, and reaches Alice's open sheet (its input still disabled).
+  const gmRes = await gm.evaluate(([m, scale]) => Promise.race([
+    game.actors.get(m).update({ "system.capacity": 60 }).then(() => "done", (e) => `threw: ${e?.message ?? e}`),
+    new Promise((r) => setTimeout(() => r("timeout"), 10000 * scale)),
+  ]), [locked.mule, TIME_SCALE]);
+  const gmWrite = { res: gmRes, ...(await gmReads(locked.mule)) };
+  const reached = await alice.waitForFunction((s) => {
+    const el = document.querySelector(`${s} [name="system.capacity"]`);
+    return el?.value === "60" ? { value: el.value, disabled: el.disabled } : false;
+  }, muleSheet, { timeout: T(10000) }).then((h) => h.jsonValue(), () => null);
+  // The hireling: her Role select (usable) offers no Animal or vehicle; her change of its role to one, with slots and a
+  // morale that may change riding along, keeps only the morale.
+  const hireSheet = await openSheet(alice, locked.hire);
+  await alice.evaluate((h) => game.actors.get(h).sheet.changeTab("knave", "primary"), locked.hire);
+  const roleSelect = await alice.evaluate((s) => {
+    const sel = document.querySelector(`${s} select[name="system.role"]`);
+    return sel ? { disabled: sel.disabled, transport: !!sel.querySelector('option[value="transport"]'), n: sel.options.length } : null;
+  }, hireSheet);
+  const hireWrite = await alice.evaluate(async ([h, scale]) => {
+    const res = await Promise.race([
+      game.actors.get(h).update({ "system.role": "transport", "system.capacity": 40, "system.morale": 8 })
+        .then(() => "done", (e) => `threw: ${e?.message ?? e}`),
+      new Promise((r) => setTimeout(() => r("timeout"), 10000 * scale)),
+    ]);
+    return { res };
+  }, [locked.hire, TIME_SCALE]);
+  const moraleLanded = hireWrite.res === "done" ? await gm.waitForFunction((h) => game.actors.get(h)?.system.morale === 8,
+    locked.hire, { timeout: T(10000) }).then(() => true, () => false) : false;
+  await gm.waitForTimeout(T(1000));
+  const hireAfter = await gm.evaluate((h) => {
+    const s = game.actors.get(h)?.system;
+    return s ? { role: s.role, capacity: s.capacity, morale: s.morale } : null;
+  }, locked.hire);
+  lockStep = { aliceOwns, writes, hpLanded, afterAlice, inputs, gmWrite, reached, roleSelect, hireWrite, moraleLanded, hireAfter };
+} catch (e) {
+  // A wait that timed out fails the step's checks (with the reason) instead of ending the probe.
+  lockStep = { error: String(e?.message ?? e).split("\n")[0] };
+} finally {
+  await alice.evaluate((list) => {
+    for (const id of list) game.actors.get(id)?.sheet?.close();
+  }, [locked?.mule, locked?.hire].filter(Boolean)).catch(() => {});
+  await gm.evaluate(async ([list, keep, scale]) => {
+    // By id, else by name (a setup that threw after making them).
+    const made = list.length ? list.map((id) => game.actors.get(id)).filter(Boolean)
+      : game.actors.filter((x) => ["Probe Locked Mule", "Probe Locked Hireling"].includes(x.name));
+    for (const actor of made) {
+      await actor.sheet?.close();
+      await actor.delete();
+    }
+    for (let i = 0; i < 2; i++) {
+      const fresh = game.messages.filter((x) => !keep.includes(x.id)).map((x) => x.id);
+      if (fresh.length) await ChatMessage.implementation.deleteDocuments(fresh);
+      await new Promise((res) => setTimeout(res, 500 * scale));
+    }
+  }, [[locked?.mule, locked?.hire].filter(Boolean), lockKeep, TIME_SCALE]).catch(() => {});
+}
+const lk = lockStep ?? {};
+ok(lk.aliceOwns && lk.writes?.flat === "done" && lk.writes.expanded === "done" && lk.hpLanded
+  && lk.afterAlice?.capacity === 50 && lk.afterAlice.crew === 1 && lk.afterAlice.speed === "40'" && lk.afterAlice.role === "transport"
+  && lk.afterAlice.hpMax === 4 && lk.writes.warned >= 1,
+"Alice's writes to her mule's slots, crew, speed and role, flat and expanded, change none of them as the GM reads them, while her Max HP in the same write lands, and she is warned",
+JSON.stringify({ error: lk.error, aliceOwns: lk.aliceOwns, writes: lk.writes, hpLanded: lk.hpLanded, afterAlice: lk.afterAlice }));
+ok(lk.inputs?.role === true && lk.inputs.speed === true && lk.inputs.capacity === true && lk.inputs.crew === true
+  && lk.inputs.name === false && lk.inputs.hpMax === false && lk.inputs.employer === true,
+"on Alice's open mule sheet its Role, Speed, Slots and Crew are disabled, as Belongs to is, and its name and HP are not",
+JSON.stringify({ error: lk.error, inputs: lk.inputs }));
+ok(lk.gmWrite?.capacity === 60 && lk.reached?.value === "60" && lk.reached.disabled === true,
+  "the GM's own write to the mule's slots goes through and reaches Alice's sheet, where the input stays disabled",
+  JSON.stringify({ error: lk.error, gmWrite: lk.gmWrite, reached: lk.reached }));
+ok(lk.roleSelect?.disabled === false && lk.roleSelect.transport === false && lk.hireWrite?.res === "done" && lk.moraleLanded
+  && lk.hireAfter?.role === "hireling" && lk.hireAfter.capacity === 0 && lk.hireAfter.morale === 8,
+"on a hireling Alice owns, her Role select offers no Animal or vehicle, and her change of its role to one, with slots, is dropped while the morale beside it lands",
+JSON.stringify({ error: lk.error, roleSelect: lk.roleSelect, hireWrite: lk.hireWrite, moraleLanded: lk.moraleLanded, hireAfter: lk.hireAfter }));
 
 // Cleanup.
 await gm.evaluate(async () => {
