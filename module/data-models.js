@@ -9,7 +9,7 @@ import {
   ABILITIES, ABILITY_MAX, AC_BASE, ARMOR_TYPES, FEATURE_TYPES, HIRELING_SLOTS,
   ITEM_KINDS, LEVELS, LEVELS_1E, MAX_ARMOR_POINTS, MAX_LEVEL, NPC_ROLES, SLOT_BASE, defaultQualityMax,
 } from "./config.js";
-import { coinsPerSlot, spellRule, usesWounds } from "./rules.js";
+import { coinsPerSlot, setting, spellRule, usesWounds } from "./rules.js";
 
 const {
   SchemaField, StringField, HTMLField, BooleanField, NumberField, ArrayField, ObjectField,
@@ -38,14 +38,10 @@ const traits = () => new SchemaField({
 });
 
 /** Coins fill slots unless the GM switched that off. Safe before settings exist. */
-const coinsTakeSlots = () => {
-  try { return game.settings.get("base-knavery", "coins-take-slots") !== false; } catch { return true; }
-};
+const coinsTakeSlots = () => setting("coins-take-slots", true) !== false;
 
 /** The XP ladder: Knave 2e's, or a level every 1000 XP under the GM's Knave 1e hack. Safe before settings exist. */
-export const levelLadder = () => {
-  try { return game.settings.get("base-knavery", "knave1e-xp") === true ? LEVELS_1E : LEVELS; } catch { return LEVELS; }
-};
+export const levelLadder = () => (setting("knave1e-xp", false) === true ? LEVELS_1E : LEVELS);
 /** XP needed for the level after `level`, or null at the top. */
 export const nextLevelXp = (level) => levelLadder().find((r) => r.level === level + 1)?.xp ?? null;
 
@@ -56,6 +52,13 @@ export const nextLevelXp = (level) => levelLadder().find((r) => r.level === leve
 class KnaveryActorData extends foundry.abstract.TypeDataModel {
   /** Slots used by carried items, coins and wounds. Filled by the Actor document. */
   get slotsUsed() { return this.parent?.calcSlotsUsed?.() ?? 0; }
+
+  /** What every actor derives alike: the slots its coins fill, and each ability's defense (11 + score). */
+  prepareDerivedData() {
+    super.prepareDerivedData();
+    this.coinSlots = coinsTakeSlots() ? Math.floor(this.coins / coinsPerSlot()) : 0;
+    for (const k of ABILITIES) this.abilities[k].defense = 11 + this.abilities[k].value;
+  }
 }
 
 export class CharacterData extends KnaveryActorData {
@@ -86,13 +89,13 @@ export class CharacterData extends KnaveryActorData {
   }
 
   prepareDerivedData() {
+    super.prepareDerivedData();
     const a = this.abilities;
     this.ap = this.parent?.calcArmorPoints?.() ?? 0;
     this.acDerived = AC_BASE + this.ap;
     this.ac = this.acOverride ?? this.acDerived;
     this.acOverridden = this.acOverride !== null && this.acOverride !== this.acDerived;
     this.slotsMax = SLOT_BASE + (a.CON?.value ?? 0);
-    this.coinSlots = coinsTakeSlots() ? Math.floor(this.coins / coinsPerSlot()) : 0;
     this.nextXp = nextLevelXp(this.level);
     this.canLevelUp = this.nextXp !== null && this.xp >= this.nextXp;
     // Knave 2e: INT spellbooks a day. Knave 1e: no daily total, each book once a day (p6).
@@ -102,7 +105,6 @@ export class CharacterData extends KnaveryActorData {
     const wounds = usesWounds();
     this.dead = wounds ? this.wounds >= this.slotsMax : this.hp.value < 0;
     this.unconscious = !wounds && this.hp.value === 0;
-    for (const k of ABILITIES) a[k].defense = 11 + a[k].value;
   }
 }
 
@@ -138,15 +140,12 @@ export class NpcData extends KnaveryActorData {
   }
 
   prepareDerivedData() {
+    super.prepareDerivedData();
     const worn = this.parent?.calcArmorPoints?.() ?? 0;
     this.ap = Math.max(0, this.armorClass - AC_BASE) + worn;
     this.ac = this.armorClass + worn;
     this.slotsMax = this.role === "monster" ? 0 : HIRELING_SLOTS;
-    this.coinSlots = coinsTakeSlots() ? Math.floor(this.coins / coinsPerSlot()) : 0;
     this.dead = this.hp.value <= 0 && this.hp.max > 0;
-    for (const k of ABILITIES) {
-      this.abilities[k].defense = 11 + this.abilities[k].value;
-    }
   }
 
   /** The bonus this creature adds to a check with `ability`. */

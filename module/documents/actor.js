@@ -7,7 +7,7 @@ import {
   postActorChanges, postItemChanges, postItemUpdates, stashAudit, stashItemAudit,
 } from "../change-log.js";
 import { stripLockedChanges } from "../edit-gates.js";
-import { healingRule, usesWounds } from "../rules.js";
+import { healingRule, setting, usesWounds } from "../rules.js";
 import { isKind } from "../keys.js";
 import { isDutyGM } from "../duty.js";
 import { fileInParty } from "../party.js";
@@ -18,9 +18,7 @@ export const isRations = (item) => isKind(item, "rations");
 /** Torches (kind "torch"): hazard.js burns them, the Inventory Hacks bundle them. */
 export const isTorch = (item) => isKind(item, "torch");
 /** The GM's per-slot bundles (Configure Inventory, Hacks), 1 when they cannot be read yet. */
-const perSlot = (key) => {
-  try { return Math.max(1, Number(game.settings.get(SETTINGS_NS, key)) || 1); } catch { return 1; }
-};
+const perSlot = (key) => Math.max(1, Number(setting(key, 1)) || 1);
 export const rationsPerSlot = () => perSlot("rations-per-slot");
 export const torchesPerSlot = () => perSlot("torches-per-slot");
 /** The bundle the GM's Hacks give an item by its name, or null when the item keeps its own. */

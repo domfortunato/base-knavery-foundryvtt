@@ -2107,11 +2107,17 @@ await withSettings(gm, async () => {
       const ch = game.actors.getName("Probe 1e Target").items.getName("Chain");
       await Q.wearItem(ch, { n: 5, post: false });
       out.chain = { q: Q.qualityOf(ch), broken: ch.system.broken, kept: !!ch.parent.items.get(ch.id), cost: Q.repairCost(ch) };
-      // Coins per slot: 250 coins are 2 slots at 100, none at 500.
+      // Coins per slot: 250 coins are 2 slots at 100, none at 500. An NPC's coins count alike (300 are 3 slots
+      // at 100), and its abilities have their defenses (data-models.js KnaveryActorData).
+      const npc = await Actor.create({ name: "Probe 1e Coin NPC", type: "npc", system: { role: "hireling", coins: 300, abilities: { STR: { value: 2 } } } });
       out.slots100 = fighter.system.coinSlots;
+      out.npc100 = npc.system.coinSlots;
+      out.npcDefense = npc.system.abilities.STR.defense;
       await game.settings.set(ns, "coins-per-slot", "500");
       out.slots500 = fighter.system.coinSlots;
+      out.npc500 = npc.system.coinSlots;
       await game.settings.set(ns, "coins-per-slot", "100");
+      await npc.delete();
       return out;
     }, SYS);
     ok(q.coinSlots === 2 && q.chainQ?.max === 5 && q.shieldQ?.max === 1 && q.swordQ?.max === 3 && q.ap === 4,
@@ -2128,6 +2134,8 @@ await withSettings(gm, async () => {
       "Repair takes the coins from the owner and restores full quality", JSON.stringify(r));
     ok(r.chain.q.value === 0 && r.chain.broken && r.chain.kept && r.chain.cost === 600 && r.slots100 === 2 && r.slots500 === 0,
       "at 0 quality the item is kept, marked Broken, and costs 10% of its price a point to repair; coins per slot follows the rule", JSON.stringify(r));
+    ok(r.npc100 === 3 && r.npc500 === 0 && r.npcDefense === 13,
+      "an NPC's coins fill slots by the same rule (300 coins: 3 slots at 100, none at 500), and its STR 2 defends at 13", JSON.stringify(r));
 
     // Prices: the 1e aisles, starting gear and weapons; henchmen by the day.
     const m = await gm.evaluate(async (sys) => {

@@ -15,9 +15,9 @@
  * before, it needed Char Gen Mode on); a player's only while the GM allows the creation tools.
  */
 import {
-  ABILITIES, ABILITY_MAX, CREATION_POINTS, FLAG_SCOPE, LEVEL_UP_ABILITIES, LOWEST_DIE_MAX, MAX_LEVEL, SETTINGS_NS, SYS_PATH,
+  ABILITIES, ABILITY_MAX, CREATION_POINTS, FLAG_SCOPE, LEVEL_UP_ABILITIES, LOWEST_DIE_MAX, MAX_LEVEL, SYS_PATH,
 } from "./config.js";
-import { creationAbilities } from "./rules.js";
+import { creationAbilities, rule } from "./rules.js";
 import { F, L, listOf } from "./i18n.js";
 
 /**
@@ -47,9 +47,9 @@ export const randomAbilityPicks = (values) => {
   return picks;
 };
 
-const hpRule = () => game.settings.get(SETTINGS_NS, "level-hp-rule");
+const hpRule = () => rule("level-hp-rule");
 /** The first-level HP formula: 1d6, 1d4+2 or 1d8. */
-export const firstLevelHpFormula = () => ({ "1d4+2": "1d4 + 2", "1d8": "1d8" })[game.settings.get(SETTINGS_NS, "first-level-hp")] ?? "1d6";
+export const firstLevelHpFormula = () => ({ "1d4+2": "1d4 + 2", "1d8": "1d8" })[rule("first-level-hp")] ?? "1d6";
 /**
  * The reroll formula for `level`: under Knave 1e, one d8 per level; otherwise
  * the first-level formula plus a d6 for each level after the first.
@@ -61,23 +61,23 @@ export const levelHpFormula = (level) => {
 
 /** Max HP for reaching `level` from `oldMax`, by the GM's rule: {max, rolled, roll, note}. */
 export const rollLevelHp = async (level, oldMax) => {
-  const rule = hpRule();
-  if (rule === "add1d6") {
+  const hpMode = hpRule();
+  if (hpMode === "add1d6") {
     const roll = await new Roll("1d6").evaluate();
     const max = oldMax + roll.total;
     return { max, rolled: roll.total, roll, note: F("KNAVERY.LevelUpHpAdded", { rolled: roll.total, max }) };
   }
   const roll = await new Roll(levelHpFormula(level)).evaluate();
-  if (rule === "knave1e") {
+  if (hpMode === "knave1e") {
     // Knave 1e: only a result below the previous maximum gives that maximum + 1.
     const lower = roll.total < oldMax;
     const max = lower ? oldMax + 1 : roll.total;
     return { max, rolled: roll.total, roll, note: lower ? F("KNAVERY.LevelUpHpKeptLower", { rolled: roll.total, max }) : F("KNAVERY.LevelUpHpNew", { max }) };
   }
   const higher = roll.total > oldMax;
-  const max = higher ? roll.total : (rule === "rerollBest" ? oldMax : oldMax + 1);
+  const max = higher ? roll.total : (hpMode === "rerollBest" ? oldMax : oldMax + 1);
   const note = higher ? F("KNAVERY.LevelUpHpNew", { max })
-    : F(rule === "rerollBest" ? "KNAVERY.LevelUpHpKeptBest" : "KNAVERY.LevelUpHpKept", { rolled: roll.total, max });
+    : F(hpMode === "rerollBest" ? "KNAVERY.LevelUpHpKeptBest" : "KNAVERY.LevelUpHpKept", { rolled: roll.total, max });
   return { max, rolled: roll.total, roll, note };
 };
 
@@ -102,10 +102,10 @@ export const rollHpForLevel = async (level) => {
 
 /** One sentence: how max HP will change on reaching `level` from `max`. */
 export const hpRuleHint = (level, max) => {
-  const rule = hpRule();
-  if (rule === "add1d6") return F("KNAVERY.HpHint.Add", { max });
-  if (rule === "knave1e") return F("KNAVERY.HpHint.Knave1e", { formula: levelHpFormula(level), max, next: max + 1 });
-  return F(rule === "rerollBest" ? "KNAVERY.HpHint.Best" : "KNAVERY.HpHint.Reroll", { formula: levelHpFormula(level), max, next: max + 1 });
+  const hpMode = hpRule();
+  if (hpMode === "add1d6") return F("KNAVERY.HpHint.Add", { max });
+  if (hpMode === "knave1e") return F("KNAVERY.HpHint.Knave1e", { formula: levelHpFormula(level), max, next: max + 1 });
+  return F(hpMode === "rerollBest" ? "KNAVERY.HpHint.Best" : "KNAVERY.HpHint.Reroll", { formula: levelHpFormula(level), max, next: max + 1 });
 };
 
 /**

@@ -16,12 +16,12 @@
  * only inside the user gesture, before any await. The Printing settings (Configure Printing)
  * choose the paper, the type size and what the paper carries; the page count holds at every one.
  */
-import { ABILITIES, SETTINGS_NS, SYS_PATH, TABLES } from "./config.js";
+import { ABILITIES, SYS_PATH, TABLES } from "./config.js";
 import { slotsForItem } from "./documents/actor.js";
 import { nextLevelXp } from "./data-models.js";
 import { isLight } from "./hazard.js";
 import { qualityOf } from "./quality.js";
-import { coinsPerSlot, currentRules, spellRule, startingKit, usesCareers, usesQuality, usesWounds } from "./rules.js";
+import { coinsPerSlot, currentRules, setting, spellRule, startingKit, usesCareers, usesQuality, usesWounds } from "./rules.js";
 import { KNAVE_PAGE_TRAITS, traitShown } from "./settings.js";
 import { F, L, listOf } from "./i18n.js";
 
@@ -45,10 +45,6 @@ const TRAITS_2E = ["personality", "mannerism"];
 /** The paper setting's CSS page sizes; Auto sets none and the print dialog decides. */
 const PAPER_SIZES = { a4: "A4", letter: "Letter" };
 
-/** A world setting, or `fallback` before settings exist. */
-const setting = (key, fallback) => {
-  try { return game.settings.get(SETTINGS_NS, key); } catch { return fallback; }
-};
 /** `max` tick boxes, the first `on` of them filled. */
 const boxes = (max, on) => Array.from({ length: Math.max(0, Number(max) || 0) }, (_, i) => ({ on: i < on }));
 const num = (n) => Number(n ?? 0).toLocaleString(game.i18n.lang);

@@ -12,17 +12,23 @@ import { COINS_PER_SLOT, CORE_RULE_KEYS, RULES_ALSO, RULES_PRESETS, SETTINGS_NS 
 import { isDutyGM } from "./duty.js";
 import { esc, L } from "./i18n.js";
 
-const RULE_KEYS = Object.keys(RULES_PRESETS["1e"]);
+/** Every rule's setting key: the keys of RULES_PRESETS["1e"]. */
+export const RULE_KEYS = Object.keys(RULES_PRESETS["1e"]);
 /**
  * Settings a fresh world writes by itself, which do not make it an old world
  * (welcome-shown-version: written by earlier versions, retired since).
  */
 const AUTOMATIC_KEYS = new Set(["rules-stamp", "rules-keys", "welcome-shown-version"]);
 
-/** A rule's value; before settings exist, the 1e default. */
-export const rule = (key) => {
-  try { return game.settings.get(SETTINGS_NS, key); } catch { return RULES_PRESETS["1e"][key]; }
+/**
+ * A world setting of this system; before settings exist, `fallback` (a data model can be prepared
+ * before `init` registers them). Here, not in settings.js, so data-models.js loads in Node (check:fields).
+ */
+export const setting = (key, fallback) => {
+  try { return game.settings.get(SETTINGS_NS, key); } catch { return fallback; }
 };
+/** A rule's value; before settings exist, the 1e default. */
+export const rule = (key) => setting(key, RULES_PRESETS["1e"][key]);
 export const deathRule = () => rule("death-rule");
 export const healingRule = () => rule("healing-rule");
 export const spellRule = () => rule("spell-rule");

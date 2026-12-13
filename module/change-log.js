@@ -7,8 +7,9 @@
  * `knLogAction` to name themselves on the card instead of staying silent).
  * Gated by the `change-log` world setting.
  */
-import { ABILITIES, FLAG_SCOPE, SETTINGS_NS } from "./config.js";
+import { ABILITIES, FLAG_SCOPE } from "./config.js";
 import { TAB_ID } from "./duty.js";
+import { setting } from "./rules.js";
 import { esc, L } from "./i18n.js";
 
 /**
@@ -81,9 +82,7 @@ export const changeLogBody = ({ user, action, entries }) => {
     + `<ul>${lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul></div>`;
 };
 
-const enabled = () => {
-  try { return game.settings.get(SETTINGS_NS, "change-log"); } catch { return false; }
-};
+const enabled = () => setting("change-log", false);
 
 /** Snapshot the audited fields that an update is about to touch. */
 export const stashAudit = (actor, changed) => {

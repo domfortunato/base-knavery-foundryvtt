@@ -4,7 +4,7 @@
  * false`; the order a GM sees is each group's `keys`.
  */
 import { ADVANTAGE_MODES, FIRST_LEVEL_HP, LEVEL_HP_RULES, MAX_LEVEL, RULEBOOK, RULES_PRESETS, SETTINGS_NS, SYS_PATH, TABLES } from "./config.js";
-import { rulesFor, usesCareers } from "./rules.js";
+import { currentRules, RULE_KEYS, rulesFor, setting as worldSetting, usesCareers } from "./rules.js";
 import { worldTable } from "./keys.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -34,7 +34,7 @@ export const traitShown = (key) => {
     try { return usesCareers() || !!worldTable(TABLES.traits[key]); } catch { return true; }
   }
   if (!KNAVE_PAGE_TRAITS.includes(key)) return true;
-  try { return game.settings.get(SETTINGS_NS, `show-${key}`) === true; } catch { return true; }
+  return worldSetting(`show-${key}`, true) === true;
 };
 
 /** Re-render every open actor sheet, so a live toggle takes effect at once. */
@@ -174,11 +174,12 @@ export const registerSettings = () => {
     label: "AllowPlayerMarketplace", type: Boolean, default: true, onChange: rerenderActorSheets,
   });
   reg("coins-take-slots", { label: "CoinsTakeSlots", type: Boolean, default: true, onChange: rerenderActorSheets });
+  // Settings every actor's slots read (rations, torches, coins per slot): recompute every actor before redrawing.
+  const allActors = () => { reprepareActors(); rerenderActorSheets(); };
   // Both books count a day's rations as one slot; a GM may bundle them (user, 2026-11-14). Torches
   // likewise (user, 2026-11-14: Inventory's Hacks; candles and arrows keep the books' own bundles).
-  const bundles = () => { reprepareActors(); rerenderActorSheets(); };
-  reg("rations-per-slot", { label: "RationsPerSlot", type: Number, default: 1, range: { min: 1, max: 10, step: 1 }, onChange: bundles });
-  reg("torches-per-slot", { label: "TorchesPerSlot", type: Number, default: 1, range: { min: 1, max: 5, step: 1 }, onChange: bundles });
+  reg("rations-per-slot", { label: "RationsPerSlot", type: Number, default: 1, range: { min: 1, max: 10, step: 1 }, onChange: allActors });
+  reg("torches-per-slot", { label: "TorchesPerSlot", type: Number, default: 1, range: { min: 1, max: 5, step: 1 }, onChange: allActors });
 
   /* Rules */
   const choices = (prefix, keys) => Object.fromEntries(keys.map((k) => [k, `KNAVERY.Settings.${prefix}.${k}`]));
@@ -210,7 +211,7 @@ export const registerSettings = () => {
   reg("knave1e-xp", {
     label: "Knave1eXp", type: Boolean, default: D["knave1e-xp"],
     // The XP ladder is derived data: recompute every character before redrawing.
-    onChange: () => { reprepareActors((a) => a.type === "character"); rerenderActorSheets(); },
+    onChange: characters,
   });
   // XP for treasure brought back (treasure.js): Knave 2e p12, or Knave 1e's designer's note.
   reg("treasure-xp", {
@@ -234,7 +235,7 @@ export const registerSettings = () => {
   });
   reg("coins-per-slot", {
     label: "CoinsPerSlot", type: String, choices: choices("CoinsPerSlotChoice", ["100", "500"]),
-    default: D["coins-per-slot"], onChange: () => { reprepareActors(); rerenderActorSheets(); },
+    default: D["coins-per-slot"], onChange: allActors,
   });
 
   /* Rulebook: the GM's own PDF (module/rulebook.js). Only a path is stored. */
@@ -244,38 +245,27 @@ export const registerSettings = () => {
     label: "RulebookPageOffset", type: Number, default: RULEBOOK.pageOffset, range: { min: 0, max: 20, step: 1 },
   });
 
-  /* Hidden state */
-  game.settings.register(SETTINGS_NS, "market-hidden-aisles", {
-    scope: "world", config: false, type: Array, default: [],
-  });
+  /* Hidden state: no row in any window, so no label or hint. */
+  const hidden = (key, type, def) => game.settings.register(SETTINGS_NS, key, { scope: "world", config: false, type, default: def });
+  hidden("market-hidden-aisles", Array, []);
   // The 1e price list's own; its services and property (p3) ship hidden: the GM shows them (user, 2026-11-14).
-  game.settings.register(SETTINGS_NS, "market-hidden-aisles-1e", {
-    scope: "world", config: false, type: Array, default: ["Lodging & Meals", "Buildings"],
-  });
-  game.settings.register(SETTINGS_NS, "custom-portrait-list", {
-    scope: "world", config: false, type: Array, default: [],
-  });
+  hidden("market-hidden-aisles-1e", Array, ["Lodging & Meals", "Buildings"]);
+  hidden("custom-portrait-list", Array, []);
   // Which portrait galleries are on ({id: false} switches one off) and where random portraits come
   // from ("any" or a gallery id): the dashboard's Toggles page (art.js GALLERIES; user, 2026-11-14).
-  game.settings.register(SETTINGS_NS, "portrait-galleries", { scope: "world", config: false, type: Object, default: {} });
-  game.settings.register(SETTINGS_NS, "random-portrait-source", { scope: "world", config: false, type: String, default: "any" });
+  hidden("portrait-galleries", Object, {});
+  hidden("random-portrait-source", String, "any");
   // The Party folder made once per world, and the characters raised from Limited to Observer once (party.js).
-  game.settings.register(SETTINGS_NS, "party-folder-made", { scope: "world", config: false, type: Boolean, default: false });
-  game.settings.register(SETTINGS_NS, "pc-observer-stamped", { scope: "world", config: false, type: Boolean, default: false });
+  hidden("party-folder-made", Boolean, false);
+  hidden("pc-observer-stamped", Boolean, false);
   // Which edition this world was stamped with at its first GM login on 0.2.0 or later (rules.js stampRules).
-  game.settings.register(SETTINGS_NS, "rules-stamp", {
-    scope: "world", config: false, type: String, default: "",
-  });
+  hidden("rules-stamp", String, "");
   // The rule keys this world has been given a value for (rules.js topUpRules).
-  game.settings.register(SETTINGS_NS, "rules-keys", {
-    scope: "world", config: false, type: Array, default: [],
-  });
+  hidden("rules-keys", Array, []);
   // Retired: the system version the welcome window last opened for. Nothing writes or reads it
   // since the welcome opens at every GM login (welcome.js); it stays registered because old
   // worlds have it stored, and rules.js AUTOMATIC_KEYS ignores it in isExistingWorld.
-  game.settings.register(SETTINGS_NS, "welcome-shown-version", {
-    scope: "world", config: false, type: String, default: "",
-  });
+  hidden("welcome-shown-version", String, "");
 
   registerSettingMenus(SETTINGS_NS, SETTING_GROUPS);
 };
@@ -340,7 +330,7 @@ export class SettingsGroupMenu extends HandlebarsApplicationMixin(ApplicationV2)
         required: true,
         choices: { "1e": "KNAVERY.Settings.Rules1e", "2e": "KNAVERY.Settings.Rules2e", custom: "KNAVERY.Settings.RulesCustom" },
       }), { name: "knavery-rules", label: game.i18n.localize("KNAVERY.Settings.Rules"), hint: game.i18n.localize("KNAVERY.Settings.RulesHint") }),
-      value: rulesFor(Object.fromEntries(Object.keys(RULES_PRESETS["1e"]).map((k) => [k, game.settings.get(ns, k)]))),
+      value: currentRules(),
     } : null;
     return {
       entries,
@@ -360,7 +350,7 @@ export class SettingsGroupMenu extends HandlebarsApplicationMixin(ApplicationV2)
     const select = this.element.querySelector('select[name="knavery-rules"]');
     if (!select) return;
     const ns = this.constructor.NAMESPACE;
-    const keys = Object.keys(RULES_PRESETS["1e"]);
+    const keys = RULE_KEYS;
     const input = (k) => this.element.querySelector(`[name="${ns}.${k}"]`);
     const read = (el) => (el.type === "checkbox" ? el.checked : el.value);
     select.addEventListener("change", () => {

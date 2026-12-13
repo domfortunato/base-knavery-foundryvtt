@@ -10,6 +10,7 @@
  * Show to all (2026-12-12): the link under a sheet's portrait puts it on every other user's screen.
  */
 import { SETTINGS_NS, SYS_PATH } from "./config.js";
+import { setting } from "./rules.js";
 import { emit, onSocket } from "./socket.js";
 import { ART_CREDITS } from "./welcome-data.js";
 import { L } from "./i18n.js";
@@ -52,13 +53,11 @@ export const GALLERIES = [
   { id: "tlomdev", label: "KNAVERY.Art.TabTlomdev", icon: "fa-chess-knight" },
   { id: "gameicons", label: "KNAVERY.Art.TabGameIcons", icon: "fa-icons" },
 ];
-const galleriesSetting = () => { try { return game.settings.get(SETTINGS_NS, "portrait-galleries") ?? {}; } catch { return {}; } };
+const galleriesSetting = () => setting("portrait-galleries", {}) ?? {};
 /** Whether a gallery is on: on unless the GM switched it off. */
 export const galleryOn = (id) => galleriesSetting()[id] !== false;
 /** Where random portraits come from: "any" (every gallery that is on) or one gallery's id. */
-export const randomPortraitSource = () => {
-  try { return String(game.settings.get(SETTINGS_NS, "random-portrait-source") || "any"); } catch { return "any"; }
-};
+export const randomPortraitSource = () => String(setting("random-portrait-source", "any") || "any");
 /** Tlomdev's folders that hold people; the rest are creatures (statues and oddments sit out). */
 const TLOMDEV_PEOPLE = ["human-npcs-for-itmod", "kettlewright-portraits"];
 const TLOMDEV_NEITHER = ["statues", "other"];

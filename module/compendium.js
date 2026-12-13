@@ -9,8 +9,9 @@
  * `base-knavery.placeholder`. Knave 2e's table text is not ours to ship. A
  * draw that lands only on placeholders reports "empty" instead of pretending.
  */
-import { FLAG_SCOPE, MARKET_1E_PREFIX, MARKET_PREFIX, SETTINGS_NS, TABLES } from "./config.js";
+import { FLAG_SCOPE, MARKET_1E_PREFIX, MARKET_PREFIX, TABLES } from "./config.js";
 import { docKey, findByKey, keyOf, tableLabel, worldTable } from "./keys.js";
+import { rule } from "./rules.js";
 import { esc, L } from "./i18n.js";
 
 /** Every RollTable compendium, system packs first. */
@@ -82,7 +83,7 @@ export const realResults = (table) => (table?.results?.contents ?? []).filter((r
  * Knave 1e's 100 level-less spells, which ship. `1e`: Knave 1e's, always.
  */
 export const spellTableName = () => {
-  if (game.settings.get(SETTINGS_NS, "spell-list") === "1e") return TABLES.spells1e;
+  if (rule("spell-list") === "1e") return TABLES.spells1e;
   const world = worldTable(TABLES.spells);
   return world && realResults(world).length ? TABLES.spells : TABLES.spells1e;
 };

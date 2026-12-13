@@ -98,9 +98,11 @@ sub-type and exports two maps the `init` hook installs:
 | Item | `item`, `weapon`, `armor`, `spellbook`, `career`, `transport` | All but `career` share `universal()`: description, kind, slots, quantity, cost, equipped, broken, treasure |
 
 Derived values live in `prepareDerivedData` and are **not stored**: `ac`, `slotsMax`, `coinSlots`,
-`canLevelUp`, `dead`, `unconscious`, each ability's `defense`, an item's `quality`. Several read rule
-settings through [rules.js](../module/rules.js), inside `try/catch`, because a model can be prepared
-before settings exist.
+`canLevelUp`, `dead`, `unconscious`, each ability's `defense`, an item's `quality`. Both actor types
+get `coinSlots` and the defenses from their shared base class, `KnaveryActorData`: each subclass's
+`prepareDerivedData` calls `super.prepareDerivedData()` first. Several read settings through
+[rules.js](../module/rules.js), `rule(key)` or `setting(key, fallback)`, which give the 1e default or the
+fallback when a model is prepared before settings exist.
 
 [documents/actor.js](../module/documents/actor.js) (`KnaveryActor`) holds the mechanics that need the
 whole actor: `calcArmorPoints`, `calcSlotsUsed`, `slotLayout` (which slot each item, coin stack and wound
@@ -164,7 +166,7 @@ This is the part most likely to confuse, so in full.
 
 - **Each rule is its own world setting.** There is no "edition" setting.
 - [config.js](../module/config.js) `RULES_PRESETS` gives every rule's value under `"1e"` and under
-  `"2e"`. The rule keys are exactly the keys of `RULES_PRESETS["1e"]`.
+  `"2e"`. The rule keys are exactly the keys of `RULES_PRESETS["1e"]` (`RULE_KEYS` in rules.js).
 - The registered **default** of each rule is its 1e value ([settings.js](../module/settings.js), `D[...]`).
 - `currentRules()` ([rules.js](../module/rules.js)) reads every rule and returns `"1e"` if all match
   the 1e preset, `"2e"` if all match 2e, otherwise `"custom"`. `RULES_ALSO` lists extra values that
@@ -258,8 +260,13 @@ General, Creation, Inventory, Rules, Rulebook, Printing.
   `…<label>Hint`. A missing hint key simply shows no hint.
 - A setting that changes derived data calls `reprepareActors()` (which uses `actor.reset()`) and
   `rerenderActorSheets()` in its `onChange`.
-- Hidden state settings: `rules-stamp`, `rules-keys`, `market-hidden-aisles`,
-  `market-hidden-aisles-1e`, `custom-portrait-list`, `portrait-galleries`, `random-portrait-source`.
+- Code that can run before `init` registers the settings (a data model, a helper a model calls) reads
+  one through `setting(key, fallback)` in [rules.js](../module/rules.js), or a rule through `rule(key)`,
+  rather than a `try/catch` of its own. The helper sits in rules.js, not here, because settings.js
+  reads `foundry.applications.api` when it loads and `check:fields` loads data-models.js in Node.
+- Hidden state settings, registered through the local `hidden(key, type, default)`: `rules-stamp`,
+  `rules-keys`, `market-hidden-aisles`, `market-hidden-aisles-1e`, `custom-portrait-list`,
+  `portrait-galleries`, `random-portrait-source`, `party-folder-made`, `pc-observer-stamped`.
 - `knave1e-starting-gear` is retired but still registered, so the stamp can read it in an old world.
 - `welcome-shown-version` is retired but still registered: nothing writes or reads it since the welcome
   opens at every GM login, and old worlds have it stored (`rules.js` `AUTOMATIC_KEYS` ignores it).

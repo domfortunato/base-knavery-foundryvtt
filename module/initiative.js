@@ -23,14 +23,13 @@
  * combatant; its turn goes to the first combatant of the new order, skipping the defeated when
  * core's setting says so, and is stored, so a client that reloads agrees.
  */
-import { FLAG_SCOPE, SETTINGS_NS } from "./config.js";
+import { FLAG_SCOPE } from "./config.js";
 import { isDutyGM } from "./duty.js";
+import { setting } from "./rules.js";
 import { F, L } from "./i18n.js";
 
 /** The world's initiative rule: "1e-d6", "2e-leaders" or "individual" (before it can be read: individual). */
-export const initiativeRule = () => {
-  try { return String(game.settings.get(SETTINGS_NS, "initiative-rule") || "individual"); } catch { return "individual"; }
-};
+export const initiativeRule = () => String(setting("initiative-rule", "individual") || "individual");
 /** Whether combat runs by side (either edition's rule) rather than one combatant at a time. */
 export const sidesOn = () => initiativeRule() !== "individual";
 

@@ -12,7 +12,7 @@ import {
   ADVANTAGE_BONUS, CHECK_BASE, DEFAULT_DIFFICULTY, FLAG_SCOPE, HAZARD_DICE, MANEUVER_THRESHOLD,
   SAVE_CATEGORIES, SETTINGS_NS, SYS_PATH,
 } from "./config.js";
-import { spellRule, usesQuality, usesWounds } from "./rules.js";
+import { rule, spellRule, usesQuality, usesWounds } from "./rules.js";
 import { wearItem } from "./quality.js";
 import { F, L, P, listOf } from "./i18n.js";
 
@@ -26,7 +26,7 @@ export const doubleDice = (formula) => normalizeDice(formula).replace(/(\d+)d(\d
 /** One more die of the weapon's type (a Knave 1e critical hit, p4): "d8" -> "2d8", "2d6+1" -> "3d6+1". */
 export const addDie = (formula) => normalizeDice(formula).replace(/(\d+)d(\d+)/, (_, n, f) => `${Number(n) + 1}d${f}`);
 
-const advantageMode = () => game.settings.get(SETTINGS_NS, "advantage-mode");
+const advantageMode = () => rule("advantage-mode");
 
 /* -------------------------------------------- */
 /*  The edge prompt                              */
