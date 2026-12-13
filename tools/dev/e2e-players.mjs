@@ -209,7 +209,10 @@ const waitPopout = (page, src) => page.waitForFunction((s) => [...foundry.applic
   .some((a) => a instanceof foundry.applications.apps.ImagePopout && a.rendered && a.options.src === s), src, { timeout: 15000 });
 const openSheet = async (page, id) => {
   const sheetId = await page.evaluate(async (x) => { const s = game.actors.get(x).sheet; await s.render({ force: true }); return s.id; }, id);
-  await page.waitForSelector(`[id="${sheetId}"] .knavery-head`, { timeout: 15000 });
+  // The sheet keeps the page it was last on (the lit-torch step leaves Alice's on Inventory), so the Knave page's
+  // head may be rendered but hidden: wait for the window, and for the head to exist.
+  await page.waitForSelector(`[id="${sheetId}"]`, { state: "visible", timeout: T(15000) });
+  await page.waitForSelector(`[id="${sheetId}"] .knavery-head`, { state: "attached", timeout: T(15000) });
   return `[id="${sheetId}"]`;
 };
 const SKULL = "icons/svg/skull.svg";
@@ -376,7 +379,11 @@ const win = await alice.evaluate(() => ({
 }));
 await alice.locator('.knavery-create input[name="name"]').fill("Probe Started");
 await alice.locator('.knavery-create button[data-action="random"]').click();
-await gm.waitForFunction(() => game.actors.getName("Probe Started")?.items.size > 0, null, { timeout: 30000 }).catch(() => {});
+// Creation turns Char Gen Mode off in its own write after the gear lands: wait for both.
+await gm.waitForFunction(() => {
+  const a = game.actors.getName("Probe Started");
+  return a?.items.size > 0 && a.system.generationEnabled === false;
+}, null, { timeout: T(30000) }).catch(() => {});
 const started = await gm.evaluate(() => {
   const a = game.actors.getName("Probe Started");
   return a ? { level: a.system.level, gen: a.system.generationEnabled } : null;

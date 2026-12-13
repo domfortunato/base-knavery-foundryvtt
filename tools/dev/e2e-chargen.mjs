@@ -33,7 +33,7 @@ const T = (ms) => ms * TIME_SCALE;
 const SYS = "/systems/base-knavery/module";
 
 const browser = await chromium.launch();
-watchdog(1500000, "e2e-chargen", () => browser.close());
+watchdog(900000, "e2e-chargen", () => browser.close()); // the whole probe takes about 5 minutes on the fleet
 const ctx = () => browser.newContext({ viewport: VIEWPORT });
 const gm = await (await ctx()).newPage();
 const alice = await (await ctx()).newPage();
@@ -44,13 +44,22 @@ const closeDialogs = async () => {
     await page.evaluate(() => { for (const app of [...foundry.applications.instances.values()]) if (app instanceof foundry.applications.api.DialogV2) app.close(); }).catch(() => {});
   }
 };
-/** One part: a throw fails that part and the rest still run. */
+/**
+ * One part: a throw fails that part and the rest still run. So does a part still going after SECTION_MS (a page
+ * call awaiting a window nobody answers never returns): it fails as a hang, and closing the dialogs lets the stuck
+ * call finish in the page. The longest part takes well under a minute.
+ */
+const SECTION_MS = T(240000);
 const section = async (name, fn) => {
-  try { await fn(); } catch (e) {
+  let timer;
+  const hang = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`still going after ${SECTION_MS} ms: treated as a hang`)), SECTION_MS);
+  });
+  try { await Promise.race([fn(), hang]); } catch (e) {
     failures++;
     console.error(`  FAIL  ${name}: threw ${String(e?.message ?? e).split("\n")[0]}`);
     await closeDialogs();
-  }
+  } finally { clearTimeout(timer); }
 };
 const SET = (page, key, value) => page.evaluate(([k, v]) => game.settings.set("base-knavery", k, v), [key, value]);
 const sheet = ".knavery.sheet.actor";
@@ -3298,8 +3307,14 @@ await withSettings(gm, async () => {
       // The same attack each time: Other modifier 30, no target, no damage, Straight. Its total is at least 32.
       const attack = async () => {
         const seen = new Set(game.messages.map((m) => m.id)); // only a card this attack posts counts
+        // Only the window this attack opens: one left open elsewhere would take the click, and this attack's own
+        // window would wait for ever.
+        const prompts = () => [...foundry.applications.instances.values()]
+          .filter((a) => a instanceof foundry.applications.api.DialogV2 && a.element?.classList.contains("knavery-roll-prompt"));
+        const old = new Set(prompts());
         const pr = openAttack(knave);
-        const dlg = await until(() => [...document.querySelectorAll(".knavery-roll-prompt")].at(-1), 10000);
+        const app = await until(() => prompts().find((a) => !old.has(a) && a.rendered), 10000);
+        const dlg = app?.element ?? null;
         await wait(300 * scale); // the window's render hook (the Target list, Power attack) has run
         const mod = dlg?.querySelector('input[name="modifier"]');
         if (mod) mod.value = "30";
@@ -3308,9 +3323,11 @@ await withSettings(gm, async () => {
         const dmg = dlg?.querySelector('input[name="rollDamage"]');
         if (dmg) dmg.checked = false;
         const straight = dlg?.querySelector('footer button[data-action="normal"]');
-        if (!straight) return { msg: false, dialog: !!dlg }; // no window to answer: the roll would wait for ever
+        if (!straight) { await app?.close(); return { msg: false, dialog: !!dlg }; } // closed, the roll gives up
         straight.click();
-        await pr;
+        // Bounded: a click that does not settle the window fails the check instead of hanging the probe.
+        const settled = await Promise.race([pr.then(() => true, () => true), wait(15000 * scale).then(() => false)]);
+        if (!settled) { await app.close(); return { msg: false, settled: false }; }
         const msg = await until(() => game.messages.contents.findLast((m) => !seen.has(m.id) && m.speaker?.actor === knave.id && m.getFlag(ns, "attack")), 10000);
         if (!msg) return { msg: false };
         made.push(msg.id);
