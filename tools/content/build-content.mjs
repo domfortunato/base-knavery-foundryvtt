@@ -129,8 +129,9 @@ t("Wagon", 120, 800, { icon: "wagon" });
 t("Rowboat", 50, 320, { icon: "smallcraft" });
 t("Fishing Boat", 500, 2000, { icon: "smallcraft", crew: 2 });
 t("Sloop", 5000, 8000, { icon: "smallcraft", crew: 10 });
-t("Caravel", 25000, 40000, { icon: "smallcraft", crew: 50 });
-t("Galleon", 125000, 200000, { icon: "smallcraft", crew: 200 });
+// Full-sized ships, not a canoe (user, 2026-12-13): a caravel has a crew of 50.
+t("Caravel", 25000, 40000, { icon: "ship", crew: 50 });
+t("Galleon", 125000, 200000, { icon: "ship", crew: 200 });
 
 const c = (name, cost) => gear.clothing.push(itemDoc("gear", `Clothing (${name})`, "item", ICON("generic-item"), { slots: 1, quantity: 1, cost }));
 c("Poor", 60);
@@ -246,8 +247,8 @@ t1("Wagon", 120, 800, { icon: "wagon" });
 t1("Raft", 50, 320, { icon: "smallcraft" });
 t1("Fishing Boat", 500, 2000, { icon: "smallcraft", crew: 2 });
 t1("Sloop", 5000, 8000, { icon: "smallcraft", crew: 10 });
-t1("Caravel", 25000, 40000, { icon: "smallcraft", crew: 50 });
-t1("Galleon", 125000, 200000, { icon: "smallcraft", crew: 200 });
+t1("Caravel", 25000, 40000, { icon: "ship", crew: 50 });
+t1("Galleon", 125000, 200000, { icon: "ship", crew: 200 });
 
 /** A 1e aisle: linked items, then plain rows. A `service` row only takes the coins (marketplace.js). */
 const aisle1e = (name, docs, rows = []) => tableDoc("marketplace", `Market 1e: ${name}`, `1d${docs.length + rows.length}`, [

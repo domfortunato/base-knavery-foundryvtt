@@ -211,7 +211,7 @@ results:
     type: document
     name: Caravel
     description: ''
-    img: systems/base-knavery/icons/smallcraft.svg
+    img: systems/base-knavery/icons/ship.svg
     documentUuid: Compendium.base-knavery.gear.Item.F5TRHzK8BvgmyUp2
     weight: 1
     range:
@@ -224,7 +224,7 @@ results:
     type: document
     name: Galleon
     description: ''
-    img: systems/base-knavery/icons/smallcraft.svg
+    img: systems/base-knavery/icons/ship.svg
     documentUuid: Compendium.base-knavery.gear.Item.4hzkqMQSYdAVkppa
     weight: 1
     range:

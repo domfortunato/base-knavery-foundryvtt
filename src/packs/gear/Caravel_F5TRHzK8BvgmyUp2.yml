@@ -6,7 +6,7 @@ _id: F5TRHzK8BvgmyUp2
 _key: '!items!F5TRHzK8BvgmyUp2'
 name: Caravel
 type: transport
-img: systems/base-knavery/icons/smallcraft.svg
+img: systems/base-knavery/icons/ship.svg
 system:
   slots: 0
   quantity: 1

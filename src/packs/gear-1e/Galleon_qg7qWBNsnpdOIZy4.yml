@@ -6,7 +6,7 @@ _id: qg7qWBNsnpdOIZy4
 _key: '!items!qg7qWBNsnpdOIZy4'
 name: Galleon
 type: transport
-img: systems/base-knavery/icons/smallcraft.svg
+img: systems/base-knavery/icons/ship.svg
 system:
   slots: 0
   quantity: 1
