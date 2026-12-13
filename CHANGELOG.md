@@ -57,9 +57,8 @@
   and its damage card says so. After that it loses HP only (no wounds, no tripled direct damage) and dies at 0, its
   load still on its sheet. Animals and vehicles never test morale and do not count toward a side's breaking points;
   a side's leader is picked from them only when the GM chooses one. Carouse and Forage leave them out, and Fatigue
-  lists them unticked. Dropping
-  gear on someone else's animal or vehicle offers it to them, and the Give window lists them under "Animals and
-  vehicles".
+  lists them unticked. Dropping gear on someone else's animal or vehicle offers it to them, and the Give window
+  lists them under "Animals and vehicles".
 - **Ranged attacks use up ammo**, a house rule of this system (neither book counts shots), on in every world and
   switched off in Configure Rules. A bow shoots arrows, a sling sling stones, a crossbow bolts: the Attack window
   shows how many the knave carries, each shot takes one from their own Inventory (never a mule's), and the card
