@@ -4786,6 +4786,131 @@ await withSettings(gm, async () => {
     ok(restored, "the settings are put back; every actor, item and chat card the part made is deleted", JSON.stringify({ restored }));
   });
 
+  /* ------------------------------------------------------------------ */
+  await section("42b. A slinger's kit (user ruling 2026-12-13, a house change): a Knave 2e kit brings 20 sling stones for a sling instead of the book's 20 arrows; a bow still brings the arrows, a bow and a sling both, a crossbow bolts, the GM's own ammo nothing; a knave already carrying sling stones gets none; the Knave 1e kit brings no ammo.", async () => {
+    let r = null;
+    let restored = false;
+    try {
+      r = await gm.evaluate(async ([sys, scale]) => {
+        const ns = "base-knavery";
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        const R = await import(`${sys}/rules.js`);
+        const G = await import(`${sys}/character-generator.js`);
+        const keys = await import(`${sys}/keys.js`);
+        // Kept for the cleanup, which runs even when the part throws: the rules, the actors, the chat.
+        const keep = globalThis.knProbeKitAmmo = {
+          rules: Object.fromEntries(R.RULE_KEYS.map((k) => [k, game.settings.get(ns, k)])),
+          actors: [], messages: game.messages.map((m) => m.id),
+        };
+        // Before this change the kit's ammo was a step inside creation, with no helper: the checks fail, the part
+        // does not throw.
+        const addKitAmmo = typeof G.addKitAmmo === "function" ? G.addKitAmmo : null;
+        const out = { helper: !!addKitAmmo };
+        // Knave 2e's rules: a kit with careers, so it brings ammo.
+        await R.applyRules("2e");
+        out.careers2e = R.usesCareers();
+        const fields = [`flags.${ns}.key`, `flags.${ns}.kind`, "system.ammoType"];
+        const index = { gear: await game.packs.get(`${ns}.gear`).getIndex({ fields }), "gear-1e": await game.packs.get(`${ns}.gear-1e`).getIndex({ fields }) };
+        // A pack's item as creation copies it, with its compendium source.
+        const packItem = async (pack, name, type, system = {}) => {
+          const doc = await game.packs.get(`${ns}.${pack}`).getDocument(index[pack].find((e) => e.name === name && e.type === type)?._id ?? "");
+          const data = doc.toObject();
+          delete data._id;
+          Object.assign(data.system, system);
+          foundry.utils.setProperty(data, "_stats.compendiumSource", doc.uuid);
+          return data;
+        };
+        // A probe knave carrying `items`, then the kit's ammo (bounded). What it carries after: its plain items by
+        // ammo kind, found by kind and name, never by their place (rows come back in band order).
+        const kitFor = async (label, items) => {
+          const knave = await Actor.create({ name: `Probe Kit ${label}`, type: "character", system: { hp: { value: 4, max: 4 } } });
+          keep.actors.push(knave.id);
+          if (items.length) await knave.createEmbeddedDocuments("Item", items, { knNoLog: true });
+          const before = knave.items.size;
+          const done = addKitAmmo ? await Promise.race([
+            addKitAmmo(knave).then(() => "done", (e) => `threw: ${e?.message ?? e}`),
+            wait(10000 * scale).then(() => "timeout"),
+          ]) : "no helper";
+          const plain = knave.items.filter((i) => i.type === "item");
+          const of = (kind) => plain.filter((i) => keys.isKind(i, kind)).map((i) => ({ name: i.name, qty: i.system.quantity }));
+          return { done, added: knave.items.size - before, arrows: of("arrows"), stones: of("sling-stones"), bolts: of("bolts") };
+        };
+        out.sling = await kitFor("Sling", [await packItem("gear", "Sling", "weapon")]);
+        out.bow = await kitFor("Bow", [await packItem("gear", "Bow", "weapon")]);
+        out.both = await kitFor("Bow and Sling", [await packItem("gear", "Bow", "weapon"), await packItem("gear", "Sling", "weapon")]);
+        out.stocked = await kitFor("Stocked Sling", [await packItem("gear", "Sling", "weapon"), await packItem("gear", "Sling Stones", "item", { quantity: 5 })]);
+        // Knave 1e's Crossbow (a career's, or the 1e gear's under careers + 1e gear): the 1e shop's bolts.
+        out.crossbow = await kitFor("Crossbow", [await packItem("gear-1e", "Crossbow", "weapon")]);
+        // A ranged weapon naming no ammo: the book's arrows. One naming the GM's own ammo: nothing.
+        out.blank = await kitFor("Throwing Stick", [{ name: "Probe Kit Throwing Stick", type: "weapon", system: { damage: "d4", attackType: "ranged" } }]);
+        out.darts = await kitFor("Blowgun", [{ name: "Probe Kit Blowgun", type: "weapon", system: { damage: "d4", attackType: "ranged", ammoType: "Darts" } }]);
+        // The Knave 1e kit: no ammo, whatever the knave carries.
+        await game.settings.set(ns, "starting-kit", "knave1e");
+        out.careers1e = R.usesCareers();
+        out.knave1e = await kitFor("1e Kit", [await packItem("gear", "Sling", "weapon"), await packItem("gear", "Bow", "weapon")]);
+        // The Guide's Rules page, under Creation: a sling's stones, as this system's house change.
+        const guide = await game.packs.get(`${ns}.guide`).getDocuments();
+        const page = keys.findByKey(guide[0].pages, "Rules: Knave, Knave 2e or a Mix (GM)");
+        const body = page ? new DOMParser().parseFromString(page.text.content, "text/html").body : null;
+        let text = "";
+        for (let el = body?.querySelector("h2#rules-creation")?.nextElementSibling; el && el.tagName !== "H2"; el = el.nextElementSibling) text += `${el.textContent}\n`;
+        out.guide = /sling stones/i.test(text) && /house change/i.test(text);
+        return out;
+      }, [SYS, TIME_SCALE]);
+    } finally {
+      // The rules put back; every actor and chat card the part made, gone.
+      restored = await gm.evaluate(async ([sys, scale]) => {
+        const ns = "base-knavery";
+        const keep = globalThis.knProbeKitAmmo;
+        if (!keep) return false;
+        const R = await import(`${sys}/rules.js`);
+        for (const [k, v] of Object.entries(keep.rules)) if (game.settings.get(ns, k) !== v) await game.settings.set(ns, k, v);
+        for (const id of keep.actors) {
+          const a = game.actors.get(id);
+          await a?.sheet?.close();
+          await a?.delete();
+        }
+        // Twice: a card from the last write may land just after the first sweep.
+        for (let i = 0; i < 2; i++) {
+          const fresh = game.messages.filter((m) => !keep.messages.includes(m.id)).map((m) => m.id);
+          if (fresh.length) await ChatMessage.implementation.deleteDocuments(fresh);
+          await new Promise((res) => setTimeout(res, 500 * scale));
+        }
+        delete globalThis.knProbeKitAmmo;
+        return R.RULE_KEYS.every((k) => game.settings.get(ns, k) === keep.rules[k])
+          && keep.actors.every((id) => !game.actors.has(id)) && game.messages.every((m) => keep.messages.includes(m.id));
+      }, [SYS, TIME_SCALE]).catch(() => false);
+    }
+    const a = r ?? {};
+    const one = (list, name, qty) => list?.length === 1 && list[0].name === name && list[0].qty === qty;
+    const s = a.sling ?? {};
+    ok(a.helper && a.careers2e && s.done === "done" && s.added === 1 && one(s.stones, "Sling Stones", 20) && s.arrows?.length === 0,
+      "a Knave 2e kit with only a Sling brings one stack of 20 Sling Stones and no arrows (a house change; before it, 20 arrows)",
+      JSON.stringify({ helper: a.helper, careers2e: a.careers2e, sling: s }));
+    const b = a.bow ?? {};
+    ok(b.done === "done" && b.added === 1 && one(b.arrows, "Arrows", 20) && b.stones?.length === 0,
+      "with only a Bow, the book's 20 Arrows and no sling stones", JSON.stringify(b));
+    const both = a.both ?? {};
+    ok(both.done === "done" && both.added === 2 && one(both.arrows, "Arrows", 20) && one(both.stones, "Sling Stones", 20),
+      "a Bow and a Sling bring 20 Arrows and 20 Sling Stones, one stack each", JSON.stringify(both));
+    const st = a.stocked ?? {};
+    ok(st.done === "done" && st.added === 0 && one(st.stones, "Sling Stones", 5) && st.arrows?.length === 0,
+      "a Sling with a stack of Sling Stones already carried brings nothing new: the stack stays at 5", JSON.stringify(st));
+    const cb = a.crossbow ?? {};
+    ok(cb.done === "done" && cb.added === 1 && one(cb.bolts, "Crossbow Bolts (20)", 20) && cb.arrows?.length === 0,
+      "Knave 1e's Crossbow brings 20 of the 1e shop's Crossbow Bolts (20), no arrows", JSON.stringify(cb));
+    const bl = a.blank ?? {};
+    const dt = a.darts ?? {};
+    ok(bl.done === "done" && bl.added === 1 && one(bl.arrows, "Arrows", 20) && dt.done === "done" && dt.added === 0,
+      "a ranged weapon naming no ammo brings the book's 20 Arrows; one naming the GM's own ammo (Darts) brings nothing",
+      JSON.stringify({ blank: bl, darts: dt }));
+    const k1 = a.knave1e ?? {};
+    ok(a.careers1e === false && k1.done === "done" && k1.added === 0,
+      "under the Knave 1e kit, a knave with a Sling and a Bow gets no ammo", JSON.stringify({ careers1e: a.careers1e, knave1e: k1 }));
+    ok(a.guide === true, "the Guide's Rules page, under Creation, says a sling brings sling stones, a house change", JSON.stringify({ guide: a.guide }));
+    ok(restored, "the rules are put back; every actor and chat card the part made is deleted", JSON.stringify({ restored }));
+  });
+
   // Cleanup.
   await gm.evaluate(async (tables) => {
     for (const app of [...foundry.applications.instances.values()]) if (app.id !== "sidebar") app.close?.();

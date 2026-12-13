@@ -65,7 +65,7 @@ export const shippedDefault = (weapon) => {
 };
 
 /** An ammo kind's key for what the field says (its key, or its name as the language file gives it), or null for the GM's own ammo. */
-const kindOf = (spec) => {
+export const kindOf = (spec) => {
   const key = keyOf(spec);
   if (!key) return null;
   return AMMO_KINDS.find((k) => k === key || keyOf(L(`KNAVERY.Ammo.Kind.${k}`)) === key) ?? null;

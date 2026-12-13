@@ -335,9 +335,10 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
 
 - Rules found by the 0.3.0 audit (user approved 2026-11-14): a rest eats one ration; a shell Names table falls
   back to the system's own list (`names.js`, this project's writing); the 2e kit adds a quiver with a missile
-  weapon; a 2e cast asks the level (1 to INT) and every cast card shows the save; the GM may add a third career;
-  companions are an NPC role made by Create NPC (`system.employer`); Carouse (Dice) and Forage (Time) run the
-  book's procedures with the numbers only.
+  weapon (a sling's kit brings 20 sling stones instead, user ruling 2026-12-13: `addKitAmmo`); a 2e cast asks the
+  level (1 to INT) and every cast card shows the save; the GM may add a third career; companions are an NPC role
+  made by Create NPC (`system.employer`); Carouse (Dice) and Forage (Time) run the book's procedures with the
+  numbers only.
 
 - Issue #2 and 1.0.0 (user rulings 2026-12-12):
   - Maneuvers: the Guide explains them (a "Maneuvers and stunts" heading on Rolling and Fighting and on Combat
@@ -414,14 +415,27 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     `game.knavery.rollAttack` refuse anyone who is not the owner. The switch ("Ranged attacks use up ammo",
     `ranged-ammo`) sits under Combat, outside the edition presets, so a world still reads as 1e or 2e. The item sheet
     and Create Item show the Ammo field. The Guide (Rolling and Fighting, Combat (GM), Items) says how to make custom
-    ammo and calls ammo this system's house rule: neither book counts shots. Left out: a once-only fill, kit changes
-    (a 2e slinger's kit still brings arrows), a refusal at 0.
+    ammo and calls ammo this system's house rule: neither book counts shots. Left out: a once-only fill, a refusal at
+    0. (B5 also left the kit alone, so a 2e slinger got arrows; since 2026-12-13 the kit brings sling stones, below.)
   - The B5 builder's own extras, not the user's or the plan's: an emptied stack shows ×0, keeps its + (`KnaveryItem`
     `hasPlusMinus`) and cannot be sold (`treasure.js` `canSell`); the Attack window's count and the card's no-ammo
     line are red at 0; a kind's name typed in the user's language maps to the kind; an empty top stack is skipped for
     the next that has any; the card names the ammo and counts what is left across the knave's stacks; the two 1e
     additions sit last in their aisle so its other rows keep their ids; `openAttack` refuses a non-owner as well, and
     `rollAttack` a weapon carried by another actor.
+  - A slinger's kit (user ruling 2026-12-13, a house change): a Knave 2e starting kit whose missile weapon is a sling
+    brings 20 sling stones (the 2e pack's Sling Stones) instead of the book's quiver of 20 arrows (2e p4); a bow still
+    brings the arrows, and Knave 1e's kit still has no ammo. The Guide's Rules: Knave, Knave 2e or a Mix (GM) page
+    (Creation, Starting kit) calls it this system's house change.
+  - The slinger brief's and builder's details, not the user's ruling: `character-generator.js` `addKitAmmo`
+    (applyBuilt calls it; nothing unless `usesCareers()`) gives 20 of each ammo kind the knave's ranged weapons shoot
+    (`ammo.js` `ammoOf`, `kindOf`), each kind once: arrows also for a ranged weapon naming no ammo; a crossbow (a
+    career's, or the 1e gear's) 20 Crossbow Bolts (20); the GM's own ammo (Darts) nothing. A kind the knave already
+    carries a stack of (`isAmmoFor`) is skipped. Each is found by `findItemByName` (a world item of that name first),
+    of type item. The `ranged-ammo` switch does not matter: the kit is the kit. The book (2e p4) offers the quiver to
+    every PC who can carry it; giving ammo only with a missile weapon is this system's reading (the 0.3.0 audit), and
+    the comments and the Guide say so. A plain 2e world reaches the bolts too: a career's crossbow (the GM's table
+    built from the book) resolves to the 1e gear's Crossbow, so it now brings bolts, not arrows.
 
 
 ## Foundry v14 gotchas met so far

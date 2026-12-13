@@ -23,7 +23,7 @@ import {
   ABILITIES, ABILITY_MAX, CREATION_POINTS, FLAG_SCOPE, GEAR_1E_PACK, LEVELS, LOWEST_DIE_MAX, SETTINGS_NS, STARTING_COINS, SYS_PATH, TABLES,
 } from "./config.js";
 import { drawFrom, pickFromList, plainText, realResults, findTable, resultText, spellTableName } from "./compendium.js";
-import { docKey, isKind, keyOf } from "./keys.js";
+import { docKey, keyOf } from "./keys.js";
 import { esc, F, L, listOf } from "./i18n.js";
 import { firstLevelHpFormula, randomAbilityPicks, rollLevelHp } from "./level-up.js";
 import { levelLadder } from "./data-models.js";
@@ -33,6 +33,7 @@ import { isDutyGM, whenDutyGM } from "./duty.js";
 import { mayEditCareers } from "./edit-gates.js";
 import { traitShown } from "./settings.js";
 import { abilityHint, creationAbilities, startingKit, usesCareers, usesPrices1e } from "./rules.js";
+import { ammoOf, isAmmoFor, kindOf as ammoKind } from "./ammo.js";
 
 /** A career's art: a tied scroll (user, 2026-11-14). Careers made earlier carry the shattered heart. */
 export const CAREER_ICON = `${SYS_PATH}/icons/career.svg`;
@@ -70,6 +71,16 @@ const STANDARD_KIT = [
 
 /** Knave 1e's kit (p1): the weapon is the player's choice, the rest is rolled. */
 const KNAVE_1E_KIT = [{ name: "Rations", quantity: 2 }];
+
+/**
+ * The 2e kit's ammo, by the ammo kind a ranged weapon shoots (ammo.js), looked up by name like the rest of the kit:
+ * the book's quiver of arrows (Knave 2e p4 offers it to every PC who can carry it; this system gives it only with a
+ * missile weapon); for a sling the 2e pack's sling stones instead, a house change (user ruling 2026-12-13); for a
+ * crossbow (a career's, or the 1e gear's) the 1e shop's bolts.
+ */
+const KIT_AMMO = { arrows: "Arrows", "sling-stones": "Sling Stones", bolts: "Crossbow Bolts (20)" };
+/** How many of each: the book's quiver holds 20 arrows (Knave 2e p4). */
+const KIT_AMMO_COUNT = 20;
 
 /**
  * Item packs in lookup order: the world's price list first (Knave 1e's gear-1e, or the rest),
@@ -515,6 +526,32 @@ export const buildCharacter = async ({ level = 1, abilities = null, rolled = nul
   };
 };
 
+/**
+ * A kit with careers (Knave 2e's) brings ammo for the knave's missile weapons: one stack of 20 for each kind they
+ * shoot (ammo.js ammoOf), each kind once. Arrows for a bow, and for a ranged weapon that names no ammo: the book's
+ * quiver (Knave 2e p4 offers it to every PC who can carry it; this system gives it only with a missile weapon).
+ * Sling stones for a sling instead, a house change (user ruling 2026-12-13); bolts for a crossbow. The GM's own
+ * ammo (Darts) brings nothing, nor a kind the knave already carries a stack of. Knave 1e's kit has no ammo.
+ * Returns the rows made.
+ */
+export const addKitAmmo = async (actor) => {
+  if (!usesCareers() || !actor) return [];
+  const kinds = new Set();
+  for (const weapon of actor.items) {
+    if (weapon.type !== "weapon" || weapon.system.attackType !== "ranged") continue;
+    const spec = ammoOf(weapon);
+    const kind = spec ? ammoKind(spec) : "arrows";
+    if (KIT_AMMO[kind]) kinds.add(kind);
+  }
+  const data = [];
+  for (const kind of kinds) {
+    if (actor.items.some((i) => isAmmoFor(i, kind))) continue;
+    const doc = await findItemByName(KIT_AMMO[kind], "item");
+    if (doc) data.push(itemData(doc, { system: { quantity: KIT_AMMO_COUNT } }));
+  }
+  return data.length ? actor.addItems(data, { knNoLog: true }) : [];
+};
+
 /** Write a built character onto an actor (replacing inventory and careers). */
 const applyBuilt = async (actor, built) => {
   const ids = actor.items.map((i) => i.id);
@@ -534,12 +571,8 @@ const applyBuilt = async (actor, built) => {
   }, { knNoLog: true, knCreation: true });
   for (const c of built.careers) await addCareer(actor, c, { grantItems: true, knNoLog: true });
   if (built.items.length) await actor.addItems(built.items, { knNoLog: true });
-  // Knave 2e (p4): a quiver of 20 arrows comes with a missile weapon.
-  if (usesCareers() && actor.items.some((i) => i.type === "weapon" && i.system.attackType === "ranged")
-    && !actor.items.some((i) => isKind(i, "arrows") || /\barrows?\b/i.test(i.name))) {
-    const arrows = await findItemByName("Arrows");
-    if (arrows) await actor.addItems([itemData(arrows, { system: { quantity: 20 } })], { knNoLog: true });
-  }
+  // The book's quiver of 20 arrows (Knave 2e p4), given here only with a missile weapon; a sling's stones instead.
+  await addKitAmmo(actor);
   await postGenerationCard(actor, F("KNAVERY.Gen.Summary", { name: built.name, level: built.system.level }), built.notes);
 };
 

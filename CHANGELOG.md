@@ -66,7 +66,9 @@
   stack stays at ×0 so its + can bring arrows back. NPCs shoot freely. A ranged weapon's item sheet and Create Item
   have an Ammo field: pick a kind, or type the name of your own ammo (Darts) and carry a stack of that name.
   Knave 1e's Weapons aisle adds Sling Stones (20) and Crossbow Bolts (20) at 5 copper, this system's additions
-  (the first edition sells arrows only). An attack now runs only for the actor's owner and the GM.
+  (the first edition sells arrows only). An attack now runs only for the actor's owner and the GM. A new knave
+  whose Knave 2e kit has a sling now starts with 20 sling stones instead of the book's 20 arrows (a crossbow, 20
+  bolts), a house change; a bow still brings the arrows.
 - **What a mule carries counts**, by house rules of this system (the books do not say). A knave's Inventory shows
   the animals and vehicles that belong to them on a line of its own, "With you: Mule 12/50" (red when loaded past
   what it carries), each opening its sheet. A rest with no ration in the knave's own pack eats one packed on their
