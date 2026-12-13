@@ -3693,11 +3693,13 @@ await withSettings(gm, async () => {
         const keep = globalThis.knProbeRelics = { rules: Object.fromEntries(R.RULE_KEYS.map((k) => [k, game.settings.get(ns, k)])), actors: [] };
         const knave = await Actor.create({ name: "Probe Relic Knave", type: "character", system: { abilities: { CHA: { value: 1 } } } });
         keep.actors.push(knave.id);
-        const [bell, antler, stone] = await knave.createEmbeddedDocuments("Item", [
+        await knave.createEmbeddedDocuments("Item", [
           { name: "Probe Saint's Bell", type: "item", system: { kind: "relic" } },
           { name: "Probe Storm Antler", type: "item", system: { kind: "relic" } },
           { name: "Probe Plain Stone", type: "item" },
         ], { knNoLog: true });
+        // By name: the documents may come back in another order (14.369 handed the stone back as the antler).
+        const [bell, antler, stone] = ["Probe Saint's Bell", "Probe Storm Antler", "Probe Plain Stone"].map((n) => knave.items.getName(n));
         // The sheet: rows by item, the switch, the Blessed tag, the strip's count (part 2 has the same).
         const sheet = knave.sheet;
         const row = (it) => sheet.element?.querySelector(`.knavery-items-list-row[data-item-id="${it?.id}"]`) ?? null;
@@ -4000,10 +4002,12 @@ await withSettings(gm, async () => {
 
         if (mule) {
           // Rations dragged from the knave onto the mule: moved, as between any two sheets the user owns.
-          const [rations, anvil] = await knave.createEmbeddedDocuments("Item", [
+          const madeRations = await knave.createEmbeddedDocuments("Item", [
             { name: "Probe Mule Rations", type: "item", system: { slots: 1, quantity: 1 } },
             { name: "Probe Mule Anvil", type: "item", system: { slots: 60 } },
           ], { knNoLog: true });
+          // Matched up, not by position: the documents may come back in another order.
+          const [rations, anvil] = ["Probe Mule Rations", "Probe Mule Anvil"].map((n) => madeRations.find((d) => d.name === n));
           await mule.sheet._onDropItem(new DragEvent("drop"), rations);
           await until(() => mule.items.getName("Probe Mule Rations") && !knave.items.getName("Probe Mule Rations"), 5000);
           out.rations = { onMule: !!mule.items.getName("Probe Mule Rations"), leftKnave: !knave.items.getName("Probe Mule Rations") };
@@ -4022,10 +4026,12 @@ await withSettings(gm, async () => {
           };
           // A sword and mail the knave wore, dragged on: carried, not worn. They arrive unequipped, their rows have no
           // d20 and no fist, and the mule's AC stays what is typed.
-          const [sword, mail] = await knave.createEmbeddedDocuments("Item", [
+          const madeSword = await knave.createEmbeddedDocuments("Item", [
             { name: "Probe Mule Sword", type: "weapon", system: { damage: "d6", equipped: true } },
             { name: "Probe Mule Mail", type: "armor", system: { points: 2, equipped: true } },
           ], { knNoLog: true });
+          // Matched up, not by position: the documents may come back in another order.
+          const [sword, mail] = ["Probe Mule Sword", "Probe Mule Mail"].map((n) => madeSword.find((d) => d.name === n));
           await mule.sheet._onDropItem(new DragEvent("drop"), sword);
           await mule.sheet._onDropItem(new DragEvent("drop"), mail);
           await until(() => mule.items.getName("Probe Mule Mail") && !knave.items.getName("Probe Mule Mail"), 5000);
@@ -4419,10 +4425,12 @@ await withSettings(gm, async () => {
           prototypeToken: { actorLink: true }, system: { role: "transport", level: 0, hp: { value: 0, max: 0 }, capacity: 50, employer: knave.id },
         });
         keep.actors.push(mule.id);
-        const [muleRations, gem] = await mule.createEmbeddedDocuments("Item", [
+        const madePack = await mule.createEmbeddedDocuments("Item", [
           { name: "Probe Pack Rations", type: "item", system: { slots: 1, quantity: 3 } },
           { name: "Probe Pack Gem", type: "item", system: { slots: 1, cost: 40, treasure: true } },
         ], { knNoLog: true });
+        // Matched up, not by position: the documents may come back in another order.
+        const [muleRations, gem] = ["Probe Pack Rations", "Probe Pack Gem"].map((n) => madePack.find((d) => d.name === n));
 
         // The open sheet follows: "With you:" and the mule's slots used / what it carries; red once it is loaded past them.
         const line = () => page()?.querySelector(".kn-with-you") ?? null;
@@ -5533,9 +5541,11 @@ await withSettings(gm, async () => {
         // An NPC with the Bow and five arrows shoots freely.
         const bandit = await Actor.create({ name: "Probe Ammo Bandit", type: "npc", system: { hp: { value: 3, max: 3 } } });
         keep.actors.push(bandit.id);
-        const [nBow, nArrows] = await bandit.createEmbeddedDocuments("Item", [
+        const madeBandit = await bandit.createEmbeddedDocuments("Item", [
           await packItem("gear", "Bow", "weapon", { equipped: true }), await packItem("gear", "Arrows", "item", { quantity: 5 }),
         ], { knNoLog: true });
+        // Matched up, not by position: the documents may come back in another order.
+        const [nBow, nArrows] = ["weapon", "item"].map((t) => madeBandit.find((d) => d.type === t));
         const s7 = await shoot(bandit, { weapon: nBow });
         out.npc = { msg: s7.msg, note: s7.note, flag: s7.flag, left: qty(nArrows) };
 
