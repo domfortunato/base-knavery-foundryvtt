@@ -44,8 +44,9 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   (rulings 2026-11-13 and 2026-11-14). The welcome window links the Knave 1e PDF
   on itch as well as the 2e book, though the 1e rules ship (user, 2026-11-14).
 - The rulebook reader shows the GM's own PDF. The system stores only its path
-  (setting `rulebook-pdf`) and page numbers (`config.js` `RULEBOOK`, read from
-  the PDF's outline and headings).
+  (setting `rulebook-pdf`) and page numbers, read from the PDF's outline and
+  headings: a catalogued table's in `rulebook-catalogue.js`, the price lists' in
+  `config.js` `RULEBOOK`.
 - The GM may build roll tables from their own copy (user ruling 2026-11-13:
   "not a licensing issue and the system should do it"). That reading runs only
   in the GM's browser and writes only into their world. The repository,
@@ -73,8 +74,11 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
 
 ## Layout
 - `module/knavery.js`: entry point; hooks, the `game.knavery` API.
-- `module/config.js`: every mechanics number (levels, AC, slots…), and
-  `RULES_PRESETS`, each edition's value for every rule setting.
+- `module/config.js`: every mechanics number (levels, AC, slots…);
+  `RULES_PRESETS`, each edition's value for every rule setting; the NPC lines
+  (`HIRELINGS`, `NPC_PERSON`, `HENCHMEN_1E`); `SYSTEM_TABLE_NAMES`, the system's
+  tables as the Tables page and the importer list them; the price lists' pages
+  (`RULEBOOK`).
 - `module/rules.js`: which edition the world plays (`currentRules`: 1e, 2e or
   custom, computed from the rule settings), `applyRules`, the stamp
   (`stampRules`: at the first GM login on 0.2.0+, an existing world gets the 2e
@@ -128,7 +132,8 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     knaves to PDF and asserts one page each)
   - `rulebook.js`: the GM's PDF in Foundry's bundled pdf.js viewer (an iframe
     of `scripts/pdfjs/web/viewer.html`, after Mythic-pwd), the B key, showing
-    a page to players; page map in `config.js` `RULEBOOK`
+    a page to players; a table's page from `rulebook-catalogue.js`, a price
+    list's from `config.js` `RULEBOOK` (`tablePage`)
   - `npc-generator.js`: Create NPC (GM): a bestiary monster with HP rolled (p67), a
     person, or a hireling/mercenary/expert (p59 lines and wages)
   - `hazard.js`: the dashboard's Time tab (dungeon turns, travel watches, the world
@@ -316,8 +321,9 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
 - Pack YAML must carry `folder: null`, `sort: 0` and `ownership: {default: 0}`
   on top-level documents. Otherwise the first world launch migrates the pack
   and the build guard reports drift.
-- A `.background-line` (Air Bladder CSS) spans two grid columns. The name
-  section pins its children with `grid-column: 1 / -1`.
+- A `.background-line` (Air Bladder CSS, still in the stylesheet, used by no
+  template since 2026-12-12) spans two grid columns: a grid that takes one in
+  needs `grid-column: 1 / -1` on its children.
 - Loading compendium documents is slow on the CT (≈0.6 s each). Use pack
   indexes for lists.
 - Pack text must survive a world launch unchanged: StringField trims, so a journal
