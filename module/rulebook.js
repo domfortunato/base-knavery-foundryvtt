@@ -2,8 +2,8 @@
  * The GM's own rulebook, read inside Foundry.
  *
  * Nothing of the book ships. The world stores a path to a PDF the GM put in the
- * user data folder (setting `rulebook-pdf`), and config.js RULEBOOK
- * holds page numbers. The reader is one AppV2 window around an <iframe> of the
+ * user data folder (setting `rulebook-pdf`), and config.js RULEBOOK and the table
+ * catalogue hold page numbers. The reader is one AppV2 window around an <iframe> of the
  * pdf.js viewer Foundry already serves at scripts/pdfjs (its own PDF journal
  * pages use it), so the outline, search and thumbnails come with it. The same
  * mechanism as PrinceWitherdick's mythic-bastionland-pwd.

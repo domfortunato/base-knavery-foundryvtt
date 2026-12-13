@@ -12,14 +12,13 @@
  *   @UUID[Item.abc]{Name}  a linked document (e.g. a career or spellbook)
  * For Careers, "Name: item, item, item" gives a career its starting items.
  */
-import { FLAG_SCOPE, MARKET_PREFIX, TABLES } from "./config.js";
+import { FLAG_SCOPE, MARKET_PREFIX, SYSTEM_TABLE_NAMES } from "./config.js";
 import { keyOf, tableLabel } from "./keys.js";
 import { canReadRulebook, hasRulebook, openRulebook, tablePage } from "./rulebook.js";
 import { esc, F, L } from "./i18n.js";
 
 const knownNames = () => [
-  TABLES.careers, TABLES.spells, TABLES.namesA, TABLES.surnames, ...Object.values(TABLES.traits),
-  TABLES.reaction, TABLES.mishaps, TABLES.spells1e, ...Object.values(TABLES.gear1e),
+  ...SYSTEM_TABLE_NAMES,
   `${MARKET_PREFIX}Weapons`, `${MARKET_PREFIX}Armor`, `${MARKET_PREFIX}Gear`,
 ];
 

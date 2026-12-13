@@ -399,6 +399,9 @@ puts every rule back.
   `world.rulebook-spells`.
 - **Table importer** ([table-importer.js](../module/table-importer.js)): paste rows, get a world table
   of the same name as the shell. **Use as** makes a table under any name stand for one of the system's.
+  **Use as** offers `SYSTEM_TABLE_NAMES` ([config.js](../module/config.js)), the tables the dashboard's
+  Tables page lists, in the same order, and three 2e market aisles; the name field suggests those and
+  every world table.
 
 ### 2.4 Common reports and where to look
 
@@ -411,7 +414,7 @@ puts every rule back.
 | A player's damage button did nothing | No GM online (a warning shows), or the relay's checks failed | `handleApplyDamage` in [damage.js](../module/damage.js) |
 | A player cannot change abilities, level or XP, or an edit bounces back | Char Gen Mode is off, the GM's switches are, or the ability budget | [edit-gates.js](../module/edit-gates.js); `abilityBudget` in [level-up.js](../module/level-up.js) |
 | A player cannot create a character | `allow-player-generate` is off, or no GM is online to create it for them | `createCharacterInteractive`, `registerCreationSocket` |
-| The rulebook opens on the wrong page | Page offset, or a different printing of the PDF | `rulebook-page-offset`; `RULEBOOK` in [config.js](../module/config.js) |
+| The rulebook opens on the wrong page | Page offset, or a different printing of the PDF | `rulebook-page-offset`; a table's page in [rulebook-catalogue.js](../module/rulebook-catalogue.js), a price list's in `RULEBOOK` in [config.js](../module/config.js) |
 
 ### 2.5 Diagnosing
 
@@ -545,9 +548,11 @@ The rest of the README is hand-written. Keep it a short feature list; detail bel
    a Knave 2e table; `knave1e` for a filled Knave 1e table, with its credit).
 2. `npm run build:content`, then `npm run check:ids -- --update`, `npm run build:babele`,
    `npm run build:packs`.
-3. If code looks the table up, add its name to `TABLES` in [config.js](../module/config.js). If it comes
+3. If code looks the table up, add its name to `TABLES` in [config.js](../module/config.js), and to
+   `SYSTEM_TABLE_NAMES` if the dashboard's Tables page and the importer should list it. If it comes
    from the 2e book, add its place to [rulebook-catalogue.js](../module/rulebook-catalogue.js) (names,
-   pages and layout only) and its page to `RULEBOOK.pages`.
+   pages and layout only); `tablePage` reads its page from there. Add a page to `RULEBOOK.pages` only
+   for a book table the catalogue does not hold (today the price lists).
 4. **Never rename an existing document**: its id is hashed from its name, and `check:ids` will fail.
 5. Read section 4 before adding any text.
 

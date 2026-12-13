@@ -22,7 +22,7 @@
  *   Tables    roll any table, import rows, the rulebook.
  */
 import {
-  ABILITIES, CHECK_BASE, DEFAULT_DIFFICULTY, FLAG_SCOPE, LEVELS, SAVE_CATEGORIES, SETTINGS_NS, SYS_PATH, TABLES,
+  ABILITIES, CHECK_BASE, DEFAULT_DIFFICULTY, FLAG_SCOPE, LEVELS, SAVE_CATEGORIES, SETTINGS_NS, SYS_PATH, SYSTEM_TABLE_NAMES, TABLES,
 } from "./config.js";
 import { emit, onSocket } from "./socket.js";
 import { isRollable, rollCheck, rollHazard, rollMorale, rollSave } from "./rolls.js";
@@ -227,14 +227,12 @@ export class GmDashboard extends HandlebarsApplicationMixin(ApplicationV2) {
     // Requests and Combat: every character a player owns. XP: the characters in the Party folder (party.js).
     const characters = game.actors.filter((a) => a.type === "character" && a.hasPlayerOwner).map(pcRow);
     const xpCharacters = partyCharacters().map(pcRow);
-    const tableNames = [TABLES.careers, TABLES.spells, TABLES.namesA, TABLES.surnames, ...Object.values(TABLES.traits),
-      TABLES.reaction, TABLES.mishaps, TABLES.spells1e, ...Object.values(TABLES.gear1e)];
     // Index lookups only: loading every compendium table to count its rows
     // took ten seconds on a small server. World tables are already in memory.
     const packIndex = game.packs.filter((p) => p.documentName === "RollTable").flatMap((p) => [...p.index]);
     // `name` is the English name the buttons pass back (findTable resolves it by key); `label` is shown.
     const listed = new Set();
-    const tables = tableNames.map((name) => {
+    const tables = SYSTEM_TABLE_NAMES.map((name) => {
       const world = worldTable(name);
       const page = tablePage(name);
       if (world) {

@@ -8,26 +8,18 @@
  *                    mercenary 600c: AC 15, HP 3, LVL 1, weapon d6, morale 8
  *                    expert 600c / 1200c / 2400c: AC 11, HP 3, LVL 1, punch d2, morale 7
  *                    all with 10 item slots
- * A person takes the hireling's line (AC 11, HP 3, LVL 1) with the default morale.
+ * The hirelings' lines are config.js HIRELINGS. A person takes the hireling's line (AC 11, HP 3,
+ * LVL 1) with the default morale (config.js NPC_PERSON).
  * On Knave 1e's price list (rule `price-list`) the hirelings are 1e's henchmen (p3), with daily
  * wages in copper on the line of the 2e hireling nearest each (config.js HENCHMEN_1E).
  */
-import { HENCHMEN_1E, SYS_PATH } from "./config.js";
+import { HENCHMEN_1E, HIRELINGS, NPC_PERSON, SYS_PATH } from "./config.js";
 import { usesPrices1e } from "./rules.js";
 import { randomPortraitPair, setActorArt } from "./art.js";
 import { rollFullName, rollTraits } from "./character-generator.js";
 import { esc, F, L } from "./i18n.js";
 
 export const MONSTER_PACK = "base-knavery.monsters";
-
-/** The book's hireling lines (p59). */
-export const HIRELINGS = {
-  hireling: { armorClass: 11, morale: 4, wage: 300, weapon: "punch" },
-  mercenary: { armorClass: 15, morale: 8, wage: 600, weapon: "weapon" },
-  expertCommon: { armorClass: 11, morale: 7, wage: 600, weapon: "punch" },
-  expertUncommon: { armorClass: 11, morale: 7, wage: 1200, weapon: "punch" },
-  expertRare: { armorClass: 11, morale: 7, wage: 2400, weapon: "punch" },
-};
 
 /** The hirelings Create NPC offers: {key: {line, wage, period, label}}. */
 export const hirelingChoices = () => (usesPrices1e()
@@ -94,7 +86,7 @@ export const createNpc = async ({ kind = "monster", name = "", monster = "", hp 
   } else {
     const choices = hirelingChoices();
     const line = kind === "hireling" ? (choices[hireling] ?? Object.values(choices)[0])
-      : { armorClass: 11, morale: 7, wage: 0, weapon: "punch", period: "month", label: kind === "companion" ? "KNAVERY.Npc.Kind.companion" : "KNAVERY.Npc.Kind.person" };
+      : { ...NPC_PERSON, wage: 0, period: "month", label: kind === "companion" ? "KNAVERY.Npc.Kind.companion" : "KNAVERY.Npc.Kind.person" };
     actor = await Actor.create({
       name: L(line.label),
       type: "npc",

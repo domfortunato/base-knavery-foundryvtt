@@ -60,11 +60,7 @@ for (const f of files) {
 }
 
 /* Dynamic keys, from the arrays the code builds them from */
-const { ABILITIES, ARMOR_TYPES, NPC_ROLES, FEATURE_TYPES, HAZARD_DICE, SAVE_CATEGORIES, LEVELS, TABLES } = config;
-// HIRELINGS lives in npc-generator.js, which needs Foundry to load: read its keys from the source.
-const npcSource = fs.readFileSync(path.join(root, "module/npc-generator.js"), "utf8");
-const hirelingKeys = [...(npcSource.match(/export const HIRELINGS = \{([\s\S]*?)^\};/m)?.[1] ?? "").matchAll(/^\s+(\w+):/gm)].map((m) => m[1]);
-if (hirelingKeys.length < 2) problems.push("i18n-check: could not read HIRELINGS from module/npc-generator.js");
+const { ABILITIES, ARMOR_TYPES, NPC_ROLES, FEATURE_TYPES, HAZARD_DICE, SAVE_CATEGORIES, LEVELS, TABLES, HIRELINGS, HENCHMEN_1E } = config;
 const DYNAMIC = {
   "KNAVERY.Ability": ABILITIES,
   "KNAVERY.AbilityShort": ABILITIES,
@@ -81,8 +77,9 @@ const DYNAMIC = {
   "KNAVERY.ArmorType": ARMOR_TYPES,
   "KNAVERY.RulebookTables.Status": ["new", "replace", "keep"],
   "KNAVERY.Trait": Object.keys(TABLES.traits),
-  "KNAVERY.Npc.Hireling": hirelingKeys,
-  "KNAVERY.Npc.Hint": ["monster", "person", "hireling"],
+  "KNAVERY.Npc.Hireling": Object.keys(HIRELINGS),
+  "KNAVERY.Npc.Henchman": Object.keys(HENCHMEN_1E),
+  "KNAVERY.Npc.Hint": ["monster", "person", "hireling", "companion"],
   "KNAVERY.RulebookSpells": ["Spellbooks", "Scrolls"],
   "KNAVERY.Roll": ["Advantage", "Disadvantage"],
   "KNAVERY.ItemKind": config.ITEM_KINDS,

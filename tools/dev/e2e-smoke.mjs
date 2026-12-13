@@ -195,7 +195,9 @@ const rb = await page.evaluate(async () => {
   const spreadBack = [m.toPrinted(9, 6, spreads), m.toPrinted(45, 6, spreads)];
   const had = m.hasRulebook();
   const opened = had ? "skipped: this world has a book" : m.openRulebook();
-  return { url, spreadUrl, spreadBack, bookPages: spreads.length, had, opened: opened === null ? null : String(opened), careers: m.tablePage("Careers"), traits: m.tablePage("Physique") };
+  // The catalogue's pages (Names is the combined table) and the price lists config.js RULEBOOK keeps.
+  const more = ["Spells", "Names", "Surnames", "Personalities", "Mannerisms", "Reaction", "Market: Gear", "Market: Clothing"].map((n) => m.tablePage(n));
+  return { url, spreadUrl, spreadBack, bookPages: spreads.length, had, opened: opened === null ? null : String(opened), careers: m.tablePage("Careers"), traits: m.tablePage("Physique"), more };
 });
 ok(/scripts\/pdfjs\/web\/viewer\.html\?file=%2Fknavery-rulebook%2Fx\.pdf#page=11$/.test(rb.url), "rulebook viewer URL: printed p. 5 + offset 6 = PDF page 11", rb.url);
 ok(rb.bookPages === 88 && /#page=6$/.test(rb.spreadUrl) && rb.spreadBack.join() === "10,82",
@@ -203,6 +205,9 @@ ok(rb.bookPages === 88 && /#page=6$/.test(rb.spreadUrl) && rb.spreadBack.join() 
   JSON.stringify({ bookPages: rb.bookPages, spreadUrl: rb.spreadUrl, spreadBack: rb.spreadBack }));
 ok(rb.had || rb.opened === null, "no rulebook set: the reader does not open", JSON.stringify(rb));
 ok(rb.careers === 5 && rb.traits === null, "page map: Careers p. 5, trait tables none", JSON.stringify(rb));
+ok(rb.more.join() === "22,54,55,56,59,19,38,40",
+  "page map: Spells 22, Names 54, Surnames 55, Personalities 56, Mannerisms 59, Reaction 19, Market: Gear 38, Market: Clothing 40",
+  JSON.stringify(rb.more));
 
 // 12b. A book table the GM edited is kept; renamed, it is set aside and the book's is built beside it (2026-12-07).
 const aside = await page.evaluate(async () => {

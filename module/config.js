@@ -150,6 +150,15 @@ export const TABLES = {
   mishaps: "Mishaps",
   reaction: "Reaction",
 };
+/**
+ * The system's tables as the dashboard's Tables page and the table importer list them, in this order
+ * (the importer adds three 2e market aisles). Listed member by member: flattening TABLES would give
+ * another order and add Surname Endings, which neither lists.
+ */
+export const SYSTEM_TABLE_NAMES = [
+  TABLES.careers, TABLES.spells, TABLES.namesA, TABLES.surnames, ...Object.values(TABLES.traits),
+  TABLES.reaction, TABLES.mishaps, TABLES.spells1e, ...Object.values(TABLES.gear1e),
+];
 
 /** Aisles of the marketplace are RollTables named "Market: <Aisle>"; Knave 1e's copper aisles "Market 1e: <Aisle>". */
 export const MARKET_PREFIX = "Market: ";
@@ -164,20 +173,16 @@ export const GEAR_1E_PACK = "base-knavery.gear-1e";
  * printed page plus the world's offset setting (6 in that PDF, whose printed
  * page 1 is its seventh), a two-page spread counting as two (rulebook-tables.js
  * bookPages). `pdfPages` is the book pages of the edition the numbers come from;
- * a file with another count warns once. The ten trait tables and both
- * mishap tables have no page: they are not in the 2e book.
+ * a file with another count warns once. `pages` holds only the book tables the
+ * catalogue does not (the price lists, never extracted): a catalogued table's
+ * page comes from rulebook-catalogue.js (rulebook.js tablePage reads `pages`,
+ * then the catalogue). The Knave 1e trait tables and Mishaps have no page:
+ * they are not in the 2e book.
  */
 export const RULEBOOK = {
   pdfPages: 88,
   pageOffset: 6,
   pages: {
-    [TABLES.careers]: 5,
-    [TABLES.spells]: 22,
-    [TABLES.namesA]: 54,
-    [TABLES.surnames]: 55,
-    ["Personalities"]: 56,
-    ["Mannerisms"]: 59,
-    [TABLES.reaction]: 19,
     [`${MARKET_PREFIX}Gear`]: 38,
     [`${MARKET_PREFIX}Weapons`]: 38,
     [`${MARKET_PREFIX}Armor`]: 38,
@@ -242,7 +247,22 @@ export const defaultQualityMax = (type, system = {}) => {
 export const REPAIR_PER_POINT = 0.1;
 
 /**
- * Knave 1e henchmen (p3): wages per day, in copper. Their stats are 2e's lines (npc-generator.js HIRELINGS):
+ * The book's hireling lines (p59). On the 2e price list Create NPC (npc-generator.js) offers them
+ * in this order, and the first is its fallback; Knave 1e's henchmen (HENCHMEN_1E below) take their
+ * stats from these lines. Every non-monster NPC it makes is level 1, with 3 HP.
+ */
+export const HIRELINGS = {
+  hireling: { armorClass: 11, morale: 4, wage: 300, weapon: "punch" },
+  mercenary: { armorClass: 15, morale: 8, wage: 600, weapon: "weapon" },
+  expertCommon: { armorClass: 11, morale: 7, wage: 600, weapon: "punch" },
+  expertUncommon: { armorClass: 11, morale: 7, wage: 1200, weapon: "punch" },
+  expertRare: { armorClass: 11, morale: 7, wage: 2400, weapon: "punch" },
+};
+/** A person or companion from Create NPC: the hireling's AC and punch, with the default morale. */
+export const NPC_PERSON = { armorClass: 11, morale: 7, weapon: "punch" };
+
+/**
+ * Knave 1e henchmen (p3): wages per day, in copper. Their stats are 2e's lines (HIRELINGS above):
  * the book gives none.
  */
 export const HENCHMEN_1E = {

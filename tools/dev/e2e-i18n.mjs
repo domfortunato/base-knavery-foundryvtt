@@ -156,6 +156,11 @@ await withSettings(page, async () => {
   await page.evaluate(() => { for (const app of [...foundry.applications.instances.values()]) if (app.id !== "sidebar" && app.options?.classes?.includes?.("knavery") && !(app.document)) app.close(); });
   await page.evaluate(() => { game.knavery.openTableImporter(); });
   await inspect(".knavery-importer-dialog", "table-importer");
+  // Use as: the system's 25 tables in the dashboard's order, then the three 2e market aisles.
+  const useAs = await page.evaluate(() => [...document.querySelectorAll('.knavery-importer-dialog select[name="useAs"] option')]
+    .map((o) => o.value).filter(Boolean));
+  ok(useAs.length === 28 && useAs.slice(0, 4).join() === "Careers,Spells,Names,Surnames" && useAs.at(-1) === "Market: Gear"
+    && !useAs.includes("Surname Endings"), "the importer's Use as lists the 25 system tables and three market aisles", JSON.stringify(useAs));
   await page.evaluate(() => { for (const app of [...foundry.applications.instances.values()]) if (app instanceof foundry.applications.api.DialogV2) app.close(); });
 
   // Chat cards: a damage card with wounds (a plural) and the clock's hazard card.
