@@ -173,9 +173,10 @@ export const registerSettings = () => {
   reg("allow-player-marketplace", {
     label: "AllowPlayerMarketplace", type: Boolean, default: true, onChange: rerenderActorSheets,
   });
-  reg("coins-take-slots", { label: "CoinsTakeSlots", type: Boolean, default: true, onChange: rerenderActorSheets });
-  // Settings every actor's slots read (rations, torches, coins per slot): recompute every actor before redrawing.
+  // Settings every actor's slots read (coins taking slots, coins per slot, rations, torches): recompute every
+  // actor before redrawing.
   const allActors = () => { reprepareActors(); rerenderActorSheets(); };
+  reg("coins-take-slots", { label: "CoinsTakeSlots", type: Boolean, default: true, onChange: allActors });
   // Both books count a day's rations as one slot; a GM may bundle them (user, 2026-11-14). Torches
   // likewise (user, 2026-11-14: Inventory's Hacks; candles and arrows keep the books' own bundles).
   reg("rations-per-slot", { label: "RationsPerSlot", type: Number, default: 1, range: { min: 1, max: 10, step: 1 }, onChange: allActors });

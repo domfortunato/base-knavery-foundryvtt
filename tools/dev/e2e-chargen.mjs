@@ -2145,6 +2145,12 @@ await withSettings(gm, async () => {
       out.slots500 = fighter.system.coinSlots;
       out.npc500 = npc.system.coinSlots;
       await game.settings.set(ns, "coins-per-slot", "100");
+      // Coins take slots, switched alone (Configure Inventory): every actor's coin slots follow at once
+      // (settings.js allActors), a knave's and an NPC's, off and back on.
+      await game.settings.set(ns, "coins-take-slots", false);
+      out.slotsOff = { pc: fighter.system.coinSlots, npc: npc.system.coinSlots };
+      await game.settings.set(ns, "coins-take-slots", true);
+      out.slotsOn = { pc: fighter.system.coinSlots, npc: npc.system.coinSlots };
       await npc.delete();
       return out;
     }, SYS);
@@ -2164,6 +2170,8 @@ await withSettings(gm, async () => {
       "at 0 quality the item is kept, marked Broken, and costs 10% of its price a point to repair; coins per slot follows the rule", JSON.stringify(r));
     ok(r.npc100 === 3 && r.npc500 === 0 && r.npcDefense === 13,
       "an NPC's coins fill slots by the same rule (300 coins: 3 slots at 100, none at 500), and its STR 2 defends at 13", JSON.stringify(r));
+    ok(r.slotsOff?.pc === 0 && r.slotsOff?.npc === 0 && r.slotsOn?.pc === 2 && r.slotsOn?.npc === 3,
+      "Coins take slots switched alone recomputes every actor at once: no coin slots when off, back when on", JSON.stringify({ off: r.slotsOff, on: r.slotsOn }));
 
     // Prices: the 1e aisles, starting gear and weapons; henchmen by the day.
     const m = await gm.evaluate(async (sys) => {
