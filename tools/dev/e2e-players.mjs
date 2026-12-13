@@ -23,6 +23,10 @@
  *   9. Post to chat (1.0.0): Bob opens a row of Alice's sheet and finds no
  *      link; the action or the call forged for her item posts nothing; the
  *      card Alice posts reaches Bob without its secret text.
+ *  10. Relic blessings (1.0.0): Alice, at CHA 1, switches one relic's
+ *      blessing on from her own sheet and is refused the second, with a
+ *      warning naming CHA; the change log records her switch; Bob reads the
+ *      Blessed tag on her sheet but gets no switch.
  */
 import path from "node:path";
 import fs from "node:fs";
@@ -42,7 +46,7 @@ const ok = (cond, label, extra = "") => {
 };
 
 const browser = await chromium.launch();
-watchdog(480000, "e2e-players", () => browser.close());
+watchdog(540000, "e2e-players", () => browser.close());
 const ctx = () => browser.newContext({ viewport: VIEWPORT });
 const gm = await (await ctx()).newPage();
 const alice = await (await ctx()).newPage();
@@ -456,6 +460,81 @@ await gm.evaluate(async ([a, itemId, uuid]) => {
 }, [ids.a, charm.id, charm.uuid]);
 await alice.evaluate((id) => game.actors.get(id).sheet.close(), ids.a);
 await bob.evaluate((id) => game.actors.get(id).sheet.close(), ids.a);
+
+// 10. Relic blessings (1.0.0, issue #2): Alice, her knave's CHA set to 1 for the step, switches one blessing on from
+// her own client and is refused the second, with a warning naming CHA; her switch reaches the change log; Bob, reading
+// her sheet, sees the Blessed tag but no switch. Her CHA and the relics are put back afterwards.
+const LAMP = "Probe Relic Lamp";
+const relics = await gm.evaluate(async ([a, lampName]) => {
+  const actor = game.actors.get(a);
+  const cha = actor._source.system.abilities.CHA.value;
+  await actor.update({ "system.abilities.CHA.value": 1 }, { knNoLog: true });
+  const [lamp, key] = await actor.createEmbeddedDocuments("Item", [
+    { name: lampName, type: "item", system: { kind: "relic", blessing: "Lights itself at dusk" } },
+    { name: "Probe Relic Key", type: "item", system: { kind: "relic", blessing: "Opens one lock a day" } },
+  ], { knNoLog: true });
+  return { cha, lamp: lamp.id, key: key.id };
+}, [ids.a, LAMP]);
+const relicRow = (sel, id) => `${sel} .knavery-items-list-row[data-item-id="${id}"]`;
+let relicStep = null;
+try {
+  const aliceRelics = await openSheet(alice, ids.a);
+  await alice.evaluate((id) => game.actors.get(id).sheet.changeTab("inventory", "primary"), ids.a);
+  await alice.waitForSelector(relicRow(aliceRelics, relics.key), { state: "attached", timeout: T(15000) }).catch(() => null);
+  // Alice's warnings, kept while the step runs.
+  await alice.evaluate(() => {
+    const seen = globalThis.knProbeWarns = [];
+    const prev = ui.notifications.warn;
+    globalThis.knProbeWarnRestore = Object.hasOwn(ui.notifications, "warn") ? () => { ui.notifications.warn = prev; } : () => { delete ui.notifications.warn; };
+    ui.notifications.warn = function (m, o) {
+      seen.push(o?.format ? game.i18n.format(String(m), o.format) : String(m));
+      return prev.call(this, m, o);
+    };
+  });
+  const flip = (id) => alice.evaluate((s) => {
+    const el = document.querySelector(`${s} [data-action="itemToggleBlessing"]`);
+    el?.click();
+    return !!el;
+  }, relicRow(aliceRelics, id));
+  const logsBefore = await gm.evaluate(() => game.messages.contents.map((m) => m.id));
+  const first = await flip(relics.lamp);
+  const lampOn = await gm.waitForFunction(([a, i]) => game.actors.get(a).items.get(i)?.system.blessingActive === true,
+    [ids.a, relics.lamp], { timeout: T(10000) }).then(() => true, () => false);
+  // Her sheet has redrawn with the lamp on before the second click.
+  await alice.waitForSelector(`${relicRow(aliceRelics, relics.lamp)} .blessed-tag`, { state: "attached", timeout: T(10000) }).catch(() => null);
+  const second = await flip(relics.key);
+  await alice.waitForTimeout(T(1500));
+  const keyOn = await gm.evaluate(([a, i]) => game.actors.get(a).items.get(i)?.system.blessingActive ?? null, [ids.a, relics.key]);
+  const warned = await alice.evaluate(() => globalThis.knProbeWarns ?? []);
+  // The change log: a card from Alice's switch, its entry a blessing switched on.
+  const logged = await gm.waitForFunction(([old, name]) => game.messages.contents.some((m) => !old.includes(m.id)
+    && (m.getFlag("base-knavery", "changeLog")?.entries ?? []).some((e) => e.k === "bless" && e.on === true && e.name === name)),
+  [logsBefore, LAMP], { timeout: T(15000) }).then(() => true, () => false);
+  // Bob reads her sheet: the tag, no switch.
+  const bobRelics = await openSheet(bob, ids.a);
+  await bob.evaluate((id) => game.actors.get(id).sheet.changeTab("inventory", "primary"), ids.a);
+  await bob.waitForSelector(relicRow(bobRelics, relics.lamp), { state: "attached", timeout: T(15000) }).catch(() => null);
+  const bobView = await bob.evaluate(([s, lampRow]) => ({
+    toggles: document.querySelectorAll(`${s} [data-action="itemToggleBlessing"]`).length,
+    tag: !!document.querySelector(`${lampRow} .blessed-tag`),
+  }), [bobRelics, relicRow(bobRelics, relics.lamp)]);
+  relicStep = { first, lampOn, second, keyOn, warned, logged, bobView };
+} finally {
+  await alice.evaluate(() => { globalThis.knProbeWarnRestore?.(); delete globalThis.knProbeWarnRestore; delete globalThis.knProbeWarns; }).catch(() => {});
+  await gm.evaluate(async ([a, r, names]) => {
+    const actor = game.actors.get(a);
+    for (const m of game.messages.filter((x) => (x.getFlag("base-knavery", "changeLog")?.entries ?? []).some((e) => e.k === "bless" && names.includes(e.name)))) await m.delete();
+    await actor.deleteEmbeddedDocuments("Item", [r.lamp, r.key].filter((id) => actor.items.has(id)), { knNoLog: true });
+    await actor.update({ "system.abilities.CHA.value": r.cha }, { knNoLog: true });
+  }, [ids.a, relics, [LAMP, "Probe Relic Key"]]).catch(() => {});
+  await alice.evaluate((id) => game.actors.get(id).sheet.close(), ids.a).catch(() => {});
+  await bob.evaluate((id) => game.actors.get(id).sheet.close(), ids.a).catch(() => {});
+}
+const rs = relicStep ?? {};
+ok(rs.first && rs.lampOn && rs.second && rs.keyOn === false && rs.warned?.some((t) => /CHA/.test(t) && /blessing/i.test(t)),
+  "Alice (CHA 1) switches one relic's blessing on from her own sheet, and the second is refused with a warning naming CHA", JSON.stringify(rs));
+ok(rs.logged, "Alice's switch reaches the change log as a blessing switched on", JSON.stringify({ logged: rs.logged }));
+ok(rs.bobView?.toggles === 0 && rs.bobView.tag, "Bob, reading Alice's sheet, sees the Blessed tag but no switch", JSON.stringify(rs.bobView));
 
 // Cleanup.
 await gm.evaluate(async () => {

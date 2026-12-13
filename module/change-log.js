@@ -67,6 +67,10 @@ const line = (e) => {
     case "equip":
       if (!name) return null;
       return game.i18n.format(e.on === true ? "KNAVERY.ChangeLog.Equipped" : "KNAVERY.ChangeLog.Unequipped", { name });
+    // A relic's blessing switched on or off by hand (relics.js, 1.0.0).
+    case "bless":
+      if (!name) return null;
+      return game.i18n.format(e.on === true ? "KNAVERY.ChangeLog.BlessingOn" : "KNAVERY.ChangeLog.BlessingOff", { name });
     default:
       return null;
   }
@@ -127,7 +131,7 @@ export const postItemChanges = (actor, added, documents, options, userId) => {
   if (entries.length) post(actor, entries, userId);
 };
 
-/** Before embedded item updates: remember quantity and equip state. */
+/** Before embedded item updates: remember quantity, equip and blessing state. */
 export const stashItemAudit = (actor, changes, options) => {
   if (!enabled()) return;
   for (const change of changes) {
@@ -137,6 +141,7 @@ export const stashItemAudit = (actor, changes, options) => {
     const audit = {};
     if ("system.quantity" in flat) audit.quantity = item._source.system.quantity ?? 1;
     if ("system.equipped" in flat) audit.equipped = item._source.system.equipped === true;
+    if ("system.blessingActive" in flat) audit.blessed = item._source.system.blessingActive === true;
     if (Object.keys(audit).length) ((options.knavery ??= {})[change._id] ??= {}).itemAudit = audit;
   }
 };
@@ -153,6 +158,9 @@ export const postItemUpdates = (actor, documents, options, userId) => {
     }
     if (before.equipped !== undefined && d._source.system.equipped !== before.equipped) {
       entries.push({ k: "equip", name: d.name, on: d._source.system.equipped === true });
+    }
+    if (before.blessed !== undefined && (d._source.system.blessingActive === true) !== before.blessed) {
+      entries.push({ k: "bless", name: d.name, on: d._source.system.blessingActive === true });
     }
   }
   if (entries.length) post(actor, entries, userId);

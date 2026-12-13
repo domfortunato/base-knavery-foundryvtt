@@ -170,6 +170,12 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     catalogue against a local PDF with
     `node tools/dev/rulebook-tables-check.mjs "<pdf>" --pdfjs <foundry>/node_modules/@foundryvtt/pdfjs/build`
   - `socket.js`: one channel, handlers by action
+  - `relics.js` (1.0.0, issue #2): relic blessings. `hasBlessing` (kind "relic" with `system.blessing` written),
+    `activeBlessings` (the actor's OWN items with a Blessing written and `system.blessingActive`), `blessingCap`
+    (a character's `abilityBonus("CHA")`, null for an NPC), `blessingCount` (the Inventory strip's "Blessings n /
+    CHA"), `setBlessing` (the row's switch; refuses past the cap with `KNAVERY.Notify.BlessingCap`, not knNoLog,
+    so the change log's `bless` entry records it). `KnaveryItem._preCreate` switches an arriving item's blessing
+    off; `_preUpdate` switches it off when its Blessing is cleared or it stops being a relic
   - `duty.js` (2026-12-12): one tab of each user does the once-only jobs. GM jobs check `isDutyGM()` (in socket
     handlers `await whenDutyGM()`), never `game.user.isActiveGM`; a user's own socket jobs (an item offer's giver
     side) `whenDutyTab()`. A Web Lock on a secure page, else a localStorage lease with a BroadcastChannel ping.
@@ -312,6 +318,16 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     `postItemCard`. The card (`roll-card.html` kind `item`, flag `itemCard`) shows the picture, type and kind, tags
     and the description enriched with secrets off, in the chat's message mode. Its label ("Post to chat") and chat
     bubble must never look like Show to all's, and it stays away from the portrait.
+  - Relic blessings (ruling 5): a relic (`system.kind` "relic", any item type) gets a Blessing line on its item
+    sheet (`system.blessing`, shown when Kind is Relic; no active box there). Once written, a CHARACTER's relic row
+    gets a switch (`itemToggleBlessing`) and, when on, a Blessed tag; NPC sheets (so animals and vehicles) get
+    neither. Usable at any time; the tooltip says the book (2e p32) sets blessings each morning and the table keeps
+    to that itself (no Rest picker for 1.0.0). Capped at CHA (2e p4, p32) for everyone, the GM too, with a warning
+    naming CHA; switching off always works. The Inventory strip shows "Blessings n / CHA" while the knave carries a
+    relic with a Blessing written, red (`.peril`) when CHA falls below the count; nothing switches off by itself.
+    Only the knave's own items count. A relic that changes hands (offer, drag, market, compendium: all creates)
+    arrives switched off, its Blessing kept (`KnaveryItem._preCreate`). The same in 1e and 2e worlds. Not for
+    1.0.0: the one-slot minimum (2e p32), the pilgrim's relic mark, effects that follow the blessing.
 
 
 ## Foundry v14 gotchas met so far

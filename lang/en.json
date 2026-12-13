@@ -48,6 +48,17 @@
       "Post": "Post to chat",
       "PostTip": "Put this item's card in chat: its picture, type, tags and description, without any secret text. The chat's visibility setting decides who sees it, as for rolls."
     },
+    "Blessing": {
+      "Label": "Blessing",
+      "Placeholder": "What the patron gave, in a line",
+      "Tip": "What this relic's patron gave once its mission was done (Knave 2e p32), in your own words. Once it is written, the relic's row on a character's Inventory page has a switch for it.",
+      "Line": "Blessing: {text}",
+      "Blessed": "Blessed",
+      "SwitchOn": "Switch this blessing on. No more can be active at once than your CHA. Knave 2e (p32) chooses the active blessings each morning; this switch works at any time, so the table keeps to the morning itself.",
+      "SwitchOff": "Set this blessing aside. Knave 2e (p32) chooses the active blessings each morning; this switch works at any time, so the table keeps to the morning itself.",
+      "Count": "Blessings {n} / {max}",
+      "CountTip": "Relic blessings active now, out of as many as CHA allows at once (Knave 2e p4, p32). Red when CHA has fallen below the count: set one aside."
+    },
     "Employer": "Employer",
     "EmployerTip": "The character who hired them and pays their wage.",
     "Wage": "Wage",
@@ -1111,7 +1122,9 @@
       "ItemAdded": "Added {name}",
       "ItemRemoved": "Removed {name}",
       "Equipped": "Equipped {name}",
-      "Unequipped": "Unequipped {name}"
+      "Unequipped": "Unequipped {name}",
+      "BlessingOn": "Blessing switched on: {name}",
+      "BlessingOff": "Blessing switched off: {name}"
     },
 
     "Macro": {
@@ -1178,7 +1191,8 @@
       "EmbeddedStartingItem": "That item belongs to an actor in a compendium. Drag it from the Items sidebar or an Items compendium instead.",
       "NoSettingsPermission": "Your user may not change world settings (core permission: Modify Configuration Settings).",
       "PurchaseFailed": "The purchase did not go through, and no coins were taken. See the browser console.",
-      "CreationFailed": "The Game Master's client could not create your character. Ask the GM to try again."
+      "CreationFailed": "The Game Master's client could not create your character. Ask the GM to try again.",
+      "BlessingCap": "{name} can have no more blessings active at once than CHA allows ({n} active, CHA {cha})."
     },
 
     "Settings": {

@@ -3498,6 +3498,201 @@ await withSettings(gm, async () => {
       "the item sheet's header posts the same card; the chat mode is put back", JSON.stringify({ sheetLink: r.sheetLink, sheet: r.sheet, restored: r.restored }));
   });
 
+  /* ------------------------------------------------------------------ */
+  await section("40b. Relic blessings (1.0.0, issue #2): a Blessing line on a relic, a switch on a character's row capped at CHA, red when CHA falls, off when it changes hands, in both editions.", async () => {
+    const BELL = "Rings away fear once a day";
+    const ANTLER = "Calls a gust of wind";
+    let r1 = null;
+    let r2 = null;
+    let restored = false;
+    try {
+      // Part 1: a knave with CHA 1, two relics and a plain stone; the item sheet's line; the switch and the cap; CHA 0.
+      r1 = await gm.evaluate(async ([sys, scale, BELL, ANTLER]) => {
+        const ns = "base-knavery";
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        // Poll until fn() gives something, for at most ms (scaled like T()).
+        const until = async (fn, ms) => {
+          const end = Date.now() + ms * scale;
+          let v = fn();
+          while (!v && Date.now() < end) { await wait(100); v = fn(); }
+          return v;
+        };
+        const R = await import(`${sys}/rules.js`);
+        // Kept for part 2 and the cleanup, which runs even when a part throws.
+        const keep = globalThis.knProbeRelics = { rules: Object.fromEntries(R.RULE_KEYS.map((k) => [k, game.settings.get(ns, k)])), actors: [] };
+        const knave = await Actor.create({ name: "Probe Relic Knave", type: "character", system: { abilities: { CHA: { value: 1 } } } });
+        keep.actors.push(knave.id);
+        const [bell, antler, stone] = await knave.createEmbeddedDocuments("Item", [
+          { name: "Probe Saint's Bell", type: "item", system: { kind: "relic" } },
+          { name: "Probe Storm Antler", type: "item", system: { kind: "relic" } },
+          { name: "Probe Plain Stone", type: "item" },
+        ], { knNoLog: true });
+        // The sheet: rows by item, the switch, the Blessed tag, the strip's count (part 2 has the same).
+        const sheet = knave.sheet;
+        const row = (it) => sheet.element?.querySelector(`.knavery-items-list-row[data-item-id="${it?.id}"]`) ?? null;
+        const toggle = (it) => row(it)?.querySelector('[data-action="itemToggleBlessing"]') ?? null;
+        const tag = (it) => !!row(it)?.querySelector(".blessed-tag");
+        const strip = () => {
+          const el = sheet.element?.querySelector(".knavery-summary-strip .summary-blessings");
+          return el ? { text: el.textContent.replace(/\s+/g, " ").trim(), peril: el.classList.contains("peril") } : null;
+        };
+        const want = (n, max) => game.i18n.format("KNAVERY.Blessing.Count", { n: String(n), max: String(max) });
+        const stripReads = async (text) => { await until(() => strip()?.text === text, 5000); return strip(); };
+        // The warnings this client shows meanwhile: key and text.
+        const warns = [];
+        const hadOwn = Object.hasOwn(ui.notifications, "warn");
+        const prevWarn = ui.notifications.warn;
+        ui.notifications.warn = function (msg, opts) {
+          const key = String(msg);
+          warns.push({ key, text: opts?.format ? game.i18n.format(key, opts.format) : (game.i18n.has(key) ? game.i18n.localize(key) : key) });
+          return prevWarn.call(this, msg, opts);
+        };
+        const out = { want01: want(0, 1), want11: want(1, 1), want10: want(1, 0) };
+        try {
+          await sheet.render({ force: true });
+          await until(() => sheet.rendered && row(bell), 10000);
+          sheet.changeTab("inventory", "primary");
+          // No Blessing written anywhere: no switch, no count.
+          out.empty = { toggles: sheet.element.querySelectorAll('[data-action="itemToggleBlessing"]').length, strip: strip() };
+          // The item sheet: a plain item has no Blessing line; a relic has one, and no box to switch it on.
+          await stone.sheet.render({ force: true });
+          await until(() => stone.sheet.rendered && stone.sheet.element?.querySelector('select[name="system.kind"]'), 10000);
+          out.stoneLine = !!stone.sheet.element?.querySelector('input[name="system.blessing"]');
+          await stone.sheet.close();
+          await bell.sheet.render({ force: true });
+          const input = await until(() => bell.sheet.rendered && bell.sheet.element?.querySelector('input[name="system.blessing"]'), 10000);
+          out.bellLine = !!input;
+          out.bellActiveBox = !!bell.sheet.element?.querySelector('[name="system.blessingActive"]');
+          if (input) { input.value = BELL; input.dispatchEvent(new Event("change", { bubbles: true })); }
+          out.bellSaved = !!(await until(() => bell.system.blessing === BELL, 10000));
+          // Typed or not, the rest of the section needs the bell's Blessing.
+          if (!out.bellSaved) await bell.update({ "system.blessing": BELL });
+          await bell.sheet.close();
+          // Only the written relic's row has the switch.
+          await until(() => toggle(bell), 5000);
+          out.oneWritten = { bell: !!toggle(bell), antler: !!toggle(antler) };
+          await antler.update({ "system.blessing": ANTLER });
+          await until(() => toggle(antler), 5000);
+          // CHA 1, two written relics, none on: 0 / 1.
+          out.zero = await stripReads(out.want01);
+          // The bell's switch: on, 1 / 1, Blessed.
+          toggle(bell)?.click();
+          await until(() => bell.system.blessingActive === true, 5000);
+          out.first = { active: bell.system.blessingActive === true, strip: await stripReads(out.want11), tag: !!(await until(() => tag(bell), 5000)) };
+          // The antler's switch past CHA: refused with a warning naming CHA; the count stays 1.
+          const before = warns.length;
+          const second = toggle(antler);
+          second?.click();
+          await wait(1500 * scale);
+          out.second = {
+            toggleFound: !!second, active: antler.system.blessingActive === true, strip: strip(),
+            warned: warns.slice(before).find((w) => w.key === "KNAVERY.Notify.BlessingCap")?.text ?? null,
+          };
+          // CHA 0: 1 / 0 in red, and the blessing is not switched off by itself.
+          await knave.update({ "system.abilities.CHA.value": 0 });
+          out.cha0 = { strip: await stripReads(out.want10), active: bell.system.blessingActive === true };
+        } finally {
+          if (hadOwn) ui.notifications.warn = prevWarn;
+          else delete ui.notifications.warn;
+        }
+        return out;
+      }, [SYS, TIME_SCALE, BELL, ANTLER]);
+      // The hand look (plan, B3): the Inventory strip in red at CHA 0, a Blessed tag and the switches.
+      await gm.screenshot({ path: `${SHOTS}/relic-blessings.png` });
+      // Part 2: clearing a Blessing; a switched-on relic dragged to another knave and back; both editions.
+      r2 = await gm.evaluate(async ([sys, scale, ANTLER]) => {
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        const until = async (fn, ms) => {
+          const end = Date.now() + ms * scale;
+          let v = fn();
+          while (!v && Date.now() < end) { await wait(100); v = fn(); }
+          return v;
+        };
+        const R = await import(`${sys}/rules.js`);
+        const keep = globalThis.knProbeRelics;
+        const knave = game.actors.get(keep?.actors[0]);
+        if (!knave) return { missing: true };
+        // The sheet: rows by item, the switch, the Blessed tag, the strip's count (as in part 1).
+        const sheet = knave.sheet;
+        const row = (it) => sheet.element?.querySelector(`.knavery-items-list-row[data-item-id="${it?.id}"]`) ?? null;
+        const toggle = (it) => row(it)?.querySelector('[data-action="itemToggleBlessing"]') ?? null;
+        const tag = (it) => !!row(it)?.querySelector(".blessed-tag");
+        const strip = () => {
+          const el = sheet.element?.querySelector(".knavery-summary-strip .summary-blessings");
+          return el ? { text: el.textContent.replace(/\s+/g, " ").trim(), peril: el.classList.contains("peril") } : null;
+        };
+        const want = (n, max) => game.i18n.format("KNAVERY.Blessing.Count", { n: String(n), max: String(max) });
+        const stripReads = async (text) => { await until(() => strip()?.text === text, 5000); return strip(); };
+        const bell = knave.items.getName("Probe Saint's Bell");
+        const out = { want00: want(0, 0), want01: want(0, 1) };
+        // Clearing the bell's Blessing (CHA still 0): the count drops to 0, its tag and switch go; the antler keeps the strip.
+        await bell.update({ "system.blessing": "" });
+        out.cleared = { strip: await stripReads(out.want00), tag: tag(bell), toggle: !!toggle(bell) };
+        // CHA 1 again; the antler switched on, then dragged to another knave (a create there, a delete here) and back.
+        await knave.update({ "system.abilities.CHA.value": 1 });
+        await stripReads(out.want01);
+        let antler = knave.items.getName("Probe Storm Antler");
+        toggle(antler)?.click();
+        out.antlerOn = !!(await until(() => antler.system.blessingActive === true, 5000));
+        const other = await Actor.create({ name: "Probe Relic Other", type: "character" });
+        keep.actors.push(other.id);
+        await other.sheet._onDropItem(new DragEvent("drop"), antler);
+        const moved = other.items.getName("Probe Storm Antler");
+        out.moved = { found: !!moved, active: moved?.system.blessingActive ?? null, blessing: moved?.system.blessing ?? null, left: !knave.items.getName("Probe Storm Antler") };
+        if (moved) await knave.sheet._onDropItem(new DragEvent("drop"), moved);
+        antler = knave.items.getName("Probe Storm Antler");
+        out.back = { found: !!antler, active: antler?.system.blessingActive ?? null, blessing: antler?.system.blessing ?? null };
+        // The switch and the strip under each edition.
+        out.editions = {};
+        for (const ed of ["1e", "2e"]) {
+          await R.applyRules(ed);
+          await sheet.render({ force: true });
+          await until(() => sheet.rendered && toggle(antler) && strip(), 5000);
+          out.editions[ed] = { toggle: !!toggle(antler), strip: strip() };
+        }
+        await sheet.close();
+        return out;
+      }, [SYS, TIME_SCALE, ANTLER]);
+    } finally {
+      // The rules put back; the probe knaves (and with them their CHA and relics) and their change-log cards deleted.
+      restored = await gm.evaluate(async (sys) => {
+        const ns = "base-knavery";
+        const keep = globalThis.knProbeRelics;
+        if (!keep) return false;
+        const R = await import(`${sys}/rules.js`);
+        for (const [k, v] of Object.entries(keep.rules)) if (game.settings.get(ns, k) !== v) await game.settings.set(ns, k, v);
+        for (const m of game.messages.filter((x) => x.getFlag(ns, "changeLog") && keep.actors.includes(x.speaker?.actor))) await m.delete();
+        for (const id of keep.actors) {
+          const a = game.actors.get(id);
+          await a?.sheet?.close();
+          await a?.delete();
+        }
+        delete globalThis.knProbeRelics;
+        return R.RULE_KEYS.every((k) => game.settings.get(ns, k) === keep.rules[k]);
+      }, SYS).catch(() => false);
+    }
+    const a = r1 ?? {};
+    const b = r2 ?? {};
+    ok(a.empty?.toggles === 0 && a.empty.strip === null && a.stoneLine === false && a.bellLine && !a.bellActiveBox && a.bellSaved
+      && a.oneWritten?.bell && !a.oneWritten.antler,
+    "no switch and no count while no Blessing is written; the item sheet shows a Blessing line for a relic only, with no box to switch it on; once the bell's is typed there, only its row has the switch",
+    JSON.stringify({ empty: a.empty, stoneLine: a.stoneLine, bellLine: a.bellLine, bellActiveBox: a.bellActiveBox, bellSaved: a.bellSaved, oneWritten: a.oneWritten }));
+    ok(a.zero?.text === a.want01 && !a.zero.peril && a.first?.active && a.first.strip?.text === a.want11 && a.first.tag
+      && a.second?.toggleFound && !a.second.active && a.second.strip?.text === a.want11 && /CHA/.test(a.second.warned ?? ""),
+    "with CHA 1 and two written relics the strip reads 0 / 1, then 1 / 1 and Blessed after one switch; the second switch is refused with a warning naming CHA, and the count stays 1",
+    JSON.stringify({ zero: a.zero, first: a.first, second: a.second, want: [a.want01, a.want11] }));
+    ok(a.cha0?.strip?.text === a.want10 && a.cha0.strip.peril && a.cha0.active,
+      "with CHA set to 0 the strip reads 1 / 0 in red, and the blessing stays on", JSON.stringify({ cha0: a.cha0, want: a.want10 }));
+    ok(b.cleared?.strip?.text === b.want00 && !b.cleared.strip.peril && !b.cleared.tag && !b.cleared.toggle,
+      "clearing the bell's Blessing drops the count to 0 and takes its Blessed tag and switch away", JSON.stringify({ cleared: b.cleared, want: b.want00 }));
+    ok(b.antlerOn && b.moved?.found && b.moved.active === false && b.moved.blessing === ANTLER && b.moved.left
+      && b.back?.found && b.back.active === false && b.back.blessing === ANTLER,
+    "a switched-on relic dragged to another knave arrives switched off with its Blessing kept, and dragged back arrives off again",
+    JSON.stringify({ antlerOn: b.antlerOn, moved: b.moved, back: b.back }));
+    ok(b.editions?.["1e"]?.toggle && b.editions["1e"].strip && b.editions["2e"]?.toggle && b.editions["2e"].strip && restored,
+      "the switch and the strip are there under Knave 1e and under Knave 2e; the rules are put back", JSON.stringify({ editions: b.editions, restored }));
+  });
+
   // Cleanup.
   await gm.evaluate(async (tables) => {
     for (const app of [...foundry.applications.instances.values()]) if (app.id !== "sidebar") app.close?.();

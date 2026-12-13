@@ -9,6 +9,7 @@ import { usesQuality } from "../rules.js";
 import { canRepair, hasQuality, qualityOf, repairAny, repairCost, repairsByQuality } from "../quality.js";
 import { pickArt } from "../art.js";
 import { postItemCard } from "../rolls.js";
+import { isRelic } from "../relics.js";
 import { enrichForSheet } from "../clean-html.js";
 import { L } from "../i18n.js";
 
@@ -54,6 +55,8 @@ export class KnaveryItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       isInventory: item.type !== "career",
       armorTypes: ARMOR_TYPES.map((t) => ({ value: t, label: L(`KNAVERY.ArmorType.${t}`), selected: s.armorType === t })),
       kinds: ITEM_KINDS.map((k) => ({ value: k, label: L(`KNAVERY.ItemKind.${k}`), selected: (s.kind ?? "ordinary") === k })),
+      // A relic's Blessing line (relics.js); no active box here: the Inventory row's switch holds the CHA cap.
+      isRelic: isRelic(item),
       featureTypes: FEATURE_TYPES.map((t) => ({ value: t, label: L(`KNAVERY.FeatureType.${t}`) })),
       features: (s.features ?? []).map((f, i) => ({ ...f, index: i })),
       startingItems: (s.startingItems ?? []).map((entry, i) => ({

@@ -184,6 +184,12 @@ const universal = () => ({
   treasure: bool(false),
   /** Its XP has been awarded (the dashboard's XP tab). */
   treasureCounted: bool(false),
+  /**
+   * A relic's blessing (Knave 2e p32), in the table's own words, and whether it is active now: a character's
+   * Inventory row switches it, up to CHA (relics.js; user ruling 2026-12-12). Old items read "" and false.
+   */
+  blessing: str(),
+  blessingActive: bool(false),
 });
 
 export class ItemData extends foundry.abstract.TypeDataModel {

@@ -86,6 +86,7 @@
       {{#if tags.length}}<span class="card-item-tags">{{#each tags}}<span class="card-item-tag">{{this}}</span>{{/each}}</span>{{/if}}
     </div>
   </div>
+  {{#if blessingLine}}<p class="card-item-blessing"><i class="fas fa-ankh"></i> {{blessingLine}}</p>{{/if}}
   {{#if description}}<div class="card-item-text">{{{description}}}</div>{{/if}}
   {{/if}}
 </div>

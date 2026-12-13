@@ -33,6 +33,7 @@ import { printActorSheet } from "../print.js";
 import { placeRail, placeRailSoon } from "./tab-rail.js";
 import { enrichForSheet } from "../clean-html.js";
 import { isLight } from "../hazard.js";
+import { blessingCount, blessingOn, hasBlessing, setBlessing } from "../relics.js";
 import { F, L, listOf } from "../i18n.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -190,6 +191,7 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
       itemDelete: owned(KnaveryActorSheet.#onItemDelete),
       itemToggleEquipped: owned(KnaveryActorSheet.#onItemToggleEquipped),
       itemToggleLit: owned(KnaveryActorSheet.#onItemToggleLit),
+      itemToggleBlessing: owned(KnaveryActorSheet.#onItemToggleBlessing),
       itemAddQty: owned(KnaveryActorSheet.#onItemAddQty),
       itemRemoveQty: owned(KnaveryActorSheet.#onItemRemoveQty),
       itemDescription: KnaveryActorSheet.#onItemDescription,
@@ -419,6 +421,11 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
         badge: itemBadge(item),
         canLight: isLight(item),
         lit: isLight(item) && item.system.lit,
+        // A character's relic with its Blessing written: the switch (owner, GM) and, once on, the Blessed tag (all
+        // readers). NPCs, and so their animals and vehicles, get neither (user ruling 2026-12-12).
+        canBless: isChar && hasBlessing(item),
+        blessed: isChar && blessingOn(item),
+        blessingText: hasBlessing(item) ? item.system.blessing.trim() : "",
         canGive: this.isEditable && canOfferItem(item),
         // Selling follows the player shop's switch (user, 2026-11-14): half price, treasure in full.
         canSell: isChar && this.isEditable && !playerMarketClosed() && canSell(item),
@@ -581,6 +588,8 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
       enrichedNotes: await enrichForSheet(s.notes ?? "", { relativeTo: actor, secrets: actor.isOwner }),
       enrichedBio: await enrichForSheet(s.biography ?? s.description ?? "", { relativeTo: actor, secrets: actor.isOwner }),
       spellsLeft: isChar ? Math.max(0, s.spellsPerDay - s.spellsCastToday) : null,
+      // "Blessings n / CHA" on the Inventory strip while the knave carries a relic with a Blessing written; red when over.
+      blessings: blessingCount(actor),
       // The sheet's footer is the short line; the welcome window carries the full disclaimer and credit.
       disclaimer: L("KNAVERY.DisclaimerShort"),
       logo: `${SYS_PATH}/logo/made-for-knave-black.png`,
@@ -1053,6 +1062,12 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
   static async #onItemToggleLit(_event, target) {
     const item = this.#itemFrom(target);
     if (item && isLight(item)) await item.update({ "system.lit": !item.system.lit });
+  }
+
+  /** A relic's blessing switched on (refused past CHA, with a warning) or off (relics.js). */
+  static async #onItemToggleBlessing(_event, target) {
+    const item = this.#itemFrom(target);
+    if (item) await setBlessing(item, !blessingOn(item));
   }
 
   static async #onItemAddQty(_event, target) {

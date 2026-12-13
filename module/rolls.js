@@ -15,6 +15,7 @@ import {
 } from "./config.js";
 import { rule, spellRule, usesQuality, usesWounds } from "./rules.js";
 import { qualityOf, wearItem } from "./quality.js";
+import { blessingOn, hasBlessing } from "./relics.js";
 import { cleanDescription } from "./clean-html.js";
 import { F, L, P, listOf } from "./i18n.js";
 
@@ -583,9 +584,10 @@ const inertForCard = (html) => {
 
 /**
  * Post to chat (1.0.0, issue #2): any item's card, from its opened Inventory row or its item sheet. The picture, the
- * type and kind, the tags and the description, with unrevealed secret blocks left out; posted in the chat's current
- * message mode, as rolls are. Only the item's owner or a GM may post it: other users get no link, and this refuses
- * them (a reader of someone's sheet, a call from the console). An item on an actor speaks as that actor.
+ * type and kind, the tags, a relic's Blessing line (relics.js) and the description, with unrevealed secret blocks
+ * left out; posted in the chat's current message mode, as rolls are. Only the item's owner or a GM may post it: other
+ * users get no link, and this refuses them (a reader of someone's sheet, a call from the console). An item on an actor
+ * speaks as that actor.
  * @param {Item} item
  * @returns {Promise<ChatMessage|null>}
  */
@@ -597,6 +599,8 @@ export const postItemCard = async (item) => {
   const tags = itemTags(item);
   if (s.broken) tags.push(L("KNAVERY.Broken"));
   if (s.treasure) tags.push(L("KNAVERY.Treasure"));
+  // A relic's blessing (relics.js): its line when written; Blessed, as on the row, while a character has it on.
+  if (item.actor?.type === "character" && blessingOn(item)) tags.push(L("KNAVERY.Blessing.Blessed"));
   // Secrets off (an unrevealed secret block, the GM's or the owner's, never reaches chat), then cleaned as a sheet's is.
   const enriched = await foundry.applications.ux.TextEditor.implementation.enrichHTML(s.description ?? "", {
     relativeTo: item, secrets: false,
@@ -608,6 +612,7 @@ export const postItemCard = async (item) => {
     img: item.img,
     typeLine: kind ? F("KNAVERY.Badge.Kinded", { kind: L(`KNAVERY.ItemKind.${kind}`), what: type }) : type,
     tags,
+    blessingLine: hasBlessing(item) ? F("KNAVERY.Blessing.Line", { text: s.blessing.trim() }) : "",
     description,
   });
   return ChatMessage.create({

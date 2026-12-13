@@ -18,6 +18,11 @@
     <div class="form-group" data-tooltip="KNAVERY.KindTip"><label>{{localize "KNAVERY.Kind"}}</label>
       <select name="system.kind">{{#each kinds}}<option value="{{this.value}}" {{#if this.selected}}selected{{/if}}>{{this.label}}</option>{{/each}}</select>
     </div>
+    {{!-- A relic's blessing, in the table's words (relics.js). Switched on from the Inventory row, never here, so CHA holds. --}}
+    {{#if isRelic}}
+    <div class="form-group kn-blessing" data-tooltip="KNAVERY.Blessing.Tip"><label for="kn-blessing-{{idp}}">{{localize "KNAVERY.Blessing.Label"}}</label>
+      <input type="text" id="kn-blessing-{{idp}}" name="system.blessing" value="{{system.blessing}}" placeholder="{{localize 'KNAVERY.Blessing.Placeholder'}}" /></div>
+    {{/if}}
     {{#if isType.item}}
     <div class="form-group" data-tooltip="KNAVERY.BundleTip"><label>{{localize "KNAVERY.Bundle"}}</label><input type="number" name="system.bundle" value="{{system.bundle}}" min="1" step="1" data-dtype="Number" /></div>
     <div class="form-group"><label>{{localize "KNAVERY.Weightless"}}</label><input type="checkbox" name="system.weightless" {{checked system.weightless}} /></div>

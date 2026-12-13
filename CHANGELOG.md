@@ -36,6 +36,13 @@
   chat. A card shows the table its picture, type, tags and description; secret text in the description stays out,
   and the chat's visibility setting decides who sees it, as for a roll. Only the item's owner and the GM can post
   it.
+- **Relic blessings.** A relic's item sheet has a Blessing line for what its patron gave. Once it is written, the
+  relic's row on a character's Inventory page gets a switch, and an active one is tagged Blessed. A knave can have
+  as many blessings active at once as their CHA (Knave 2e p4, p32): the Inventory page counts them, and switching
+  one on past CHA is refused, for the GM too. If CHA drops below the count, the count turns red and nothing
+  switches off by itself. A relic given away or moved to another sheet arrives switched off, its Blessing kept.
+  Knave 2e (p32) chooses blessings each morning; the switch works at any time, and its tooltip says so. Post to
+  chat shows a relic's Blessing.
 
 ## 0.4.4
 

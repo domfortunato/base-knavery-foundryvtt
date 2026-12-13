@@ -5152,3 +5152,15 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 }
 .knavery-roll-card.kind-item .card-item-text > :first-child { margin-top: 0; }
 .knavery-roll-card.kind-item .card-item-text > :last-child { margin-bottom: 0; }
+
+/* ---- Relic blessings (relics.js, 1.0.0) --------------------------------------------------- */
+/* The row's switch and the Blessed tag in the accent, as relic badges are; on, the ankh glows like a lit flame. The
+   strip's count turns red through the strip's own .peril when CHA has fallen below it. */
+.knavery .item-toggle-blessing.blessed i, .knavery .knavery-item-tag.blessed-tag i { color: var(--kn-accent); }
+.knavery .item-toggle-blessing.blessed i { text-shadow: 0 0 6px var(--kn-accent); }
+.knavery .knavery-item-tag.blessed-tag { border-color: var(--kn-accent); }
+.knavery .knavery-item-blessing { margin: 0 0 4px; }
+.knavery .knavery-item-blessing i { color: var(--kn-accent); margin-right: 2px; }
+.knavery-item-sheet .item-stats .kn-blessing { grid-column: 1 / -1; }
+.knavery-roll-card.kind-item .card-item-blessing { margin: 2px 0 4px; font-style: italic; }
+.knavery-roll-card.kind-item .card-item-blessing i { margin-right: 2px; color: var(--kn-chat-accent); }

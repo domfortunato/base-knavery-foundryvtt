@@ -1,5 +1,6 @@
 /**
- * The Item document: default art per type and a few derived display flags.
+ * The Item document: default art per type, a few derived display flags, where an arriving row goes, and a relic's
+ * blessing switched off when it arrives or loses its Blessing (relics.js).
  */
 import { SYS_PATH } from "../config.js";
 import { hackBundle, INVENTORY_TYPES } from "./actor.js";
@@ -78,8 +79,28 @@ export class KnaveryItem extends Item {
 
   async _preCreate(data, options, user) {
     if ((await super._preCreate(data, options, user)) === false) return false;
-    if (!data.img || data.img === Item.DEFAULT_ICON) {
-      this.updateSource({ img: defaultItemImg(this.type, data.system) });
+    const update = {};
+    if (!data.img || data.img === Item.DEFAULT_ICON) update.img = defaultItemImg(this.type, data.system);
+    // A relic arrives with its blessing switched off, its Blessing kept (user ruling 2026-12-12). A drag between two
+    // sheets is a create here and a delete there, so loading it onto another actor, bringing it back and giving it
+    // away all pass through this, as do offers, the marketplace and compendium drops. A choice of this system's:
+    // item-offer.js resets equip and quantity on its own copy, but this one place covers every way in.
+    if (this._source.system?.blessingActive === true) update["system.blessingActive"] = false;
+    if (!foundry.utils.isEmpty(update)) this.updateSource(update);
+    return true;
+  }
+
+  /**
+   * A blessing whose Blessing line is cleared, or whose item stops being a relic, is switched off in the same write
+   * (relics.js counts only written ones), so writing it again later never brings it back on past CHA.
+   */
+  async _preUpdate(changed, options, user) {
+    if ((await super._preUpdate(changed, options, user)) === false) return false;
+    const src = this._source.system ?? {};
+    if (src.blessingActive === true && !foundry.utils.hasProperty(changed, "system.blessingActive")) {
+      const kind = foundry.utils.getProperty(changed, "system.kind") ?? src.kind;
+      const text = foundry.utils.getProperty(changed, "system.blessing") ?? src.blessing;
+      if (kind !== "relic" || !String(text ?? "").trim()) foundry.utils.setProperty(changed, "system.blessingActive", false);
     }
     return true;
   }
