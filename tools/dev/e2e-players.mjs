@@ -31,6 +31,9 @@
  *      one animal is made, its sheet opens for her, she owns it and Bob
  *      observes it; she drags a ration onto it; Bob's forged Lead out for a
  *      cart on her knave makes nothing, and hers then makes it.
+ *  12. Animals and vehicles, offers (1.0.0): Bob's Give window lists Alice's
+ *      mule under "Animals and vehicles"; his drop on it becomes an offer,
+ *      Alice accepts from her client, and the item lands on the mule.
  */
 import path from "node:path";
 import fs from "node:fs";
@@ -705,6 +708,136 @@ ok(hs.forged?.links === 0 && hs.forged.clicked && hs.forged.call === false && hs
   && hs.aliceLink && hs.cartMade && hs.carts === 1,
 "Bob finds no Lead out on Alice's cart, and his forged control, call and socket request make nothing, the row staying; Alice's own Lead out then makes one cart",
 JSON.stringify({ forged: hs.forged, afterForge: hs.afterForge, aliceLink: hs.aliceLink, cartMade: hs.cartMade, carts: hs.carts }));
+
+// 12. Animals and vehicles (1.0.0, issue #2): Alice's mule, which Bob only observes. Bob's Give window lists it under
+// "Animals and vehicles"; his drop of an item onto it becomes an offer, which Alice accepts from her own client, and the
+// item lands on the mule. The mule, the item and every chat card the step made are deleted.
+const gift = await gm.evaluate(async ([a, b]) => {
+  const { OBSERVER, OWNER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
+  const al = game.users.getName("Alice");
+  const messages = game.messages.map((m) => m.id);
+  const mule = await Actor.create({
+    name: "Probe Offer Mule", type: "npc", ownership: { default: OBSERVER, [al.id]: OWNER }, prototypeToken: { actorLink: true },
+    system: { role: "transport", level: 0, hp: { value: 0, max: 0 }, capacity: 50, employer: a },
+  });
+  const [item] = await game.actors.get(b).createEmbeddedDocuments("Item", [
+    { name: "Probe Mule Gift", type: "item", system: { slots: 1 } }], { knNoLog: true });
+  return { messages, alice: al.id, mule: mule.id, muleUuid: mule.uuid, item: item.id };
+}, [ids.a, ids.b]);
+let giftStep = null;
+try {
+  // Bob's client has the mule and his gift before the step starts.
+  await bob.waitForFunction(([m, b, i]) => !!game.actors.get(m) && !!game.actors.get(b)?.items.get(i),
+    [gift.mule, ids.b, gift.item], { timeout: T(10000) });
+  // Bob's Give window for his gift (the window his step opened): the group the mule is listed under. Closed unanswered.
+  const picker = await bob.evaluate(async ([b, itemId, muleUuid, scale, mods]) => {
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+    const until = async (fn, ms) => {
+      const end = Date.now() + ms * scale;
+      let v = fn();
+      while (!v && Date.now() < end) { await wait(100); v = fn(); }
+      return v;
+    };
+    const fresh = (before) => [...foundry.applications.instances.values()]
+      .filter((x) => !before.has(x) && x instanceof foundry.applications.api.DialogV2);
+    const { promptOfferTarget } = await import(`${mods}/item-offer.js`);
+    const before = new Set(foundry.applications.instances.values());
+    const pending = promptOfferTarget(game.actors.get(b).items.get(itemId)).then(() => "closed", (e) => `threw: ${e?.message ?? e}`);
+    const win = await until(() => fresh(before).find((x) => x.rendered && x.element?.querySelector('input[name="offerTarget"]')), 5000);
+    const groups = [];
+    for (const el of win?.element?.querySelectorAll(".kn-pick-list > *") ?? []) {
+      if (el.matches("h4.knavery-offer-group")) groups.push({ label: el.textContent.trim(), targets: [] });
+      else if (el.matches("label.kn-pick-row")) groups.at(-1)?.targets.push(el.querySelector('input[name="offerTarget"]')?.value ?? "");
+    }
+    for (const x of fresh(before)) await x.close();
+    const res = await Promise.race([pending, wait(5000 * scale).then(() => "timeout")]);
+    return {
+      dialog: !!win, res, want: game.i18n.localize("KNAVERY.Offer.GroupTransport"),
+      group: groups.find((g) => g.targets.includes(muleUuid))?.label ?? null, groups: groups.map((g) => `${g.label} (${g.targets.length})`),
+    };
+  }, [ids.b, gift.item, gift.muleUuid, TIME_SCALE, MODS]);
+  // Bob drops the gift on the mule: not his, so the drop asks to offer it; he answers the window his drop opened.
+  const dropped = await bob.evaluate(async ([b, itemId, muleId, scale]) => {
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+    const until = async (fn, ms) => {
+      const end = Date.now() + ms * scale;
+      let v = fn();
+      while (!v && Date.now() < end) { await wait(100); v = fn(); }
+      return v;
+    };
+    const fresh = (before) => [...foundry.applications.instances.values()]
+      .filter((x) => !before.has(x) && x instanceof foundry.applications.api.DialogV2);
+    const mule = game.actors.get(muleId);
+    const item = game.actors.get(b)?.items.get(itemId);
+    if (!mule || !item) return { dropped: false, found: { mule: !!mule, item: !!item } };
+    const before = new Set(foundry.applications.instances.values());
+    const pending = mule.sheet._onDropItem(new DragEvent("drop"), item).then(() => "done", (e) => `threw: ${e?.message ?? e}`);
+    const win = await until(() => fresh(before).find((x) => x.rendered && x.element?.querySelector('button[data-action="yes"]')), 5000);
+    const yes = win?.element?.querySelector('button[data-action="yes"]') ?? null;
+    yes?.click();
+    const res = await Promise.race([pending, wait(10000 * scale).then(() => "timeout")]);
+    if (res !== "done") for (const x of fresh(before)) await x.close();
+    return { owner: mule.isOwner, confirm: !!yes, res, dropped: res === "done" && !!yes };
+  }, [ids.b, gift.item, gift.mule, TIME_SCALE]);
+  // The offer card for the mule, then Alice's Accept on it, from her client.
+  const cardId = dropped.dropped ? await gm.waitForFunction((mu) => game.messages.contents
+    .find((m) => m.getFlag("base-knavery", "itemOffer")?.targetActorUuid === mu)?.id ?? false, gift.muleUuid, { timeout: T(10000) })
+    .then((h) => h.jsonValue(), () => null) : null;
+  const accepted = cardId ? await alice.evaluate(async ([id, scale]) => {
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+    const until = async (fn, ms) => {
+      const end = Date.now() + ms * scale;
+      let v = fn();
+      while (!v && Date.now() < end) { await wait(100); v = fn(); }
+      return v;
+    };
+    const label = game.i18n.localize("KNAVERY.Offer.Accept");
+    const btn = await until(() => [...document.querySelectorAll(`.chat-message[data-message-id="${id}"] .knavery-offer-actions button`)]
+      .find((x) => x.textContent.trim() === label), 10000);
+    btn?.click();
+    return { button: !!btn };
+  }, [cardId, TIME_SCALE]) : { button: false };
+  // The last write is the card marked settled, after the item lands on the mule and leaves Bob's knave.
+  const landed = accepted.button ? await gm.waitForFunction(([mu, b, id]) => !!game.actors.get(mu)?.items.getName("Probe Mule Gift")
+    && !game.actors.get(b)?.items.getName("Probe Mule Gift") && game.messages.get(id)?.getFlag("base-knavery", "itemOffer")?.settled === true,
+  [gift.mule, ids.b, cardId], { timeout: T(15000) }).then(() => true, () => false) : false;
+  const after = await gm.evaluate(([mu, b, id]) => {
+    const flag = game.messages.get(id)?.getFlag("base-knavery", "itemOffer");
+    return {
+      onMule: !!game.actors.get(mu)?.items.getName("Probe Mule Gift"), onBob: !!game.actors.get(b)?.items.getName("Probe Mule Gift"),
+      state: flag?.state ?? null, acceptor: flag?.acceptorUserId ?? null,
+    };
+  }, [gift.mule, ids.b, cardId]);
+  giftStep = { picker, dropped, cardId, accepted, landed, after };
+} catch (e) {
+  // A wait that timed out fails the step's check (with the reason) instead of ending the probe.
+  giftStep = { error: String(e?.message ?? e).split("\n")[0] };
+} finally {
+  for (const page of [alice, bob]) {
+    await page.evaluate(() => {
+      for (const app of [...foundry.applications.instances.values()]) if (app instanceof foundry.applications.api.DialogV2) app.close();
+    }).catch(() => {});
+  }
+  await gm.evaluate(async ([mu, b, keep, scale]) => {
+    const mule = game.actors.get(mu);
+    await mule?.sheet?.close();
+    await mule?.delete();
+    const giver = game.actors.get(b);
+    const rows = giver?.items.filter((i) => i.name === "Probe Mule Gift").map((i) => i.id) ?? [];
+    if (rows.length) await giver.deleteEmbeddedDocuments("Item", rows, { knNoLog: true });
+    for (let i = 0; i < 2; i++) {
+      const fresh = game.messages.filter((m) => !keep.includes(m.id)).map((m) => m.id);
+      if (fresh.length) await ChatMessage.implementation.deleteDocuments(fresh);
+      await new Promise((res) => setTimeout(res, 500 * scale));
+    }
+  }, [gift.mule, ids.b, gift.messages, TIME_SCALE]).catch(() => {});
+}
+const gs = giftStep ?? {};
+ok(gs.picker?.dialog && gs.picker.res === "closed" && gs.picker.group === gs.picker.want
+  && gs.dropped?.dropped && gs.dropped.owner === false && gs.cardId && gs.accepted?.button && gs.landed
+  && gs.after?.onMule && !gs.after.onBob && gs.after.acceptor === gift.alice,
+"Bob's Give window lists Alice's mule under Animals and vehicles; his drop on it (he only observes it) becomes an offer that Alice accepts from her client, and the item lands on the mule",
+JSON.stringify(gs));
 
 // Cleanup.
 await gm.evaluate(async () => {

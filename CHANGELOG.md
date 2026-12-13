@@ -52,6 +52,13 @@
   Animals that carry nothing (a dog, a goat) stay rows. Knave 1e's price list gives no capacities (p3), so its pack
   beasts, horses, carts and boats take those of the nearest Knave 2e entries (p38): this system's own mapping. Only
   a GM changes any NPC's employer now.
+- **A hurt mule.** Until the Game Master sets an animal's or vehicle's Max HP, damage and fatigue change nothing,
+  and its damage card says so. After that it loses HP only (no wounds, no tripled direct damage) and dies at 0, its
+  load still on its sheet. Animals and vehicles never test morale and do not count toward a side's breaking points;
+  a side's leader is picked from them only when the GM chooses one. Carouse and Forage leave them out, and Fatigue
+  lists them unticked. Dropping
+  gear on someone else's animal or vehicle offers it to them, and the Give window lists them under "Animals and
+  vehicles".
 
 ## 0.4.4
 

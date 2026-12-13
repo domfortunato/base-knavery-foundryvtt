@@ -12,12 +12,14 @@
  *              unless a CON check is passed (a note on the card; the GM asks)
  *
  * The party is everyone in the Party folder, characters and NPCs (party.js; user, 2026-12-12). Torches, candles
- * and lanterns carry a lit toggle on the Inventory row; burn only touches torches.
+ * and lanterns carry a lit toggle on the Inventory row; burn only touches torches. An animal or vehicle
+ * (transport.js; user ruling 2026-12-12) is listed for fatigue unticked, and takes nothing while its HP are blank.
  */
 import { FLAG_SCOPE, SETTINGS_NS } from "./config.js";
 import { isKind } from "./keys.js";
 import { isRations, isTorch } from "./documents/actor.js";
 import { partyMembers } from "./party.js";
+import { isTransport } from "./transport.js";
 import { esc, F, L } from "./i18n.js";
 
 const { DialogV2 } = foundry.applications.api;
@@ -95,17 +97,21 @@ const report = (title, lines, rolls = []) => ChatMessage.create({
     + "</div>",
 });
 
-/** Fatigue: the GM unticks whoever will rest the next turn or watch; the rest take 1 damage. */
+/**
+ * Fatigue: the GM unticks whoever will rest the next turn or watch; the rest take 1 damage. Animals and vehicles start
+ * unticked (the GM may tick one); one whose HP are still blank takes nothing (KnaveryActor.applyDamage).
+ */
 export const applyFatigue = async () => {
   const members = party();
   if (!members.length) return ui.notifications.warn("KNAVERY.Time.NoParty", { localize: true });
   const idp = foundry.utils.randomID();
   const rows = members.map((a) => `<div class="form-group"><label for="kn-fatigue-${a.id}-${idp}">${esc(a.name)}</label>`
-    + `<div class="form-fields"><input type="checkbox" id="kn-fatigue-${a.id}-${idp}" name="hit" value="${a.id}" checked /></div></div>`).join("");
+    + `<div class="form-fields"><input type="checkbox" id="kn-fatigue-${a.id}-${idp}" name="hit" value="${a.id}"${isTransport(a) ? "" : " checked"} /></div></div>`).join("");
+  const carriers = members.some(isTransport) ? `<p class="hint">${esc(L("KNAVERY.Time.FatigueTransports"))}</p>` : "";
   const ids = await DialogV2.prompt({
     classes: ["knavery"],
     window: { title: L("KNAVERY.Time.FatigueTitle"), icon: "fas fa-person-falling" },
-    content: `<p class="hint">${esc(L("KNAVERY.Time.FatigueHelp"))}</p>${rows}`,
+    content: `<p class="hint">${esc(L("KNAVERY.Time.FatigueHelp"))}</p>${carriers}${rows}`,
     ok: {
       label: "KNAVERY.Time.FatigueApply", icon: "fas fa-burst",
       callback: (_e, b) => [...b.form.querySelectorAll('input[name="hit"]:checked')].map((i) => i.value),

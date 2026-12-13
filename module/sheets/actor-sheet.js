@@ -585,7 +585,8 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
       xpPercent: isChar ? (s.nextXp ? percent(s.xp - xpFloor, s.nextXp - xpFloor) : 100) : 0,
       showLevelUp,
       hpLow: s.hp.value < s.hp.max,
-      hpPeril: s.hp.value <= 0,
+      // An animal's or vehicle's blank HP (0 of 0, until the GM sets them) is not peril: nothing can hurt it yet.
+      hpPeril: s.hp.value <= 0 && !(carrier && !(s.hp.max > 0)),
       // Knave 2e's wounds, or Knave 1e's HP to -1 (rules.js death-rule).
       usesWounds: wounds,
       hpAtFloor: s.hp.value <= (isChar && !wounds ? -1 : 0),

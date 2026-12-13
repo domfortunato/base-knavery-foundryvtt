@@ -3949,6 +3949,229 @@ await withSettings(gm, async () => {
     ok(restored, "the rules are put back, and every actor and chat card the part made is deleted", JSON.stringify({ restored }));
   });
 
+  await section("41b. Animals and vehicles (1.0.0, issue #2): a mule whose HP are blank takes no damage or fatigue and says so; with HP set it loses HP only, direct damage untripled, and dies at 0; it never tests morale, counts in no side's numbers and never leads it; Carouse and Forage leave it out; Fatigue lists it unticked.", async () => {
+    let r = null;
+    let restored = false;
+    try {
+      r = await gm.evaluate(async ([sys, scale]) => {
+        const ns = "base-knavery";
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        // Poll until fn() gives something, for at most ms (scaled like T()).
+        const until = async (fn, ms) => {
+          const end = Date.now() + ms * scale;
+          let v = fn();
+          while (!v && Date.now() < end) { await wait(100); v = fn(); }
+          return v;
+        };
+        // The dialogs a step opened: windows that were not there before it.
+        const fresh = (before) => [...foundry.applications.instances.values()]
+          .filter((x) => !before.has(x) && x instanceof foundry.applications.api.DialogV2);
+        const R = await import(`${sys}/rules.js`);
+        const H = await import(`${sys}/hazard.js`);
+        const Hi = await import(`${sys}/hirelings.js`);
+        const Rolls = await import(`${sys}/rolls.js`);
+        const Party = await import(`${sys}/party.js`);
+        const D = await import(`${sys}/gm-dashboard.js`);
+        // Kept for the cleanup, which runs even when the part throws.
+        const keep = globalThis.knProbeMuleHurt = {
+          rules: Object.fromEntries(R.RULE_KEYS.map((k) => [k, game.settings.get(ns, k)])),
+          clock: foundry.utils.deepClone(game.settings.get(ns, "time-clock")),
+          actors: [], combats: [], messages: game.messages.map((m) => m.id),
+        };
+        const { OBSERVER, OWNER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
+        const DEFEATED = CONFIG.specialStatusEffects.DEFEATED;
+        const alice = game.users.getName("Alice");
+        // Knave 2e: its first-casualty breaking point and the leaders' check.
+        await R.applyRules("2e");
+        const folder = Party.partyFolder();
+        const knave = await Actor.create({
+          name: "Probe Hurt Knave", type: "character", ownership: { default: 0, [alice.id]: OWNER },
+          system: { abilities: { CHA: { value: 2 } }, hp: { value: 4, max: 4 } },
+        });
+        keep.actors.push(knave.id);
+        // The mule as a lead-out makes it: HP blank, 50 slots, Alice's, belonging to her knave, filed with the party.
+        const mule = await Actor.create({
+          name: "Probe Hurt Mule", type: "npc", folder: folder?.id ?? null, ownership: { default: OBSERVER, [alice.id]: OWNER },
+          prototypeToken: { actorLink: true, disposition: CONST.TOKEN_DISPOSITIONS.FRIENDLY },
+          system: { role: "transport", level: 0, hp: { value: 0, max: 0 }, capacity: 50, employer: knave.id },
+        });
+        keep.actors.push(mule.id);
+        // A hireling on the party's side (a player owns it: no token needed, initiative.js onPcSide).
+        const hire = await Actor.create({
+          name: "Probe Hurt Hireling", type: "npc", ownership: { default: 0, [alice.id]: OWNER },
+          system: { role: "hireling", level: 1, hp: { value: 3, max: 3 }, morale: 7, employer: knave.id },
+        });
+        keep.actors.push(hire.id);
+        const out = { folder: !!folder, noHpLine: game.i18n.format("KNAVERY.Damage.NoHp", { name: mule.name }) };
+        const breaking = (c) => game.messages.filter((m) => m.getFlag(ns, "breaking")?.combat === c.id);
+        const muleCards = () => game.messages.filter((m) => m.speaker?.actor === mule.id && m.content.includes("knavery-damage-card"));
+        const state = (combat) => {
+          const c = combat?.combatants.find((x) => x.actor === mule);
+          return {
+            hp: [mule.system.hp.value, mule.system.hp.max], wounds: mule.system.wounds ?? 0, dead: mule.system.dead,
+            defeated: !!c?.isDefeated, status: mule.statuses.has(DEFEATED),
+          };
+        };
+
+        // A running combat: the knave, the hireling and the mule, all on the party's side.
+        const combat1 = await Combat.create({ scene: null, active: true });
+        keep.combats.push(combat1.id);
+        await combat1.createEmbeddedDocuments("Combatant", [knave, hire, mule].map((a) => ({ actorId: a.id })));
+        await combat1.startCombat();
+        await wait(500 * scale);
+        out.inCombat = game.combat === combat1 && combat1.combatants.size === 3;
+
+        // HP blank: 3 damage through the system's own path changes nothing, and its card says why.
+        const hit0 = await mule.applyDamage(3, { source: "Probe" });
+        await wait(800 * scale);
+        const card0 = muleCards().at(-1) ?? null;
+        out.zero = { result: hit0, ...state(combat1), card: card0?.content.includes(out.noHpLine) ?? false };
+
+        // Fatigue: the Time page's window lists the mule unticked, the knave ticked; the GM ticks the mule alone.
+        const before = new Set(foundry.applications.instances.values());
+        const pending = H.applyFatigue();
+        const dlg = await until(() => fresh(before).find((x) => x.rendered && x.element?.querySelector('input[name="hit"]')), 5000);
+        const box = (id) => dlg?.element?.querySelector(`input[name="hit"][value="${id}"]`) ?? null;
+        out.fatigueList = { dialog: !!dlg, mule: !!box(mule.id), muleTicked: box(mule.id)?.checked ?? null, knave: !!box(knave.id), knaveTicked: box(knave.id)?.checked ?? null };
+        for (const b of dlg?.element?.querySelectorAll('input[name="hit"]') ?? []) b.checked = b.value === mule.id;
+        dlg?.element?.querySelector('footer button[data-action="ok"]')?.click();
+        const dealt = await Promise.race([pending, wait(10000 * scale).then(() => "timeout")]);
+        if (dealt === "timeout") for (const x of fresh(before)) await x.close();
+        await wait(800 * scale);
+        const card1 = muleCards().at(-1) ?? null;
+        out.fatigue = { dealt, ...state(combat1), card: !!card1 && card1.id !== card0?.id && card1.content.includes(out.noHpLine) };
+
+        // The GM sets 4 HP: 2 damage leaves 2 and no wounds; 1 direct damage takes 1 (not tripled); 4 more kill it.
+        await mule.update({ "system.hp.max": 4, "system.hp.value": 4 });
+        const hit2 = await mule.applyDamage(2, { source: "Probe" });
+        out.set = { result: hit2, ...state(combat1) };
+        const hitD = await mule.applyDamage(1, { direct: true, source: "Probe" });
+        out.direct = { result: hitD, ...state(combat1) };
+        const hit4 = await mule.applyDamage(4, { source: "Probe" });
+        // The last write of a fall is the auto flag, after the combatant's defeat and core's status.
+        await until(() => mule.getFlag(ns, "autoDead"), 5000);
+        // A breaking-point card, were one coming from the fall, has posted by now.
+        await wait(1500 * scale);
+        out.kill = { result: hit4, ...state(combat1), cards: breaking(combat1).map((m) => m.getFlag(ns, "breaking").reason) };
+
+        // It never tests morale: rolling it posts nothing.
+        const morale = () => game.messages.filter((m) => m.getFlag(ns, "morale") && m.speaker?.actor === mule.id).length;
+        const m0 = morale();
+        out.morale = { tests: Hi.testsMorale(mule), roll: (await Rolls.rollMorale(mule)) ?? null, posted: 0 };
+        await wait(500 * scale);
+        out.morale.posted = morale() - m0;
+        if (out.morale.roll) out.morale.roll = "a card";
+        await combat1.delete();
+
+        // Healed, its level now above every CHA on its side, the mule joins a second fight standing. The knave falls:
+        // the side counts the knave and the hireling (half of them down), the cards name the hireling and never the
+        // mule, and the mule does not lead the side.
+        await mule.update({ "system.hp.value": 4, "system.level": 3 });
+        await until(() => !mule.getFlag(ns, "autoDead") && !mule.statuses.has(DEFEATED), 5000);
+        const combat2 = await Combat.create({ scene: null, active: true });
+        keep.combats.push(combat2.id);
+        await combat2.createEmbeddedDocuments("Combatant", [mule, hire, knave].map((a) => ({ actorId: a.id })));
+        await combat2.startCombat();
+        await wait(500 * scale);
+        out.leader = { pc: combat2.pickLeaders().pc?.actor?.name ?? null, want: knave.name };
+        await combat2.combatants.find((c) => c.actor === knave)?.update({ defeated: true });
+        await until(() => breaking(combat2).length >= 2, 5000);
+        await wait(1000 * scale);
+        out.side = {
+          standing: !state(combat2).dead && !state(combat2).defeated,
+          keys: combat2.getFlag(ns, "breaking") ?? [],
+          cards: breaking(combat2).map((m) => ({
+            reason: m.getFlag(ns, "breaking").reason, mule: m.content.includes(mule.uuid) || m.content.includes(mule.name),
+            hire: m.content.includes(hire.uuid),
+          })),
+        };
+        await combat2.delete();
+
+        // Carouse (Dice) and Forage (Time, travel) offer the knave, never the mule; the XP page lists no row for it.
+        const pickList = async (tab, action) => {
+          await D.openGmDashboard(tab);
+          const btn = await until(() => document.querySelector(`#knavery-gm-dashboard section[data-tab="${tab}"] [data-action="${action}"]`), 5000);
+          if (!btn) return { button: false };
+          const was = new Set(foundry.applications.instances.values());
+          btn.click();
+          const win = await until(() => fresh(was).find((x) => x.rendered && x.element?.querySelector('select[name="pc"]')), 5000);
+          const values = [...(win?.element?.querySelectorAll('select[name="pc"] option') ?? [])].map((o) => o.value);
+          for (const x of fresh(was)) await x.close();
+          return { button: true, dialog: !!win, knave: values.includes(knave.id), mule: values.includes(mule.id) };
+        };
+        out.carouse = await pickList("dice", "carouse");
+        await H.setClock({ mode: "travel" });
+        out.forage = await pickList("time", "forage");
+        await D.openGmDashboard("xp");
+        const xp = (id) => document.querySelector(`#knavery-gm-dashboard section[data-tab="xp"] input[name="xpPc"][value="${id}"]`);
+        await until(() => xp(knave.id), 5000);
+        out.xp = { knave: !!xp(knave.id), mule: !!xp(mule.id) };
+        await foundry.applications.instances.get("knavery-gm-dashboard")?.close();
+        return out;
+      }, [SYS, TIME_SCALE]);
+    } finally {
+      // The rules and the clock put back; every window, combat, actor and chat card the part made, gone.
+      restored = await gm.evaluate(async ([sys, scale]) => {
+        const ns = "base-knavery";
+        const keep = globalThis.knProbeMuleHurt;
+        if (!keep) return false;
+        const R = await import(`${sys}/rules.js`);
+        for (const app of [...foundry.applications.instances.values()]) {
+          if (app instanceof foundry.applications.api.DialogV2) await app.close();
+        }
+        await foundry.applications.instances.get("knavery-gm-dashboard")?.close();
+        for (const id of keep.combats) await game.combats.get(id)?.delete();
+        for (const [k, v] of Object.entries(keep.rules)) if (game.settings.get(ns, k) !== v) await game.settings.set(ns, k, v);
+        await game.settings.set(ns, "time-clock", keep.clock);
+        for (const id of keep.actors) {
+          const a = game.actors.get(id);
+          await a?.sheet?.close();
+          await a?.delete();
+        }
+        // Twice: a card from the last write may land just after the first sweep.
+        for (let i = 0; i < 2; i++) {
+          const fresh = game.messages.filter((m) => !keep.messages.includes(m.id)).map((m) => m.id);
+          if (fresh.length) await ChatMessage.implementation.deleteDocuments(fresh);
+          await new Promise((res) => setTimeout(res, 500 * scale));
+        }
+        delete globalThis.knProbeMuleHurt;
+        return R.RULE_KEYS.every((k) => game.settings.get(ns, k) === keep.rules[k])
+          && JSON.stringify(game.settings.get(ns, "time-clock")) === JSON.stringify(keep.clock)
+          && keep.actors.every((id) => !game.actors.has(id)) && keep.combats.every((id) => !game.combats.has(id))
+          && game.messages.every((m) => keep.messages.includes(m.id));
+      }, [SYS, TIME_SCALE]).catch(() => false);
+    }
+    const a = r ?? {};
+    const z = a.zero ?? {};
+    ok(a.inCombat && z.result?.noHp === true && z.result.hpLost === 0 && z.result.dead === false && z.hp?.[0] === 0 && z.hp[1] === 0
+      && !z.dead && !z.defeated && !z.status && z.card,
+    "with its HP blank (0 of 0), 3 damage changes nothing: the mule stays alive, its combatant not defeated and no skull, and its damage card says it has no HP yet",
+    JSON.stringify({ inCombat: a.inCombat, zero: z, want: a.noHpLine }));
+    const f = a.fatigue ?? {};
+    ok(a.folder && a.fatigueList?.dialog && a.fatigueList.mule && a.fatigueList.muleTicked === false && a.fatigueList.knave && a.fatigueList.knaveTicked === true
+      && f.dealt === 1 && f.hp?.[0] === 0 && f.hp[1] === 0 && !f.dead && !f.defeated && !f.status && f.card,
+    "the Fatigue window lists the mule unticked and the knave ticked; ticked by the GM, the blank mule takes nothing and its card says so",
+    JSON.stringify({ folder: a.folder, list: a.fatigueList, fatigue: f }));
+    ok(a.set?.hp?.[0] === 2 && a.set.hp[1] === 4 && a.set.wounds === 0 && a.set.result?.wounds === 0 && !a.set.dead
+      && a.direct?.hp?.[0] === 1 && a.direct.result?.hpLost === 1 && !a.direct.dead,
+    "once the GM sets 4 HP, 2 damage leaves 2 of 4 and no wounds, and 1 direct damage takes 1 HP, not tripled",
+    JSON.stringify({ set: a.set, direct: a.direct }));
+    ok(a.kill?.result?.dead === true && a.kill.hp?.[0] === 0 && a.kill.dead && a.kill.defeated && a.kill.status && a.kill.cards?.length === 0,
+      "4 more kill it: dead, its combatant defeated with core's skull; its fall, like the damage before it, raises no breaking-point card",
+      JSON.stringify(a.kill));
+    ok(a.morale?.tests === false && a.morale.roll === null && a.morale.posted === 0,
+      "an animal or vehicle never tests morale: rolling the mule's posts nothing", JSON.stringify(a.morale));
+    const s = a.side ?? {};
+    ok(a.leader?.pc === a.leader?.want && s.standing && s.keys?.includes("first:pcs") && s.keys.includes("half:pcs")
+      && s.cards?.length >= 1 && s.cards.every((c) => !c.mule && c.hire),
+    "in a running combat the mule, its level above every CHA, does not lead the party's side; the knave's fall is half the side (the knave and the hireling, not the mule), and every breaking-point card names the hireling, never the mule",
+    JSON.stringify({ leader: a.leader, side: s }));
+    ok(a.carouse?.dialog && a.carouse.knave && !a.carouse.mule && a.forage?.dialog && a.forage.knave && !a.forage.mule && a.xp?.knave && !a.xp.mule,
+      "Carouse and Forage offer the knave and leave the mule out; the XP page lists no row for it",
+      JSON.stringify({ carouse: a.carouse, forage: a.forage, xp: a.xp }));
+    ok(restored, "the rules and the clock are put back; every combat, actor and chat card the part made is deleted", JSON.stringify({ restored }));
+  });
+
   // Cleanup.
   await gm.evaluate(async (tables) => {
     for (const app of [...foundry.applications.instances.values()]) if (app.id !== "sidebar") app.close?.();

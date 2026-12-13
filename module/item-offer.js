@@ -92,9 +92,11 @@ export const promptOfferTarget = async (item) => {
     && (a.visible || (a.type === "character" && a.hasPlayerOwner)))
     .sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang));
   if (!targets.length) return ui.notifications.warn("KNAVERY.Offer.NoTargets", { localize: true });
+  // Animals and vehicles (transport.js) in a group of their own, after the people.
   const groups = [
     ["KNAVERY.Offer.GroupCharacters", (a) => a.type === "character"],
-    ["KNAVERY.Offer.GroupPeople", (a) => a.type === "npc" && a.system.role !== "monster"],
+    ["KNAVERY.Offer.GroupPeople", (a) => a.type === "npc" && a.system.role !== "monster" && !isTransport(a)],
+    ["KNAVERY.Offer.GroupTransport", (a) => isTransport(a)],
     ["KNAVERY.Offer.GroupMonsters", (a) => a.type === "npc" && a.system.role === "monster"],
   ];
   let rows = "";

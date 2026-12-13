@@ -17,6 +17,7 @@ import { rule, spellRule, usesQuality, usesWounds } from "./rules.js";
 import { qualityOf, wearItem } from "./quality.js";
 import { blessingOn, hasBlessing } from "./relics.js";
 import { cleanDescription } from "./clean-html.js";
+import { isTransport } from "./transport.js";
 import { F, L, P, listOf } from "./i18n.js";
 
 const { DialogV2 } = foundry.applications.api;
@@ -641,6 +642,11 @@ export const rollMorale = async (actor, { rallied = false } = {}) => {
   // Companions fight to the death for their employer (p59).
   if (actor?.type === "npc" && actor.system.role === "companion") {
     ui.notifications.info("KNAVERY.MoraleTest.Companion", { format: { name: actor.name } });
+    return null;
+  }
+  // Nor does an animal or vehicle test it (transport.js; user ruling 2026-12-12).
+  if (isTransport(actor)) {
+    ui.notifications.info("KNAVERY.MoraleTest.Transport", { format: { name: actor.name } });
     return null;
   }
   const roll = await new Roll("2d6").evaluate();

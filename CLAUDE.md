@@ -190,7 +190,11 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     gates; no `gmOnlyFields`); `capacityVerdict` (`item-offer.js`) never refuses an overload for a transport. Gear on a
     transport is carried, never wielded or worn: it arrives unequipped (`KnaveryItem._preCreate`), its rows get no d20
     or hand, and a fist only to take off what it wore before it became one (the sheet's `canAttack`, `canCast`,
-    `canEquip`, refused in the handlers too); `calcArmorPoints` is 0
+    `canEquip`, refused in the handlers too); `calcArmorPoints` is 0. Elsewhere `isTransport` spares it: the Actor's
+    `applyDamage` (HP max 0: nothing, `noHp` and `KNAVERY.Damage.NoHp` on the card; then HP only, never wounds or
+    tripled direct damage), the sheet's `hpPeril`, `hirelings.js` (`testsMorale`, `checkBreakingPoints`' side
+    counts and its fall, `combatSide`'s rally), `rolls.js` `rollMorale`, `initiative.js` `pickLeaders`, the Fatigue
+    window (unticked), Carouse and Forage (`gm-dashboard.js`), and the Give window's own group
   - `duty.js` (2026-12-12): one tab of each user does the once-only jobs. GM jobs check `isDutyGM()` (in socket
     handlers `await whenDutyGM()`), never `game.user.isActiveGM`; a user's own socket jobs (an item offer's giver
     side) `whenDutyTab()`. A Web Lock on a secure page, else a localStorage lease with a BroadcastChannel ping.
@@ -353,7 +357,15 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     the strip's `.peril`). Its sheet hides morale, attacks, wage and checks and shows HP, AC, Slots, Crew, Speed and
     Belongs to. Animals with no capacity (dog, goat) stay rows. Knave 1e's prices give no capacities (1e p3), so its
     beasts, carts and boats keep the 2e capacities they ship with (2e p38), a house mapping the Guide states.
-    Rulings 3 and 4 (a hurt mule; what packed gear counts for) are recorded when they are built.
+  - A hurt mule (ruling 3): an animal or vehicle starts with blank HP (0/0), and damage or fatigue does nothing
+    until the GM sets its HP (blank means Max HP 0); its damage card says so, and it shows no peril, is not dead and
+    is not defeated. After that it takes HP only and dies at 0 (dead and defeated, as other NPCs). It never takes
+    wounds or tripled direct damage, never rolls morale and never counts toward a side's breaking points, nor is its
+    fall one. Its load stays on its sheet. Carouse and Forage leave it out; Fatigue lists it unticked. Any other NPC
+    at 0/0 keeps the old behaviour. This project's consequence, not the ruling: the automatic leader pick
+    (`initiative.js` `pickLeaders`, which also picks the 2e initiative leader) and the rally's list of leaders
+    (`hirelings.js` `combatSide`) leave it out, though the GM may still choose it as a side's leader by hand.
+    Ruling 4 (what packed gear counts for) is recorded when it is built.
 
 
 ## Foundry v14 gotchas met so far

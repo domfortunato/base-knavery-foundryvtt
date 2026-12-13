@@ -7,7 +7,8 @@
  * whose button rolls morale for that side's NPCs. A failed morale test offers the
  * leader's CHA check for a reroll, once per side per battle. Companions never test
  * morale (p59). The side's leader falling is a breaking point too, in both editions; a feared
- * foe is the GM's call.
+ * foe is the GM's call. An animal or vehicle (transport.js; user ruling 2026-12-12) never tests
+ * morale, never counts in its side's numbers, never rallies a side, and its fall is no breaking point.
  *
  * Wages: a hireling's sheet names the character who employs them. The Time tab lists
  * each hireling's monthly wage and when it is due (a month is 30 days of the world
@@ -20,14 +21,15 @@ import { usesQuality } from "./rules.js";
 import { onPcSide } from "./initiative.js";
 import { esc, F, L, P, listOf } from "./i18n.js";
 import { isDutyGM } from "./duty.js";
+import { isTransport } from "./transport.js";
 
 const { DialogV2 } = foundry.applications.api;
 
 export const DAY_SECONDS = 24 * 60 * 60;
 export const MONTH_DAYS = 30;
 
-/** NPCs who test morale: every NPC but a companion. */
-export const testsMorale = (actor) => actor?.type === "npc" && actor.system.role !== "companion";
+/** NPCs who test morale: every NPC but a companion and an animal or vehicle. */
+export const testsMorale = (actor) => actor?.type === "npc" && actor.system.role !== "companion" && !isTransport(actor);
 
 const gmIds = () => game.users.filter((u) => u.isGM).map((u) => u.id);
 
@@ -74,15 +76,16 @@ const promptMorale = async (combat, reason, actors) => {
 
 /**
  * After an actor's HP, wounds or defeat change: any breaking point newly reached in the
- * active combat. Active GM only; each point fires once per battle.
+ * active combat. Active GM only; each point fires once per battle. An animal or vehicle is
+ * left out: its fall is none, and a side's numbers are its people.
  */
 export const checkBreakingPoints = async (actor) => {
-  if (!isDutyGM()) return;
+  if (!isDutyGM() || isTransport(actor)) return;
   const found = inCombat(actor);
   if (!found) return;
   const { combat, combatant: mine } = found;
   const side = sideKey(mine);
-  const members = combat.combatants.filter((c) => sideKey(c) === side && c.actor);
+  const members = combat.combatants.filter((c) => sideKey(c) === side && c.actor && !isTransport(c.actor));
   const down = members.filter(fallen);
   const standing = members.filter((c) => !fallen(c));
   const testers = standing.filter((c) => testsMorale(c.actor)).map((c) => c.actor);
@@ -130,7 +133,11 @@ const combatSide = (actor) => {
   const found = inCombat(actor);
   if (!found) return null;
   const { combat, combatant: c } = found;
-  return { combat, side: sideKey(c), members: combat.combatants.filter((x) => sideKey(x) === sideKey(c) && x.actor && !fallen(x)) };
+  // An animal or vehicle never rallies its side.
+  return {
+    combat, side: sideKey(c),
+    members: combat.combatants.filter((x) => sideKey(x) === sideKey(c) && x.actor && !fallen(x) && !isTransport(x.actor)),
+  };
 };
 
 /**

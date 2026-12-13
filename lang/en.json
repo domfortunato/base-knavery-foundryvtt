@@ -650,7 +650,8 @@
       "NoEffect": "No effect.",
       "Dead": "{name} is dead.",
       "Unconscious": "{name} is unconscious.",
-      "DropWounded": "Items in wounded slots are unusable until the wounds heal."
+      "DropWounded": "Items in wounded slots are unusable until the wounds heal.",
+      "NoHp": "{name} has no Max HP yet: until the Game Master sets it, nothing changes."
     },
 
     "Spell": {
@@ -738,7 +739,8 @@
       "NoRally1e": "Knave 1e has no rally: a failed morale test stands.",
       "LeaderDown": "{name}, the leader, has fallen.",
       "Rerolled": "Rerolled: the leader rallied them.",
-      "Companion": "{name} is a companion: companions never test morale."
+      "Companion": "{name} is a companion: companions never test morale.",
+      "Transport": "{name} is an animal or vehicle: it never tests morale."
     },
 
     "Wages": {
@@ -806,6 +808,7 @@
       "NoParty": "No one is in the Party folder.",
       "FatigueTitle": "Fatigue",
       "FatigueHelp": "Untick anyone who will rest through the next turn or watch. The others take 1 damage.",
+      "FatigueTransports": "Animals and vehicles start unticked: tick one to deal it the damage too. One whose HP the GM has not set takes nothing.",
       "FatigueApply": "Deal 1 damage",
       "AgainTitle": "Already applied",
       "AgainBody": "{action} again?",
@@ -821,6 +824,7 @@
       "NoTargets": "There is nobody to give it to.",
       "GroupCharacters": "Characters",
       "GroupPeople": "People",
+      "GroupTransport": "Animals and vehicles",
       "GroupMonsters": "Monsters",
       "PickerTitle": "Give {item}",
       "PickerBody": "Who should {giver} give {item} to?",

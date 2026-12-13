@@ -11,6 +11,7 @@ import { healingRule, setting, usesWounds } from "../rules.js";
 import { isKind } from "../keys.js";
 import { isDutyGM } from "../duty.js";
 import { fileInParty } from "../party.js";
+import { isTransport } from "../transport.js";
 import { esc, F, P } from "../i18n.js";
 
 /** Food: an item of kind "rations" (keys.js: its flag, else its name). */
@@ -183,7 +184,10 @@ export class KnaveryActor extends Actor {
    *              Under Knave 1e's death rule (p5): HP only, to -1 at most; 0 is
    *              unconscious, below 0 dead; direct damage is ordinary damage.
    *   npc:       HP only; direct damage is tripled. Dead at 0 HP.
-   * @returns {Promise<{hpLost:number, wounds:number, dead:boolean}>}
+   *   animal or vehicle (role "transport", transport.js; user ruling 2026-12-12): nothing at all until the GM
+   *              gives it HP (`noHp`: the card says so; never dead or defeated); then HP only, direct damage
+   *              not tripled, no wounds, dead at 0 HP. Its load stays on its sheet.
+   * @returns {Promise<{hpLost:number, wounds:number, dead:boolean, noHp?:boolean}>}
    */
   async applyDamage(amount, { direct = false, source = "" } = {}) {
     amount = Math.max(0, Math.floor(Number(amount) || 0));
@@ -191,8 +195,17 @@ export class KnaveryActor extends Actor {
     const out = { hpLost: 0, wounds: 0, dead: false, amount, direct };
     if (!amount) return out;
 
+    // An animal's or vehicle's direct damage is ordinary damage, and its card says so.
+    const carrier = isTransport(this);
+    if (carrier) out.direct = false;
+    if (carrier && !(s.hp.max > 0)) {
+      // HP still blank (0 of 0, as it was led out): nothing changes, and the card says the GM has not set them.
+      out.noHp = true;
+      await this.#postDamageCard(out, source);
+      return out;
+    }
     if (this.type === "npc") {
-      const dmg = direct ? amount * 3 : amount;
+      const dmg = direct && !carrier ? amount * 3 : amount;
       const hp = Math.max(0, s.hp.value - dmg);
       out.hpLost = s.hp.value - hp;
       out.dead = hp <= 0;
@@ -282,6 +295,7 @@ export class KnaveryActor extends Actor {
     const parts = [];
     if (out.hpLost) parts.push(game.i18n.format("KNAVERY.Damage.HpLost", { n: out.hpLost }));
     if (out.wounds) parts.push(P("KNAVERY.Damage.WoundsTaken", out.wounds));
+    if (out.noHp) parts.push(game.i18n.format("KNAVERY.Damage.NoHp", { name }));
     if (!parts.length) parts.push(game.i18n.localize("KNAVERY.Damage.NoEffect"));
     const src = source ? `<p class="dmg-source">${foundry.utils.escapeHTML(source)}</p>` : "";
     const dead = out.dead

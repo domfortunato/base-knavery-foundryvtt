@@ -26,6 +26,7 @@
 import { FLAG_SCOPE } from "./config.js";
 import { isDutyGM } from "./duty.js";
 import { setting } from "./rules.js";
+import { isTransport } from "./transport.js";
 import { F, L } from "./i18n.js";
 
 /** The world's initiative rule: "1e-d6", "2e-leaders" or "individual" (before it can be read: individual). */
@@ -53,12 +54,15 @@ export class KnaveryCombat extends foundry.documents.Combat {
   /** The GM's chosen leaders, {pc, enemy} combatant ids, or {}. */
   get leaders() { return this.getFlag(FLAG_SCOPE, "leaders") ?? {}; }
 
-  /** The two leaders: the GM's choice, else the PC with the highest CHA and the enemy with the highest level. */
+  /**
+   * The two leaders: the GM's choice, else the PC with the highest CHA and the enemy with the highest level. An animal
+   * or vehicle (transport.js) never leads a side unless the GM picks it: its fall is no breaking point (hirelings.js).
+   */
   pickLeaders() {
     const set = this.leaders;
     const best = (list, score) => [...list].sort((a, b) => score(b) - score(a))[0] ?? null;
-    const pcs = this.combatants.filter((c) => onPcSide(c) && c.actor);
-    const foes = this.combatants.filter((c) => !onPcSide(c) && c.actor);
+    const pcs = this.combatants.filter((c) => onPcSide(c) && c.actor && !isTransport(c.actor));
+    const foes = this.combatants.filter((c) => !onPcSide(c) && c.actor && !isTransport(c.actor));
     return {
       pc: (set.pc && this.combatants.get(set.pc)) || best(pcs, chaBonus),
       enemy: (set.enemy && this.combatants.get(set.enemy)) || best(foes, (c) => Number(c.actor?.system?.level ?? 0) || 0),

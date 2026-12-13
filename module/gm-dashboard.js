@@ -45,6 +45,7 @@ import { customPortraitFolder, GALLERIES, galleryOn, getCustomPortraitPaths, ran
 import { spellRule, usesQuality, usesWounds } from "./rules.js";
 import { esc, F, L, P, listOf } from "./i18n.js";
 import { companionsOf, treasureCarried, treasureSplit, treasureXpOn, treasureXpRule, xpForTreasure } from "./treasure.js";
+import { isTransport } from "./transport.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const { DialogV2 } = foundry.applications.api;
@@ -734,7 +735,8 @@ export class GmDashboard extends HandlebarsApplicationMixin(ApplicationV2) {
    * XP equal to the coins spent; a CON check in the morning, or a mishap from the GM's table.
    */
   static async #onCarouse() {
-    const pcs = party();
+    // The party's people: an animal or vehicle (transport.js) neither carouses nor forages (user ruling 2026-12-12).
+    const pcs = party().filter((a) => !isTransport(a));
     if (!pcs.length) return ui.notifications.warn("KNAVERY.Time.NoParty", { localize: true });
     const idp = foundry.utils.randomID();
     const options = pcs.map((a) => `<option value="${a.id}">${esc(a.name)} (${a.system.coins ?? 0}c)</option>`).join("");
@@ -780,7 +782,7 @@ export class GmDashboard extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** Foraging (Knave 2e p8): a watch and a WIS check for d6 rations; the watch then ends. */
   static async #onForage() {
-    const pcs = party();
+    const pcs = party().filter((a) => !isTransport(a));
     if (!pcs.length) return ui.notifications.warn("KNAVERY.Time.NoParty", { localize: true });
     const idp = foundry.utils.randomID();
     const options = pcs.map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join("");
