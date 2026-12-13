@@ -1,0 +1,24 @@
+folder: null
+sort: 0
+ownership:
+  default: 0
+_id: 7WgFnHT7KjdOmS2r
+_key: '!items!7WgFnHT7KjdOmS2r'
+name: Sling Stones (20)
+type: item
+img: systems/base-knavery/art/game-icons/stone/stone-pile.svg
+system:
+  slots: 1
+  quantity: 20
+  bundle: 20
+  cost: 5
+  description: '<p>Twenty stones for a sling, a slot''s worth. This system''s addition to the shop, not part of Knave 1e, whose price list sells arrows only: priced like the arrows, a house price.</p>'
+effects: []
+flags:
+  base-knavery:
+    key: sling-stones-20
+    kind: sling-stones
+_stats:
+  coreVersion: '14.365'
+  systemId: base-knavery
+  systemVersion: 0.4.4

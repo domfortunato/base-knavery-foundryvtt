@@ -16,6 +16,7 @@ effects: []
 flags:
   base-knavery:
     key: sling-stones
+    kind: sling-stones
 _stats:
   coreVersion: '14.365'
   systemId: base-knavery

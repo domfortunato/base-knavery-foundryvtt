@@ -114,7 +114,9 @@ export class KnaveryItem extends Item {
     const s = this.system;
     s.isEquipable = ["weapon", "armor"].includes(this.type);
     s.hasPlusMinus = ["item", "weapon"].includes(this.type)
-      && ((s.quantity ?? 1) > 1 || (s.bundle ?? 1) > 1 || (hackBundle(this) ?? 1) > 1);
+      && ((s.quantity ?? 1) > 1 || (s.bundle ?? 1) > 1 || (hackBundle(this) ?? 1) > 1
+        // An emptied stack (ammo shot to 0, ammo.js) keeps its + to bring it back.
+        || (this.type === "item" && (s.quantity ?? 1) === 0));
   }
 
   /** The ability an attack with this weapon rolls. */

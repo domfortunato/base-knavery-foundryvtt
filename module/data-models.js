@@ -227,8 +227,14 @@ export class WeaponData extends foundry.abstract.TypeDataModel {
       range: str(),
       /** Melee attacks roll STR, ranged roll WIS. */
       attackType: new StringField({ required: true, initial: "melee", choices: ["melee", "ranged"] }),
-      /** Ammunition quantity for bows and slings, tracked on the weapon. */
+      /** Unused: nothing reads or writes it. Kept so stored weapons stay valid (ammo is `ammoType`, below). */
       ammo: int(0),
+      /**
+       * What a ranged weapon shoots (1.0.0, ammo.js): an ammo kind's key (config.js AMMO_KINDS: "arrows",
+       * "sling-stones", "bolts") or the name of the GM's own ammo ("Darts"), which a stack of that name feeds.
+       * Blank needs none, except on a copy of a shipped weapon (one made before 1.0.0, say), which reads its pack's.
+       */
+      ammoType: str(),
       ...quality(),
     };
   }

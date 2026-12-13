@@ -18,6 +18,7 @@ import { usesPrices1e, usesQuality } from "./rules.js";
 import { drawFrom, inTableGroup } from "./compendium.js";
 import { FORMULA_TABLE, SLOT_TABLES, missingTables, rollSpell } from "./spell-generator.js";
 import { aisleName, marketPrefix, nextRow, renumberAisle } from "./marketplace.js";
+import { ammoField } from "./ammo.js";
 import { esc, F, L, listOf } from "./i18n.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -81,7 +82,7 @@ export const kindDefaults = (kind = "weapon") => {
   };
   if (K.type === "weapon") {
     const w = weaponLine("melee", 1);
-    return { ...base, attackType: "melee", hands: 1, damage: w.damage, slots: w.slots, cost: w.cost, range: "", qualityMax: null };
+    return { ...base, attackType: "melee", hands: 1, damage: w.damage, slots: w.slots, cost: w.cost, range: "", ammoType: "", qualityMax: null };
   }
   if (K.type === "armor") {
     const a = armorLine("other");
@@ -180,6 +181,8 @@ export const itemDataFor = (data) => {
     Object.assign(system, {
       damage: String(data.damage || "d6").trim(), hands: Number(data.hands) === 2 ? 2 : 1,
       attackType: data.attackType === "ranged" ? "ranged" : "melee", range: String(data.range ?? "").trim(),
+      // What a ranged weapon shoots (ammo.js): a kind's key or the name of the GM's own ammo; melee shoots nothing.
+      ammoType: data.attackType === "ranged" ? String(data.ammoType ?? "").trim().slice(0, 60) : "",
     });
   }
   if (K.type === "armor") {
@@ -314,6 +317,7 @@ export class CreateItemWindow extends HandlebarsApplicationMixin(ApplicationV2) 
       sources: GEAR_SOURCES.map((s) => ({ value: s, label: s, selected: d.source === s })),
       bands: BANDS.map((band, i) => ({ value: i, label: F("KNAVERY.ItemMaker.BandLabel", { band: L(band.label), cost: b[i] }), selected: b[i] === Number(d.cost) })),
       bandNone: !b.includes(Number(d.cost)),
+      ammo: K.type === "weapon" && d.attackType === "ranged" ? ammoField() : null,
       quality: hasQuality ? { value: d.qualityMax ?? "", fallback: defaultQualityMax(K.type, { armorType: d.armorType, points: d.points }) } : null,
       nameRoll: await rollState(tables.name, K.type === "spellbook" ? "first" : "all"),
       effectRoll: await rollState(tables.effect, "any"),

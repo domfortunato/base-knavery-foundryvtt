@@ -16,6 +16,7 @@ system:
   range: ''
   cost: 5
   qualityMax: 3
+  ammoType: sling-stones
 effects: []
 flags:
   base-knavery:

@@ -16,6 +16,7 @@ system:
   range: ''
   cost: 15
   qualityMax: 3
+  ammoType: arrows
 effects: []
 flags:
   base-knavery:

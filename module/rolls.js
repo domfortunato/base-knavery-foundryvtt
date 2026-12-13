@@ -18,6 +18,7 @@ import { qualityOf, wearItem } from "./quality.js";
 import { blessingOn, hasBlessing } from "./relics.js";
 import { cleanDescription } from "./clean-html.js";
 import { isTransport } from "./transport.js";
+import { ammoCount, spendAmmo } from "./ammo.js";
 import { F, L, P, listOf } from "./i18n.js";
 
 const { DialogV2 } = foundry.applications.api;
@@ -317,9 +318,13 @@ const chosenTargets = (targetId) => {
 
 /**
  * Attack with a weapon: d20 + STR (melee) or WIS (ranged) against each
- * targeted token's AC, optionally rolling damage in the same card.
+ * targeted token's AC, optionally rolling damage in the same card. Only the
+ * actor's owner attacks (the GM owns everyone): a shot spends the actor's ammo.
+ * A weapon carried by another actor is refused too (its wear would write to it).
  */
 export const rollAttack = async (actor, weapon, { reason = "" } = {}) => {
+  if (!actor?.isOwner || !weapon?.system) return null;
+  if (weapon.parent && weapon.parent.uuid !== actor.uuid) return null;
   const melee = weapon.system.attackType === "melee";
   const choice = await promptEdge({
     title: F("KNAVERY.Roll.AttackTitle", { weapon: weapon.name }), reason, attack: true, melee: melee && canPowerAttack(actor), actor,
@@ -338,7 +343,14 @@ export const attackRow = (actor, w) => {
     ability: L(`KNAVERY.AbilityShort.${ability}`),
     bonus: bonus >= 0 ? `+${bonus}` : `${bonus}`,
     range: w.system.range,
+    ammo: attackAmmo(actor, w),
   };
+};
+
+/** A ranged row's ammo count in the Attack window (ammo.js), or null when the shot spends none. */
+const attackAmmo = (actor, w) => {
+  const count = ammoCount(actor, w);
+  return count ? { ...count, tag: P("KNAVERY.Ammo.Count", count.n, { ammo: count.label }) } : null;
 };
 
 /**
@@ -359,6 +371,7 @@ const lastWeapon = new Map();
  * weapon, the edge, a modifier, damage in the same card and a power attack.
  */
 export const openAttack = async (actor, { reason = "" } = {}) => {
+  if (!actor?.isOwner) return null;
   const weapons = actor.items.filter((i) => i.type === "weapon" && i.system.equipped).sort((a, b) => a.sort - b.sort);
   const improvised = improvisedWeapon();
   const all = [...weapons, improvised];
@@ -425,6 +438,11 @@ const attackWith = async (actor, weapon, choice, { reason = "" } = {}) => {
     await weapon.update({ "system.broken": true }, { knNoLog: true });
   }
   const worn = quality && fumble && !!weapon.uuid ? await wearItem(weapon, { post: false }) : null;
+  // A character's ranged shot uses up one of their own ammo, after the roll (a house rule, ammo.js); with none at
+  // hand the shot still goes and the card says so, for the GM to rule.
+  const shot = await spendAmmo(actor, weapon);
+  const ammoLine = !shot ? ""
+    : (shot.none ? F("KNAVERY.Ammo.None", { ammo: shot.label }) : P("KNAVERY.Ammo.Spent", shot.left, { ammo: shot.label }));
 
   const hitTargets = targets.filter((t) => t.hit !== false);
   const content = await renderCard({
@@ -444,6 +462,8 @@ const attackWith = async (actor, weapon, choice, { reason = "" } = {}) => {
     crit,
     weaponWorn: worn ? F(worn.destroyed ? "KNAVERY.Quality.Destroyed" : "KNAVERY.Quality.Worn", { name: weapon.name, value: worn.value, max: worn.max }) : "",
     broke: breaks,
+    ammoLine,
+    ammoNone: !!shot?.none,
     power,
     damage,
     applyTargets: JSON.stringify(hitTargets.map((t) => t.uuid)),
@@ -457,7 +477,10 @@ const attackWith = async (actor, weapon, choice, { reason = "" } = {}) => {
     idealFlag: ideal ? 1 : 0,
   });
   await postRolls(actor, rolls, content, {
-    attack: { weapon: weapon.name, total: roll.total, natural, crit, damage: damage?.total ?? null },
+    attack: {
+      weapon: weapon.name, total: roll.total, natural, crit, damage: damage?.total ?? null,
+      ...(shot ? { ammo: { name: shot.name, left: shot.left, none: shot.none } } : {}),
+    },
   });
   return { roll, targets, damage };
 };
@@ -565,7 +588,8 @@ export const itemTags = (item) => {
   const q = usesQuality() ? qualityOf(item) : null;
   if (q && q.value < q.max && !s.broken) tags.push(F("KNAVERY.Quality.Tag", { value: q.value, max: q.max }));
   if (item.type === "spellbook") tags.push(L(s.scroll ? "KNAVERY.Scroll" : "KNAVERY.Spellbook"));
-  if (s.quantity > 1) tags.push(F("KNAVERY.NQuantity", { n: s.quantity }));
+  // An emptied stack (the last arrow shot, ammo.js) stays on the sheet as ×0, so its + can bring it back.
+  if (s.quantity > 1 || (s.quantity === 0 && item.type === "item")) tags.push(F("KNAVERY.NQuantity", { n: s.quantity }));
   return tags;
 };
 

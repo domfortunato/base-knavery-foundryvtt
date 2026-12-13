@@ -74,6 +74,27 @@
         "other": "Carries {n} slots. Load it from its Inventory page: drag items there from a knave's sheet."
       }
     },
+    "Ammo": {
+      "Field": "Ammo",
+      "FieldTip": "What this ranged weapon shoots: pick arrows, sling stones or crossbow bolts, or type the name of your own ammo (Darts) and carry a stack of that name. Blank: it needs none, except a copy of a shipped bow, sling or crossbow, which reads what it shipped with. A house rule of this system, not the books': each shot uses up one while Ranged attacks use up ammo is on (Configure Rules).",
+      "Placeholder": "None: it shoots without ammo",
+      "Default": "{ammo}, as shipped",
+      "Kind": {
+        "arrows": "Arrows",
+        "sling-stones": "Sling stones",
+        "bolts": "Crossbow bolts"
+      },
+      "Count": {
+        "one": "{ammo}: {n}",
+        "other": "{ammo}: {n}"
+      },
+      "CountTip": "Ammo in this knave's own inventory. A shot uses up one: a house rule of this system, which the GM can switch off in Configure Rules. With none the shot still goes, and the GM rules.",
+      "Spent": {
+        "one": "{ammo}: one used, {n} left.",
+        "other": "{ammo}: one used, {n} left."
+      },
+      "None": "{ammo}: none at hand. The shot goes ahead, and the Game Master rules on it."
+    },
     "Employer": "Employer",
     "EmployerTip": "The character who hired them and pays their wage.",
     "Wage": "Wage",
@@ -1305,6 +1326,8 @@
       "RollDamageDefaultHint": "Pre-ticked in the Attack window.",
       "WeaponBreaks": "A natural 1 breaks the weapon",
       "WeaponBreaksHint": "Knave 2e attacks only; under Knave 1e a 1 costs quality.",
+      "RangedAmmo": "Ranged attacks use up ammo",
+      "RangedAmmoHint": "A house rule of this system, in both editions: neither book counts shots. A character's ranged shot takes one arrow, sling stone, bolt or the GM's own ammo from that knave's inventory; with none the shot still goes and the card says so. NPCs shoot freely. Off: nothing is counted.",
       "ShowTraits": "Show traits",
       "ShowTraitsHint": "The traits on the Description page.",
       "ChangeLog": "Change log",

@@ -31,10 +31,11 @@ Copy `lang/en.json` and translate the values, never the keys. Anything you leave
   "NSlots": { "one": "{n} emplacement", "other": "{n} emplacements" }
   ```
 
-- **Item words.** Rations get eaten and torches burn by their names. Tell the system your words, separated by `|`:
+- **Item words.** Rations get eaten, torches burn and a shot uses up arrows, sling stones or bolts by their names. Tell
+  the system your words, separated by `|`:
 
   ```json
-  "ItemWords": { "rations": "ration|rations", "torch": "torche|torches", "candle": "bougie|bougies", "lantern": "lanterne", "arrows": "flèche|flèches" }
+  "ItemWords": { "rations": "ration|rations", "torch": "torche|torches", "candle": "bougie|bougies", "lantern": "lanterne", "arrows": "flèche|flèches", "sling-stones": "pierre de fronde|pierres de fronde", "bolts": "carreau|carreaux" }
   ```
 
 - **Table names.** A world table in your language can stand for one of the system's: add `TableName.<key>` (the English

@@ -195,6 +195,18 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     tripled direct damage), the sheet's `hpPeril`, `hirelings.js` (`testsMorale`, `checkBreakingPoints`' side
     counts and its fall, `combatSide`'s rally), `rolls.js` `rollMorale`, `initiative.js` `pickLeaders`, the Fatigue
     window (unticked), Carouse and Forage (`gm-dashboard.js`), and the Give window's own group
+  - `ammo.js` (1.0.0, issue #2): ranged weapons use up ammo, a house rule behind the world setting `ranged-ammo`
+    ("Ranged attacks use up ammo", Configure Rules under Combat, default on, OUTSIDE `RULES_PRESETS`, so
+    `currentRules` never reads it). A weapon's `system.ammoType` (StringField, default "") holds an ammo kind's key
+    (`config.js` `AMMO_KINDS`: arrows, sling-stones, bolts; `keys.js` kinds) or the GM's own ammo's name. `ammoOf`
+    reads the field, else (blank, a pre-1.0.0 copy) the default from the weapon's key and its pack's index
+    (`_stats.compendiumSource`, else both gear packs when they agree), never the name, never written. `isAmmoFor`:
+    a kind by `isKind`, else the name's key (a "(10)" count allowed). `tracksAmmo`: switch on, a character, a
+    ranged weapon that names ammo. `ammoCount` (the Attack window's tag, `attackRow` `ammo`), `spendAmmo` (after
+    the roll in `rolls.js` `attackWith`: one from the actor's OWN first stack with any, sheet order, `knNoLog`; a
+    stack left at 0 stays; with none the shot goes and the card's `.kn-ammo-note.kn-ammo-none` says so; flag
+    `attack.ammo`). `rollAttack` and `openAttack` (so `game.knavery.rollAttack`) refuse a non-owner before any
+    window opens. `ammoField` is the weapon sheet's and Create Item's Ammo field (ranged only, a datalist of kinds)
   - `duty.js` (2026-12-12): one tab of each user does the once-only jobs. GM jobs check `isDutyGM()` (in socket
     handlers `await whenDutyGM()`), never `game.user.isActiveGM`; a user's own socket jobs (an item offer's giver
     side) `whenDutyTab()`. A Web Lock on a secure page, else a localStorage lease with a BroadcastChannel ping.
@@ -366,6 +378,31 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     (`initiative.js` `pickLeaders`, which also picks the 2e initiative leader) and the rally's list of leaders
     (`hirelings.js` `combatSide`) leave it out, though the GM may still choose it as a side's leader by hand.
     Ruling 4 (what packed gear counts for) is recorded when it is built.
+  - Ammo (ruling 6): ammo is a stack with a quantity. A ranged shot takes one from the knave's own pack, and the
+    card says how many are left. With none, the shot still goes, the card says so, and the GM rules. The switch is on
+    in every world and can be turned off in Configure Rules. NPCs shoot freely. With ruling 4: arrows must be on the
+    knave to be shot (a mule's never count).
+  - Knave 1e ammo (ruling 7): the 1e shop adds Sling Stones (20) and Crossbow Bolts (20) beside Arrows (20), priced
+    like Arrows (20) at 5 copper (a house price: Knave 1e prices neither); each one's description says it is this
+    project's addition, not Knave 1e's.
+  - From the approved B5 plan (2026-12-12), around rulings 6 and 7: a weapon's Ammo field (`system.ammoType`) names
+    what it shoots; shipped, both Bows arrows, both Slings sling stones, the 1e Crossbow bolts, and shipped Arrows,
+    Sling Stones and bolts carry a kind (so the 2e Sling Stones gained one). A stack matches by its kind, else by its
+    name's key for homebrew (Darts). A world copy with the field blank reads its pack's when read, never written,
+    and the pack decides, never the name (the two Slings share one). The two 1e additions hold 20 a slot, like Arrows
+    (20). The shot spends after the roll, from the knave's own top stack, `knNoLog`; a stack stays at 0 so + recovers
+    it. Melee, the improvised attack, a weapon naming no ammo and NPCs spend nothing. `rollAttack` and
+    `game.knavery.rollAttack` refuse anyone who is not the owner. The switch ("Ranged attacks use up ammo",
+    `ranged-ammo`) sits under Combat, outside the edition presets, so a world still reads as 1e or 2e. The item sheet
+    and Create Item show the Ammo field. The Guide (Rolling and Fighting, Combat (GM), Items) says how to make custom
+    ammo and calls ammo this system's house rule: neither book counts shots. Left out: a once-only fill, kit changes
+    (a 2e slinger's kit still brings arrows), a refusal at 0.
+  - The B5 builder's own extras, not the user's or the plan's: an emptied stack shows ×0, keeps its + (`KnaveryItem`
+    `hasPlusMinus`) and cannot be sold (`treasure.js` `canSell`); the Attack window's count and the card's no-ammo
+    line are red at 0; a kind's name typed in the user's language maps to the kind; an empty top stack is skipped for
+    the next that has any; the card names the ammo and counts what is left across the knave's stacks; the two 1e
+    additions sit last in their aisle so its other rows keep their ids; `openAttack` refuses a non-owner as well, and
+    `rollAttack` a weapon carried by another actor.
 
 
 ## Foundry v14 gotchas met so far

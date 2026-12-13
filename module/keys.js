@@ -9,7 +9,8 @@
  * identifier, and `keyOf` turns it into the key.
  *
  * Items whose NAME drives a rule (rations are eaten, torches burn, lights are
- * lit, arrows come with a bow) also carry `flags.base-knavery.kind`. `isKind`
+ * lit, arrows come with a bow, a ranged weapon shoots arrows, sling stones or
+ * bolts: ammo.js) also carry `flags.base-knavery.kind`. `isKind`
  * reads that flag, then Babele's original name, then a word list a language
  * file may give (`KNAVERY.ItemWords.<kind>`, words separated by "|"), then the
  * English pattern, so items made before 0.4.0 keep working.
@@ -63,6 +64,10 @@ export const KIND_PATTERNS = {
   candle: /\bcandles?\b/i,
   lantern: /\blanterns?\b/i,
   arrows: /\barrows?\b/i,
+  // Ammo for a sling and a crossbow (1.0.0, ammo.js): the 2e pack's Sling Stones, the 1e shop's two additions.
+  // "Bolts" or "crossbow bolt", never a lone "bolt" (a bolt of silk, a door bolt).
+  "sling-stones": /\bsling[- ]?stones?\b/i,
+  bolts: /\b(crossbow[- ]?bolts?|bolts)\b/i,
 };
 
 /** The kind an English item name implies, or null (the content generator stamps it). */
@@ -101,7 +106,8 @@ export const registerKeyIndexFields = () => {
     for (const f of fields) if (!list.includes(f)) list.push(f);
   };
   add("RollTable", `flags.${FLAG_SCOPE}.key`, `flags.${FLAG_SCOPE}.market`, `flags.${FLAG_SCOPE}.aisle`);
-  add("Item", `flags.${FLAG_SCOPE}.key`, `flags.${FLAG_SCOPE}.kind`);
+  // A weapon's ammo too: a world copy of a shipped bow with its Ammo blank reads its pack's (ammo.js).
+  add("Item", `flags.${FLAG_SCOPE}.key`, `flags.${FLAG_SCOPE}.kind`, "system.ammoType");
   add("JournalEntry", `flags.${FLAG_SCOPE}.key`);
 };
 

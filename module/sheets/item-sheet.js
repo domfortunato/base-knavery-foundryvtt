@@ -10,6 +10,7 @@ import { canRepair, hasQuality, qualityOf, repairAny, repairCost, repairsByQuali
 import { pickArt } from "../art.js";
 import { postItemCard } from "../rolls.js";
 import { isRelic } from "../relics.js";
+import { ammoField } from "../ammo.js";
 import { enrichForSheet } from "../clean-html.js";
 import { L } from "../i18n.js";
 
@@ -57,6 +58,8 @@ export class KnaveryItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       kinds: ITEM_KINDS.map((k) => ({ value: k, label: L(`KNAVERY.ItemKind.${k}`), selected: (s.kind ?? "ordinary") === k })),
       // A relic's Blessing line (relics.js); no active box here: the Inventory row's switch holds the CHA cap.
       isRelic: isRelic(item),
+      // What a ranged weapon shoots (ammo.js): a kind to pick, or the name of the GM's own ammo.
+      ammo: item.type === "weapon" && s.attackType === "ranged" ? ammoField(item) : null,
       featureTypes: FEATURE_TYPES.map((t) => ({ value: t, label: L(`KNAVERY.FeatureType.${t}`) })),
       features: (s.features ?? []).map((f, i) => ({ ...f, index: i })),
       startingItems: (s.startingItems ?? []).map((entry, i) => ({

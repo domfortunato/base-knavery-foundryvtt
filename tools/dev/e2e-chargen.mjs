@@ -4172,6 +4172,326 @@ await withSettings(gm, async () => {
     ok(restored, "the rules and the clock are put back; every combat, actor and chat card the part made is deleted", JSON.stringify({ restored }));
   });
 
+  /* ------------------------------------------------------------------ */
+  await section("42. Ammo (1.0.0, issue #2): shipped ranged weapons name their ammo and the 1e shop sells sling stones and bolts; a character's shot spends one of their own, says how many are left, and still goes at none; melee, Improvised, a mule's load, the switch off and NPCs spend nothing; homebrew ammo by name.", async () => {
+    let r = null;
+    let restored = false;
+    try {
+      r = await gm.evaluate(async ([sys, scale]) => {
+        const ns = "base-knavery";
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        // Poll until fn() gives something, for at most ms (scaled like T()).
+        const until = async (fn, ms) => {
+          const end = Date.now() + ms * scale;
+          let v = fn();
+          while (!v && Date.now() < end) { await wait(100); v = fn(); }
+          return v;
+        };
+        const R = await import(`${sys}/rules.js`);
+        const Rolls = await import(`${sys}/rolls.js`);
+        const I = await import(`${sys}/i18n.js`);
+        const keys = await import(`${sys}/keys.js`);
+        // Before 1.0.0 there is no ammo.js: its checks fail instead of the part throwing.
+        const Ammo = await import(`${sys}/ammo.js`).catch(() => null);
+        const Treasure = await import(`${sys}/treasure.js`);
+        const CreateItem = await import(`${sys}/create-item.js`);
+        const has = (k) => game.settings.settings.has(`${ns}.${k}`);
+        // Kept for the cleanup, which runs even when the part throws.
+        const keep = globalThis.knProbeAmmo = {
+          ammo: has("ranged-ammo") ? game.settings.get(ns, "ranged-ammo") : null,
+          log: game.settings.get(ns, "change-log"),
+          actors: [], items: [], messages: game.messages.map((m) => m.id),
+        };
+        const out = {};
+        const arrowsLabel = game.i18n.localize("KNAVERY.Ammo.Kind.arrows");
+        const count = (n, label = arrowsLabel) => I.P("KNAVERY.Ammo.Count", n, { ammo: label });
+        const spent = (n, label = arrowsLabel) => I.P("KNAVERY.Ammo.Spent", n, { ammo: label });
+        const none = (label = arrowsLabel) => game.i18n.format("KNAVERY.Ammo.None", { ammo: label });
+
+        // The packs: both Bows shoot arrows, both Slings sling stones, the 1e Crossbow bolts, the rest nothing; the
+        // 1e shop's two additions at 5c, 20 a slot, with their kinds, in its Weapons aisle.
+        const fields = ["system.ammoType", "system.cost", "system.quantity", "system.bundle", `flags.${ns}.key`, `flags.${ns}.kind`];
+        const gear = await game.packs.get(`${ns}.gear`).getIndex({ fields });
+        const gear1e = await game.packs.get(`${ns}.gear-1e`).getIndex({ fields });
+        const entry = (index, name, type) => index.find((e) => e.name === name && (!type || e.type === type)) ?? null;
+        const ammoIn = (index, name) => foundry.utils.getProperty(entry(index, name, "weapon") ?? {}, "system.ammoType") ?? null;
+        const item1e = (name) => {
+          const e = entry(gear1e, name, "item");
+          return e ? { cost: e.system?.cost, qty: e.system?.quantity, bundle: e.system?.bundle, kind: e.flags?.[ns]?.kind ?? null, id: e._id } : null;
+        };
+        out.packs = {
+          bow2e: ammoIn(gear, "Bow"), sling2e: ammoIn(gear, "Sling"), bow1e: ammoIn(gear1e, "Bow"), sling1e: ammoIn(gear1e, "Sling"),
+          crossbow1e: ammoIn(gear1e, "Crossbow"), dagger1e: ammoIn(gear1e, "Dagger") ?? "", sword2e: ammoIn(gear, "One-Handed Weapon") ?? "",
+          stones2e: entry(gear, "Sling Stones", "item")?.flags?.[ns]?.kind ?? null,
+          stones1e: item1e("Sling Stones (20)"), bolts1e: item1e("Crossbow Bolts (20)"),
+        };
+        const aisle = await game.packs.get(`${ns}.marketplace`).getDocuments({ name: "Market 1e: Weapons" }).then((d) => d[0] ?? null).catch(() => null);
+        const stocked = new Set(aisle?.results.map((x) => x.documentUuid).filter(Boolean) ?? []);
+        out.aisle = [out.packs.stones1e, out.packs.bolts1e].every((x) => x && stocked.has(`Compendium.${ns}.gear-1e.Item.${x.id}`));
+
+        // The switch: registered, on by default, in Configure Rules, outside the editions (the world's reading stays).
+        out.setting = { registered: has("ranged-ammo"), def: has("ranged-ammo") ? game.settings.settings.get(`${ns}.ranged-ammo`).default : null,
+          inRules: R.RULE_KEYS.includes("ranged-ammo") };
+        const menuType = game.settings.menus.get(`${ns}.hacks`)?.type;
+        if (menuType) {
+          const menu = new menuType();
+          await menu.render({ force: true });
+          out.setting.menu = !!(await until(() => menu.element?.querySelector(`[name="${ns}.ranged-ammo"]`), 5000));
+          await menu.close();
+        }
+        if (has("ranged-ammo")) {
+          const reading = R.currentRules();
+          await game.settings.set(ns, "ranged-ammo", !keep.ammo);
+          out.setting.reading = R.currentRules() === reading;
+          await game.settings.set(ns, "ranged-ammo", true);
+        }
+        await game.settings.set(ns, "change-log", true);
+
+        // A world copy of Knave 1e's Sling, its field blank (made before 1.0.0): it reads its pack's sling stones,
+        // never written; a weapon named Sling that is no copy of the system's reads nothing (the name never decides).
+        const slingDoc = await game.packs.get(`${ns}.gear-1e`).getDocument(entry(gear1e, "Sling", "weapon")?._id ?? "");
+        const slingData = slingDoc.toObject();
+        delete slingData._id;
+        slingData.system.ammoType = "";
+        foundry.utils.setProperty(slingData, "_stats.compendiumSource", slingDoc.uuid);
+        const copy = await Item.create(slingData);
+        keep.items.push(copy.id);
+        const stonesLabel = game.i18n.localize("KNAVERY.Ammo.Kind.sling-stones");
+        await copy.sheet.render({ force: true });
+        const copyField = await until(() => copy.sheet.element?.querySelector('input[name="system.ammoType"]'), 5000);
+        out.copy = {
+          reads: Ammo?.ammoOf(copy) ?? null, stored: copy._source.system.ammoType ?? null, field: !!copyField,
+          value: copyField?.value ?? null, placeholder: copyField?.getAttribute("placeholder") ?? null,
+          want: game.i18n.format("KNAVERY.Ammo.Default", { ammo: stonesLabel }),
+          byName: Ammo ? Ammo.ammoOf(new Item.implementation({ name: "Sling", type: "weapon", system: { attackType: "ranged" } })) : null,
+        };
+        await copy.sheet.close();
+
+        // The probe knave: the 2e Bow, a sword, three of the 2e Arrows; a homebrew Blowgun shooting "Darts", one Dart.
+        const packItem = async (pack, name, type, system = {}) => {
+          const doc = await game.packs.get(`${ns}.${pack}`).getDocument(entry(pack === "gear" ? gear : gear1e, name, type)?._id ?? "");
+          const data = doc.toObject();
+          delete data._id;
+          Object.assign(data.system, system);
+          return data;
+        };
+        const knave = await Actor.create({ name: "Probe Ammo Knave", type: "character", system: { hp: { value: 4, max: 4 } } });
+        keep.actors.push(knave.id);
+        const [bow, sword, arrows, blowgun, darts] = await knave.createEmbeddedDocuments("Item", [
+          await packItem("gear", "Bow", "weapon", { equipped: true }),
+          { name: "Probe Ammo Sword", type: "weapon", system: { damage: "d6", attackType: "melee", equipped: true } },
+          await packItem("gear", "Arrows", "item", { quantity: 3 }),
+          { name: "Probe Blowgun", type: "weapon", system: { damage: "d4", attackType: "ranged", ammoType: "Darts", equipped: true } },
+          { name: "Darts", type: "item", system: { quantity: 1, cost: 4 } },
+        ], { knNoLog: true });
+
+        // Only the window the step opens; a click that does not settle it fails instead of hanging.
+        const prompts = () => [...foundry.applications.instances.values()]
+          .filter((a) => a instanceof foundry.applications.api.DialogV2 && a.element?.classList.contains("knavery-roll-prompt"));
+        const shoot = async (actor, { weapon = null, pick = null } = {}) => {
+          const seen = new Set(game.messages.map((m) => m.id));
+          const old = new Set(prompts());
+          const pr = weapon ? Rolls.rollAttack(actor, weapon) : Rolls.openAttack(actor);
+          const app = await until(() => prompts().find((a) => !old.has(a) && a.rendered), 10000);
+          const dlg = app?.element ?? null;
+          if (!dlg) return { dialog: false };
+          await wait(300 * scale);
+          const tags = {};
+          for (const row of dlg.querySelectorAll(".kn-attack-weapon")) {
+            const t = row.querySelector(".kn-ammo-tag");
+            tags[row.querySelector('input[name="weapon"]')?.value ?? "?"] = t ? { text: t.textContent.trim(), none: t.classList.contains("kn-ammo-none") } : null;
+          }
+          if (pick) {
+            const input = dlg.querySelector(`input[name="weapon"][value="${pick}"]`);
+            if (input) { input.checked = true; input.dispatchEvent(new Event("change", { bubbles: true })); }
+          }
+          const target = dlg.querySelector('select[name="target"]');
+          if (target) target.value = "";
+          const dmg = dlg.querySelector('input[name="rollDamage"]');
+          if (dmg) dmg.checked = false;
+          const straight = dlg.querySelector('footer button[data-action="normal"]');
+          if (!straight) { await app.close(); return { dialog: true, tags, msg: false }; }
+          straight.click();
+          const settled = await Promise.race([pr.then(() => true, () => true), wait(15000 * scale).then(() => false)]);
+          if (!settled) { await app.close(); return { dialog: true, tags, msg: false, settled: false }; }
+          const msg = await until(() => game.messages.contents.findLast((m) => !seen.has(m.id) && m.speaker?.actor === actor.id && m.getFlag(ns, "attack")), 10000);
+          if (!msg) return { dialog: true, tags, msg: false };
+          // A change-log card, were one coming from the spend, has posted by now.
+          await wait(800 * scale);
+          const card = new DOMParser().parseFromString(msg.content, "text/html").body;
+          const line = card.querySelector(".card-note.kn-ammo-note");
+          return {
+            dialog: true, tags, msg: true, note: line ? { text: line.textContent.trim(), none: line.classList.contains("kn-ammo-none") } : null,
+            flag: msg.getFlag(ns, "attack")?.ammo ?? null,
+            logs: game.messages.filter((m) => !seen.has(m.id) && m.getFlag(ns, "changeLog")).length,
+          };
+        };
+        const qty = (item) => item.actor?.items.get(item.id)?.system.quantity ?? null;
+
+        // Three arrows: the window says 3 beside the Bow (not beside the sword or Improvised); the shot leaves 2,
+        // the card says so, and no change-log card is posted.
+        const s1 = await shoot(knave, { pick: bow.id });
+        out.first = { ...s1, want: { tag: count(3), note: spent(2) }, bowTag: s1.tags?.[bow.id] ?? null, swordTag: s1.tags?.[sword.id] ?? null,
+          improvisedTag: s1.tags?.[Rolls.IMPROVISED_ID] ?? null, left: qty(arrows) };
+        // One left: the shot takes the last, and the stack stays at 0; at 0 the shot still goes, red, and says none.
+        await arrows.update({ "system.quantity": 1 }, { knNoLog: true });
+        const s2 = await shoot(knave, { pick: bow.id });
+        out.last = { note: s2.note, want: spent(0), left: qty(arrows), kept: knave.items.has(arrows.id) };
+        const s3 = await shoot(knave, { pick: bow.id });
+        out.empty = { tag: s3.tags?.[bow.id] ?? null, wantTag: count(0), note: s3.note, want: none(), flag: s3.flag, msg: s3.msg,
+          left: qty(arrows), kept: knave.items.has(arrows.id) };
+
+        // Melee and Improvised spend nothing.
+        await arrows.update({ "system.quantity": 3 }, { knNoLog: true });
+        const melee = await shoot(knave, { weapon: sword });
+        const fist = await shoot(knave, { pick: Rolls.IMPROVISED_ID });
+        out.melee = { msg: melee.msg, note: melee.note, fistMsg: fist.msg, fistNote: fist.note, left: qty(arrows) };
+
+        // The Blowgun shoots Darts: its one Dart goes, the arrows stay; the emptied stack keeps its + and ×0, and
+        // cannot be sold. Its sheet shows the Ammo field; a melee weapon's has none; Create Item keeps the name.
+        const dartLabel = "Darts";
+        const s4 = await shoot(knave, { pick: blowgun.id });
+        out.darts = { tag: s4.tags?.[blowgun.id] ?? null, wantTag: count(1, dartLabel), note: s4.note, want: spent(0, dartLabel),
+          darts: qty(darts), arrows: qty(arrows), kept: knave.items.has(darts.id), sellable: Treasure.canSell(knave.items.get(darts.id)) };
+        await knave.sheet.render({ force: true });
+        await until(() => knave.sheet.rendered, 5000);
+        knave.sheet.changeTab("inventory", "primary");
+        const dartRow = await until(() => knave.sheet.element?.querySelector(`.knavery-items-list-row[data-item-id="${darts.id}"]`), 5000);
+        out.darts.plus = !!dartRow?.querySelector('[data-action="itemAddQty"]');
+        out.darts.zeroTag = [...(dartRow?.querySelectorAll(".knavery-item-tag") ?? [])].some((t) => t.textContent.trim() === game.i18n.format("KNAVERY.NQuantity", { n: 0 }));
+        await knave.sheet.close();
+        await blowgun.sheet.render({ force: true });
+        const gunField = await until(() => blowgun.sheet.element?.querySelector('input[name="system.ammoType"]'), 5000);
+        out.darts.field = gunField?.value ?? null;
+        await blowgun.sheet.close();
+        await sword.sheet.render({ force: true });
+        await until(() => sword.sheet.rendered, 5000);
+        out.darts.swordField = !!sword.sheet.element?.querySelector('input[name="system.ammoType"]');
+        await sword.sheet.close();
+        out.darts.made = CreateItem.itemDataFor({ kind: "weapon", attackType: "ranged", ammoType: " Darts ", name: "Probe Pipe" }).system?.ammoType ?? null;
+
+        // Arrows on the knave's mule neither count nor go: two of the knave's own show, one goes, the mule's ten stay.
+        const mule = await Actor.create({
+          name: "Probe Ammo Mule", type: "npc",
+          system: { role: "transport", level: 0, hp: { value: 0, max: 0 }, capacity: 50, employer: knave.id },
+        });
+        keep.actors.push(mule.id);
+        const [muleArrows] = await mule.createEmbeddedDocuments("Item", [await packItem("gear", "Arrows", "item", { quantity: 10 })], { knNoLog: true });
+        await arrows.update({ "system.quantity": 2 }, { knNoLog: true });
+        const s5 = await shoot(knave, { pick: bow.id });
+        out.mule = { tag: s5.tags?.[bow.id] ?? null, wantTag: count(2), note: s5.note, want: spent(1), own: qty(arrows), mule: qty(muleArrows) };
+
+        // The switch off: no count, no line, nothing spent. Then on again.
+        let off = { skipped: true };
+        if (has("ranged-ammo")) {
+          await game.settings.set(ns, "ranged-ammo", false);
+          const s6 = await shoot(knave, { pick: bow.id });
+          off = { msg: s6.msg, tag: s6.tags?.[bow.id] ?? null, note: s6.note, flag: s6.flag, left: qty(arrows) };
+          await game.settings.set(ns, "ranged-ammo", true);
+        }
+        out.off = off;
+
+        // An NPC with the Bow and five arrows shoots freely.
+        const bandit = await Actor.create({ name: "Probe Ammo Bandit", type: "npc", system: { hp: { value: 3, max: 3 } } });
+        keep.actors.push(bandit.id);
+        const [nBow, nArrows] = await bandit.createEmbeddedDocuments("Item", [
+          await packItem("gear", "Bow", "weapon", { equipped: true }), await packItem("gear", "Arrows", "item", { quantity: 5 }),
+        ], { knNoLog: true });
+        const s7 = await shoot(bandit, { weapon: nBow });
+        out.npc = { msg: s7.msg, note: s7.note, flag: s7.flag, left: qty(nArrows) };
+
+        // The Guide: an Ammo heading on Rolling and Fighting and on Combat (GM), each calling it a house rule.
+        const guide = await game.packs.get(`${ns}.guide`).getDocuments();
+        const toc = (title) => {
+          const page = keys.findByKey(guide[0].pages, title);
+          return page ? foundry.documents.JournalEntryPage.buildTOC(new DOMParser().parseFromString(page.text.content, "text/html").body) : {};
+        };
+        const said = (t, id) => t[id]?.element?.nextElementSibling?.textContent ?? "";
+        const rolling = toc("Rolling and Fighting (players)");
+        const combat = toc("Combat, Damage and Morale (GM)");
+        out.guide = { rolling: /house rule/.test(said(rolling, "rolling-ammo")), combat: /house rule/.test(said(combat, "combat-ammo")) };
+        return out;
+      }, [SYS, TIME_SCALE]);
+    } finally {
+      // The settings put back; every window, actor, item and chat card the part made, gone.
+      restored = await gm.evaluate(async (scale) => {
+        const ns = "base-knavery";
+        const keep = globalThis.knProbeAmmo;
+        if (!keep) return false;
+        for (const app of [...foundry.applications.instances.values()]) {
+          if (app instanceof foundry.applications.api.DialogV2) await app.close();
+        }
+        if (keep.ammo !== null && game.settings.get(ns, "ranged-ammo") !== keep.ammo) await game.settings.set(ns, "ranged-ammo", keep.ammo);
+        if (game.settings.get(ns, "change-log") !== keep.log) await game.settings.set(ns, "change-log", keep.log);
+        for (const id of keep.items) {
+          const i = game.items.get(id);
+          await i?.sheet?.close();
+          await i?.delete();
+        }
+        for (const id of keep.actors) {
+          const a = game.actors.get(id);
+          await a?.sheet?.close();
+          await a?.delete();
+        }
+        // Twice: a card from the last write may land just after the first sweep.
+        for (let i = 0; i < 2; i++) {
+          const fresh = game.messages.filter((m) => !keep.messages.includes(m.id)).map((m) => m.id);
+          if (fresh.length) await ChatMessage.implementation.deleteDocuments(fresh);
+          await new Promise((res) => setTimeout(res, 500 * scale));
+        }
+        delete globalThis.knProbeAmmo;
+        return (keep.ammo === null || game.settings.get(ns, "ranged-ammo") === keep.ammo) && game.settings.get(ns, "change-log") === keep.log
+          && keep.actors.every((id) => !game.actors.has(id)) && keep.items.every((id) => !game.items.has(id))
+          && game.messages.every((m) => keep.messages.includes(m.id));
+      }, TIME_SCALE).catch(() => false);
+    }
+    const a = r ?? {};
+    const p = a.packs ?? {};
+    ok(p.bow2e === "arrows" && p.bow1e === "arrows" && p.sling2e === "sling-stones" && p.sling1e === "sling-stones" && p.crossbow1e === "bolts"
+      && p.dagger1e === "" && p.sword2e === "" && p.stones2e === "sling-stones"
+      && p.stones1e?.cost === 5 && p.stones1e.qty === 20 && p.stones1e.bundle === 20 && p.stones1e.kind === "sling-stones"
+      && p.bolts1e?.cost === 5 && p.bolts1e.qty === 20 && p.bolts1e.bundle === 20 && p.bolts1e.kind === "bolts" && a.aisle,
+    "the packs: both Bows shoot arrows, both Slings sling stones, the 1e Crossbow bolts, melee weapons nothing; Sling Stones (20) and Crossbow Bolts (20) at 5c, 20 a slot, with their kinds, in the 1e Weapons aisle",
+    JSON.stringify({ packs: p, aisle: a.aisle }));
+    const st = a.setting ?? {};
+    ok(st.registered && st.def === true && !st.inRules && st.menu && st.reading,
+      "Ranged attacks use up ammo: a world setting, on by default, in Configure Rules, outside the editions (switching it leaves the world's edition as it was)",
+      JSON.stringify(st));
+    const c = a.copy ?? {};
+    ok(c.reads === "sling-stones" && c.stored === "" && c.field && c.value === "" && c.placeholder === c.want && c.byName === "",
+      "a world copy of Knave 1e's Sling with its field blank reads sling stones from its pack, shown as the field's placeholder, never written; a weapon merely named Sling reads nothing",
+      JSON.stringify(c));
+    const f = a.first ?? {};
+    ok(f.msg && f.bowTag?.text === f.want?.tag && !f.bowTag.none && f.swordTag === null && f.improvisedTag === null
+      && f.left === 2 && f.note?.text === f.want.note && !f.note.none && f.flag?.left === 2 && f.logs === 0,
+    "with three arrows the Attack window shows 3 beside the Bow only; the shot leaves 2, the card says so, and no change-log card is posted",
+    JSON.stringify(f));
+    const l = a.last ?? {};
+    const e = a.empty ?? {};
+    ok(l.note?.text === l.want && l.left === 0 && l.kept && e.msg && e.tag?.text === e.wantTag && e.tag.none
+      && e.note?.text === e.want && e.note.none && e.flag?.none === true && e.left === 0 && e.kept,
+    "the last arrow goes and the stack stays at 0; at 0 the window shows 0 in red, and the shot still posts, its card saying none was at hand; the stack stays",
+    JSON.stringify({ last: l, empty: e }));
+    const m = a.melee ?? {};
+    ok(m.msg && m.note === null && m.fistMsg && m.fistNote === null && m.left === 3,
+      "a melee attack and an Improvised one spend nothing and carry no ammo line", JSON.stringify(m));
+    const d = a.darts ?? {};
+    ok(d.tag?.text === d.wantTag && d.note?.text === d.want && d.darts === 0 && d.arrows === 3 && d.kept && d.plus && d.zeroTag
+      && d.sellable === false && d.field === "Darts" && d.swordField === false && d.made === "Darts",
+    "a homebrew Blowgun whose Ammo says Darts spends the item named Darts, not the arrows; the emptied stack stays with its + and ×0 and cannot be sold; the field shows on a ranged weapon's sheet only, and Create Item keeps it",
+    JSON.stringify(d));
+    const mu = a.mule ?? {};
+    ok(mu.tag?.text === mu.wantTag && mu.note?.text === mu.want && mu.own === 1 && mu.mule === 10,
+      "arrows loaded on the knave's mule neither count in the Attack window nor go: the knave's own stack pays", JSON.stringify(mu));
+    const o = a.off ?? {};
+    ok(o.msg && o.tag === null && o.note === null && !o.flag && o.left === 1,
+      "with the switch off the window shows no count, the card no line, and nothing is spent", JSON.stringify(o));
+    const n = a.npc ?? {};
+    ok(n.msg && n.note === null && !n.flag && n.left === 5, "an NPC's shot with a Bow spends none of its arrows", JSON.stringify(n));
+    ok(a.guide?.rolling && a.guide.combat, "the Guide explains ammo on Rolling and Fighting and on Combat (GM), as a house rule", JSON.stringify(a.guide));
+    ok(restored, "the settings are put back; every actor, item and chat card the part made is deleted", JSON.stringify({ restored }));
+  });
+
   // Cleanup.
   await gm.evaluate(async (tables) => {
     for (const app of [...foundry.applications.instances.values()]) if (app.id !== "sidebar") app.close?.();

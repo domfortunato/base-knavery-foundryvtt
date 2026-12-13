@@ -43,6 +43,11 @@
       </select></div>
     <div class="form-group"><label>{{localize "KNAVERY.Hands"}}</label><input type="number" name="system.hands" value="{{system.hands}}" min="1" max="2" data-dtype="Number" /></div>
     <div class="form-group"><label>{{localize "KNAVERY.Range"}}</label><input type="text" name="system.range" value="{{system.range}}" /></div>
+    {{#if ammo}}
+    <div class="form-group kn-ammo-field" data-tooltip="KNAVERY.Ammo.FieldTip"><label for="kn-ammo-{{idp}}">{{localize "KNAVERY.Ammo.Field"}}</label>
+      <input type="text" id="kn-ammo-{{idp}}" name="system.ammoType" value="{{system.ammoType}}" list="kn-ammo-kinds-{{idp}}" maxlength="60" placeholder="{{ammo.placeholder}}" />
+      <datalist id="kn-ammo-kinds-{{idp}}">{{#each ammo.kinds}}<option value="{{this.value}}" label="{{this.label}}"></option>{{/each}}</datalist></div>
+    {{/if}}
     <div class="form-group"><label>{{localize "KNAVERY.Equipped"}}</label><input type="checkbox" name="system.equipped" {{checked system.equipped}} /></div>
   </div>
   {{/if}}

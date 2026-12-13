@@ -59,6 +59,14 @@
   lists them unticked. Dropping
   gear on someone else's animal or vehicle offers it to them, and the Give window lists them under "Animals and
   vehicles".
+- **Ranged attacks use up ammo**, a house rule of this system (neither book counts shots), on in every world and
+  switched off in Configure Rules. A bow shoots arrows, a sling sling stones, a crossbow bolts: the Attack window
+  shows how many the knave carries, each shot takes one from their own Inventory (never a mule's), and the card
+  says how many are left. With none at hand the shot still goes, the card says so, and the GM rules. An emptied
+  stack stays at ×0 so its + can bring arrows back. NPCs shoot freely. A ranged weapon's item sheet and Create Item
+  have an Ammo field: pick a kind, or type the name of your own ammo (Darts) and carry a stack of that name.
+  Knave 1e's Weapons aisle adds Sling Stones (20) and Crossbow Bolts (20) at 5 copper, this system's additions
+  (the first edition sells arrows only). An attack now runs only for the actor's owner and the GM.
 
 ## 0.4.4
 

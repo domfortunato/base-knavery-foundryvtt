@@ -5173,3 +5173,10 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery .item-lead-out { white-space: nowrap; }
 .knavery .kn-transport-hint .hint { white-space: normal; }
 .knavery .kn-belongs-to { min-width: 0; max-width: 160px; }
+
+/* ---- Ammo (ammo.js, 1.0.0) ------------------------------------------------------------------ */
+/* A ranged row's count in the Attack window, red at none; the card's line, red when no ammo was at hand; the weapon
+   sheet's Ammo field across the grid, as the Blessing line is. */
+.knavery-roll-prompt .kn-ammo-tag.kn-ammo-none { border-color: var(--kn-peril); color: var(--kn-peril); }
+.knavery-roll-card .card-note.kn-ammo-none { color: var(--kn-save-fail-chat); }
+.knavery-item-sheet .item-stats .kn-ammo-field { grid-column: 1 / -1; }

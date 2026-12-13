@@ -38,6 +38,7 @@
       <span class="knavery-item-tag">{{this.damage}}</span>
       {{#if this.range}}<span class="knavery-item-tag">{{this.range}}</span>{{/if}}
       {{#if this.broken}}<span class="knavery-item-tag broken-tag">{{localize "KNAVERY.Broken"}}</span>{{/if}}
+      {{#if this.ammo}}<span class="knavery-item-tag kn-ammo-tag{{#if this.ammo.none}} kn-ammo-none{{/if}}" data-tooltip="KNAVERY.Ammo.CountTip">{{this.ammo.tag}}</span>{{/if}}
     </label>
     {{/each}}
   </fieldset>

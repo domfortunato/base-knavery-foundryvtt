@@ -34,6 +34,9 @@
  *  12. Animals and vehicles, offers (1.0.0): Bob's Give window lists Alice's
  *      mule under "Animals and vehicles"; his drop on it becomes an offer,
  *      Alice accepts from her client, and the item lands on the mule.
+ *  13. Ammo (1.0.0): Alice's bow shot from her own client spends one of her
+ *      arrows and its card says how many are left; Bob calling the attack or
+ *      the API for her knave opens no window, posts nothing, spends nothing.
  */
 import path from "node:path";
 import fs from "node:fs";
@@ -838,6 +841,153 @@ ok(gs.picker?.dialog && gs.picker.res === "closed" && gs.picker.group === gs.pic
   && gs.after?.onMule && !gs.after.onBob && gs.after.acceptor === gift.alice,
 "Bob's Give window lists Alice's mule under Animals and vehicles; his drop on it (he only observes it) becomes an offer that Alice accepts from her client, and the item lands on the mule",
 JSON.stringify(gs));
+
+// 13. Ammo (1.0.0, issue #2): Alice's bow shot, from her own client, spends one of her three arrows and says 2 are left.
+// Bob, who only observes her knave, calls the attack and the API for it: no window opens, nothing posts, nothing is
+// spent. The items, the setting and every chat card the step made are put back.
+const quiver = await gm.evaluate(async (a) => {
+  const ns = "base-knavery";
+  const messages = game.messages.map((m) => m.id);
+  // Before 1.0.0 the setting does not exist: the step's checks fail instead of the probe ending.
+  const registered = game.settings.settings.has(`${ns}.ranged-ammo`);
+  const was = registered ? game.settings.get(ns, "ranged-ammo") : null;
+  // The items first, the setting last: a failure in between takes the items back before the step's finally exists.
+  const actor = game.actors.get(a);
+  const [bow, arrows] = await actor.createEmbeddedDocuments("Item", [
+    { name: "Probe Ammo Bow", type: "weapon", system: { damage: "d6", hands: 2, attackType: "ranged", ammoType: "arrows", equipped: true } },
+    { name: "Probe Arrows", type: "item", system: { quantity: 3, bundle: 20, cost: 5 } },
+  ], { knNoLog: true });
+  try {
+    if (registered && was !== true) await game.settings.set(ns, "ranged-ammo", true);
+  } catch (e) {
+    await actor.deleteEmbeddedDocuments("Item", [bow.id, arrows.id], { knNoLog: true });
+    throw e;
+  }
+  return { messages, registered, was, bow: bow.id, arrows: arrows.id };
+}, ids.a);
+let ammoStep = null;
+try {
+  // Alice's client has the bow, the arrows and the switch on before she shoots.
+  await alice.waitForFunction(([a, b, q]) => !!game.actors.get(a)?.items.get(b) && game.actors.get(a).items.get(q)?.system.quantity === 3,
+    [ids.a, quiver.bow, quiver.arrows], { timeout: T(10000) });
+  const shot = await alice.evaluate(async ([a, bowId, scale, mods]) => {
+    const ns = "base-knavery";
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+    const until = async (fn, ms) => {
+      const end = Date.now() + ms * scale;
+      let v = fn();
+      while (!v && Date.now() < end) { await wait(100); v = fn(); }
+      return v;
+    };
+    if (game.settings.settings.has(`${ns}.ranged-ammo`)) await until(() => game.settings.get(ns, "ranged-ammo") === true, 5000);
+    const actor = game.actors.get(a);
+    const { openAttack } = await import(`${mods}/rolls.js`);
+    const { P } = await import(`${mods}/i18n.js`);
+    const label = game.i18n.localize("KNAVERY.Ammo.Kind.arrows");
+    const prompts = () => [...foundry.applications.instances.values()]
+      .filter((x) => x instanceof foundry.applications.api.DialogV2 && x.element?.classList.contains("knavery-roll-prompt"));
+    const seen = new Set(game.messages.map((m) => m.id));
+    const old = new Set(prompts());
+    const pr = openAttack(actor);
+    const app = await until(() => prompts().find((x) => !old.has(x) && x.rendered), 10000);
+    const dlg = app?.element ?? null;
+    if (!dlg) return { dialog: false };
+    await wait(300 * scale);
+    const input = dlg.querySelector(`input[name="weapon"][value="${bowId}"]`);
+    if (input) { input.checked = true; input.dispatchEvent(new Event("change", { bubbles: true })); }
+    const tag = input?.closest(".kn-attack-weapon")?.querySelector(".kn-ammo-tag")?.textContent.trim() ?? null;
+    const target = dlg.querySelector('select[name="target"]');
+    if (target) target.value = "";
+    const dmg = dlg.querySelector('input[name="rollDamage"]');
+    if (dmg) dmg.checked = false;
+    const straight = dlg.querySelector('footer button[data-action="normal"]');
+    if (!straight) { await app.close(); return { dialog: true, tag, clicked: false }; }
+    straight.click();
+    const settled = await Promise.race([pr.then(() => true, () => true), wait(15000 * scale).then(() => false)]);
+    if (!settled) { await app.close(); return { dialog: true, tag, clicked: true, settled: false }; }
+    const msg = await until(() => game.messages.contents.findLast((m) => !seen.has(m.id) && m.speaker?.actor === a && m.getFlag(ns, "attack")), 10000);
+    const card = msg ? new DOMParser().parseFromString(msg.content, "text/html").body : null;
+    return {
+      dialog: true, clicked: true, settled: true, tag, wantTag: P("KNAVERY.Ammo.Count", 3, { ammo: label }),
+      msg: !!msg, note: card?.querySelector(".card-note.kn-ammo-note")?.textContent.trim() ?? null,
+      wantNote: P("KNAVERY.Ammo.Spent", 2, { ammo: label }),
+    };
+  }, [ids.a, quiver.bow, TIME_SCALE, MODS]);
+  // The spend is written before the card posts: the card reaching the GM with 2 left is the last write.
+  const spentTo2 = shot.msg ? await gm.waitForFunction(([a, q]) => game.actors.get(a)?.items.get(q)?.system.quantity === 2,
+    [ids.a, quiver.arrows], { timeout: T(10000) }).then(() => true, () => false) : false;
+  // Bob's client sees the 2 left before he tries.
+  await bob.waitForFunction(([a, q]) => game.actors.get(a)?.items.get(q)?.system.quantity === 2,
+    [ids.a, quiver.arrows], { timeout: T(10000) }).catch(() => null);
+  // Bob: the attack and the API for Alice's knave. A window that opens is followed through (the old way posted a card
+  // as her knave), and bounded.
+  const forged = await bob.evaluate(async ([a, bowId, scale, mods]) => {
+    const ns = "base-knavery";
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+    const until = async (fn, ms) => {
+      const end = Date.now() + ms * scale;
+      let v = fn();
+      while (!v && Date.now() < end) { await wait(100); v = fn(); }
+      return v;
+    };
+    const actor = game.actors.get(a);
+    const bow = actor?.items.get(bowId);
+    const { rollAttack } = await import(`${mods}/rolls.js`);
+    const prompts = () => [...foundry.applications.instances.values()]
+      .filter((x) => x instanceof foundry.applications.api.DialogV2 && x.element?.classList.contains("knavery-roll-prompt"));
+    const tryOne = async (call) => {
+      const old = new Set(prompts());
+      let pr;
+      try { pr = Promise.resolve(call()).then((v) => (v === null || v === undefined ? "nothing" : "a roll"), (e) => `threw: ${e?.message ?? e}`); } catch (e) { return { res: `threw: ${e?.message ?? e}`, window: false }; }
+      const app = await until(() => prompts().find((x) => !old.has(x) && x.rendered), 1500);
+      if (app) app.element?.querySelector('footer button[data-action="normal"]')?.click();
+      const res = await Promise.race([pr, wait(10000 * scale).then(() => "timeout")]);
+      for (const x of prompts()) if (!old.has(x)) await x.close();
+      return { res, window: !!app };
+    };
+    return {
+      notOwner: !!actor && !actor.isOwner, bow: !!bow,
+      call: await tryOne(() => rollAttack(actor, bow)),
+      api: await tryOne(() => game.knavery.rollAttack(actor, bow)),
+      left: bow ? actor.items.find((i) => i.name === "Probe Arrows")?.system.quantity ?? null : null,
+    };
+  }, [ids.a, quiver.bow, TIME_SCALE, MODS]);
+  await gm.waitForTimeout(T(2000));
+  const after = await gm.evaluate(([a, q, keep]) => ({
+    left: game.actors.get(a)?.items.get(q)?.system.quantity ?? null,
+    attackCards: game.messages.filter((m) => !keep.includes(m.id) && m.speaker?.actor === a && m.getFlag("base-knavery", "attack")).length,
+  }), [ids.a, quiver.arrows, quiver.messages]);
+  ammoStep = { shot, spentTo2, forged, after };
+} catch (e) {
+  // A wait that timed out fails the step's checks (with the reason) instead of ending the probe.
+  ammoStep = { error: String(e?.message ?? e).split("\n")[0] };
+} finally {
+  for (const page of [alice, bob]) {
+    await page.evaluate(() => {
+      for (const app of [...foundry.applications.instances.values()]) if (app instanceof foundry.applications.api.DialogV2) app.close();
+    }).catch(() => {});
+  }
+  await gm.evaluate(async ([a, q, scale]) => {
+    const ns = "base-knavery";
+    const actor = game.actors.get(a);
+    const rows = [q.bow, q.arrows].filter((id) => actor?.items.has(id));
+    if (rows.length) await actor.deleteEmbeddedDocuments("Item", rows, { knNoLog: true });
+    if (q.registered && game.settings.get(ns, "ranged-ammo") !== q.was) await game.settings.set(ns, "ranged-ammo", q.was);
+    for (let i = 0; i < 2; i++) {
+      const fresh = game.messages.filter((m) => !q.messages.includes(m.id)).map((m) => m.id);
+      if (fresh.length) await ChatMessage.implementation.deleteDocuments(fresh);
+      await new Promise((res) => setTimeout(res, 500 * scale));
+    }
+  }, [ids.a, quiver, TIME_SCALE]).catch(() => {});
+}
+const am = ammoStep ?? {};
+ok(quiver.registered && am.shot?.msg && am.shot.tag === am.shot.wantTag && am.shot.note === am.shot.wantNote && am.spentTo2,
+  "Alice's bow shot from her own client: the Attack window shows her 3 arrows, the card says 2 are left, and her stack holds 2",
+  JSON.stringify({ registered: quiver.registered, error: am.error, shot: am.shot, spentTo2: am.spentTo2 }));
+ok(am.forged?.notOwner && am.forged.bow && am.forged.call?.res === "nothing" && !am.forged.call.window
+  && am.forged.api?.res === "nothing" && !am.forged.api.window && am.after?.left === 2 && am.after.attackCards === 1,
+"Bob, observing Alice's knave, calls the attack and the API for it: no window opens, no card posts as her knave, and her arrows stay at 2",
+JSON.stringify({ error: am.error, forged: am.forged, after: am.after }));
 
 // Cleanup.
 await gm.evaluate(async () => {

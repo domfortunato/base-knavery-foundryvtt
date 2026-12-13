@@ -31,7 +31,10 @@ export const sellEach = (item) => (Number(item?.system?.cost) || 0) * (item?.sys
 export const sellPrice = (item, n = 1) => Math.floor(Math.round(sellEach(item) * n * 1e6) / 1e6);
 
 /** An item worth selling, carried by an actor (a career is not for sale). */
-export const canSell = (item) => Boolean(item?.actor) && item.type !== "career" && sellPrice(item, Math.max(1, item.system.quantity ?? 1)) > 0;
+export const canSell = (item) => Boolean(item?.actor) && item.type !== "career"
+  // An emptied stack (the last arrow shot, ammo.js) has nothing left to sell.
+  && !(item.type === "item" && item.system.quantity === 0)
+  && sellPrice(item, Math.max(1, item.system.quantity ?? 1)) > 0;
 
 /** The treasure an item still counts for XP: its full value, every one of the stack. */
 export const treasureValue = (item) => (item?.system?.treasure && !item.system.treasureCounted

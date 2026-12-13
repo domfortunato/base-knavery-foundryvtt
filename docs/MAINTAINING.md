@@ -208,7 +208,8 @@ The system finds its tables, items and Guide pages by **English name**: `"Career
 - `findByKey(docs, englishName)` tries the key, then the name, then the language file's
   `KNAVERY.TableName.<key>`. Callers always pass the English name.
 - Items whose name drives a rule carry `flags.base-knavery.kind` (`rations`, `torch`, `candle`,
-  `lantern`, `arrows`). `isKind` reads the flag, then Babele's original name, then the language file's
+  `lantern`, `arrows`, and since 1.0.0 `sling-stones` and `bolts`, the ammo a ranged weapon's
+  `system.ammoType` names: [ammo.js](../module/ammo.js)). `isKind` reads the flag, then Babele's original name, then the language file's
   `KNAVERY.ItemWords.<kind>`, then the English pattern.
 - `stampTableKeys` gives each world table its own name's key at the GM's login, so the GM may rename it.
 

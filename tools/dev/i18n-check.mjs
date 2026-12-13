@@ -83,6 +83,7 @@ const DYNAMIC = {
   "KNAVERY.RulebookSpells": ["Spellbooks", "Scrolls"],
   "KNAVERY.Roll": ["Advantage", "Disadvantage"],
   "KNAVERY.ItemKind": config.ITEM_KINDS,
+  "KNAVERY.Ammo.Kind": config.AMMO_KINDS,
   "KNAVERY.Badge": ["weapon", "armor", "spellbook", "scroll", "magic", "relic", "potion"],
 };
 for (const [prefix, keys] of Object.entries(DYNAMIC)) {

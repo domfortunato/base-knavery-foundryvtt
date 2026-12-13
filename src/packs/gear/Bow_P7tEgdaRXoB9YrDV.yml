@@ -15,6 +15,7 @@ system:
   attackType: ranged
   range: 120'
   cost: 100
+  ammoType: arrows
 effects: []
 flags:
   base-knavery:

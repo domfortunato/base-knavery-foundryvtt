@@ -16,6 +16,7 @@ system:
   range: ''
   cost: 60
   qualityMax: 3
+  ammoType: bolts
 effects: []
 flags:
   base-knavery:

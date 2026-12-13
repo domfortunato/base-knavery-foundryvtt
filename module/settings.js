@@ -87,7 +87,7 @@ export const SETTING_GROUPS = [
       "#hp", "first-level-hp", "level-hp-rule",
       "#death", "death-rule", "hard-mode-wounds", "healing-rule",
       "#spells", "spell-rule", "spell-list",
-      "#combat", "advantage-mode", "attack-rule", "weapon-breaks-on-1", "initiative-rule",
+      "#combat", "advantage-mode", "attack-rule", "weapon-breaks-on-1", "ranged-ammo", "initiative-rule",
       "#money", "price-list", "coins-per-slot",
       "#advancement", "knave1e-xp", "treasure-xp",
     ],
@@ -125,6 +125,9 @@ export const registerSettings = () => {
   reg("advantage-mode", { label: "AdvantageMode", type: String, choices: ADVANTAGE_MODES, default: RULES_PRESETS["1e"]["advantage-mode"] });
   reg("roll-damage-default", { label: "RollDamageDefault", type: Boolean, default: true });
   reg("weapon-breaks-on-1", { label: "WeaponBreaks", type: Boolean, default: true });
+  // A house rule of this system (1.0.0, ammo.js), on in every world: a character's ranged shot uses up one of their
+  // ammo. Outside RULES_PRESETS, so it never changes which edition a world reads as (rules.js currentRules).
+  reg("ranged-ammo", { label: "RangedAmmo", type: Boolean, default: true });
   reg("show-traits", { label: "ShowTraits", type: Boolean, default: true, onChange: rerenderActorSheets });
   reg("change-log", { label: "ChangeLog", type: Boolean, default: true });
   reg("welcome-on-start", { label: "WelcomeOnStart", type: Boolean, default: true });

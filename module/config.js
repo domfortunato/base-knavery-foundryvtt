@@ -102,6 +102,12 @@ export const ARMOR_TYPES = ["shield", "helmet", "gambeson", "mail", "breastplate
 export const NPC_ROLES = ["monster", "npc", "hireling", "companion", "transport"];
 /** What kind of special an item is (user, 2026-11-14): any item type may be magic, a relic or a potion. */
 export const ITEM_KINDS = ["ordinary", "magic", "relic", "potion"];
+/**
+ * The ammo kinds a ranged weapon's Ammo field may name (ammo.js, 1.0.0): shipped stacks carry the kind
+ * (`flags.base-knavery.kind`, keys.js), and a stack without one is known by its name. Anything else typed in the
+ * field is the name of the GM's own ammo.
+ */
+export const AMMO_KINDS = ["arrows", "sling-stones", "bolts"];
 
 /** Career feature field types a custom career can add to the sheet. */
 export const FEATURE_TYPES = ["text", "number", "checkbox", "track", "die"];

@@ -18,7 +18,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright";
-import { SHOTS, VIEWPORT, joinAsGM, watchErrors, watchdog, withSettings } from "./lib.mjs";
+import { SHOTS, TIME_SCALE, VIEWPORT, joinAsGM, watchErrors, watchdog, withSettings } from "./lib.mjs";
+
+/** A wait in milliseconds, scaled for a slow server (MB_TIME_SCALE). */
+const T = (ms) => Math.round(ms * TIME_SCALE);
 
 const OUT = path.join(SHOTS, "i18n");
 fs.mkdirSync(OUT, { recursive: true });
@@ -148,11 +151,114 @@ await withSettings(page, async () => {
   await page.evaluate(() => game.knavery.openWelcome());
   await inspect("#knavery-welcome", "welcome");
   await page.evaluate(() => foundry.applications.instances.get("knavery-welcome")?.close());
-  await page.evaluate((x) => { import("/systems/base-knavery/module/rolls.js").then((m) => m.openAttack(game.actors.get(x))); }, id);
-  await inspect(".knavery-roll-prompt", "attack-window");
+  // A ranged weapon and its ammo (1.0.0): the item sheet's Ammo field, the Attack window's count and the card's line.
+  // The leg answers only the Attack window it opens, waits a bounded time, and deletes its items and chat cards.
+  const ammo = await page.evaluate(async (x) => {
+    const messages = game.messages.map((m) => m.id);
+    const [bow, arrows] = await game.actors.get(x).createEmbeddedDocuments("Item", [
+      { name: "Probe Longbow", type: "weapon", system: { damage: "d6", hands: 2, attackType: "ranged", ammoType: "arrows", equipped: true } },
+      { name: "Probe Arrows", type: "item", system: { quantity: 3, bundle: 20 } },
+    ], { knNoLog: true });
+    bow.sheet.render(true);
+    return { bow: bow.id, arrows: arrows.id, messages };
+  }, id);
+  let ammoField = {};
+  let ammoTag = null;
+  let shot = {};
+  try {
+    await page.waitForSelector(".knavery.sheet.item .kn-ammo-field", { timeout: T(10000) }).catch(() => {});
+    await inspect(".knavery.sheet.item", "item-sheet-ranged");
+    ammoField = await page.evaluate(() => {
+      const field = document.querySelector('.knavery.sheet.item .kn-ammo-field');
+      return { label: field?.querySelector("label")?.textContent.trim() ?? null, placeholder: field?.querySelector("input")?.getAttribute("placeholder") ?? null };
+    });
+    await page.evaluate(() => { for (const app of foundry.applications.instances.values()) if (app.document instanceof Item) app.close(); });
+    // The Attack window this step opens, never another on the page: marked, so the inspection and the clicks find it.
+    const opened = await page.evaluate(async ([x, scale]) => {
+      const prompts = () => [...foundry.applications.instances.values()]
+        .filter((a) => a instanceof foundry.applications.api.DialogV2 && a.element?.classList.contains("knavery-roll-prompt"));
+      const old = new Set(prompts());
+      const { openAttack } = await import("/systems/base-knavery/module/rolls.js");
+      globalThis.knProbeAttack = openAttack(game.actors.get(x)).then(() => true, () => true);
+      const end = Date.now() + 10000 * scale;
+      let app = null;
+      while (!app && Date.now() < end) {
+        app = prompts().find((a) => !old.has(a) && a.rendered) ?? null;
+        if (!app) await new Promise((res) => setTimeout(res, 100));
+      }
+      app?.element.setAttribute("data-kn-probe", "attack");
+      return !!app;
+    }, [id, TIME_SCALE]);
+    await inspect('.knavery-roll-prompt[data-kn-probe="attack"]', "attack-window");
+    // The Longbow's row and its count; then the shot, whose card carries the ammo line.
+    ammoTag = opened ? await page.evaluate((bowId) => {
+      const dlg = document.querySelector('.knavery-roll-prompt[data-kn-probe="attack"]');
+      const input = dlg?.querySelector(`input[name="weapon"][value="${bowId}"]`);
+      if (input) { input.checked = true; input.dispatchEvent(new Event("change", { bubbles: true })); }
+      const dmg = dlg?.querySelector('input[name="rollDamage"]');
+      if (dmg) dmg.checked = false;
+      const target = dlg?.querySelector('select[name="target"]');
+      if (target) target.value = "";
+      return input?.closest(".kn-attack-weapon")?.querySelector(".kn-ammo-tag")?.textContent.trim() ?? null;
+    }, ammo.bow) : null;
+    shot = opened ? await page.evaluate(async (scale) => {
+      const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+      const seen = new Set(game.messages.map((m) => m.id));
+      const straight = document.querySelector('.knavery-roll-prompt[data-kn-probe="attack"] footer button[data-action="normal"]');
+      if (!straight) return { clicked: false };
+      straight.click();
+      const settled = await Promise.race([globalThis.knProbeAttack, wait(15000 * scale).then(() => false)]);
+      if (!settled) return { clicked: true, settled: false };
+      const end = Date.now() + 10000 * scale;
+      let msg = null;
+      while (!msg && Date.now() < end) {
+        msg = game.messages.contents.findLast((m) => !seen.has(m.id) && m.getFlag("base-knavery", "attack")) ?? null;
+        if (!msg) await wait(100);
+      }
+      const card = msg ? new DOMParser().parseFromString(msg.content, "text/html").body : null;
+      return { clicked: true, settled: true, id: msg?.id ?? null, note: card?.querySelector(".kn-ammo-note")?.textContent.trim() ?? null };
+    }, TIME_SCALE) : { opened: false };
+    if (shot.id) {
+      const card = `#chat .chat-message[data-message-id="${shot.id}"]`;
+      await page.waitForSelector(card, { timeout: T(5000) }).catch(() => {});
+      await inspect(card, "chat-ammo");
+    }
+  } finally {
+    // The window closed; the leg's items and every chat card it made, deleted.
+    await page.evaluate(async ([x, q, scale]) => {
+      for (const app of [...foundry.applications.instances.values()]) {
+        if (app instanceof foundry.applications.api.DialogV2 && app.element?.dataset.knProbe === "attack") await app.close();
+      }
+      delete globalThis.knProbeAttack;
+      const actor = game.actors.get(x);
+      const rows = [q.bow, q.arrows].filter((i) => actor?.items.has(i));
+      if (rows.length) await actor.deleteEmbeddedDocuments("Item", rows, { knNoLog: true });
+      for (let i = 0; i < 2; i++) {
+        const fresh = game.messages.filter((m) => !q.messages.includes(m.id)).map((m) => m.id);
+        if (fresh.length) await ChatMessage.implementation.deleteDocuments(fresh);
+        await new Promise((res) => setTimeout(res, 500 * scale));
+      }
+    }, [id, ammo, TIME_SCALE]).catch(() => {});
+  }
+  ok([ammoField.label, ammoField.placeholder, ammoTag, shot.note].every((t) => typeof t === "string" && t.startsWith("⟦")),
+    "the ranged weapon's Ammo field, the Attack window's ammo count and the card's ammo line come from the language file",
+    JSON.stringify({ ammoField, ammoTag, shot }));
   await page.evaluate(() => { for (const app of [...foundry.applications.instances.values()]) if (app instanceof foundry.applications.api.DialogV2) app.close(); });
   await page.evaluate(() => { game.knavery.openCreateItem(); });
   await inspect(".knavery-create-item", "create-item");
+  // A ranged weapon in Create Item shows its Ammo field (after the window's own re-render).
+  await page.evaluate(() => {
+    const sel = document.querySelector('.knavery-create-item select[name="attackType"]');
+    if (sel) { sel.value = "ranged"; sel.dispatchEvent(new Event("change", { bubbles: true })); }
+  });
+  const ciShown = await page.waitForSelector(".knavery-create-item .kn-ammo-field", { timeout: T(5000) }).then(() => true, () => false);
+  await inspect(".knavery-create-item", "create-item-ranged");
+  const ciAmmo = await page.evaluate(() => {
+    const field = document.querySelector(".knavery-create-item .kn-ammo-field");
+    return { label: field?.querySelector("label")?.textContent.trim() ?? null, placeholder: field?.querySelector("input")?.getAttribute("placeholder") ?? null };
+  });
+  ok(ciShown && [ciAmmo.label, ciAmmo.placeholder].every((t) => typeof t === "string" && t.startsWith("⟦")),
+    "Create Item shows a ranged weapon's Ammo field, its label and placeholder from the language file", JSON.stringify({ ciShown, ciAmmo }));
   await page.evaluate(() => { for (const app of [...foundry.applications.instances.values()]) if (app.id !== "sidebar" && app.options?.classes?.includes?.("knavery") && !(app.document)) app.close(); });
   await page.evaluate(() => { game.knavery.openTableImporter(); });
   await inspect(".knavery-importer-dialog", "table-importer");

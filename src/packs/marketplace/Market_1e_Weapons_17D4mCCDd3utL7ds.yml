@@ -7,7 +7,7 @@ _key: '!tables!17D4mCCDd3utL7ds'
 name: 'Market 1e: Weapons'
 img: icons/svg/coins.svg
 description: <p>From <i>Knave</i> (first edition) by Ben Milton, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).</p>
-formula: 1d18
+formula: 1d20
 replacement: true
 displayRoll: true
 results:
@@ -243,6 +243,32 @@ results:
     range:
       - 18
       - 18
+    drawn: false
+    flags: {}
+  - _id: 6drzQpDixMo6o03K
+    _key: '!tables.results!17D4mCCDd3utL7ds.6drzQpDixMo6o03K'
+    type: document
+    name: Sling Stones (20)
+    description: ''
+    img: systems/base-knavery/art/game-icons/stone/stone-pile.svg
+    documentUuid: Compendium.base-knavery.gear-1e.Item.7WgFnHT7KjdOmS2r
+    weight: 1
+    range:
+      - 19
+      - 19
+    drawn: false
+    flags: {}
+  - _id: CUDrnMaBF0BlyZbb
+    _key: '!tables.results!17D4mCCDd3utL7ds.CUDrnMaBF0BlyZbb'
+    type: document
+    name: Crossbow Bolts (20)
+    description: ''
+    img: systems/base-knavery/art/game-icons/weapons/arrowhead.svg
+    documentUuid: Compendium.base-knavery.gear-1e.Item.wvXxuJCrSa48Wjjx
+    weight: 1
+    range:
+      - 20
+      - 20
     drawn: false
     flags: {}
 flags:

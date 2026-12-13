@@ -118,6 +118,10 @@
     "Crossbow": {
       "name": "Crossbow"
     },
+    "Crossbow Bolts (20)": {
+      "name": "Crossbow Bolts (20)",
+      "description": "<p>Twenty bolts for a crossbow, a slot's worth. This system's addition to the shop, not part of Knave 1e, whose price list sells arrows only: priced like the arrows, a house price.</p>"
+    },
     "Crowbar": {
       "name": "Crowbar"
     },
@@ -345,6 +349,10 @@
     },
     "Sling": {
       "name": "Sling"
+    },
+    "Sling Stones (20)": {
+      "name": "Sling Stones (20)",
+      "description": "<p>Twenty stones for a sling, a slot's worth. This system's addition to the shop, not part of Knave 1e, whose price list sells arrows only: priced like the arrows, a house price.</p>"
     },
     "Sloop": {
       "name": "Sloop"
