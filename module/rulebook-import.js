@@ -24,7 +24,7 @@ import { F, L, listOf } from "./i18n.js";
 import { COMBINED_TABLES, RULEBOOK_TABLES } from "./rulebook-catalogue.js";
 import { bookPageReader, capitalise, parseTable, readLayout, splitNamed } from "./rulebook-tables.js";
 import { loadPdfjs, rulebookPath, hasRulebook } from "./rulebook.js";
-import { parseRows } from "./table-importer.js";
+import { parseRows, replaceResults } from "./table-importer.js";
 import { offerRulesSwitch } from "./rules.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -256,8 +256,8 @@ export const writeRulebookTables = async (tables) => {
       table = null;
     }
     if (table) {
-      await table.deleteEmbeddedDocuments("TableResult", table.results.map((r) => r.id));
-      await table.createEmbeddedDocuments("TableResult", results);
+      // New rows first, the old ones after (table-importer.js): a failed write leaves the table, and its hash, as they were.
+      await replaceResults(table, results);
       await table.update({ formula: t.formula, folder: table.folder?.id ?? folder.id, flags });
       report.replaced.push(t.name);
     } else {

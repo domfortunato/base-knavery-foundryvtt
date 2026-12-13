@@ -153,7 +153,21 @@ await withSettings(page, async () => {
     const out = { formula: t.formula, folder: t.folder?.getFlag("base-knavery", "rulebookFolder") ?? false, status: m.tableStatus(spec.name) };
     const rows = t.results.contents.map((r) => ({ range: r.range, text: r.name }));
     out.rebuild = await m.writeRulebookTables([{ ...spec, rows }]);
-    await game.tables.getName(spec.name).results.contents[0].update({ name: "Edited by the GM" });
+    const tbl = game.tables.getName(spec.name);
+    out.rebuilt = { rows: tbl.results.size, status: m.tableStatus(spec.name) };
+    // A rebuild whose write fails keeps the old rows, so the hash still matches and the next rebuild still
+    // replaces: once when the write throws, once when a module's preCreate hook turns every row away (core then
+    // resolves short without throwing).
+    const failing = async () => {
+      const rejected = await m.writeRulebookTables([{ ...spec, rows: rows.map((r) => ({ ...r, text: `${r.text} (new)` })) }]).then(() => false, () => true);
+      return { rejected, rows: tbl.results.size, old: tbl.results.contents.every((r) => !r.name.endsWith("(new)")), status: m.tableStatus(spec.name) };
+    };
+    tbl.createEmbeddedDocuments = async () => { throw new Error("probe: the write fails"); };
+    try { out.thrown = await failing(); } finally { delete tbl.createEmbeddedDocuments; }
+    const refuse = Hooks.on("preCreateTableResult", () => false);
+    try { out.refused = await failing(); } finally { Hooks.off("preCreateTableResult", refuse); }
+    // ?. so an emptied table (a failed write above) still reaches the labelled checks below.
+    await game.tables.getName(spec.name).results.contents[0]?.update({ name: "Edited by the GM" });
     out.afterEdit = m.tableStatus(spec.name);
     out.editedRebuild = await m.writeRulebookTables([{ ...spec, rows }]);
     out.kept = game.tables.getName(spec.name).results.contents.some((r) => r.name === "Edited by the GM");
@@ -164,7 +178,11 @@ await withSettings(page, async () => {
     return out;
   }, SPEC);
   ok(built.formula === "1d6" && built.folder && built.status === "replace", "rulebook tables: built into the world's folder", JSON.stringify(built));
-  ok(built.rebuild.replaced.includes(SPEC.name), "rulebook tables: a rebuild replaces an unchanged table", JSON.stringify(built.rebuild));
+  ok(built.rebuild.replaced.includes(SPEC.name) && built.rebuilt.rows === 6 && built.rebuilt.status === "replace",
+    "rulebook tables: a rebuild replaces an unchanged table, neither doubled nor emptied", JSON.stringify({ rebuild: built.rebuild, rebuilt: built.rebuilt }));
+  for (const [how, r] of [["throws", built.thrown], ["is turned away by a hook", built.refused]]) {
+    ok(r.rejected && r.rows === 6 && r.old && r.status === "replace", `rulebook tables: a rebuild whose write ${how} keeps the old rows`, JSON.stringify(r));
+  }
   ok(built.afterEdit === "keep" && built.editedRebuild.kept.includes(SPEC.name) && built.kept, "rulebook tables: a table the GM edited is kept", JSON.stringify(built));
   ok(built.handStatus === "keep" && built.handRebuild.kept.includes("Probe Hand Table") && built.handKept, "rulebook tables: a table the GM imported is kept", JSON.stringify(built));
   await page.evaluate(async () => {

@@ -50,10 +50,29 @@ export const parseRows = (raw) => {
 };
 
 /**
- * Create or update the world table `name` from rows. The new rows are built and
- * written BEFORE the old ones go: a link that names no document becomes a plain
- * text row (counted in `report.unlinked` when a report object is passed), and
- * if writing fails the table is left as it was rather than emptied.
+ * Put `results` (TableResult data) in place of a table's rows, or after them with `append`. The new rows
+ * are written BEFORE the old ones go, and the old ones go only once every new row is there: if writing
+ * fails, or a module's preCreate hook turns rows away (core then resolves short without throwing), this
+ * throws, takes back any rows it did write, and leaves the table as it was rather than emptied. The table
+ * importer and the book's table build (rulebook-import.js) both write through here.
+ * @returns {Promise<TableResult[]>} the rows written
+ */
+export const replaceResults = async (table, results, { append = false } = {}) => {
+  const old = append ? [] : table.results.map((r) => r.id);
+  const made = results.length ? await table.createEmbeddedDocuments("TableResult", results) : [];
+  if (made.length !== results.length) {
+    if (made.length) await table.deleteEmbeddedDocuments("TableResult", made.map((r) => r.id));
+    throw new Error(`Base Knavery | ${made.length} of ${results.length} rows written to "${table.name}"; its old rows are kept`);
+  }
+  if (old.length) await table.deleteEmbeddedDocuments("TableResult", old);
+  return made;
+};
+
+/**
+ * Create or update the world table `name` from rows. A link that names no
+ * document becomes a plain text row (counted in `report.unlinked` when a report
+ * object is passed). The rows go in through replaceResults, so if writing fails
+ * the table is left as it was rather than emptied.
  * @returns {Promise<RollTable>}
  */
 export const importRows = async (name, rows, { mode = "replace", formula = "", report = null, useAs = "" } = {}) => {
@@ -65,7 +84,6 @@ export const importRows = async (name, rows, { mode = "replace", formula = "", r
     const others = game.tables.filter((t) => t.id !== table.id && t.getFlag(FLAG_SCOPE, "key") === key);
     for (const t of others) await t.unsetFlag(FLAG_SCOPE, "key");
   }
-  const old = mode === "replace" ? table.results.map((r) => r.id) : [];
   const offset = mode === "append" ? Math.max(0, ...table.results.map((r) => r.range[1])) : 0;
   const results = [];
   let unlinked = 0;
@@ -82,8 +100,8 @@ export const importRows = async (name, rows, { mode = "replace", formula = "", r
       results.push({ type: CONST.TABLE_RESULT_TYPES.TEXT, name: r.text || r.uuid || "", description: "", range, weight });
     }
   }
-  if (results.length) await table.createEmbeddedDocuments("TableResult", results);
-  if (old.length) await table.deleteEmbeddedDocuments("TableResult", old);
+  // Only "replace" takes the old rows away, as before: any other mode keeps them.
+  await replaceResults(table, results, { append: mode !== "replace" });
   const top = Math.max(1, ...table.results.map((r) => r.range[1]));
   await table.update({ formula: formula || `1d${top}`, [`flags.${FLAG_SCOPE}.imported`]: true, [`flags.${FLAG_SCOPE}.key`]: key });
   if (report) report.unlinked = unlinked;

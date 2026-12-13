@@ -270,11 +270,19 @@ await withSettings(gm, async () => {
     const t = await game.knavery.importRows("Probe Import", game.knavery.parseRows("1 New A\n2 @UUID[Item.nopeNopeNopeNope]{Gone}"), { report });
     const rows = t.results.contents.map((r) => ({ name: r.name, type: r.type })).sort((x, y) => x.name.localeCompare(y.name));
     const same = t0.id === t.id;
+    // A write that a module's preCreate hook turns away (core resolves short, without throwing) rejects and keeps the rows.
+    const refuse = Hooks.on("preCreateTableResult", () => false);
+    let refused;
+    try {
+      refused = await game.knavery.importRows("Probe Import", game.knavery.parseRows("1 Newer A\n2 Newer B")).then(() => false, () => true);
+    } finally { Hooks.off("preCreateTableResult", refuse); }
+    const kept = t.results.contents.map((r) => r.name).sort((x, y) => x.localeCompare(y)).join("|") === rows.map((r) => r.name).join("|");
     await t.delete();
-    return { rows, unlinked: report.unlinked, same };
+    return { rows, unlinked: report.unlinked, same, refused, kept };
   });
   ok(imp.same && imp.rows.length === 2 && imp.rows.every((r) => r.type === "text") && imp.unlinked === 1,
     "a dead @UUID link imports as a text row, and the old rows are replaced", JSON.stringify(imp));
+  ok(imp.refused && imp.kept, "an import whose rows are turned away fails and leaves the table as it was", JSON.stringify(imp));
 
   });
   // 10. A rulebook-built table that the GM links or re-formulas counts as theirs.

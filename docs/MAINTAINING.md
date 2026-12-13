@@ -401,7 +401,9 @@ puts every rule back.
   of the same name as the shell. **Use as** makes a table under any name stand for one of the system's.
   **Use as** offers `SYSTEM_TABLE_NAMES` ([config.js](../module/config.js)), the tables the dashboard's
   Tables page lists, in the same order, and three 2e market aisles; the name field suggests those and
-  every world table.
+  every world table. The importer and the book's build both replace a table's rows through
+  `replaceResults`: the new rows are written first and the old ones go only once all are in, so a
+  failed write leaves the table (and a built table's hash) as it was.
 
 ### 2.4 Common reports and where to look
 
