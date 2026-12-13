@@ -44,7 +44,7 @@
     {{/each}}
   </ul>
   {{/if}}
-  {{#if maneuver}}<p class="card-note maneuver"><i class="fas fa-person-running"></i> {{localize "KNAVERY.Roll.FreeManeuver"}}</p>{{/if}}
+  {{#if maneuver}}<p class="card-note maneuver" data-tooltip="KNAVERY.Roll.FreeManeuverTip"><i class="fas fa-person-running"></i> {{localize "KNAVERY.Roll.FreeManeuver"}}</p>{{/if}}
   {{#if power}}<p class="card-note power"><i class="fas fa-hammer"></i> {{localize "KNAVERY.Roll.PowerAttackUsed"}}</p>{{/if}}
   {{#if crit}}<p class="card-note crit"><i class="fas fa-star"></i> {{localize "KNAVERY.Roll.Natural20"}}</p>{{/if}}
   {{#if fumble}}<p class="card-note fumble"><i class="fas fa-heart-crack"></i> {{localize "KNAVERY.Roll.Natural1"}}</p>{{/if}}

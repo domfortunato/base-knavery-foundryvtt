@@ -591,6 +591,7 @@
       "Hit": "Hit",
       "Miss": "Miss",
       "FreeManeuver": "21 or more: a free maneuver as well.",
+      "FreeManeuverTip": "No roll is needed: the attacker says what they do, and the GM agrees.",
       "Natural1": "A natural 1.",
       "Natural20": "A natural 20: a critical hit. One more damage die, and the target's armor loses a point of quality.",
       "WeaponBroken": "The weapon breaks.",

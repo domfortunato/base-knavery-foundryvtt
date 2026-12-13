@@ -3275,6 +3275,101 @@ await withSettings(gm, async () => {
     ok(r.guide.page === "the-game-master-s-dashboard-gm" && r.guide.anchors, "the Guide's pages carry keys and its headings the dashboard's anchors", JSON.stringify(r.guide));
   });
 
+  /* ------------------------------------------------------------------ */
+  await section("39. Maneuvers (1.0.0, issue #2): the 2e free-maneuver line says no roll is needed; none under 1e; the Guide explains maneuvers and stunts.", async () => {
+    const r = await gm.evaluate(async ([sys, scale]) => {
+      const ns = "base-knavery";
+      const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+      // Poll until fn() gives something, for at most ms (scaled like T()).
+      const until = async (fn, ms) => {
+        const end = Date.now() + ms * scale;
+        let v = fn();
+        while (!v && Date.now() < end) { await wait(100); v = fn(); }
+        return v;
+      };
+      const R = await import(`${sys}/rules.js`);
+      const keys = await import(`${sys}/keys.js`);
+      const { openAttack } = await import(`${sys}/rolls.js`);
+      const TIP = "KNAVERY.Roll.FreeManeuverTip";
+      const before = Object.fromEntries(R.RULE_KEYS.map((k) => [k, game.settings.get(ns, k)]));
+      // No equipped weapon: the Attack window offers only Improvised (d4, STR, nothing to break or wear).
+      const knave = await Actor.create({ name: "Probe Maneuver Knave", type: "character", system: { abilities: { STR: { value: 1 } } } });
+      const made = []; // the attack cards this section posts, deleted at the end
+      // The same attack each time: Other modifier 30, no target, no damage, Straight. Its total is at least 32.
+      const attack = async () => {
+        const seen = new Set(game.messages.map((m) => m.id)); // only a card this attack posts counts
+        const pr = openAttack(knave);
+        const dlg = await until(() => [...document.querySelectorAll(".knavery-roll-prompt")].at(-1), 10000);
+        await wait(300 * scale); // the window's render hook (the Target list, Power attack) has run
+        const mod = dlg?.querySelector('input[name="modifier"]');
+        if (mod) mod.value = "30";
+        const target = dlg?.querySelector('select[name="target"]');
+        if (target) target.value = "";
+        const dmg = dlg?.querySelector('input[name="rollDamage"]');
+        if (dmg) dmg.checked = false;
+        const straight = dlg?.querySelector('footer button[data-action="normal"]');
+        if (!straight) return { msg: false, dialog: !!dlg }; // no window to answer: the roll would wait for ever
+        straight.click();
+        await pr;
+        const msg = await until(() => game.messages.contents.findLast((m) => !seen.has(m.id) && m.speaker?.actor === knave.id && m.getFlag(ns, "attack")), 10000);
+        if (!msg) return { msg: false };
+        made.push(msg.id);
+        // The card as the chat log shows it, else as the message stores it.
+        const shown = await until(() => document.querySelector(`#chat .chat-message[data-message-id="${msg.id}"] .knavery-roll-card`), 5000);
+        const card = shown ?? new DOMParser().parseFromString(msg.content, "text/html").body;
+        const line = card.querySelector(".card-note.maneuver");
+        // Hover it: the tooltip shows the localized text.
+        let hover = null;
+        if (line && shown) {
+          try { game.tooltip.activate(line); hover = game.tooltip.tooltip?.textContent.trim() ?? null; } catch { hover = null; } finally { game.tooltip.deactivate(); }
+        }
+        return {
+          msg: true, total: msg.getFlag(ns, "attack")?.total ?? null, line: !!line,
+          text: line?.textContent.trim() ?? "", key: line?.dataset.tooltip ?? null, hover,
+        };
+      };
+      const out = {
+        tip: game.i18n.has(TIP) ? game.i18n.localize(TIP) : null,
+        free: game.i18n.localize("KNAVERY.Roll.FreeManeuver"),
+      };
+      try {
+        canvas.tokens?.setTargets([], { mode: "replace" });
+        await R.applyRules("2e");
+        out.e2 = await attack();
+        await R.applyRules("1e");
+        out.e1 = await attack();
+      } finally {
+        for (const [k, v] of Object.entries(before)) if (game.settings.get(ns, k) !== v) await game.settings.set(ns, k, v);
+        out.restored = R.RULE_KEYS.every((k) => game.settings.get(ns, k) === before[k]);
+        for (const id of made) await game.messages.get(id)?.delete();
+        await knave.delete();
+      }
+      // The Guide: a "Maneuvers and stunts" heading on Rolling and Fighting and on Combat (GM), and the GM's
+      // paragraph says to type the knave's score as the Difficulty, never its defense.
+      const guide = await game.packs.get(`${ns}.guide`).getDocuments();
+      const toc = (title) => {
+        const page = keys.findByKey(guide[0].pages, title);
+        return page ? foundry.documents.JournalEntryPage.buildTOC(new DOMParser().parseFromString(page.text.content, "text/html").body) : {};
+      };
+      const rolling = toc("Rolling and Fighting (players)");
+      const combat = toc("Combat, Damage and Morale (GM)");
+      const gmText = combat["combat-maneuvers-and-stunts"]?.element?.nextElementSibling?.textContent ?? "";
+      out.guide = {
+        rolling: !!rolling["rolling-maneuvers-and-stunts"], combat: !!combat["combat-maneuvers-and-stunts"],
+        score: /score/.test(gmText) && /never its defense/.test(gmText),
+      };
+      return out;
+    }, [SYS, TIME_SCALE]);
+    // The 1e leg rides in the same check: alone it would pass before 1.0.0 too.
+    ok(r.e2?.msg && r.e2.total >= 21 && r.e2.line && r.e2.text === r.free && r.e2.key === "KNAVERY.Roll.FreeManeuverTip"
+      && /no roll/i.test(r.tip ?? "") && (r.e2.hover === null || r.e2.hover === r.tip)
+      && r.e1?.msg && r.e1.total >= 21 && !r.e1.line && r.restored,
+    "Knave 2e: an attack of 21 or more keeps its free-maneuver line, whose tooltip says no roll is needed; the same attack under Knave 1e shows no line; the rules are put back",
+    JSON.stringify(r));
+    ok(r.guide.rolling && r.guide.combat && r.guide.score,
+      "the Guide explains maneuvers and stunts on Rolling and Fighting, and on Combat (GM): the knave's score as the Difficulty, never its defense", JSON.stringify(r.guide));
+  });
+
   // Cleanup.
   await gm.evaluate(async (tables) => {
     for (const app of [...foundry.applications.instances.values()]) if (app.id !== "sidebar") app.close?.();

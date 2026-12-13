@@ -298,6 +298,14 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   companions are an NPC role made by Create NPC (`system.employer`); Carouse (Dice) and Forage (Time) run the
   book's procedures with the numbers only.
 
+- Issue #2 and 1.0.0 (user rulings 2026-12-12):
+  - Maneuvers: the Guide explains them (a "Maneuvers and stunts" heading on Rolling and Fighting and on Combat
+    (GM)), and the 2e free-maneuver line (`.card-note.maneuver`, key `KNAVERY.Roll.FreeManeuver`) gets a tooltip
+    (`FreeManeuverTip`): no roll, the attacker says what they do and the GM agrees. Its trigger stays any 2e attack
+    total of 21+, hit or miss (2e p20 sets no hit condition). A maneuver or stunt is an ordinary check with the
+    foe's SCORE (a monster's level) typed as Difficulty, never its defense (`rollCheck` adds the 11). Nothing more
+    for 1.0.0: no Maneuver choice in the Attack window, no prompt on Apply, no 1e free-stunt switch.
+
 
 ## Foundry v14 gotchas met so far
 - A user may be signed in in several tabs, and each tab is that user: `game.user.isActiveGM` holds in every tab of

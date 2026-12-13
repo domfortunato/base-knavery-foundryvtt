@@ -28,6 +28,10 @@
 - Fixed: switching "Coins take slots" in Configure Inventory only redrew open sheets; every character and NPC kept
   counting its coins the old way. It now recomputes them at once.
 - Fixed: Create NPC posted a change-log card when it named a new person or hireling.
+- **Maneuvers and stunts** in the Guide. Rolling and Fighting says how to try one, under Knave 2e or Knave 1e: a
+  check of the ability that fits, with the foe's score (or a monster's level) as the Difficulty. The Combat page
+  shows the Game Master how to roll a monster's. Under Knave 2e, hovering an attack card's "21 or more: a free
+  maneuver as well." line says no roll is needed: the attacker says what they do, and the GM agrees.
 
 ## 0.4.4
 
