@@ -45,37 +45,39 @@
             {{/if}}
             <input class="pronouns-input" type="text" name="system.pronouns" value="{{source.pronouns}}" maxlength="24" placeholder="{{localize 'KNAVERY.Pronouns'}}" />
           </div>
+          {{!-- Each label and its control wrap together (.kn-field-pair): a narrow sheet moved Belongs to's box
+                onto the next row without its label. No employer reads "No one yet", as in Create NPC. --}}
           <div class="npc-role-line">
-            <label>{{localize "KNAVERY.Role.Label"}}</label>
+            <span class="kn-field-pair"><label>{{localize "KNAVERY.Role.Label"}}</label>
             <select name="system.role" {{#if transportLocked}}disabled{{/if}}>
               {{#each roles}}<option value="{{this.value}}" {{#if (eq this.value ../system.role)}}selected{{/if}}>{{this.label}}</option>{{/each}}
-            </select>
+            </select></span>
             {{#if isTransport}}
-            <label>{{localize "KNAVERY.Speed"}}</label>
-            <input type="text" name="system.speed" value="{{source.speed}}" class="short-input" {{#if transportLocked}}disabled{{/if}} />
-            <label data-tooltip="KNAVERY.Transport.BelongsToTip">{{localize "KNAVERY.Transport.BelongsTo"}}</label>
+            <span class="kn-field-pair"><label>{{localize "KNAVERY.Speed"}}</label>
+            <input type="text" name="system.speed" value="{{source.speed}}" class="short-input" {{#if transportLocked}}disabled{{/if}} /></span>
+            <span class="kn-field-pair"><label data-tooltip="KNAVERY.Transport.BelongsToTip">{{localize "KNAVERY.Transport.BelongsTo"}}</label>
             <select name="system.employer" class="employer-select kn-belongs-to" {{#unless isGM}}disabled{{/unless}}>
-              <option value="">—</option>
+              <option value="">{{localize "KNAVERY.Npc.NoOne"}}</option>
               {{#each employers}}<option value="{{this.id}}" {{#if this.selected}}selected{{/if}}>{{this.name}}</option>{{/each}}
-            </select>
+            </select></span>
             {{else}}
-            <label>{{localize "KNAVERY.Movement"}}</label>
-            <input type="text" name="system.movement" value="{{source.movement}}" class="short-input" />
-            <label data-tooltip="KNAVERY.NumberAppearingTip">{{localize "KNAVERY.NumberAppearing"}}</label>
-            <input type="text" name="system.numberAppearing" value="{{source.numberAppearing}}" class="short-input" />
+            <span class="kn-field-pair"><label>{{localize "KNAVERY.Movement"}}</label>
+            <input type="text" name="system.movement" value="{{source.movement}}" class="short-input" /></span>
+            <span class="kn-field-pair"><label data-tooltip="KNAVERY.NumberAppearingTip">{{localize "KNAVERY.NumberAppearing"}}</label>
+            <input type="text" name="system.numberAppearing" value="{{source.numberAppearing}}" class="short-input" /></span>
             {{/if}}
             {{#if (eq system.role "hireling")}}
-            <label data-tooltip="KNAVERY.WageTip">{{localize "KNAVERY.Wage"}}</label>
+            <span class="kn-field-pair"><label data-tooltip="KNAVERY.WageTip">{{localize "KNAVERY.Wage"}}</label>
             <span class="kn-wage-field"><input type="number" min="0" step="1" name="system.wage" value="{{source.wage}}" class="short-input" data-dtype="Number" />
               <select name="system.wagePeriod" class="kn-wage-period" data-tooltip="KNAVERY.WagePeriodTip">
                 <option value="month" {{#if (eq source.wagePeriod "month")}}selected{{/if}}>{{localize "KNAVERY.WagePeriod.month"}}</option>
                 <option value="day" {{#if (eq source.wagePeriod "day")}}selected{{/if}}>{{localize "KNAVERY.WagePeriod.day"}}</option>
-              </select></span>
-            <label data-tooltip="KNAVERY.EmployerTip">{{localize "KNAVERY.Employer"}}</label>
+              </select></span></span>
+            <span class="kn-field-pair"><label data-tooltip="KNAVERY.EmployerTip">{{localize "KNAVERY.Employer"}}</label>
             <select name="system.employer" class="employer-select" {{#unless isGM}}disabled{{/unless}}>
-              <option value="">—</option>
+              <option value="">{{localize "KNAVERY.Npc.NoOne"}}</option>
               {{#each employers}}<option value="{{this.id}}" {{#if this.selected}}selected{{/if}}>{{this.name}}</option>{{/each}}
-            </select>
+            </select></span>
             {{/if}}
           </div>
           {{#unless isTransport}}

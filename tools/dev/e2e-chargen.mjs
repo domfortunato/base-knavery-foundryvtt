@@ -4604,6 +4604,30 @@ await withSettings(gm, async () => {
           playerOwns: game.users.some((u) => !u.isGM && b.testUserPermission(u, "OWNER")), capacity: b.system.capacity,
         } : null;
 
+        // Its sheet's Belongs to (and a hireling's Employer): the label and its box wrap together, on one row, and no
+        // one reads "No one yet" (user, 2026-12-13: the box had wrapped below its label as an unlabelled "—").
+        const until = async (fn, ms) => {
+          const end = Date.now() + ms * scale;
+          let v = fn();
+          while (!v && Date.now() < end) { await wait(100); v = fn(); }
+          return v;
+        };
+        const field = async (actor, selector, labelKey) => {
+          const sel = await until(() => actor.sheet.element?.querySelector(selector), 5000);
+          const pair = sel?.closest(".kn-field-pair") ?? null;
+          const label = pair?.querySelector("label") ?? null;
+          const [lr, sr] = [label?.getBoundingClientRect(), sel?.getBoundingClientRect()];
+          return {
+            found: !!sel, value: sel?.value ?? null, empty: sel?.options[0]?.textContent.trim() ?? null, shown: sel?.selectedOptions[0]?.textContent.trim() ?? null,
+            label: label?.textContent.trim() ?? null, wantLabel: game.i18n.localize(labelKey), want: game.i18n.localize("KNAVERY.Npc.NoOne"),
+            oneRow: !!(lr && sr) && Math.abs((lr.top + lr.height / 2) - (sr.top + sr.height / 2)) < sr.height / 2,
+          };
+        };
+        out.belongs = b ? await field(b, "select.kn-belongs-to", "KNAVERY.Transport.BelongsTo") : null;
+        const hire = await N.createNpc({ kind: "hireling", name: "Probe Carrier Porter" });
+        track();
+        out.employerField = hire ? await field(hire, 'select[name="system.employer"]', "KNAVERY.Employer") : null;
+
         // An item the list does not offer (the Dog, which carries nothing; a made-up uuid) makes nothing.
         const index = await game.packs.get(`${ns}.gear`).getIndex();
         const dog = [...index].find((e) => e.name === "Dog");
@@ -4672,6 +4696,12 @@ await withSettings(gm, async () => {
     ok(n.name === "Probe Carrier Spare" && n.token === n.name && n.employer === "" && n.observer && !n.playerOwns && n.capacity === 50,
       "with Belongs to left at No one yet and a name typed, it takes that name (its token too), belongs to no one, and every player observes it",
       JSON.stringify(n));
+    const bf = a.belongs ?? {};
+    const ef = a.employerField ?? {};
+    ok(bf.found && bf.value === "" && bf.empty === bf.want && bf.shown === bf.want && bf.label === bf.wantLabel && bf.oneRow
+      && ef.found && ef.value === "" && ef.empty === ef.want && ef.shown === ef.want && ef.label === ef.wantLabel && ef.oneRow,
+    "the animal's sheet shows Belongs to beside its box, reading \"No one yet\" when it belongs to no one; a hireling's Employer the same",
+    JSON.stringify({ belongs: bf, employer: ef }));
     ok(a.refused?.dog && a.refused.dogMade && a.refused.fakeMade && a.refused.added === 0,
       "an item the list does not offer (the Dog, which carries nothing; a made-up uuid) makes nothing", JSON.stringify(a.refused));
     ok(a.list1e?.donkey === 50 && a.list1e.only1e && a.list1e.noMule,

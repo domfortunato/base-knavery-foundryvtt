@@ -4405,6 +4405,8 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery .npc-role-line label { font-weight: bold; font-variant: small-caps; }
 .knavery .npc-role-line select { width: auto; flex: 0 1 140px; }
 .knavery .npc-role-line .short-input { width: 54px; flex: 0 0 54px; text-align: center; }
+/* A label and its control wrap as one: the line breaks between pairs, never inside one. */
+.knavery .npc-role-line .kn-field-pair { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
 .knavery-head-counters { grid-template-columns: 1fr 1fr; margin-top: auto; align-self: stretch; }
 /* The narrow character head: a smaller portrait, pronouns under the name, lines that wrap. */
 .knavery.sheet.actor:not(.knavery-npc-sheet) .knavery-head { grid-template-columns: 104px 1fr; }
