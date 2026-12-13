@@ -3496,7 +3496,12 @@ await withSettings(gm, async () => {
     try {
       seen = r.pubId ? await alice.waitForFunction((id) => !!game.messages.get(id), r.pubId, { timeout: T(10000) }).then(() => true, () => false) : false;
       await alice.waitForTimeout(T(1000));
-      whisperedToAlice = r.gmId ? await alice.evaluate((id) => !!game.messages.get(id), r.gmId) : null;
+      // Core sends a whisper to every client and hides it from all but its author and recipients (ChatMessage#visible),
+      // so "reaches" is what Alice can see: the message visible to her, or drawn in her chat log.
+      whisperedToAlice = r.gmId ? await alice.evaluate((id) => {
+        const m = game.messages.get(id);
+        return !!m && (m.visible || !!document.querySelector(`#chat .chat-message[data-message-id="${id}"]`));
+      }, r.gmId) : null;
     } finally {
       await gm.evaluate(async () => {
         for (const id of globalThis.knProbePostCards ?? []) await game.messages.get(id)?.delete();
@@ -3510,7 +3515,7 @@ await withSettings(gm, async () => {
       && !p.secret && p.speaker && p.whisper.length === 0 && seen,
     "clicking it posts the item's card in public: its name, picture, type and kind, tags and description, without the secret block, as the knave; Alice sees it", JSON.stringify({ pub: r.pub, seen }));
     ok(r.gm?.card && r.gm.whisper.length > 0 && r.gm.whisper.every((id) => r.gmUsers.includes(id)) && !r.gm.secret && whisperedToAlice === false,
-      "with the chat on GM-only, the card is whispered to the GMs and never reaches Alice", JSON.stringify({ gm: r.gm, whisperedToAlice }));
+      "with the chat on GM-only, the card is whispered to the GMs and Alice never sees it", JSON.stringify({ gm: r.gm, whisperedToAlice }));
     ok(r.sheetLink && r.sheet?.card && r.sheet.name === "Probe Chat Bell" && !r.sheet.secret && r.restored,
       "the item sheet's header posts the same card; the chat mode is put back", JSON.stringify({ sheetLink: r.sheetLink, sheet: r.sheet, restored: r.restored }));
   });
