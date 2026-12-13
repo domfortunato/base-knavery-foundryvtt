@@ -1086,6 +1086,8 @@ await withSettings(gm, async () => {
     await gm.screenshot({ path: `${SHOTS}/chargen-create-npc.png` });
     await gm.locator('.knavery-create-npc .form-footer button[data-action="monster"]').click();
     await gm.waitForSelector('.knavery-npc-step select[name="monster"]', { timeout: T(10000) }).catch(() => {});
+    // A closed window fades out before it leaves the page.
+    await gm.waitForFunction(() => !document.querySelector(".knavery-create-npc"), null, { timeout: T(5000) }).catch(() => {});
     npcWin.step2 = await gm.evaluate(() => {
       const root = document.querySelector(".knavery-npc-step");
       const app = [...foundry.applications.instances.values()].find((x) => x.element === root);
@@ -1103,6 +1105,7 @@ await withSettings(gm, async () => {
     await gm.screenshot({ path: `${SHOTS}/chargen-create-npc-step2.png` });
     await gm.locator('.knavery-npc-step .form-footer button[data-action="back"]').click().catch(() => {});
     await gm.waitForSelector(".knavery-create-npc .form-footer", { timeout: T(10000) }).catch(() => {});
+    await gm.waitForFunction(() => !document.querySelector(".knavery-npc-step"), null, { timeout: T(5000) }).catch(() => {});
     npcWin.back = await stepOne();
     npcWin.back.stepTwoGone = await gm.evaluate(() => !document.querySelector(".knavery-npc-step"));
     await closeDialogs();
