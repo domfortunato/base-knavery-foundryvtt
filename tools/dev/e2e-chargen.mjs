@@ -2834,15 +2834,24 @@ await withSettings(gm, async () => {
       out.companion = { role: comp?.system.role, employer: comp?.system.employer, hp: comp?.system.hp.max };
       comp?.sheet.close();
       await comp?.delete();
-      // The spell save line on a cast card (Knave 1e: no level prompt).
+      // The spell save line on a cast card (Knave 1e: no level prompt). The book and the cast count come first,
+      // so nothing but the spell rule changes after them: each change, a real one, re-prepares the knave alone,
+      // whose daily cap follows at once, and a knave at the INT total under int-per-day casts under book-per-day.
       const rule = game.settings.get(ns, "spell-rule");
-      await game.settings.set(ns, "spell-rule", "book-per-day");
+      const castBefore = pc.system.spellsCastToday;
       const [book] = await pc.createEmbeddedDocuments("Item", [{ name: "Probe Spell", type: "spellbook", system: { slots: 1, description: "<p>x</p>" } }]);
+      await game.settings.set(ns, "spell-rule", "book-per-day");
+      await pc.update({ "system.spellsCastToday": pc.abilityBonus("INT") }, { knNoLog: true });
+      await game.settings.set(ns, "spell-rule", "int-per-day");
+      out.capInt = pc.system.spellCap;
+      await game.settings.set(ns, "spell-rule", "book-per-day");
+      out.capBook = pc.system.spellCap;
       const { castSpell } = await import(`${sys}/rolls.js`);
-      await castSpell(pc, book);
+      out.castAtTotal = (await castSpell(pc, book)) === true;
       await wait(300);
       out.saveLine = /kn-spell-save/.test(game.messages.contents.at(-1)?.content ?? "");
       await book.delete();
+      await pc.update({ "system.spellsCastToday": castBefore }, { knNoLog: true });
       await game.settings.set(ns, "spell-rule", rule);
       // The dashboard's Carouse (Dice) and Forage (Time, travel mode) buttons.
       const { openGmDashboard } = await import(`${sys}/gm-dashboard.js`);
@@ -2863,6 +2872,9 @@ await withSettings(gm, async () => {
     ok(/^\S+ \S+$/.test(r.builtIn) && typeof r.rolledName === "string" && r.rolledName.length > 3, "a new knave always gets a name: the table's, else the system's own list", JSON.stringify({ builtIn: r.builtIn, rolled: r.rolledName }));
     ok(r.rationsLeft === 1 && r.ateLine, "a rest with a meal eats one ration and says so", JSON.stringify({ left: r.rationsLeft, line: r.ateLine }));
     ok(r.companion.role === "companion" && r.companion.employer === ids.a && r.companion.hp === 3, "Create NPC makes a companion of a knave", JSON.stringify(r.companion));
+    ok(r.capInt === true && r.capBook === false && r.castAtTotal,
+      "the spell rule changed alone re-prepares the knaves: the daily cap follows at once, and a knave at the INT total casts under book-per-day",
+      JSON.stringify({ capInt: r.capInt, capBook: r.capBook, cast: r.castAtTotal }));
     ok(r.saveLine, "a cast card carries the save line", String(r.saveLine));
     ok(r.carouse && r.forage, "Dice has Carouse; Time (travel) has Forage", JSON.stringify({ carouse: r.carouse, forage: r.forage }));
   });

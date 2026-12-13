@@ -201,7 +201,8 @@ export const registerSettings = () => {
   });
   reg("spell-rule", {
     label: "SpellRule", type: String, choices: choices("SpellRuleChoice", ["book-per-day", "int-per-day"]),
-    default: D["spell-rule"], onChange: rerenderActorSheets,
+    // A character's daily cap (system.spellCap) is derived data: recompute every character before redrawing.
+    default: D["spell-rule"], onChange: characters,
   });
   // Retired in 0.2.0 (now starting-kit "careers-1e-gear"); kept registered so the stamp can read it.
   reg("knave1e-starting-gear", { label: "Knave1eStartingGear", type: Boolean, default: false });
