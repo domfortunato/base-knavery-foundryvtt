@@ -4566,13 +4566,18 @@ await withSettings(gm, async () => {
         };
         const knave = await Actor.create({ name: "Probe Ammo Knave", type: "character", system: { hp: { value: 4, max: 4 } } });
         keep.actors.push(knave.id);
-        const [bow, sword, arrows, blowgun, darts] = await knave.createEmbeddedDocuments("Item", [
+        // By name, not by place: new rows are placed by band (weapons first), and the created documents come back in
+        // that order, so the Blowgun comes before the Arrows.
+        const made = await knave.createEmbeddedDocuments("Item", [
           await packItem("gear", "Bow", "weapon", { equipped: true }),
           { name: "Probe Ammo Sword", type: "weapon", system: { damage: "d6", attackType: "melee", equipped: true } },
           await packItem("gear", "Arrows", "item", { quantity: 3 }),
           { name: "Probe Blowgun", type: "weapon", system: { damage: "d4", attackType: "ranged", ammoType: "Darts", equipped: true } },
           { name: "Darts", type: "item", system: { quantity: 1, cost: 4 } },
         ], { knNoLog: true });
+        const named = (n, type) => made.find((d) => d.name === n && d.type === type);
+        const [bow, sword, arrows, blowgun, darts] = [named("Bow", "weapon"), named("Probe Ammo Sword", "weapon"),
+          named("Arrows", "item"), named("Probe Blowgun", "weapon"), named("Darts", "item")];
 
         // Only the window the step opens; a click that does not settle it fails instead of hanging.
         const prompts = () => [...foundry.applications.instances.values()]
