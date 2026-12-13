@@ -121,12 +121,23 @@ ok(itemCards === 1, "an item added in the first tab posts one change-log card", 
 const rider = await A.evaluate(async () => {
   const al = game.users.getName("Alice");
   const pc = await Actor.create({ name: "Probe Tabs Rider", type: "character", ownership: { default: 0, [al.id]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER } });
-  const [mule, cart] = await pc.createEmbeddedDocuments("Item", [
+  const made = await pc.createEmbeddedDocuments("Item", [
     { name: "Probe Tabs Mule", type: "transport", system: { capacity: 50 } },
     { name: "Probe Tabs Cart", type: "transport", system: { capacity: 200 } },
   ], { knNoLog: true });
-  return { pc: pc.id, mule: mule.uuid, cart: cart.uuid, messages: game.messages.map((m) => m.id) };
+  // By name: documents created together need not come back in the order they were asked for.
+  const mule = made.find((d) => d.name === "Probe Tabs Mule");
+  const cart = made.find((d) => d.name === "Probe Tabs Cart");
+  return { pc: pc.id, mule: mule.uuid, cart: cart.uuid, order: made.map((d) => d.name), messages: game.messages.map((m) => m.id) };
 });
+console.log(`  info  3b: the rows came back as ${rider.order.join(", ")}`);
+/** What the lead-outs left: the rider's animals and vehicles, and the rows still on its sheet. */
+const leftover = () => A.evaluate((pc) => JSON.stringify({
+  npcs: game.actors.filter((a) => a.name.startsWith("Probe Tabs") && a.type === "npc")
+    .map((a) => `${a.name}/${a.system.role}/${a.system.employer === pc ? "rider" : a.system.employer}`),
+  rows: game.actors.get(pc)?.items.map((i) => i.name) ?? null,
+}), rider.pc).catch((e) => String(e));
+let made3b = "";
 /** How many animals or vehicles named `name` belong to the rider, once the duty tab has had time to make a second. */
 const ledOut = async (name) => {
   await A.waitForFunction(([pc, n]) => game.actors.some((a) => a.type === "npc" && a.system.employer === pc && a.name === n),
@@ -148,6 +159,7 @@ try {
     await requestLeadOut(fromUuidSync(uuid));
   }, rider.cart);
   carts = await ledOut("Probe Tabs Cart");
+  if (mules !== 1 || carts !== 1) made3b = `; ${await leftover()}`;
 } catch (e) {
   failed = String(e?.message ?? e).split("\n")[0];
 } finally {
@@ -158,8 +170,8 @@ try {
     if (fresh.length) await ChatMessage.implementation.deleteDocuments(fresh);
   }, rider).catch(() => {});
 }
-ok(mules === 1, "with two GM tabs open, Alice's lead-out request, sent twice, makes one mule", `made ${mules}${failed ? `; threw ${failed}` : ""}`);
-ok(carts === 1, "the second GM tab's lead-out goes to the duty tab and makes one cart", `made ${carts}${failed ? `; threw ${failed}` : ""}`);
+ok(mules === 1, "with two GM tabs open, Alice's lead-out request, sent twice, makes one mule", `made ${mules}${failed ? `; threw ${failed}` : ""}${made3b}`);
+ok(carts === 1, "the second GM tab's lead-out goes to the duty tab and makes one cart", `made ${carts}${failed ? `; threw ${failed}` : ""}${made3b}`);
 
 // 4. The duty tab closes: the other takes over.
 await A.close();
