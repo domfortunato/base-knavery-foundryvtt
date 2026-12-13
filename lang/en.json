@@ -1227,7 +1227,7 @@
       "Refresh": "Rescan folder",
       "SourceEmpty": "{gallery} has no portraits to roll; rolling from every gallery that is on.",
       "TabCustom": "Yours",
-      "TabAspeheim": "Portraits",
+      "TabAspeheim": "Jon Aspeheim",
       "TabLydia": "Lydia Comer",
       "TabTlomdev": "Tlomdev",
       "TabGameIcons": "Icons",
@@ -1302,7 +1302,11 @@
         "combat": "Combat",
         "money": "Money",
         "advancement": "Advancement",
-        "hacks": "Hacks"
+        "hacks": "Hacks",
+        "galleries": "Portrait galleries"
+      },
+      "SectionHint": {
+        "galleries": "Untick a gallery to hide it from every portrait picker and from random portraits. All of them show by default. The same switches are on the dashboard's Toggles page."
       },
       "CreationAbilities": "Abilities at creation",
       "CreationAbilitiesChoice": {

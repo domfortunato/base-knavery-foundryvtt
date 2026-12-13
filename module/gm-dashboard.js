@@ -41,7 +41,7 @@ import { placeRail, placeRailSoon } from "./sheets/tab-rail.js";
 import { openSpellGenerator } from "./spell-generator.js";
 import { isLight, party } from "./hazard.js";
 import { createPartyFolder, moveIntoParty, partyCharacters, partyFolder, partyMembers, unfiledCharacters } from "./party.js";
-import { customPortraitFolder, GALLERIES, galleryOn, getCustomPortraitPaths, randomPortraitSource, refreshCustomPortraits } from "./art.js";
+import { customPortraitFolder, GALLERIES, galleryOn, getCustomPortraitPaths, randomPortraitSource, refreshCustomPortraits, setGalleries } from "./art.js";
 import { spellRule, usesQuality, usesWounds } from "./rules.js";
 import { esc, F, L, P, listOf } from "./i18n.js";
 import { knaveOf, ownerUsersOf, playerNamesOf } from "./players.js";
@@ -898,11 +898,8 @@ export class GmDashboard extends HandlebarsApplicationMixin(ApplicationV2) {
   /** Toggles: a portrait gallery on or off; one switched off stops being the random source. */
   static async #onToggleGallery(_e, target) {
     const id = target.dataset.id;
-    const now = { ...game.settings.get(SETTINGS_NS, "portrait-galleries") };
-    now[id] = !galleryOn(id);
-    if (!(await setWorldSetting("portrait-galleries", now))) return;
-    if (!now[id] && randomPortraitSource() === id) await setWorldSetting("random-portrait-source", "any");
-    this.render({ parts: ["tools"] });
+    // art.js redraws this page once written (Configure Creation's boxes write the same way).
+    await setGalleries({ [id]: !galleryOn(id) });
   }
 
   /** Toggles: walk the GM's portrait folder again (it writes the list as a world setting). */

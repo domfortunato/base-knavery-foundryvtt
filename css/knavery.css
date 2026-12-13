@@ -2684,23 +2684,36 @@ ol.combat-tracker li.combatant.knavery-drop-below {
     text-decoration: underline;
 }
 
-/* Two-tab toggle: shipped Jon Aspeheim art vs the GM's custom folder. */
+/* The picker's galleries, a tab each, named for their artist. The tabs share one row; a name that does not fit wraps
+   at its spaces, and that tab alone drops to the smaller type (art.js marks it kn-tab-wrapped; user, 2026-12-13).
+   `height` is !important because core pins every button to var(--button-size), which cut a second line off. */
 .knavery-portrait-tabs {
     display: flex;
+    align-items: stretch;
     gap: 4px;
     border-bottom: 1px solid var(--kn-rule-strong);
+    overflow-x: auto;
 }
 
 .knavery-portrait-tab {
-    flex: 0 0 auto;
+    flex: 0 1 auto;
+    min-width: min-content;
     width: auto;
+    height: auto !important;
     background: none;
     border: none;
     border-bottom: 2px solid transparent;
     border-radius: 0;
-    padding: 4px 12px;
+    padding: 4px 10px;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.1;
     cursor: pointer;
     opacity: 0.6;
+}
+
+.knavery-portrait-tab.kn-tab-wrapped {
+    font-size: 11px;
 }
 
 .knavery-portrait-tab.active {
@@ -4212,6 +4225,8 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-npc-step .kn-npc-hp { gap: 12px; }
 .knavery-npc-step .kn-npc-hp label { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .knavery-npc-step .kn-npc-assign-hint { margin: 2px 0 0; }
+/* A settings window's section may carry one line under its heading (Portrait galleries). */
+.knavery-settings-section-hint { margin: 0 0 4px; }
 .knavery-create .form-footer button {
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
     min-height: 120px; height: auto; padding: 10px 12px; white-space: normal;

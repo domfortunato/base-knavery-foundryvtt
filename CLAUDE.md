@@ -133,7 +133,8 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   - `gm-dashboard.js` (its pages on the same thumb-tab rail, frame class `knavery-railed`;
     opened from the GM's big button atop the left toolbar, `#knavery-dashboard-hud`; pages: Requests, Damage,
     Time, Party, Dice (Random before 2026-11-15), XP, Marketplace (the aisles; `marketplace.js` `MARKET_ACTIONS`), Toggles (the players'
-    switches, the portrait galleries and the random-portrait source; `art.js` `GALLERIES`), Tables),
+    switches, the portrait galleries and the random-portrait source; `art.js` `GALLERIES`; the same gallery switches
+    are Configure Creation's boxes, pseudo-key `@galleries` in `settings.js`, both writing through `setGalleries`), Tables),
     `table-importer.js`, `art.js`, `change-log.js`,
     `print.js` (0.3.0: one fixed 186 × 261 mm page for both editions, built from the rules and
     the slot layout; the Printing settings in their own Configure Printing window (2026-11-15); probe `e2e-print.mjs` prints four
@@ -423,6 +424,12 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     follows the role (Employer, Companion of, Belongs to, Assigned to), and only the GM changes it, as before.
   - "1e sheet" / "2e sheet" (user, 2026-12-13): a character sheet says which edition built it, in the footer;
     characters made before it are left unmarked (user's answer). Not on NPCs, not on the printed sheet.
+  - The portrait picker (user, 2026-12-13): the shipped gallery's tab names its artist, "Jon Aspeheim" (the user typed
+    "Aspenheim"; the project's spelling, his itch page's, stands), and a tab name may take two lines in smaller type
+    when it does not fit: only that tab shrinks (`art.js` marks it `kn-tab-wrapped`).
+  - Hiding a shipped gallery (user, 2026-12-13): a setting, all on by default, untick to hide. It already existed
+    on the dashboard's Toggles page; Configure Creation gained the same switches over the same stored value
+    (`portrait-galleries`), no second copy.
   - The Marketplace on NPC sheets (user, 2026-12-13): the Inventory's Marketplace control shows on any sheet the user
     may edit (`showShop`), NPCs included, under the same player switch. Buy on an NPC's shop: the item lands on the
     NPC and the knave it belongs to pays (user's choice: `marketplace.js` `payerFor`, the NPC's `system.employer`,

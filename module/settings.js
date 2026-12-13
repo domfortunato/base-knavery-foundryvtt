@@ -6,6 +6,7 @@
 import { ADVANTAGE_MODES, FIRST_LEVEL_HP, LEVEL_HP_RULES, MAX_LEVEL, RULEBOOK, RULES_PRESETS, SETTINGS_NS, SYS_PATH, TABLES } from "./config.js";
 import { currentRules, RULE_KEYS, rulesFor, setting as worldSetting, usesCareers } from "./rules.js";
 import { worldTable } from "./keys.js";
+import { GALLERIES, galleryOn, setGalleries } from "./art.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -62,7 +63,9 @@ export const SETTING_GROUPS = [
     hint: "KNAVERY.Settings.GroupGenerationHint",
     icon: "fa-solid fa-user-plus",
     keys: [
-      "allow-player-generate", "allow-player-randomization", "allow-player-level-xp", "custom-portrait-folder",
+      "allow-player-generate", "allow-player-randomization", "allow-player-level-xp",
+      // The shipped galleries can be hidden here as on the Toggles page (user, 2026-12-13): one box each (@galleries).
+      "#galleries", "custom-portrait-folder", "@galleries",
     ],
   },
   {
@@ -279,6 +282,9 @@ export const registerSettings = () => {
 /*  Grouped settings submenu                     */
 /* -------------------------------------------- */
 
+/** The prefix of Configure Creation's gallery boxes (not settings of their own: art.js setGalleries writes them). */
+const GALLERY_FIELD = "knavery-gallery.";
+
 export class SettingsGroupMenu extends HandlebarsApplicationMixin(ApplicationV2) {
   static GROUP = null;
   static NAMESPACE = null;
@@ -304,7 +310,20 @@ export class SettingsGroupMenu extends HandlebarsApplicationMixin(ApplicationV2)
     const fields = foundry.data.fields;
     const entries = [];
     for (const key of this.constructor.GROUP.keys) {
-      if (key.startsWith("#")) { entries.push({ key, heading: game.i18n.localize(`KNAVERY.Settings.Section.${key.slice(1)}`) }); continue; }
+      if (key.startsWith("#")) {
+        const hint = `KNAVERY.Settings.SectionHint.${key.slice(1)}`;
+        entries.push({ key, heading: game.i18n.localize(`KNAVERY.Settings.Section.${key.slice(1)}`), hint: game.i18n.has(hint) ? game.i18n.localize(hint) : "" });
+        continue;
+      }
+      // One box per portrait gallery, over the same stored switches as the Toggles page (art.js setGalleries).
+      if (key === "@galleries") {
+        for (const g of GALLERIES) {
+          const field = new fields.BooleanField({ initial: true });
+          Object.assign(field, { name: `${GALLERY_FIELD}${g.id}`, label: game.i18n.localize(g.label), hint: "" });
+          entries.push({ key: field.name, field, value: galleryOn(g.id) });
+        }
+        continue;
+      }
       const id = `${ns}.${key}`;
       const setting = game.settings.settings.get(id);
       if (!setting) continue;
@@ -393,11 +412,19 @@ export class SettingsGroupMenu extends HandlebarsApplicationMixin(ApplicationV2)
       else input.value = setting.default;
       input.dispatchEvent(new Event("change", { bubbles: true }));
     }
+    // Every gallery shows by default.
+    for (const input of this.form.querySelectorAll(`input[name^="${GALLERY_FIELD}"]`)) {
+      input.checked = true;
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    }
     ui.notifications.info("SETTINGS.ResetInfo", { localize: true });
   }
 
   static async #onSubmit(_event, _form, formData) {
     let reload = false;
+    const galleries = Object.fromEntries(Object.entries(formData.object)
+      .filter(([id]) => id.startsWith(GALLERY_FIELD)).map(([id, on]) => [id.slice(GALLERY_FIELD.length), !!on]));
+    if (Object.keys(galleries).length) await setGalleries(galleries);
     for (const [id, value] of Object.entries(formData.object)) {
       const setting = game.settings.settings.get(id);
       if (!setting) continue;

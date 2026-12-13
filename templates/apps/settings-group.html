@@ -10,6 +10,7 @@
 {{#each entries as |entry|}}
 {{#if entry.heading}}
 <h4 class="knavery-settings-section">{{entry.heading}}</h4>
+{{#if entry.hint}}<p class="hint knavery-settings-section-hint">{{entry.hint}}</p>{{/if}}
 {{else}}
 {{formGroup entry.field value=entry.value input=entry.input rootId=@root.rootId localize=true}}
 {{/if}}

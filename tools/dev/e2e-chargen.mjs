@@ -2736,7 +2736,7 @@ await withSettings(gm, async () => {
   });
 
   /* ------------------------------------------------------------------ */
-  await section("33. Toggles (0.3.0): portrait galleries on and off, the random-portrait source, the Marketplace page.", async () => {
+  await section("33. Toggles (0.3.0): portrait galleries on and off, the random-portrait source, the Marketplace page; the picker's tabs name their artists and wrap a name that does not fit, in smaller type, clipping none; Configure Creation's gallery boxes are the same switches (user, 2026-12-13).", async () => {
     const r = await gm.evaluate(async (sys) => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
       const art = await import(`${sys}/art.js`);
@@ -2744,6 +2744,38 @@ await withSettings(gm, async () => {
       const ns = "base-knavery";
       const before = { galleries: foundry.utils.deepClone(game.settings.get(ns, "portrait-galleries")), source: game.settings.get(ns, "random-portrait-source") };
       const out = {};
+      // The picker's tabs, every gallery on: the shipped one names Jon Aspeheim; at the picker's width no name is
+      // clipped and the row does not overflow, and only a tab whose name took two lines is in the smaller type.
+      // Narrowed until a name wraps: it is marked and smaller, the others not, and still nothing is clipped.
+      await game.settings.set(ns, "portrait-galleries", {});
+      const lines = (el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return new Set([...range.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top))).size;
+      };
+      const readTabs = (root) => {
+        const row = root.querySelector(".knavery-portrait-tabs");
+        const tabs = [...root.querySelectorAll(".knavery-portrait-tab")];
+        return {
+          rowFits: !!row && row.scrollWidth <= row.clientWidth + 1,
+          clipped: tabs.filter((t) => t.scrollWidth > t.clientWidth + 1 || t.scrollHeight > t.clientHeight + 1).map((t) => t.dataset.tab),
+          marked: tabs.filter((t) => t.classList.contains("kn-tab-wrapped")).map((t) => t.dataset.tab),
+          twoLineUnmarked: tabs.filter((t) => !t.classList.contains("kn-tab-wrapped") && lines(t) > 1).map((t) => t.dataset.tab),
+          sizes: Object.fromEntries(tabs.map((t) => [t.dataset.tab, parseFloat(getComputedStyle(t).fontSize)])),
+        };
+      };
+      const picker = await art.pickArt({ current: "", title: "Probe", kind: "person", onPick: async () => {} });
+      await wait(400);
+      out.tabNames = Object.fromEntries([...picker.element.querySelectorAll(".knavery-portrait-tab")].map((b) => [b.dataset.tab, b.textContent.trim()]));
+      out.wantShipped = game.i18n.localize("KNAVERY.Art.TabAspeheim");
+      out.atWidth = readTabs(picker.element);
+      for (let w = 520; w >= 280 && !picker.element.querySelector(".kn-tab-wrapped"); w -= 20) {
+        picker.setPosition({ width: w });
+        await wait(250);
+        out.narrowWidth = w;
+      }
+      out.narrow = readTabs(picker.element);
+      await picker.close();
       await openGmDashboard("tools");
       await wait(700);
       const app = document.getElementById("knavery-gm-dashboard");
@@ -2760,6 +2792,42 @@ await withSettings(gm, async () => {
       const dlg = await art.pickArt({ current: "", title: "Probe", kind: "person", onPick: async () => {} });
       out.tabs = [...dlg.element.querySelectorAll(".knavery-portrait-tab")].map((b) => b.dataset.tab);
       await dlg.close();
+      // Configure Creation: five gallery boxes under their heading, Lydia's unticked as the Toggles page left her;
+      // unticking Tlomdev and saving switches it off (the picker loses its tab); Reset ticks all five.
+      const openCreation = async () => {
+        const Menu = game.settings.menus.get(`${ns}.generation`)?.type;
+        const win = new Menu();
+        await win.render({ force: true });
+        await wait(500);
+        return win;
+      };
+      const boxes = (win) => Object.fromEntries([...win.element.querySelectorAll('input[name^="knavery-gallery."]')].map((b) => [b.name.slice(16), b.checked]));
+      let win = await openCreation();
+      out.creation = {
+        boxes: boxes(win), heading: [...win.element.querySelectorAll(".knavery-settings-section")].map((h) => h.textContent.trim()),
+        hint: !!win.element.querySelector(".knavery-settings-section-hint"), wantHeading: game.i18n.localize("KNAVERY.Settings.Section.galleries"),
+        labels: [...win.element.querySelectorAll('input[name^="knavery-gallery."]')].map((b) => b.closest(".form-group")?.querySelector("label")?.textContent.trim()),
+        wantLabels: art.GALLERIES.map((g) => game.i18n.localize(g.label)),
+      };
+      win.element.querySelector('input[name="knavery-gallery.tlomdev"]').checked = false;
+      win.element.querySelector('button[type="submit"]').click();
+      await wait(900);
+      out.creation.tlomOff = game.settings.get(ns, "portrait-galleries").tlomdev === false;
+      out.creation.lydiaStillOff = game.settings.get(ns, "portrait-galleries").lydia === false;
+      out.creation.closed = !win.rendered;
+      const dlg2 = await art.pickArt({ current: "", title: "Probe", kind: "person", onPick: async () => {} });
+      out.creation.tabsAfter = [...dlg2.element.querySelectorAll(".knavery-portrait-tab")].map((b) => b.dataset.tab);
+      await dlg2.close();
+      // The open dashboard's Toggles page follows: Tlomdev's switch reads off.
+      const tlomSwitch = document.querySelector('#knavery-gm-dashboard [data-action="toggleGallery"][data-id="tlomdev"]');
+      out.creation.toggleSwitch = !!tlomSwitch && !tlomSwitch.classList.contains("on");
+      win = await openCreation();
+      out.creation.reopened = boxes(win);
+      win.element.querySelector('[data-action="resetDefaults"]').click();
+      await wait(300);
+      out.creation.reset = boxes(win);
+      await win.close();
+      out.creation.resetUnsaved = game.settings.get(ns, "portrait-galleries").tlomdev === false;
       // Source = Portraits (Aspeheim): every pick comes from there.
       await game.settings.set(ns, "random-portrait-source", "shipped");
       const shippedDir = (await art.getPortraitManifest()).portraitDir;
@@ -2781,6 +2849,25 @@ await withSettings(gm, async () => {
       foundry.applications.instances.get("knavery-gm-dashboard")?.close();
       return out;
     }, SYS);
+    ok(r.tabNames?.shipped === "Jon Aspeheim" && r.wantShipped === "Jon Aspeheim" && r.tabNames.lydia && r.tabNames.tlomdev,
+      "the picker's shipped gallery tab reads \"Jon Aspeheim\", named for its artist like Lydia Comer's and Tlomdev's", JSON.stringify(r.tabNames));
+    const at = r.atWidth ?? {};
+    ok(at.rowFits && !at.clipped?.length && !at.twoLineUnmarked?.length,
+      "at the picker's width no tab name is clipped, the row does not overflow, and no name takes two lines in the full size", JSON.stringify(at));
+    const nw = r.narrow ?? {};
+    const small = nw.marked?.length ? nw.sizes[nw.marked[0]] : null;
+    const others = Object.entries(nw.sizes ?? {}).filter(([id]) => !nw.marked?.includes(id)).map(([, v]) => v);
+    ok(nw.marked?.length >= 1 && small < Math.min(...others) && others.every((v) => v === others[0]) && nw.rowFits && !nw.clipped?.length && !nw.twoLineUnmarked?.length,
+      "narrowed until a name wraps, that tab alone drops to the smaller type, and still no name is clipped", JSON.stringify({ width: r.narrowWidth, ...nw }));
+    const c = r.creation ?? {};
+    ok(c.boxes && Object.keys(c.boxes).join() === "custom,shipped,lydia,tlomdev,gameicons" && c.boxes.lydia === false
+      && Object.entries(c.boxes).every(([id, on]) => id === "lydia" || on) && c.heading?.includes(c.wantHeading) && c.hint && c.labels?.join() === c.wantLabels?.join(),
+    "Configure Creation lists a box per gallery under Portrait galleries (Yours, Jon Aspeheim, Lydia Comer, Tlomdev, Icons), Lydia's unticked as the Toggles page left her",
+    JSON.stringify(c));
+    ok(c.tlomOff && c.lydiaStillOff && c.closed && !c.tabsAfter?.includes("tlomdev") && c.tabsAfter.includes("shipped") && c.toggleSwitch,
+      "unticking Tlomdev and saving switches it off: the picker loses its tab, Lydia stays off, and the open Toggles page shows its switch off", JSON.stringify(c));
+    ok(c.reopened?.tlomdev === false && c.reset && Object.values(c.reset).every(Boolean) && c.resetUnsaved,
+      "reopened, the window shows Tlomdev unticked; Reset ticks all five (nothing saved until Save)", JSON.stringify({ reopened: c.reopened, reset: c.reset, unsaved: c.resetUnsaved }));
     ok(r.galleryButtons === 5 && r.sourceSelect, "Toggles lists the five galleries and the random-portrait source", JSON.stringify(r));
     ok(r.lydiaOff && r.noLydia && !r.tabs.includes("lydia") && r.tabs.includes("shipped"), "a gallery switched off leaves the picker and the random pool", JSON.stringify(r));
     ok(r.allShipped, "a named source gives every random portrait from that gallery", JSON.stringify(r));

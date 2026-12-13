@@ -228,6 +228,7 @@ pages:
         <li><b>Players may use Char Gen Mode:</b> the title-bar toggle on their sheets, with its dice and pick-lists, editable abilities and Roll Character; and Level Up, which needs only the XP.</li>
         <li><b>Players may change level &amp; XP:</b> in Char Gen Mode. Off, only you may; Level Up still works.</li>
         <li><b>Your portrait folder:</b> a folder in your user data (<code>knavery-portraits</code> unless you change it). Its images come first in the portrait picker and in random portraits; <b>Rescan folder</b> on the picker's Yours tab after adding files, and players see the list you scanned.</li>
+        <li><b>Portrait galleries:</b> a box for each gallery (Yours, Jon Aspeheim, Lydia Comer, Tlomdev, Icons), all ticked by default. Untick one to hide it from every portrait picker and from random portraits. They are the same switches as the dashboard's Toggles page: change either and both follow.</li>
         </ul>
         <h2 id="settings-configure-inventory">Configure Inventory</h2>
         <ul>
@@ -300,7 +301,7 @@ pages:
 
         <p>Also here: <b>Players may read the rulebook</b>.</p>
 
-        <p>One switch per portrait gallery (Yours, Portraits by Aspeheim, Lydia Comer, Tlomdev, Icons): a gallery that is off leaves the portrait picker and the random portraits. <b>Random portraits from</b>: any gallery that is on, or one named gallery, with the Yours folder's path and a Rescan beside it. Random monster portraits come from Lydia Comer's monsters, Tlomdev's creatures and your folder, whichever are on.</p>
+        <p>One switch per portrait gallery (Yours, Jon Aspeheim, Lydia Comer, Tlomdev, Icons): a gallery that is off leaves the portrait picker and the random portraits. All are on until you switch one off; Configure Creation has the same switches as boxes. <b>Random portraits from</b>: any gallery that is on, or one named gallery, with the Yours folder's path and a Rescan beside it. Random monster portraits come from Lydia Comer's monsters, Tlomdev's creatures and your folder, whichever are on.</p>
         <h2 id="dashboard-tables">Tables</h2>
         <p>Every table the system rolls on and every world table: its name, <i>shell</i> or <i>world</i>, its row count, a book icon that opens your rulebook at its page, a d20 that rolls it and an import icon that opens the importer at its name. <b>Import a table</b> at the top opens the importer blank. The <b>Rulebook</b> row: a page number with <b>Open</b> and <b>Show this page to players</b>, and <b>Build tables from the book</b>; without a PDF, <b>Choose from this computer</b>. See @UUID[Compendium.base-knavery.guide.JournalEntry.q91oGmBk2jFcOYKv.JournalEntryPage.bmwV7CiEVwd5TPgN]{Your Rulebook and the Tables}.</p>
     flags:
@@ -377,10 +378,10 @@ pages:
         <h2 id="characters-the-bestiary">The Bestiary</h2>
         <p>The <b>Bestiary</b> compendium holds statistics only, under generic names: AC, HP, level, attacks, movement, morale and number appearing, and the three hirelings. Drag one to the scene, or let Create NPC roll its HP.</p>
         <h2 id="characters-portraits">Portraits</h2>
-        <p>Click a portrait to open the picker. Its tabs are the galleries: <b>Yours</b> (your portrait folder; <b>Rescan folder</b> after adding files, and players see the list you scanned), <b>Portraits</b> by Jon Aspeheim, <b>Lydia Comer</b> (people, or monsters for a monster), <b>Tlomdev</b> and <b>Icons</b> from game-icons.net, the last two in folders. Below: paste an image path or URL, or <b>Browse files</b>. Each gallery credits its artist with a link, and a shipped portrait brings its matching token. In Char Gen Mode a die rolls a random portrait from the source the Toggles page names: any gallery that is on, or one gallery (your folder among them).</p>
+        <p>Click a portrait to open the picker. Its tabs are the galleries: <b>Yours</b> (your portrait folder; <b>Rescan folder</b> after adding files, and players see the list you scanned), <b>Jon Aspeheim</b>, <b>Lydia Comer</b> (people, or monsters for a monster), <b>Tlomdev</b> and <b>Icons</b> from game-icons.net, the last two in folders. A tab whose name does not fit takes two lines in smaller type. Below: paste an image path or URL, or <b>Browse files</b>. Each gallery credits its artist with a link, and a shipped portrait brings its matching token. In Char Gen Mode a die rolls a random portrait from the source the Toggles page names: any gallery that is on, or one gallery (your folder among them).</p>
         <p><b>Show to all</b> under a portrait puts it on everyone else's screen: yours on any sheet, a player's on their own. A player who can't see the sheet gets the picture without the name, so a monster's face can be shown before it is named.</p>
 
-        <p>The Toggles page decides which galleries show, and where random portraits come from.</p>
+        <p>The Toggles page decides which galleries show, and where random portraits come from; Configure Creation's <b>Portrait galleries</b> boxes are the same switches.</p>
     flags:
       base-knavery:
         key: characters-npcs-and-monsters-gm

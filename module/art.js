@@ -45,6 +45,13 @@ export const getLydiaManifest = () => manifest("lydia-manifest.json", { sets: {}
 /*  Galleries: on or off, and the random source  */
 /* -------------------------------------------- */
 
+/** How many lines an element's text takes: its line boxes' distinct tops. */
+const lineCount = (el) => {
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  return new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top))).size;
+};
+
 /** Every gallery in the picker's order; the GM switches each on or off (the dashboard's Toggles, 0.3.0). */
 export const GALLERIES = [
   { id: "custom", label: "KNAVERY.Art.TabCustom", icon: "fa-folder-open" },
@@ -58,6 +65,28 @@ const galleriesSetting = () => setting("portrait-galleries", {}) ?? {};
 export const galleryOn = (id) => galleriesSetting()[id] !== false;
 /** Where random portraits come from: "any" (every gallery that is on) or one gallery's id. */
 export const randomPortraitSource = () => String(setting("random-portrait-source", "any") || "any");
+/**
+ * Switch galleries on or off ({id: true|false}): the one write behind the Toggles page's switches and Configure
+ * Creation's boxes (user, 2026-12-13). A gallery switched off that was the random portraits' source sets the source
+ * back to "any"; an open dashboard redraws its Toggles page. Resolves to whether it was written.
+ */
+export const setGalleries = async (changes) => {
+  if (!game.user.can("SETTINGS_MODIFY")) {
+    ui.notifications.warn("KNAVERY.Notify.NoSettingsPermission", { localize: true });
+    return false;
+  }
+  const before = galleriesSetting();
+  const now = { ...before };
+  for (const [id, on] of Object.entries(changes ?? {})) if (GALLERIES.some((g) => g.id === id)) now[id] = !!on;
+  if (GALLERIES.some((g) => (before[g.id] !== false) !== (now[g.id] !== false))) {
+    await game.settings.set(SETTINGS_NS, "portrait-galleries", now);
+    const source = randomPortraitSource();
+    if (source !== "any" && now[source] === false) await game.settings.set(SETTINGS_NS, "random-portrait-source", "any");
+  }
+  const dashboard = foundry.applications.instances.get("knavery-gm-dashboard");
+  if (dashboard?.rendered) dashboard.render({ parts: ["tools"] });
+  return true;
+};
 /** Tlomdev's folders that hold people; the rest are creatures (statues and oddments sit out). */
 const TLOMDEV_PEOPLE = ["human-npcs-for-itmod", "kettlewright-portraits"];
 const TLOMDEV_NEITHER = ["statues", "other"];
@@ -286,9 +315,28 @@ export async function pickArt({ current, title, kind = "person", onPick, onRoll 
       console.error("Base Knavery | portrait roll failed", err);
     } finally { dialog.close(); }
   });
+  // A tab whose name takes two lines drops to the smaller type, that tab alone (user, 2026-12-13: "if needed"). Measured
+  // at the full size, again when the row's width changes or the bold active tab moves; a frame later, so the change
+  // in height never loops the observer.
+  const tabRow = root.querySelector(".knavery-portrait-tabs");
+  const markWrapped = () => {
+    const all = [...(tabRow?.querySelectorAll(".knavery-portrait-tab") ?? [])];
+    for (const t of all) t.classList.remove("kn-tab-wrapped");
+    for (const t of all) if (lineCount(t) > 1) t.classList.add("kn-tab-wrapped");
+  };
+  if (tabRow) {
+    let width = -1;
+    new ResizeObserver(([entry]) => {
+      const w = Math.round(entry.contentRect.width);
+      if (w === width) return;
+      width = w;
+      requestAnimationFrame(markWrapped);
+    }).observe(tabRow);
+  }
   root.querySelectorAll(".knavery-portrait-tab").forEach((btn) => btn.addEventListener("click", () => {
     root.querySelectorAll(".knavery-portrait-tab").forEach((b) => b.classList.toggle("active", b === btn));
     root.querySelectorAll(".knavery-portrait-pane").forEach((p) => { p.hidden = p.dataset.pane !== btn.dataset.tab; });
+    markWrapped();
   }));
   for (const [id, dir, cats] of [["gameicons", icons.iconDir, icons.categories], ["tlomdev", tlom.artDir, tlom.categories]]) {
     const pane = root.querySelector(`[data-pane="${id}"]`);
