@@ -6,7 +6,7 @@ _id: FkaWNT8q1Vk6e9mF
 _key: '!items!FkaWNT8q1Vk6e9mF'
 name: Fishing Boat
 type: transport
-img: systems/base-knavery/icons/smallcraft.svg
+img: systems/base-knavery/icons/fishingboat.svg
 system:
   slots: 0
   quantity: 1

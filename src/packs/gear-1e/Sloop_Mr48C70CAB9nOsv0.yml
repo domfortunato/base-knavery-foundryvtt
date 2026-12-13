@@ -6,7 +6,7 @@ _id: Mr48C70CAB9nOsv0
 _key: '!items!Mr48C70CAB9nOsv0'
 name: Sloop
 type: transport
-img: systems/base-knavery/icons/smallcraft.svg
+img: systems/base-knavery/icons/ship.svg
 system:
   slots: 0
   quantity: 1

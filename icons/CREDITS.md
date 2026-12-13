@@ -37,7 +37,8 @@ credited under CC BY 3.0. The icons used here are by **Lorc**, **Delapouite**,
 | `wagon.svg` | wagons | Old Wagon | Delapouite | <https://game-icons.net/1x1/delapouite/old-wagon.html> |
 | `funeralwagon.svg` | funeral wagons / hearses | Coffin | Lorc | <https://game-icons.net/1x1/lorc/coffin.html> |
 | `smallcraft.svg` | small craft (boats, skiffs, rafts) | Canoe | Delapouite | <https://game-icons.net/1x1/delapouite/canoe.html> |
-| `ship.svg` | full-sized ships (caravel, galleon) | Galleon | Lorc | <https://game-icons.net/1x1/lorc/galleon.html> |
+| `ship.svg` | ships (sloop, caravel, galleon) | Galleon | Lorc | <https://game-icons.net/1x1/lorc/galleon.html> |
+| `fishingboat.svg` | fishing boats | Sinagot | Delapouite | <https://game-icons.net/1x1/delapouite/sinagot.html> |
 | `stack.svg` | item piles (loot left in a scene) | Stack | Delapouite | <https://game-icons.net/1x1/delapouite/stack.html> |
 | `crate.svg` | crates | Wooden Crate | Delapouite | <https://game-icons.net/1x1/delapouite/wooden-crate.html> |
 | `barrel.svg` | barrels | Barrel | Delapouite | <https://game-icons.net/1x1/delapouite/barrel.html> |

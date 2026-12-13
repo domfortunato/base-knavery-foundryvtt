@@ -1934,7 +1934,6 @@
         "bolt-shield.svg",
         "bordered-shield.svg",
         "broken-shield.svg",
-        "bubble-field.svg",
         "checked-shield.svg",
         "cracked-shield.svg",
         "crenulated-shield.svg",
@@ -2345,6 +2344,35 @@
         "war-pick.svg",
         "wheelbarrow.svg",
         "wood-axe.svg"
+      ]
+    },
+    {
+      "key": "vehicles",
+      "names": [
+        "ballista.svg",
+        "boat-fishing.svg",
+        "canoe.svg",
+        "caravel.svg",
+        "cartwheel.svg",
+        "catapult.svg",
+        "chariot.svg",
+        "drakkar.svg",
+        "galleon.svg",
+        "galley.svg",
+        "mine-wagon.svg",
+        "old-wagon.svg",
+        "raft.svg",
+        "sailboat.svg",
+        "shooner-sailboat.svg",
+        "siege-ram.svg",
+        "siege-tower.svg",
+        "sinagot.svg",
+        "small-fishing-sailboat.svg",
+        "trebuchet.svg",
+        "trireme.svg",
+        "trojan-horse.svg",
+        "wheelbarrow.svg",
+        "wood-canoe.svg"
       ]
     },
     {

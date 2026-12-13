@@ -224,7 +224,7 @@ results:
     type: document
     name: Fishing Boat
     description: ''
-    img: systems/base-knavery/icons/smallcraft.svg
+    img: systems/base-knavery/icons/fishingboat.svg
     documentUuid: Compendium.base-knavery.gear-1e.Item.FkaWNT8q1Vk6e9mF
     weight: 1
     range:
@@ -237,7 +237,7 @@ results:
     type: document
     name: Sloop
     description: ''
-    img: systems/base-knavery/icons/smallcraft.svg
+    img: systems/base-knavery/icons/ship.svg
     documentUuid: Compendium.base-knavery.gear-1e.Item.Mr48C70CAB9nOsv0
     weight: 1
     range:

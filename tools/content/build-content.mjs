@@ -127,9 +127,9 @@ t("Cart", 50, 200, { icon: "handcart" });
 t("Carriage", 320, 200, { icon: "wagon" });
 t("Wagon", 120, 800, { icon: "wagon" });
 t("Rowboat", 50, 320, { icon: "smallcraft" });
-t("Fishing Boat", 500, 2000, { icon: "smallcraft", crew: 2 });
-t("Sloop", 5000, 8000, { icon: "smallcraft", crew: 10 });
-// Full-sized ships, not a canoe (user, 2026-12-13): a caravel has a crew of 50.
+// Not a canoe (user, 2026-12-13): a fishing boat is a small sailboat; the sloop and up are ships (a caravel has a crew of 50).
+t("Fishing Boat", 500, 2000, { icon: "fishingboat", crew: 2 });
+t("Sloop", 5000, 8000, { icon: "ship", crew: 10 });
 t("Caravel", 25000, 40000, { icon: "ship", crew: 50 });
 t("Galleon", 125000, 200000, { icon: "ship", crew: 200 });
 
@@ -245,8 +245,8 @@ t1("Cart", 50, 200, { icon: "handcart" });
 t1("Carriage", 320, 200, { icon: "wagon" });
 t1("Wagon", 120, 800, { icon: "wagon" });
 t1("Raft", 50, 320, { icon: "smallcraft" });
-t1("Fishing Boat", 500, 2000, { icon: "smallcraft", crew: 2 });
-t1("Sloop", 5000, 8000, { icon: "smallcraft", crew: 10 });
+t1("Fishing Boat", 500, 2000, { icon: "fishingboat", crew: 2 });
+t1("Sloop", 5000, 8000, { icon: "ship", crew: 10 });
 t1("Caravel", 25000, 40000, { icon: "ship", crew: 50 });
 t1("Galleon", 125000, 200000, { icon: "ship", crew: 200 });
 

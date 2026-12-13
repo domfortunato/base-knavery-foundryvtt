@@ -20,9 +20,9 @@ the artist lives in the source download's folder structure, which the flatten
 discards (see `tools/import/game-icons.mjs`). Nothing else in the repo carries
 it.
 
-Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, DarkZaitzev, Delapouite, Faithtoken, GeneralAce135, Guard13007, Irongamer, Lorc, Lord Berandas, Lucas, Quoting, Rihlsul, Sbed, SeregaCthtuf, Skoll, Sparker, Starseeker, Various artists, Willdabeast.
+Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, DarkZaitzev, Delapouite, Faithtoken, GeneralAce135, Guard13007, HeavenlyDog, Irongamer, Lorc, Lord Berandas, Lucas, Pierre Leducq, Quoting, Rihlsul, Sbed, SeregaCthtuf, Skoll, Sparker, Starseeker, Various artists, Willdabeast.
 
-2275 icons in 38 categories.
+2298 icons in 39 categories.
 
 ## Animals
 
@@ -1957,7 +1957,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `bolt-shield.svg` | Bolt Shield | Lorc | <https://game-icons.net/1x1/lorc/bolt-shield.html> |
 | `bordered-shield.svg` | Bordered Shield | Lorc | <https://game-icons.net/1x1/lorc/bordered-shield.html> |
 | `broken-shield.svg` | Broken Shield | Lorc | <https://game-icons.net/1x1/lorc/broken-shield.html> |
-| `bubble-field.svg` | Bubble Field | Lorc | <https://game-icons.net/1x1/lorc/bubble-field.html> |
 | `checked-shield.svg` | Checked Shield | Lorc | <https://game-icons.net/1x1/lorc/checked-shield.html> |
 | `cracked-shield.svg` | Cracked Shield | Lorc | <https://game-icons.net/1x1/lorc/cracked-shield.html> |
 | `crenulated-shield.svg` | Crenulated Shield | Lorc | <https://game-icons.net/1x1/lorc/crenulated-shield.html> |
@@ -2368,6 +2367,35 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `war-pick.svg` | War Pick | Delapouite | <https://game-icons.net/1x1/delapouite/war-pick.html> |
 | `wheelbarrow.svg` | Wheelbarrow | Delapouite | <https://game-icons.net/1x1/delapouite/wheelbarrow.html> |
 | `wood-axe.svg` | Wood Axe | Lorc | <https://game-icons.net/1x1/lorc/wood-axe.html> |
+
+## Vehicles
+
+| file | icon | author | source |
+| --- | --- | --- | --- |
+| `ballista.svg` | Ballista | Skoll | <https://game-icons.net/1x1/skoll/ballista.html> |
+| `boat-fishing.svg` | Boat Fishing | Delapouite | <https://game-icons.net/1x1/delapouite/boat-fishing.html> |
+| `canoe.svg` | Canoe | Delapouite | <https://game-icons.net/1x1/delapouite/canoe.html> |
+| `caravel.svg` | Caravel | Delapouite | <https://game-icons.net/1x1/delapouite/caravel.html> |
+| `cartwheel.svg` | Cartwheel | Lorc | <https://game-icons.net/1x1/lorc/cartwheel.html> |
+| `catapult.svg` | Catapult | HeavenlyDog | <https://game-icons.net/1x1/heavenly-dog/catapult.html> |
+| `chariot.svg` | Chariot | Cathelineau | <https://game-icons.net/1x1/cathelineau/chariot.html> |
+| `drakkar.svg` | Drakkar | Delapouite | <https://game-icons.net/1x1/delapouite/drakkar.html> |
+| `galleon.svg` | Galleon | Lorc | <https://game-icons.net/1x1/lorc/galleon.html> |
+| `galley.svg` | Galley | Delapouite | <https://game-icons.net/1x1/delapouite/galley.html> |
+| `mine-wagon.svg` | Mine Wagon | Delapouite | <https://game-icons.net/1x1/delapouite/mine-wagon.html> |
+| `old-wagon.svg` | Old Wagon | Delapouite | <https://game-icons.net/1x1/delapouite/old-wagon.html> |
+| `raft.svg` | Raft | Delapouite | <https://game-icons.net/1x1/delapouite/raft.html> |
+| `sailboat.svg` | Sailboat | Delapouite | <https://game-icons.net/1x1/delapouite/sailboat.html> |
+| `shooner-sailboat.svg` | Shooner Sailboat | Pierre Leducq | <https://game-icons.net/1x1/pierre-leducq/shooner-sailboat.html> |
+| `siege-ram.svg` | Siege Ram | Skoll | <https://game-icons.net/1x1/skoll/siege-ram.html> |
+| `siege-tower.svg` | Siege Tower | Delapouite | <https://game-icons.net/1x1/delapouite/siege-tower.html> |
+| `sinagot.svg` | Sinagot | Delapouite | <https://game-icons.net/1x1/delapouite/sinagot.html> |
+| `small-fishing-sailboat.svg` | Small Fishing Sailboat | Pierre Leducq | <https://game-icons.net/1x1/pierre-leducq/small-fishing-sailboat.html> |
+| `trebuchet.svg` | Trebuchet | Delapouite | <https://game-icons.net/1x1/delapouite/trebuchet.html> |
+| `trireme.svg` | Trireme | Delapouite | <https://game-icons.net/1x1/delapouite/trireme.html> |
+| `trojan-horse.svg` | Trojan Horse | Delapouite | <https://game-icons.net/1x1/delapouite/trojan-horse.html> |
+| `wheelbarrow.svg` | Wheelbarrow | Delapouite | <https://game-icons.net/1x1/delapouite/wheelbarrow.html> |
+| `wood-canoe.svg` | Wood Canoe | Delapouite | <https://game-icons.net/1x1/delapouite/wood-canoe.html> |
 
 ## Weapons
 
