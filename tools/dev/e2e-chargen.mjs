@@ -4832,7 +4832,7 @@ await withSettings(gm, async () => {
   });
 
   /* ------------------------------------------------------------------ */
-  await section("42b. A slinger's kit (user ruling 2026-12-13, a house change): a Knave 2e kit brings 20 sling stones for a sling instead of the book's 20 arrows; a bow still brings the arrows, a bow and a sling both, a crossbow bolts, the GM's own ammo nothing; a knave already carrying sling stones gets none; the Knave 1e kit brings no ammo.", async () => {
+  await section("42b. A slinger's kit (user ruling 2026-12-13, a house change): a Knave 2e kit brings 20 sling stones for a sling, where this system's kit had given its quiver of 20 arrows (the book never pairs arrows with slings); a bow still brings the arrows, a bow and a sling both, a crossbow bolts, the GM's own ammo nothing; a knave already carrying sling stones gets none; the Knave 1e kit brings no ammo.", async () => {
     let r = null;
     let restored = false;
     try {
@@ -4886,7 +4886,7 @@ await withSettings(gm, async () => {
         out.stocked = await kitFor("Stocked Sling", [await packItem("gear", "Sling", "weapon"), await packItem("gear", "Sling Stones", "item", { quantity: 5 })]);
         // Knave 1e's Crossbow (a career's, or the 1e gear's under careers + 1e gear): the 1e shop's bolts.
         out.crossbow = await kitFor("Crossbow", [await packItem("gear-1e", "Crossbow", "weapon")]);
-        // A ranged weapon naming no ammo: the book's arrows. One naming the GM's own ammo: nothing.
+        // A ranged weapon naming no ammo: the quiver of 20 arrows. One naming the GM's own ammo: nothing.
         out.blank = await kitFor("Throwing Stick", [{ name: "Probe Kit Throwing Stick", type: "weapon", system: { damage: "d4", attackType: "ranged" } }]);
         out.darts = await kitFor("Blowgun", [{ name: "Probe Kit Blowgun", type: "weapon", system: { damage: "d4", attackType: "ranged", ammoType: "Darts" } }]);
         // The Knave 1e kit: no ammo, whatever the knave carries.
@@ -4934,7 +4934,7 @@ await withSettings(gm, async () => {
       JSON.stringify({ helper: a.helper, careers2e: a.careers2e, sling: s }));
     const b = a.bow ?? {};
     ok(b.done === "done" && b.added === 1 && one(b.arrows, "Arrows", 20) && b.stones?.length === 0,
-      "with only a Bow, the book's 20 Arrows and no sling stones", JSON.stringify(b));
+      "with only a Bow, a quiver of 20 Arrows and no sling stones", JSON.stringify(b));
     const both = a.both ?? {};
     ok(both.done === "done" && both.added === 2 && one(both.arrows, "Arrows", 20) && one(both.stones, "Sling Stones", 20),
       "a Bow and a Sling bring 20 Arrows and 20 Sling Stones, one stack each", JSON.stringify(both));
@@ -4947,7 +4947,7 @@ await withSettings(gm, async () => {
     const bl = a.blank ?? {};
     const dt = a.darts ?? {};
     ok(bl.done === "done" && bl.added === 1 && one(bl.arrows, "Arrows", 20) && dt.done === "done" && dt.added === 0,
-      "a ranged weapon naming no ammo brings the book's 20 Arrows; one naming the GM's own ammo (Darts) brings nothing",
+      "a ranged weapon naming no ammo brings a quiver of 20 Arrows; one naming the GM's own ammo (Darts) brings nothing",
       JSON.stringify({ blank: bl, darts: dt }));
     const k1 = a.knave1e ?? {};
     ok(a.careers1e === false && k1.done === "done" && k1.added === 0,

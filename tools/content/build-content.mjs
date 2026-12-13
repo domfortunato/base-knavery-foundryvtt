@@ -807,7 +807,7 @@ journal(GUIDE_NAME, [
 <h2>Creation</h2>
 <ul>
 <li><b>Abilities at creation.</b> Knave 1e: each is the lowest of 3d6, rolled in order, and the player may swap two. Knave 2e: 3 points, rolled by 3d6 or placed.</li>
-<li><b>Starting kit.</b> Knave 1e: rolled armor and gear, two rations and a weapon of the player's choice; no coins, no spellbook. Knave 2e: two careers and their items, 3d6 × 10 coins, rations, rope and torches, and a random spellbook per point of INT. <i>Knave 2e careers + Knave 1e gear</i> adds the 1e gear tables to the careers. A 2e kit with a missile weapon also gets ammo for it: 20 arrows, the book's quiver (the book offers it to every knave who can carry it; this system gives it only with a missile weapon), or instead, a house change of this system, 20 sling stones for a sling and 20 bolts for a crossbow. A knave already carrying that ammo gets no more.</li>
+<li><b>Starting kit.</b> Knave 1e: rolled armor and gear, two rations and a weapon of the player's choice; no coins, no spellbook. Knave 2e: two careers and their items, 3d6 × 10 coins, rations, rope and torches, and a random spellbook per point of INT. <i>Knave 2e careers + Knave 1e gear</i> adds the 1e gear tables to the careers. Knave 2e offers every knave a quiver of 20 arrows if they can carry it, whatever their weapons; this system gives the quiver only with a bow (or another missile weapon that names no ammo), and, as its own house change, 20 sling stones with a sling and 20 bolts with a crossbow. A knave already carrying that ammo gets no more.</li>
 <li><b>Alignment</b> and <b>Background</b> (Knave 1e traits). On, each shows on the Knave page under the pronouns and is rolled for new characters; off, hidden and never rolled.</li>
 </ul>
 <h2>Hit points</h2>

@@ -339,11 +339,12 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
 
 
 - Rules found by the 0.3.0 audit (user approved 2026-11-14): a rest eats one ration; a shell Names table falls
-  back to the system's own list (`names.js`, this project's writing); the 2e kit adds a quiver with a missile
-  weapon (a sling's kit brings 20 sling stones instead, user ruling 2026-12-13: `addKitAmmo`); a 2e cast asks the
-  level (1 to INT) and every cast card shows the save; the GM may add a third career; companions are an NPC role
-  made by Create NPC (`system.employer`); Carouse (Dice) and Forage (Time) run the book's procedures with the
-  numbers only.
+  back to the system's own list (`names.js`, this project's writing); the 2e kit adds a quiver of 20 arrows with a
+  missile weapon (this system's reading, not the book's: 2e p4 offers the quiver to every PC who can carry it, and
+  never pairs arrows with slings; a sling's kit brings 20 sling stones, user ruling 2026-12-13: `addKitAmmo`); a 2e
+  cast asks the level (1 to INT) and every cast card shows the save; the GM may add a third career; companions are
+  an NPC role made by Create NPC (`system.employer`); Carouse (Dice) and Forage (Time) run the book's procedures
+  with the numbers only.
 
 - Issue #2 and 1.0.0 (user rulings 2026-12-12):
   - Maneuvers: the Guide explains them (a "Maneuvers and stunts" heading on Rolling and Fighting and on Combat
@@ -440,9 +441,10 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     additions sit last in their aisle so its other rows keep their ids; `openAttack` refuses a non-owner as well, and
     `rollAttack` a weapon carried by another actor.
   - A slinger's kit (user ruling 2026-12-13, a house change): a Knave 2e starting kit whose missile weapon is a sling
-    brings 20 sling stones (the 2e pack's Sling Stones) instead of the book's quiver of 20 arrows (2e p4); a bow still
-    brings the arrows, and Knave 1e's kit still has no ammo. The Guide's Rules: Knave, Knave 2e or a Mix (GM) page
-    (Creation, Starting kit) calls it this system's house change.
+    brings 20 sling stones (the 2e pack's Sling Stones), not the quiver of 20 arrows this system had given with any
+    missile weapon; a bow still brings the arrows, and Knave 1e's kit still has no ammo. The book never gave a sling
+    arrows (user, 2026-12-13): 2e p4 offers every PC the quiver if they can carry it, whatever their weapons. The
+    Guide's Rules: Knave, Knave 2e or a Mix (GM) page (Creation, Starting kit) calls it this system's house change.
   - The slinger brief's and builder's details, not the user's ruling: `character-generator.js` `addKitAmmo`
     (applyBuilt calls it; nothing unless `usesCareers()`) gives 20 of each ammo kind the knave's ranged weapons shoot
     (`ammo.js` `ammoOf`, `kindOf`), each kind once: arrows also for a ranged weapon naming no ammo; a crossbow (a
