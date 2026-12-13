@@ -2852,6 +2852,26 @@ await withSettings(gm, async () => {
       foundry.applications.instances.get("knavery-gm-dashboard")?.close();
       return out;
     }, SYS);
+    // A picture for the maintainer: the picker at its width and narrowed (a name wrapped, smaller), and Configure
+    // Creation's gallery boxes.
+    await gm.evaluate(async (sys) => {
+      const art = await import(`${sys}/art.js`);
+      const wide = await art.pickArt({ current: "", title: "Probe picker", kind: "person", onPick: async () => {} });
+      wide.setPosition({ left: 60, top: 20 });
+      const narrow = await art.pickArt({ current: "", title: "Probe picker, narrowed", kind: "person", onPick: async () => {} });
+      narrow.setPosition({ left: 60, top: 470, width: 400 });
+      const Menu = game.settings.menus.get("base-knavery.generation")?.type;
+      const win = new Menu();
+      await win.render({ force: true });
+      win.setPosition({ left: 620, top: 20 });
+      globalThis.knProbeShotApps = [wide, narrow, win];
+      await new Promise((res) => setTimeout(res, 900));
+    }, SYS).catch(() => {});
+    await gm.screenshot({ path: `${SHOTS}/chargen-picker-and-galleries.png` });
+    await gm.evaluate(async () => {
+      for (const app of globalThis.knProbeShotApps ?? []) await app.close();
+      delete globalThis.knProbeShotApps;
+    }).catch(() => {});
     ok(r.tabNames?.shipped === "Jon Aspeheim" && r.wantShipped === "Jon Aspeheim" && r.tabNames.lydia && r.tabNames.tlomdev,
       "the picker's shipped gallery tab reads \"Jon Aspeheim\", named for its artist like Lydia Comer's and Tlomdev's", JSON.stringify(r.tabNames));
     const at = r.atWidth ?? {};
@@ -5071,6 +5091,21 @@ await withSettings(gm, async () => {
           return { knave: mark(ids.knave), mule: mark(ids.mule), hire: mark(ids.hire) };
         }, [r.ids, TIME_SCALE]);
         side = { alice: await look(alice), bob: await look(bob) };
+        // A picture for the maintainer: the mule's sheet (its title and Belongs to), the Party page and the GM's
+        // Actors sidebar with its stars and names.
+        await gm.evaluate(async ([sys, ids, scale]) => {
+          const { openGmDashboard } = await import(`${sys}/gm-dashboard.js`);
+          try { ui.sidebar.expand?.(); ui.sidebar.changeTab("actors", "primary"); } catch { /* the picture only */ }
+          const mule = game.actors.get(ids.mule);
+          await mule?.sheet.render({ force: true });
+          mule?.sheet.setPosition({ left: 70, top: 30 });
+          await openGmDashboard("party");
+          foundry.applications.instances.get("knavery-gm-dashboard")?.setPosition({ left: 70, top: 330 });
+          await ui.actors.render({ force: true });
+          await new Promise((res) => setTimeout(res, 800 * scale));
+        }, [SYS, r.ids, TIME_SCALE]).catch(() => {});
+        await gm.screenshot({ path: `${SHOTS}/chargen-who-plays-it.png` });
+        await gm.evaluate((id) => game.actors.get(id)?.sheet.close(), r.ids.mule).catch(() => {});
       }
     } finally {
       restored = await gm.evaluate(async ([sys, scale]) => {
@@ -5215,8 +5250,20 @@ await withSettings(gm, async () => {
         const npcEl = made.person ? (made.person.sheet.render(true), await until(() => made.person.sheet.element?.querySelector(".window-content"), 5000)) : null;
         out.sheets.npc = { open: !!npcEl, label: !!made.person?.sheet.element?.querySelector(".kn-sheet-edition") };
         await made.person?.sheet.close();
+        out.ids = { one: one?.id, monster: made.monster?.id };
         return out;
       }, [SYS, TIME_SCALE]);
+      // A picture for the maintainer: a Knave 1e character's footer ("1e sheet") and a monster's Assigned to.
+      await gm.evaluate(async ([ids, scale]) => {
+        const one = game.actors.get(ids?.one);
+        const mon = game.actors.get(ids?.monster);
+        await one?.sheet.render({ force: true });
+        one?.sheet.setPosition({ left: 70, top: 20 });
+        await mon?.sheet.render({ force: true });
+        mon?.sheet.setPosition({ left: 560, top: 20 });
+        await new Promise((res) => setTimeout(res, 800 * scale));
+      }, [r?.ids, TIME_SCALE]).catch(() => {});
+      await gm.screenshot({ path: `${SHOTS}/chargen-assigned-and-edition.png` });
     } finally {
       restored = await gm.evaluate(async ([sys, scale]) => {
         const ns = "base-knavery";
