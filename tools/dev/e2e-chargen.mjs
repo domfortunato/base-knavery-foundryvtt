@@ -1067,18 +1067,33 @@ await withSettings(gm, async () => {
     await closeDialogs();
     ok(npcWin.tiles.join() === "monster,person,hireling,companion" && npcWin.monsters > 10, "Create NPC offers Monster, Person, Hireling and Companion, with the bestiary listed", JSON.stringify(npcWin));
     const npc = await gm.evaluate(async () => {
+      // With the change log on, Create NPC still posts no change-log card (generation passes knNoLog).
+      const keepLog = game.settings.get("base-knavery", "change-log");
+      await game.settings.set("base-knavery", "change-log", true);
       const pack = game.packs.get("base-knavery.monsters");
       const first = [...(await pack.getIndex())][0];
       const src = await pack.getDocument(first._id);
       const mon = await game.knavery.createNpc({ kind: "monster", name: "Probe Monster", monster: first._id, hp: "roll" });
       const person = await game.knavery.createNpc({ kind: "person", name: "Probe Person" });
       const merc = await game.knavery.createNpc({ kind: "hireling", name: "Probe Merc", hireling: "mercenary" });
-      for (const app of [...foundry.applications.instances.values()]) if (app.document?.name?.startsWith("Probe ") && app.document.type === "npc") await app.close();
+      // A person with no name: a rolled name (on the token too), traits, and a portrait with its token.
+      const rolled = await game.knavery.createNpc({ kind: "person" });
+      for (const app of [...foundry.applications.instances.values()]) {
+        if ((app.document?.name?.startsWith("Probe ") || app.document?.id === rolled?.id) && app.document.type === "npc") await app.close();
+      }
+      const { galleryOn, pairedTokenFor } = await import("/systems/base-knavery/module/art.js");
+      const traitsSet = (a) => Object.values(a.system.traits ?? {}).filter((v) => String(v ?? "").trim()).length;
       const out = {
         level: src.system.level, monHp: mon.system.hp.max, monItems: mon.items.size, srcItems: src.items.size,
-        person: { role: person.system.role, ac: person.system.ac, hp: person.system.hp.max, traits: Object.keys(person.system.traits ?? {}).length },
+        person: { role: person.system.role, ac: person.system.ac, hp: person.system.hp.max, traits: traitsSet(person) },
         merc: { role: merc.system.role, ac: merc.system.ac, wage: merc.system.wage, dmg: merc.items.find((i) => i.type === "weapon")?.system.damage,
           friendly: merc.prototypeToken.disposition === CONST.TOKEN_DISPOSITIONS.FRIENDLY },
+        rolled: {
+          name: rolled?.name, label: game.i18n.localize("KNAVERY.Npc.Kind.person"), token: rolled?.prototypeToken.name, traits: rolled ? traitsSet(rolled) : 0,
+          art: ["shipped", "lydia", "tlomdev"].some((id) => galleryOn(id)), img: rolled?.img, texture: rolled?.prototypeToken.texture.src,
+          paired: rolled ? ((await pairedTokenFor(rolled.img)) ?? rolled.img) : null,
+        },
+        ids: [mon.id, person.id, merc.id, rolled?.id].filter(Boolean), rolledId: rolled?.id ?? null, keepLog,
       };
       return out;
     });
@@ -1087,6 +1102,19 @@ await withSettings(gm, async () => {
     ok(npc.person.role === "npc" && npc.person.ac === 11 && npc.person.hp === 3, "a person met on the road: AC 11, HP 3", JSON.stringify(npc.person));
     ok(npc.merc.role === "hireling" && npc.merc.ac === 15 && npc.merc.wage === 600 && npc.merc.dmg === "d6" && npc.merc.friendly,
       "a mercenary: AC 15, 600c a month, a d6 weapon, friendly", JSON.stringify(npc.merc));
+    ok(npc.rolled.name && npc.rolled.name !== npc.rolled.label && npc.rolled.token === npc.rolled.name && npc.rolled.traits > 0,
+      "a person made with no name gets a rolled name, on its token too, and rolled traits", JSON.stringify(npc.rolled));
+    ok(!npc.rolled.art || (npc.rolled.img && !npc.rolled.img.endsWith("/icons/monster.svg") && npc.rolled.texture === npc.rolled.paired),
+      "with a gallery on, that person gets a portrait and its paired token", JSON.stringify(npc.rolled));
+    await gm.waitForTimeout(T(2500));
+    const npcLogs = await gm.evaluate(async ({ ids, rolledId, keepLog }) => {
+      const cards = game.messages.filter((m) => m.getFlag("base-knavery", "changeLog") && ids.includes(m.speaker?.actor)).length;
+      await game.settings.set("base-knavery", "change-log", keepLog);
+      // The unnamed person is not called "Probe …", so the final clean-up would miss it.
+      if (rolledId) await game.actors.get(rolledId)?.delete();
+      return cards;
+    }, npc);
+    ok(npcLogs === 0, "Create NPC posts no change-log card for the NPCs it makes", `posted ${npcLogs}`);
 
     // Spell items: a spellbook and a scroll for each row, linked; an edited item is kept on a rebuild.
     const spells = await gm.evaluate(async () => {

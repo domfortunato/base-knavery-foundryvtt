@@ -41,11 +41,14 @@ export const monsterHp = async (level, how = "roll") => {
   return { max: Math.max(1, roll.total), roll };
 };
 
-/** A random name, its traits and a portrait, onto a fresh person or hireling. */
+/**
+ * A random name, its traits and a portrait, onto a fresh person or hireling. Generation: the rename
+ * passes `knNoLog`, so it posts no change-log card (change-log.js); the portrait's fields are not logged.
+ */
 const dressPerson = async (actor, name) => {
   const rolled = name || (await rollFullName()) || actor.name;
   const traits = await rollTraits();
-  await actor.update({ name: rolled, "prototypeToken.name": rolled, ...(Object.keys(traits).length ? { "system.traits": traits } : {}) });
+  await actor.update({ name: rolled, "prototypeToken.name": rolled, ...(Object.keys(traits).length ? { "system.traits": traits } : {}) }, { knNoLog: true });
   const art = await randomPortraitPair("person");
   if (art) await setActorArt(actor, art.img);
 };
