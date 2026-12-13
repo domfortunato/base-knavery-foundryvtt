@@ -12,14 +12,34 @@
  * LVL 1) with the default morale (config.js NPC_PERSON).
  * On Knave 1e's price list (rule `price-list`) the hirelings are 1e's henchmen (p3), with daily
  * wages in copper on the line of the 2e hireling nearest each (config.js HENCHMEN_1E).
+ * An animal or vehicle (user, 2026-12-13) is the sheet a purchase leads out (transport.js), made from
+ * the price list's transport item with slots, or the GM's own, for the knave it belongs to; no coins.
  */
-import { HENCHMEN_1E, HIRELINGS, NPC_PERSON, SYS_PATH } from "./config.js";
+import { GEAR_1E_PACK, HENCHMEN_1E, HIRELINGS, NPC_PERSON, SYS_PATH } from "./config.js";
 import { usesPrices1e } from "./rules.js";
 import { randomPortraitPair, setActorArt } from "./art.js";
 import { rollFullName, rollTraits } from "./character-generator.js";
-import { esc, F, L } from "./i18n.js";
+import { isCarrier, transportActorData } from "./transport.js";
+import { esc, F, L, P } from "./i18n.js";
 
 export const MONSTER_PACK = "base-knavery.monsters";
+const GEAR_2E_PACK = "base-knavery.gear";
+
+/**
+ * The animals and vehicles Create NPC offers: the GM's own transport items with slots (the Items sidebar), then the
+ * world's price list's, by name. [{uuid, name, capacity, label}]
+ */
+export const carrierChoices = async () => {
+  const row = (uuid, name, capacity) => ({
+    uuid, name, capacity, label: F("KNAVERY.Npc.CarrierOption", { name, carries: P("KNAVERY.Market.Carries", capacity) }),
+  });
+  const byName = (a, b) => a.name.localeCompare(b.name, game.i18n.lang);
+  const own = game.items.filter(isCarrier).map((i) => row(i.uuid, i.name, Number(i.system.capacity))).sort(byName);
+  const pack = game.packs.get(usesPrices1e() ? GEAR_1E_PACK : GEAR_2E_PACK);
+  const index = pack ? await pack.getIndex({ fields: ["system.capacity"] }) : [];
+  const listed = [...index].filter((e) => isCarrier(e)).map((e) => row(e.uuid, e.name, Number(e.system.capacity))).sort(byName);
+  return [...own, ...listed];
+};
 
 /** The hirelings Create NPC offers: {key: {line, wage, period, label}}. */
 export const hirelingChoices = () => (usesPrices1e()
@@ -56,17 +76,30 @@ const dressPerson = async (actor, name) => {
 /**
  * Make one NPC.
  * @param {object} o
- * @param {"monster"|"person"|"hireling"} o.kind
- * @param {string} [o.name]      blank for random (the monster's own name for a monster)
+ * @param {"monster"|"person"|"hireling"|"companion"|"transport"} o.kind
+ * @param {string} [o.name]      blank for random (the monster's own name for a monster, the item's for an animal)
  * @param {string} [o.monster]   a bestiary entry's id, or "" for a random one
  * @param {"roll"|"average"} [o.hp]
  * @param {string} [o.hireling]  a key of hirelingChoices()
+ * @param {string} [o.employer]  a companion's knave
+ * @param {string} [o.carrier]   an animal or vehicle: one of carrierChoices()' uuids ("" for the first)
+ * @param {string} [o.carrierOf] the knave it belongs to ("" for no one yet)
  * @returns {Promise<Actor|null>}
  */
-export const createNpc = async ({ kind = "monster", name = "", monster = "", hp = "roll", hireling = "hireling", employer = "" } = {}) => {
+export const createNpc = async ({
+  kind = "monster", name = "", monster = "", hp = "roll", hireling = "hireling", employer = "", carrier = "", carrierOf = "",
+} = {}) => {
   if (!game.user.isGM) return null;
   let actor = null;
-  if (kind === "monster") {
+  if (kind === "transport") {
+    // Only an item the window offers: the GM's own or the price list's, with slots.
+    const choices = await carrierChoices();
+    const pick = choices.find((c) => c.uuid === carrier) ?? (carrier ? null : choices[0]);
+    const item = pick ? await fromUuid(pick.uuid) : null;
+    if (!isCarrier(item)) { ui.notifications.warn("KNAVERY.Npc.NoCarriers", { localize: true }); return null; }
+    const knave = game.actors.get(carrierOf);
+    actor = await Actor.implementation.create(transportActorData(item, knave?.type === "character" ? knave : null, name), { knNoLog: true });
+  } else if (kind === "monster") {
     const pack = game.packs.get(MONSTER_PACK);
     const index = pack ? await pack.getIndex() : null;
     if (!index?.size) { ui.notifications.warn("KNAVERY.Npc.NoBestiary", { localize: true }); return null; }
@@ -110,7 +143,7 @@ export const createNpc = async ({ kind = "monster", name = "", monster = "", hp 
   return actor;
 };
 
-/** The Create NPC window: name, the monster and hireling choices, and three tiles. */
+/** The Create NPC window: name, the monster, hireling, companion and animal choices, and a tile for each kind. */
 export const createNpcInteractive = async () => {
   if (!game.user.isGM) return null;
   const pack = game.packs.get(MONSTER_PACK);
@@ -123,10 +156,14 @@ export const createNpcInteractive = async () => {
       key, label: F(h.period === "day" ? "KNAVERY.Npc.HirelingWageDay" : "KNAVERY.Npc.HirelingWage", { kind: L(h.label), wage: h.wage }),
     })),
     party: game.actors.filter((a) => a.type === "character").map((a) => ({ id: a.id, name: a.name })),
+    carriers: await carrierChoices(),
   });
   const read = (kind) => (_e, b) => {
     const f = b.form.elements;
-    return { kind, name: f.name.value.trim(), monster: f.monster?.value ?? "", hp: f.hp?.value ?? "roll", hireling: f.hireling?.value ?? "", employer: f.employer?.value ?? "" };
+    return {
+      kind, name: f.name.value.trim(), monster: f.monster?.value ?? "", hp: f.hp?.value ?? "roll", hireling: f.hireling?.value ?? "",
+      employer: f.employer?.value ?? "", carrier: f.carrier?.value ?? "", carrierOf: f.carrierOf?.value ?? "",
+    };
   };
   const choice = await foundry.applications.api.DialogV2.wait({
     window: { title: L("KNAVERY.CreateNpc"), icon: "fas fa-users" },
@@ -135,7 +172,7 @@ export const createNpcInteractive = async () => {
     content,
     // Each tile carries its own line (core escapes labels, so it goes in here).
     render: (_e, dialog) => {
-      for (const kind of ["monster", "person", "hireling", "companion"]) {
+      for (const kind of ["monster", "person", "hireling", "companion", "transport"]) {
         const button = dialog.element.querySelector(`.form-footer button[data-action="${kind}"]`);
         if (!button || button.querySelector(".kn-create-sub")) continue;
         const sub = document.createElement("span");
@@ -149,6 +186,7 @@ export const createNpcInteractive = async () => {
       { action: "person", label: "KNAVERY.Npc.Kind.person", icon: "fas fa-user", callback: read("person") },
       { action: "hireling", label: "KNAVERY.Npc.Kind.hireling", icon: "fas fa-coins", callback: read("hireling") },
       { action: "companion", label: "KNAVERY.Npc.Kind.companion", icon: "fas fa-user-group", callback: read("companion") },
+      { action: "transport", label: "KNAVERY.Npc.Kind.transport", icon: "fas fa-horse", callback: read("transport") },
     ],
     rejectClose: false,
   });

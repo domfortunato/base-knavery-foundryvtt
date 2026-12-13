@@ -395,13 +395,16 @@
     "CreateCharacter": "Create Character",
     "CreateNpc": "Create NPC",
     "Npc": {
-      "Kind": { "monster": "Monster", "person": "Person", "hireling": "Hireling", "companion": "Companion" },
+      "Kind": { "monster": "Monster", "person": "Person", "hireling": "Hireling", "companion": "Companion", "transport": "Animal or vehicle" },
       "Hint": {
         "monster": "From the bestiary, with its HP rolled.",
         "person": "Someone met on the road: a random name, traits and portrait.",
         "hireling": "A hireling, mercenary or expert, with their wage.",
-        "companion": "Travels with a knave: a half share of XP, no morale tests."
+        "companion": "Travels with a knave: a half share of XP, no morale tests.",
+        "transport": "A mule, horse, cart or boat with slots of its own; no coins change hands."
       },
+      "CarrierOption": "{name}, {carries}",
+      "NoCarriers": "No animal or vehicle with slots on the price list or in the Items sidebar.",
       "CompanionOf": "Companion of",
       "NoOne": "No one yet",
       "FromBestiary": "From the bestiary",

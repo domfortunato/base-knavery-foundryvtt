@@ -140,7 +140,9 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     a page to players; a table's page from `rulebook-catalogue.js`, a price
     list's from `config.js` `RULEBOOK` (`tablePage`)
   - `npc-generator.js`: Create NPC (GM): a bestiary monster with HP rolled (p67), a
-    person, or a hireling/mercenary/expert (p59 lines and wages)
+    person, a hireling/mercenary/expert (p59 lines and wages), a companion, or an animal or vehicle (user,
+    2026-12-13: `carrierChoices`, world transport items with a Capacity then the price list's pack; `createNpc`
+    takes only a uuid from that list and makes `transport.js` `transportActorData`, no coins)
   - `hazard.js`: the dashboard's Time tab (dungeon turns, travel watches, the world
     clock, the hazard die) and the hazard cards' apply buttons: fatigue, burn,
     depletion, applied only when the GM clicks (user ruling 2026-11-14); the party
@@ -186,8 +188,9 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     purchase lands on a character, and the row's Lead out, `itemLeadOut`): the duty GM's own tab leads out at once,
     any other sends socket action `leadOutTransport` (the row's uuid only); no GM online, the row stays and the user
     is warned. The handler (`whenDutyGM`, one lead-out a row at a time) checks the SENDER owns the row's world
-    character and the row carries slots, then makes the NPC (HP 0/0, capacity, crew and speed from the item,
-    `employer` = the knave, linked Friendly token with the item's art, the Party folder else the knave's) and deletes
+    character and the row carries slots, then makes the NPC (`transportActorData`, shared with Create NPC: HP 0/0,
+    capacity, crew and speed from the item, `employer` = the knave, linked Friendly token with the item's art, the
+    Party folder else the knave's) and deletes
     the row (`knNoLog`), or takes one off a stack. The asking tab opens the new sheet on Inventory (operation option
     `knLeadOut`). A GM's change of a transport's `employer` makes the duty GM replace its ownership
     (`ForcedReplacement`). `edit-gates.js` drops a player's write to any NPC's `employer`, and to a transport's
@@ -393,6 +396,11 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     the strip's `.peril`). Its sheet hides morale, attacks, wage and checks and shows HP, AC, Slots, Crew, Speed and
     Belongs to. Animals with no capacity (dog, goat) stay rows. Knave 1e's prices give no capacities (1e p3), so its
     beasts, carts and boats keep the 2e capacities they ship with (2e p38), a house mapping the Guide states.
+  - Create NPC's Animal or vehicle (user, 2026-12-13): the GM makes a transport without a purchase, picking a
+    transport item with a Capacity (world items first, then the price list's pack) and the knave it belongs to, or
+    no one yet (then Observer for all, no employer). The same NPC as a lead-out, no coins, no row deleted. The
+    builder's details: only the GM's own window offers it (Create NPC is GM-only), and the uuid must be one the list
+    offers.
   - A hurt mule (ruling 3): an animal or vehicle starts with blank HP (0/0), and damage or fatigue does nothing
     until the GM sets its HP (blank means Max HP 0); its damage card says so, and it shows no peril, is not dead and
     is not defeated. After that it takes HP only and dies at 0 (dead and defeated, as other NPCs). It never takes

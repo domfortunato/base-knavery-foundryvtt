@@ -1,5 +1,6 @@
-{{!-- The Create NPC window: DialogV2 content. The three kinds are the
-      dialog's own footer tiles (module/npc-generator.js). --}}
+{{!-- The Create NPC window: DialogV2 content. The kinds (monster, person,
+      hireling, companion, animal or vehicle) are the dialog's own footer
+      tiles (module/npc-generator.js). --}}
 <div class="knavery-create-body">
   <div class="form-group">
     <label for="kn-npc-name-{{idp}}">{{localize "KNAVERY.Name"}}</label>
@@ -41,6 +42,26 @@
       <label for="kn-npc-employer-{{idp}}">{{localize "KNAVERY.Npc.CompanionOf"}}</label>
       <div class="form-fields">
         <select id="kn-npc-employer-{{idp}}" name="employer">
+          <option value="">{{localize "KNAVERY.Npc.NoOne"}}</option>
+          {{#each party}}<option value="{{this.id}}">{{this.name}}</option>{{/each}}
+        </select>
+      </div>
+    </div>
+  </fieldset>
+  <fieldset class="kn-npc-options kn-npc-transport">
+    <legend>{{localize "KNAVERY.Npc.Kind.transport"}}</legend>
+    <div class="form-group">
+      <label for="kn-npc-carrier-{{idp}}">{{localize "KNAVERY.Npc.Which"}}</label>
+      <div class="form-fields">
+        <select id="kn-npc-carrier-{{idp}}" name="carrier">
+          {{#each carriers}}<option value="{{this.uuid}}">{{this.label}}</option>{{else}}<option value="">{{localize "KNAVERY.Npc.NoCarriers"}}</option>{{/each}}
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label for="kn-npc-carrier-of-{{idp}}">{{localize "KNAVERY.Transport.BelongsTo"}}</label>
+      <div class="form-fields">
+        <select id="kn-npc-carrier-of-{{idp}}" name="carrierOf">
           <option value="">{{localize "KNAVERY.Npc.NoOne"}}</option>
           {{#each party}}<option value="{{this.id}}">{{this.name}}</option>{{/each}}
         </select>

@@ -39,6 +39,11 @@ const gm = await (await ctx()).newPage();
 const alice = await (await ctx()).newPage();
 const bob = await (await ctx()).newPage();
 const errors = [gm, alice, bob].map(watchErrors);
+// Which page threw, and in which section (the "no console errors" check at the end names neither).
+let currentSection = "before the first section";
+for (const [who, page] of [["GM", gm], ["Alice", alice], ["Bob", bob]]) {
+  page.on("pageerror", (e) => console.log(`  info  page error on ${who}'s page during ${currentSection.split(":")[0]}: ${String(e?.message ?? e).split("\n")[0]}`));
+}
 const closeDialogs = async () => {
   for (const page of [gm, alice, bob]) {
     await page.evaluate(() => { for (const app of [...foundry.applications.instances.values()]) if (app instanceof foundry.applications.api.DialogV2) app.close(); }).catch(() => {});
@@ -51,6 +56,7 @@ const closeDialogs = async () => {
  */
 const SECTION_MS = T(240000);
 const section = async (name, fn) => {
+  currentSection = name;
   let timer;
   const hang = new Promise((_, reject) => {
     timer = setTimeout(() => reject(new Error(`still going after ${SECTION_MS} ms: treated as a hang`)), SECTION_MS);
@@ -1074,7 +1080,7 @@ await withSettings(gm, async () => {
     }));
     await gm.screenshot({ path: `${SHOTS}/chargen-create-npc.png` });
     await closeDialogs();
-    ok(npcWin.tiles.join() === "monster,person,hireling,companion" && npcWin.monsters > 10, "Create NPC offers Monster, Person, Hireling and Companion, with the bestiary listed", JSON.stringify(npcWin));
+    ok(npcWin.tiles.join() === "monster,person,hireling,companion,transport" && npcWin.monsters > 10, "Create NPC offers Monster, Person, Hireling, Companion and Animal or vehicle, with the bestiary listed", JSON.stringify(npcWin));
     const npc = await gm.evaluate(async () => {
       // With the change log on, Create NPC still posts no change-log card (generation passes knNoLog).
       const keepLog = game.settings.get("base-knavery", "change-log");
@@ -4504,6 +4510,173 @@ await withSettings(gm, async () => {
       "the Guide's Animals and vehicles parts (players and GM) say, as house rules, that packed rations and treasure count and that arrows and relics must be on the knave",
       JSON.stringify(a.guide));
     ok(restored, "the rules and the ammo switch are put back; every actor and chat card the part made is deleted", JSON.stringify({ restored }));
+  });
+
+  await section("41d. Create NPC's Animal or vehicle (user, 2026-12-13): the window has the tile and lists the price list's Mule with what it carries, the GM's own transport items first; it makes the sheet a purchase would (carrying 50, HP 0/0, a linked Friendly token with the item's picture, the Party folder), belonging to the chosen knave, whose player owns it, with no coins spent, nothing added to or taken from the knave and no change-log card; with no one chosen it belongs to no one; an item the list does not offer makes nothing; Knave 1e's list is its own.", async () => {
+    let r = null;
+    let win = null;
+    let restored = false;
+    try {
+      // Knave 2e's price list, a knave of Alice's with coins, and a transport item of the GM's own in the Items sidebar.
+      const setup = await gm.evaluate(async ([sys]) => {
+        const ns = "base-knavery";
+        const R = await import(`${sys}/rules.js`);
+        const keep = globalThis.knProbeCarrier = {
+          rules: Object.fromEntries(R.RULE_KEYS.map((k) => [k, game.settings.get(ns, k)])),
+          log: game.settings.get(ns, "change-log"),
+          actors: [], items: [], messages: game.messages.map((m) => m.id), actorsBefore: game.actors.map((a) => a.id),
+        };
+        await R.applyRules("2e");
+        await game.settings.set(ns, "change-log", true);
+        const alice = game.users.getName("Alice");
+        const knave = await Actor.create({ name: "Probe Carrier Knave", type: "character", ownership: { default: 0, [alice.id]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER }, system: { coins: 100 } });
+        keep.actors.push(knave.id);
+        const barge = await Item.create({ name: "Probe Barge", type: "transport", system: { capacity: 120, crew: 2, speed: "30'" } });
+        keep.items.push(barge.id);
+        return { knave: knave.id, knaveName: knave.name };
+      }, [SYS]);
+
+      // The window: its Animal or vehicle tile and line, the list (the GM's own first, the Mule with what it carries)
+      // and Belongs to with the knave; then closed unanswered.
+      gm.evaluate(() => { game.knavery.createNpcInteractive(); });
+      await gm.waitForSelector('.knavery-create-npc .form-footer button[data-action="transport"]', { timeout: T(10000) });
+      win = await gm.evaluate(([knaveId]) => {
+        const root = document.querySelector(".knavery-create-npc");
+        const opts = (name) => [...(root?.querySelectorAll(`select[name="${name}"] option`) ?? [])].map((o) => ({ value: o.value, text: o.textContent.trim() }));
+        const tile = root?.querySelector('.form-footer button[data-action="transport"]');
+        return {
+          tile: tile?.textContent.includes(game.i18n.localize("KNAVERY.Npc.Kind.transport")) ?? false,
+          line: tile?.querySelector(".kn-create-sub")?.textContent.trim() ?? null, wantLine: game.i18n.localize("KNAVERY.Npc.Hint.transport"),
+          carriers: opts("carrier").map((o) => o.text), wantMule: `Mule, ${game.i18n.format("KNAVERY.Market.Carries.other", { n: 50 })}`,
+          wantBarge: `Probe Barge, ${game.i18n.format("KNAVERY.Market.Carries.other", { n: 120 })}`,
+          belongs: opts("carrierOf"), knave: knaveId, noOne: game.i18n.localize("KNAVERY.Npc.NoOne"),
+        };
+      }, [setup.knave]);
+      await closeDialogs();
+
+      r = await gm.evaluate(async ([sys, scale, knaveId]) => {
+        const ns = "base-knavery";
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        const keep = globalThis.knProbeCarrier;
+        const N = await import(`${sys}/npc-generator.js`);
+        const Party = await import(`${sys}/party.js`);
+        const R = await import(`${sys}/rules.js`);
+        const { OBSERVER, OWNER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
+        const alice = game.users.getName("Alice");
+        const bob = game.users.getName("Bob");
+        const knave = game.actors.get(knaveId);
+        const made = () => game.actors.filter((a) => !keep.actorsBefore.includes(a.id) && !keep.actors.includes(a.id));
+        const track = () => { for (const a of made()) keep.actors.push(a.id); };
+        const out = {};
+        const choices = await N.carrierChoices();
+        const mule = choices.find((c) => c.name === "Mule") ?? null;
+        // The GM's own (the world's Items) come before every price-list entry.
+        const barge = choices.findIndex((c) => c.name === "Probe Barge");
+        const firstListed = choices.findIndex((c) => c.uuid.startsWith("Compendium."));
+        out.choices = { barge, firstListed, mule: mule ? { capacity: mule.capacity, pack: mule.uuid.startsWith(`Compendium.${ns}.gear.`) } : null };
+        const muleItem = mule ? await fromUuid(mule.uuid) : null;
+        const coins = knave._source.system.coins;
+        const itemsBefore = knave.items.size;
+
+        // For the knave: the mule a purchase would make, with no coins spent.
+        const a = mule ? await N.createNpc({ kind: "transport", carrier: mule.uuid, carrierOf: knave.id }) : null;
+        await wait(1000 * scale);
+        const fresh = made();
+        track();
+        out.forKnave = a ? {
+          n: fresh.length, name: a.name, role: a.system.role, capacity: a.system.capacity, slotsMax: a.system.slotsMax,
+          crew: a.system.crew, speed: a.system.speed, wantCrew: muleItem?.system.crew ?? null, wantSpeed: String(muleItem?.system.speed ?? ""),
+          hp: [a.system.hp.value, a.system.hp.max], link: a.prototypeToken.actorLink === true,
+          friendly: a.prototypeToken.disposition === CONST.TOKEN_DISPOSITIONS.FRIENDLY,
+          art: !!muleItem?.img && a.img === muleItem.img && a.prototypeToken.texture.src === muleItem.img,
+          observer: a.ownership.default === OBSERVER, aliceOwns: a.ownership[alice.id] === OWNER, bobOwns: a.testUserPermission(bob, "OWNER"),
+          employer: a.system.employer === knave.id, folder: a.folder?.id ?? null, party: Party.partyFolder()?.id ?? null,
+          coins: [coins, knave._source.system.coins], items: [itemsBefore, knave.items.size],
+          cards: game.messages.filter((m) => !keep.messages.includes(m.id)).length,
+        } : { n: fresh.length };
+
+        // For no one yet, under a name the GM typed.
+        const b = mule ? await N.createNpc({ kind: "transport", carrier: mule.uuid, name: "Probe Carrier Spare" }) : null;
+        await wait(500 * scale);
+        track();
+        out.noOne = b ? {
+          name: b.name, token: b.prototypeToken.name, employer: b.system.employer, observer: b.ownership.default === OBSERVER,
+          playerOwns: game.users.some((u) => !u.isGM && b.testUserPermission(u, "OWNER")), capacity: b.system.capacity,
+        } : null;
+
+        // An item the list does not offer (the Dog, which carries nothing; a made-up uuid) makes nothing.
+        const index = await game.packs.get(`${ns}.gear`).getIndex();
+        const dog = [...index].find((e) => e.name === "Dog");
+        const before = game.actors.size;
+        const dogMade = dog ? await N.createNpc({ kind: "transport", carrier: dog.uuid, carrierOf: knave.id }) : "no dog";
+        const fakeMade = await N.createNpc({ kind: "transport", carrier: `Compendium.${ns}.gear.Item.notARealItem0` });
+        await wait(500 * scale);
+        track();
+        out.refused = { dog: !!dog, dogMade: dogMade === null, fakeMade: fakeMade === null, added: game.actors.size - before };
+
+        // Knave 1e's price list: its own beasts and carts (the Donkey/Pack Horse), none of Knave 2e's.
+        await R.applyRules("1e");
+        const list1e = await N.carrierChoices();
+        out.list1e = {
+          donkey: list1e.find((c) => c.name === "Donkey/Pack Horse")?.capacity ?? null,
+          only1e: list1e.filter((c) => c.uuid.startsWith("Compendium.")).every((c) => c.uuid.startsWith(`Compendium.${ns}.gear-1e.`)),
+          noMule: !list1e.some((c) => c.name === "Mule"),
+        };
+        return out;
+      }, [SYS, TIME_SCALE, setup.knave]);
+    } finally {
+      // The rules and the change log put back; every sheet, actor, world item and chat card the part made, gone.
+      restored = await gm.evaluate(async ([sys, scale]) => {
+        const ns = "base-knavery";
+        const keep = globalThis.knProbeCarrier;
+        if (!keep) return false;
+        const R = await import(`${sys}/rules.js`);
+        for (const [k, v] of Object.entries(keep.rules)) if (game.settings.get(ns, k) !== v) await game.settings.set(ns, k, v);
+        if (game.settings.get(ns, "change-log") !== keep.log) await game.settings.set(ns, "change-log", keep.log);
+        for (const a of game.actors) if (!keep.actorsBefore.includes(a.id) && !keep.actors.includes(a.id) && a.system?.role === "transport") keep.actors.push(a.id);
+        for (const id of keep.actors) {
+          const a = game.actors.get(id);
+          await a?.sheet?.close();
+          await a?.delete();
+        }
+        for (const id of keep.items) await game.items.get(id)?.delete();
+        for (let i = 0; i < 2; i++) {
+          const fresh = game.messages.filter((m) => !keep.messages.includes(m.id)).map((m) => m.id);
+          if (fresh.length) await ChatMessage.implementation.deleteDocuments(fresh);
+          await new Promise((res) => setTimeout(res, 500 * scale));
+        }
+        delete globalThis.knProbeCarrier;
+        return R.RULE_KEYS.every((k) => game.settings.get(ns, k) === keep.rules[k]) && game.settings.get(ns, "change-log") === keep.log
+          && keep.actors.every((id) => !game.actors.has(id)) && keep.items.every((id) => !game.items.has(id))
+          && game.messages.every((m) => keep.messages.includes(m.id));
+      }, [SYS, TIME_SCALE]).catch(() => false);
+    }
+    const w = win ?? {};
+    ok(w.tile && w.line === w.wantLine && w.carriers?.includes(w.wantBarge) && w.carriers.includes(w.wantMule)
+      && w.carriers.indexOf(w.wantBarge) < w.carriers.indexOf(w.wantMule)
+      && w.belongs?.[0]?.value === "" && w.belongs[0].text === w.noOne && w.belongs.some((o) => o.value === w.knave),
+    "Create NPC's Animal or vehicle tile carries its line; Which lists the GM's own Probe Barge before \"Mule, carries 50 slots\"; Belongs to offers No one yet and the knave",
+    JSON.stringify(w));
+    const a = r ?? {};
+    const k = a.forKnave ?? {};
+    ok(a.choices?.barge >= 0 && a.choices.barge < a.choices.firstListed && a.choices.mule?.capacity === 50 && a.choices.mule.pack && k.n === 1 && k.name === "Mule"
+      && k.role === "transport" && k.capacity === 50 && k.slotsMax === 50 && k.crew === k.wantCrew && k.speed === k.wantSpeed
+      && k.hp?.[0] === 0 && k.hp[1] === 0 && k.link && k.friendly && k.art,
+    "Animal or vehicle with the Mule makes exactly one NPC as a purchase would: an animal or vehicle carrying 50, the item's crew and speed, HP 0/0, a linked Friendly token with the item's picture",
+    JSON.stringify({ choices: a.choices, made: k }));
+    ok(k.observer && k.aliceOwns && !k.bobOwns && k.employer && k.party && k.folder === k.party
+      && k.coins?.[0] === k.coins[1] && k.items?.[0] === k.items[1] && k.cards === 0,
+    "it belongs to the chosen knave (Alice owns it, Bob observes), filed in the Party folder; the knave keeps every coin and item, and no change-log card is posted",
+    JSON.stringify(k));
+    const n = a.noOne ?? {};
+    ok(n.name === "Probe Carrier Spare" && n.token === n.name && n.employer === "" && n.observer && !n.playerOwns && n.capacity === 50,
+      "with Belongs to left at No one yet and a name typed, it takes that name (its token too), belongs to no one, and every player observes it",
+      JSON.stringify(n));
+    ok(a.refused?.dog && a.refused.dogMade && a.refused.fakeMade && a.refused.added === 0,
+      "an item the list does not offer (the Dog, which carries nothing; a made-up uuid) makes nothing", JSON.stringify(a.refused));
+    ok(a.list1e?.donkey === 50 && a.list1e.only1e && a.list1e.noMule,
+      "on Knave 1e's price list the list is Knave 1e's own (Donkey/Pack Horse, carrying 50), with no Knave 2e Mule", JSON.stringify(a.list1e));
+    ok(restored, "the rules and the change log are put back; every actor, world item and chat card the part made is deleted", JSON.stringify({ restored }));
   });
 
   /* ------------------------------------------------------------------ */

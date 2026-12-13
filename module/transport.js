@@ -73,6 +73,35 @@ const sameOwnership = (a = {}, b = {}) => {
   return keys.length === Object.keys(b).length && keys.every((k) => a[k] === b[k]);
 };
 
+/**
+ * The NPC an animal or vehicle item becomes, a lead-out's and Create NPC's (user, 2026-12-13): HP 0/0 for the GM to
+ * set, capacity, crew and speed from the item, a linked Friendly token with the item's art, filed in the Party folder
+ * (else the knave's), belonging to `knave` (or to no one yet), whose players own it while everyone else observes it.
+ * @param {Item|object} item  a transport item, or its data
+ * @param {Actor|null} knave
+ * @param {string} [name]     blank for the item's own name
+ */
+export const transportActorData = (item, knave = null, name = "") => {
+  const s = item.system ?? {};
+  const whole = (n) => Math.max(0, Math.floor(Number(n) || 0));
+  const called = name || item.name;
+  return {
+    name: called,
+    type: "npc",
+    img: item.img,
+    folder: partyFolder()?.id ?? knave?.folder?.id ?? null,
+    ownership: ownershipFor(knave),
+    prototypeToken: {
+      name: called, actorLink: true, disposition: CONST.TOKEN_DISPOSITIONS.FRIENDLY, texture: { src: item.img },
+    },
+    system: {
+      role: "transport", level: 0, hp: { value: 0, max: 0 }, armorClass: AC_BASE,
+      capacity: whole(s.capacity), crew: whole(s.crew), speed: String(s.speed ?? ""),
+      employer: knave?.id ?? "", description: s.description ?? "",
+    },
+  };
+};
+
 /** Rows asked for from this tab: the new sheet opens here once it is made. */
 const requested = new Set();
 /** Rows being led out on this (the duty GM's) client: a double send makes one animal. */
@@ -95,23 +124,7 @@ const leadOut = async (itemUuid, senderId) => {
     if (!(knave instanceof Actor) || knave.type !== "character" || knave.pack || knave.isToken) return null;
     const sender = game.users.get(senderId);
     if (!sender || !knave.testUserPermission(sender, "OWNER")) return null;
-    const s = item.system;
-    const whole = (n) => Math.max(0, Math.floor(Number(n) || 0));
-    const actor = await Actor.implementation.create({
-      name: item.name,
-      type: "npc",
-      img: item.img,
-      folder: partyFolder()?.id ?? knave.folder?.id ?? null,
-      ownership: ownershipFor(knave),
-      prototypeToken: {
-        name: item.name, actorLink: true, disposition: CONST.TOKEN_DISPOSITIONS.FRIENDLY, texture: { src: item.img },
-      },
-      system: {
-        role: "transport", level: 0, hp: { value: 0, max: 0 }, armorClass: AC_BASE,
-        capacity: whole(s.capacity), crew: whole(s.crew), speed: String(s.speed ?? ""),
-        employer: knave.id, description: s.description ?? "",
-      },
-    }, { knNoLog: true, knLeadOut: itemUuid });
+    const actor = await Actor.implementation.create(transportActorData(item, knave), { knNoLog: true, knLeadOut: itemUuid });
     if (!actor) return null;
     // One animal a lead-out: a stack of two mules keeps the second on the sheet, with its own Lead out.
     const q = item.system.quantity ?? 1;
