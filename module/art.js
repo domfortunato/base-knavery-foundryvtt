@@ -12,8 +12,8 @@
 import { SETTINGS_NS, SYS_PATH } from "./config.js";
 import { emit, onSocket } from "./socket.js";
 import { ART_CREDITS } from "./welcome-data.js";
+import { L } from "./i18n.js";
 
-const L = (k) => game.i18n.localize(k);
 const attr = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 const titleCase = (key) => String(key).replace(/[-_]+/g, " ").trim().split(/\s+/)
   .map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");

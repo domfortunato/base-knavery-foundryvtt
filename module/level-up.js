@@ -18,10 +18,7 @@ import {
   ABILITIES, ABILITY_MAX, CREATION_POINTS, FLAG_SCOPE, LEVEL_UP_ABILITIES, LOWEST_DIE_MAX, MAX_LEVEL, SETTINGS_NS, SYS_PATH,
 } from "./config.js";
 import { creationAbilities } from "./rules.js";
-import { listOf } from "./i18n.js";
-
-const L = (k) => game.i18n.localize(k);
-const F = (k, d) => game.i18n.format(k, d);
+import { F, L, listOf } from "./i18n.js";
 
 /**
  * What a character of `level` may have in its abilities by the rules (Char

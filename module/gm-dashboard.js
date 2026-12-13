@@ -43,13 +43,10 @@ import { isLight, party } from "./hazard.js";
 import { createPartyFolder, moveIntoParty, partyCharacters, partyFolder, partyMembers, unfiledCharacters } from "./party.js";
 import { customPortraitFolder, GALLERIES, galleryOn, getCustomPortraitPaths, randomPortraitSource, refreshCustomPortraits } from "./art.js";
 import { spellRule, usesQuality, usesWounds } from "./rules.js";
-import { P, listOf } from "./i18n.js";
+import { esc, F, L, P, listOf } from "./i18n.js";
 import { companionsOf, treasureCarried, treasureSplit, treasureXpOn, treasureXpRule, xpForTreasure } from "./treasure.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
-const L = (k) => game.i18n.localize(k);
-const F = (k, d) => game.i18n.format(k, d);
-const esc = (s) => foundry.utils.escapeHTML(String(s ?? ""));
 const { DialogV2 } = foundry.applications.api;
 
 /** Requests sent this session, newest first: {id, label, reason, target, entries:[{actorId,name,state,total,success}]} */
@@ -470,7 +467,6 @@ export class GmDashboard extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!awards.length) return ui.notifications.warn("KNAVERY.Dashboard.XpNothing", { localize: true });
     await Actor.updateDocuments(awards.map(({ actor, xp }) => ({ _id: actor.id, "system.xp": actor._source.system.xp + xp })),
       { knLogAction: "KNAVERY.Dashboard.AwardXp" });
-    const esc = (s) => foundry.utils.escapeHTML(String(s ?? ""));
     await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ user: game.user }),
       content: `<div class="knavery-roll-card kind-xp"><header class="card-title"><h3><i class="fas fa-star"></i> ${esc(L("KNAVERY.Dashboard.XpCardTitle"))}</h3></header>`
@@ -495,7 +491,6 @@ export class GmDashboard extends HandlebarsApplicationMixin(ApplicationV2) {
       const item = fromUuidSync(uuid, { strict: false });
       if (item && !item.system.treasureCounted) await item.update({ "system.treasureCounted": true }, { knNoLog: true });
     }
-    const esc = (s) => foundry.utils.escapeHTML(String(s ?? ""));
     const lines = [
       ...awards.map(({ actor, xp: n }) => F("KNAVERY.Dashboard.XpCardLine", { name: actor.name, xp: n })),
       ...split.companions.filter((c) => c.xp > 0).map(({ actor, xp: n }) => F("KNAVERY.Dashboard.XpCardCompanion", { name: actor.name, xp: n })),
@@ -552,9 +547,9 @@ export class GmDashboard extends HandlebarsApplicationMixin(ApplicationV2) {
     requestLog.unshift(entry);
     await ChatMessage.create({
       speaker: { alias: L("KNAVERY.GameMaster") },
-      content: `<div class="knavery-roll-card kind-request"><header class="card-title"><h3><i class="fas fa-bullhorn"></i> ${foundry.utils.escapeHTML(label)}</h3></header>`
-        + `<p>${foundry.utils.escapeHTML(listOf(entry.entries.map((e) => e.name)))} — ${foundry.utils.escapeHTML(F("KNAVERY.Roll.VsTarget", { target: entry.target }))}${edgeLabel ? `, ${foundry.utils.escapeHTML(edgeLabel)}` : ""}</p>`
-        + (reason ? `<p class="roll-reason"><i class="fas fa-bullhorn"></i> ${foundry.utils.escapeHTML(reason)}</p>` : "") + "</div>",
+      content: `<div class="knavery-roll-card kind-request"><header class="card-title"><h3><i class="fas fa-bullhorn"></i> ${esc(label)}</h3></header>`
+        + `<p>${esc(listOf(entry.entries.map((e) => e.name)))} — ${esc(F("KNAVERY.Roll.VsTarget", { target: entry.target }))}${edgeLabel ? `, ${esc(edgeLabel)}` : ""}</p>`
+        + (reason ? `<p class="roll-reason"><i class="fas fa-bullhorn"></i> ${esc(reason)}</p>` : "") + "</div>",
     });
     this.render({ parts: ["requests"] });
   }
@@ -571,11 +566,10 @@ export class GmDashboard extends HandlebarsApplicationMixin(ApplicationV2) {
       if (players.length) emit("requestRoll", { requestId: entry.id, actorId, kind: "spell", key: "generate", reason }, { recipients: players.map((u) => u.id) });
     }
     requestLog.unshift(entry);
-    const esc = (s) => foundry.utils.escapeHTML(String(s ?? ""));
     await ChatMessage.create({
       speaker: { alias: L("KNAVERY.GameMaster") },
       content: `<div class="knavery-roll-card kind-request"><header class="card-title"><h3><i class="fas fa-wand-sparkles"></i> ${esc(label)}</h3></header>`
-        + `<p>${esc(game.i18n.getListFormatter().format(entry.entries.map((e) => e.name)))}</p>`
+        + `<p>${esc(listOf(entry.entries.map((e) => e.name)))}</p>`
         + (reason ? `<p class="roll-reason"><i class="fas fa-bullhorn"></i> ${esc(reason)}</p>` : "") + "</div>",
     });
     this.render({ parts: ["requests"] });
@@ -864,7 +858,6 @@ export class GmDashboard extends HandlebarsApplicationMixin(ApplicationV2) {
       if (words.length) lines.push({ label: L(`KNAVERY.Dashboard.Npc.${key}`), text: words.join(" ") });
     }
     if (!lines.length) return ui.notifications.warn("KNAVERY.Dashboard.QuickNpcMissing", { localize: true });
-    const esc = (s) => foundry.utils.escapeHTML(String(s ?? ""));
     await ChatMessage.create({
       speaker: { alias: L("KNAVERY.GameMaster") },
       whisper: game.users.filter((u) => u.isGM).map((u) => u.id),

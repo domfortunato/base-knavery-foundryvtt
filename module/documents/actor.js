@@ -11,7 +11,7 @@ import { healingRule, usesWounds } from "../rules.js";
 import { isKind } from "../keys.js";
 import { isDutyGM } from "../duty.js";
 import { fileInParty } from "../party.js";
-import { P } from "../i18n.js";
+import { esc, F, P } from "../i18n.js";
 
 /** Food: an item of kind "rations" (keys.js: its flag, else its name). */
 export const isRations = (item) => isKind(item, "rations");
@@ -307,7 +307,6 @@ export class KnaveryActor extends Actor {
    */
   async rest({ slept = true, ate = true, haven = false } = {}) {
     const s = this.system;
-    const F = (k, d) => game.i18n.format(k, d);
     const healed = slept && ate;
     const k1e = healingRule() === "knave1e" && this.type === "character";
     const healWound = !k1e && healed && haven && s.wounds > 0;
@@ -347,7 +346,6 @@ export class KnaveryActor extends Actor {
       ...(healWound ? [game.i18n.localize("KNAVERY.RestCard.Wound")] : []),
       game.i18n.localize("KNAVERY.RestCard.Spells"),
     ];
-    const esc = foundry.utils.escapeHTML;
     await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: this }),
       content: `<div class="knavery-roll-card kind-rest"><header class="card-title"><h3><i class="fas fa-campfire"></i> `

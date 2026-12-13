@@ -23,9 +23,8 @@ import { isLight } from "./hazard.js";
 import { qualityOf } from "./quality.js";
 import { coinsPerSlot, currentRules, spellRule, startingKit, usesCareers, usesQuality, usesWounds } from "./rules.js";
 import { KNAVE_PAGE_TRAITS, traitShown } from "./settings.js";
+import { F, L, listOf } from "./i18n.js";
 
-const L = (k) => game.i18n.localize(k);
-const F = (k, d) => game.i18n.format(k, d);
 const TextEditor = foundry.applications.ux.TextEditor.implementation;
 const abs = (src) => (src ? new URL(foundry.utils.getRoute(src), window.location.href).href : "");
 
@@ -256,7 +255,7 @@ export const printContext = async (actor) => {
     slotCount: F("KNAVERY.PrintSheet.SlotCount", { used: actor.calcSlotsUsed(), max: slotsMax }),
     slots,
     more: more ? F("KNAVERY.PrintSheet.More", { n: more }) : "",
-    weightless: weightless.length ? F("KNAVERY.PrintSheet.Weightless", { names: game.i18n.getListFormatter().format(weightless) }) : "",
+    weightless: weightless.length ? F("KNAVERY.PrintSheet.Weightless", { names: listOf(weightless) }) : "",
     traits,
     careers,
     spells,

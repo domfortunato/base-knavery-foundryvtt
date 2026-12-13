@@ -11,10 +11,7 @@
  */
 import { FLAG_SCOPE, REPAIR_PER_POINT, defaultQualityMax } from "./config.js";
 import { usesQuality } from "./rules.js";
-
-const L = (k) => game.i18n.localize(k);
-const F = (k, d) => game.i18n.format(k, d);
-const esc = (s) => foundry.utils.escapeHTML(String(s ?? ""));
+import { esc, F, L } from "./i18n.js";
 
 /** Items that have quality. */
 export const hasQuality = (item) => ["weapon", "armor"].includes(item?.type);

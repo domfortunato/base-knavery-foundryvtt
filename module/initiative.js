@@ -25,9 +25,7 @@
  */
 import { FLAG_SCOPE, SETTINGS_NS } from "./config.js";
 import { isDutyGM } from "./duty.js";
-
-const L = (k) => game.i18n.localize(k);
-const F = (k, d) => game.i18n.format(k, d);
+import { F, L } from "./i18n.js";
 
 /** The world's initiative rule: "1e-d6", "2e-leaders" or "individual" (before it can be read: individual). */
 export const initiativeRule = () => {

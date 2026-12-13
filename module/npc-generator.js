@@ -16,10 +16,7 @@ import { HENCHMEN_1E, SYS_PATH } from "./config.js";
 import { usesPrices1e } from "./rules.js";
 import { randomPortraitPair, setActorArt } from "./art.js";
 import { rollFullName, rollTraits } from "./character-generator.js";
-
-const L = (k) => game.i18n.localize(k);
-const F = (k, d) => game.i18n.format(k, d);
-const esc = (s) => foundry.utils.escapeHTML(String(s ?? ""));
+import { esc, F, L } from "./i18n.js";
 
 export const MONSTER_PACK = "base-knavery.monsters";
 

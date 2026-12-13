@@ -24,7 +24,7 @@ import {
 } from "./config.js";
 import { drawFrom, pickFromList, plainText, realResults, findTable, resultText, spellTableName } from "./compendium.js";
 import { docKey, isKind, keyOf } from "./keys.js";
-import { listOf } from "./i18n.js";
+import { esc, F, L, listOf } from "./i18n.js";
 import { firstLevelHpFormula, randomAbilityPicks, rollLevelHp } from "./level-up.js";
 import { levelLadder } from "./data-models.js";
 import { randomPortraitPair } from "./art.js";
@@ -33,10 +33,6 @@ import { isDutyGM, whenDutyGM } from "./duty.js";
 import { mayEditCareers } from "./edit-gates.js";
 import { traitShown } from "./settings.js";
 import { abilityHint, creationAbilities, startingKit, usesCareers, usesPrices1e } from "./rules.js";
-
-const L = (k) => game.i18n.localize(k);
-const F = (k, d) => game.i18n.format(k, d);
-const esc = (s) => foundry.utils.escapeHTML(String(s ?? ""));
 
 /** A career's art: a tied scroll (user, 2026-11-14). Careers made earlier carry the shattered heart. */
 export const CAREER_ICON = `${SYS_PATH}/icons/career.svg`;

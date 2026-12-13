@@ -10,6 +10,7 @@
  */
 import { COINS_PER_SLOT, CORE_RULE_KEYS, RULES_ALSO, RULES_PRESETS, SETTINGS_NS } from "./config.js";
 import { isDutyGM } from "./duty.js";
+import { esc, L } from "./i18n.js";
 
 const RULE_KEYS = Object.keys(RULES_PRESETS["1e"]);
 /**
@@ -141,8 +142,6 @@ export const stampRules = async () => {
  */
 export const offerRulesSwitch = async () => {
   if (!game.user.isGM || currentRules() === "2e") return currentRules() === "2e";
-  const L = (k) => game.i18n.localize(k);
-  const esc = foundry.utils.escapeHTML;
   const lines = ["Careers", "Wounds", "Healing", "Spells", "Attacks", "Gear", "Advancement"]
     .map((k) => `<li>${esc(L(`KNAVERY.RulesSwitch.${k}`))}</li>`).join("");
   const yes = await foundry.applications.api.DialogV2.confirm({

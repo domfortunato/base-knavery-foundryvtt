@@ -10,11 +10,9 @@
 import { FLAG_SCOPE } from "./config.js";
 import { emit, onSocket } from "./socket.js";
 import { whenDutyTab } from "./duty.js";
-import { listOf } from "./i18n.js";
+import { esc, L, listOf } from "./i18n.js";
 
 const FLAG = "itemOffer";
-const esc = (s) => foundry.utils.escapeHTML(String(s ?? ""));
-const L = (k) => game.i18n.localize(k);
 const REFUSALS = {
   answered: "KNAVERY.Offer.Refused.Answered",
   busy: "KNAVERY.Offer.Refused.Busy",

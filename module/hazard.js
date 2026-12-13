@@ -18,11 +18,9 @@ import { FLAG_SCOPE, SETTINGS_NS } from "./config.js";
 import { isKind } from "./keys.js";
 import { isRations, isTorch } from "./documents/actor.js";
 import { partyMembers } from "./party.js";
+import { esc, F, L } from "./i18n.js";
 
 const { DialogV2 } = foundry.applications.api;
-const L = (k) => game.i18n.localize(k);
-const F = (k, d) => game.i18n.format(k, d);
-const esc = (s) => foundry.utils.escapeHTML(String(s ?? ""));
 
 export const TURN_SECONDS = 10 * 60;
 export const WATCH_SECONDS = 4 * 60 * 60;

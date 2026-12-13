@@ -11,11 +11,9 @@
  */
 import { FLAG_SCOPE, SYS_PATH } from "./config.js";
 import { drawFrom, findTable, realResults } from "./compendium.js";
+import { esc, F, L, listOf } from "./i18n.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
-const L = (k) => game.i18n.localize(k);
-const F = (k, d) => game.i18n.format(k, d);
-const esc = (s) => foundry.utils.escapeHTML(String(s ?? ""));
 
 export const FORMULA_TABLE = "Spell Formulae";
 /** The book's bracketed words and the tables they roll on. */
@@ -120,7 +118,7 @@ export class SpellGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
     const s = this.spell;
     return Object.assign(context, {
       reason: this.reason,
-      missing: s.missing?.length ? F("KNAVERY.SpellGen.Missing", { names: game.i18n.getListFormatter().format(s.missing) }) : "",
+      missing: s.missing?.length ? F("KNAVERY.SpellGen.Missing", { names: listOf(s.missing) }) : "",
       formula: s.formula ?? "",
       words: (s.parts ?? []).map((p, i) => (p.slot ? { index: i, slot: p.slot, word: p.word, rerolled: p.rerolled } : null)).filter(Boolean),
       rerolled: this.rerolled,

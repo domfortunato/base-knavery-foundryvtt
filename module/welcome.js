@@ -15,10 +15,9 @@ import { findByKey } from "./keys.js";
 import { currentRules } from "./rules.js";
 import { ART_CREDITS, BOOKS, CC_BY_URL, WELCOME_BOOKENDS } from "./welcome-data.js";
 import { canReadRulebook, hasRulebook, isClosing, openRulebook, pickLocalRulebook, renderWhenGone } from "./rulebook.js";
+import { F, L } from "./i18n.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
-const L = (k) => game.i18n.localize(k);
-const F = (k, d) => game.i18n.format(k, d);
 
 const WELCOME_ID = "knavery-welcome";
 

@@ -9,12 +9,11 @@ import { usesQuality } from "../rules.js";
 import { canRepair, hasQuality, qualityOf, repairAny, repairCost, repairsByQuality } from "../quality.js";
 import { pickArt } from "../art.js";
 import { enrichForSheet } from "../clean-html.js";
-
+import { L } from "../i18n.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
 const TextEditor = foundry.applications.ux.TextEditor.implementation;
-const L = (k) => game.i18n.localize(k);
 
 export class KnaveryItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
   static DEFAULT_OPTIONS = {

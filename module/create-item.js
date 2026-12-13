@@ -18,11 +18,9 @@ import { usesPrices1e, usesQuality } from "./rules.js";
 import { drawFrom, inTableGroup } from "./compendium.js";
 import { FORMULA_TABLE, SLOT_TABLES, missingTables, rollSpell } from "./spell-generator.js";
 import { aisleName, marketPrefix, nextRow, renumberAisle } from "./marketplace.js";
+import { esc, F, L, listOf } from "./i18n.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
-const L = (k) => game.i18n.localize(k);
-const F = (k, d) => game.i18n.format(k, d);
-const esc = (s) => foundry.utils.escapeHTML(String(s ?? ""));
 
 export const APP_ID = "knavery-create-item";
 
@@ -118,7 +116,7 @@ const rollState = async (tables, mode = "all") => {
   const named = disabled ? (mode === "any" ? tables : missing) : (mode === "first" ? tables : present);
   return {
     tables, missing, present, disabled,
-    tip: F(disabled ? "KNAVERY.ItemMaker.RollMissing" : "KNAVERY.ItemMaker.RollTip", { tables: game.i18n.getListFormatter().format(named) }),
+    tip: F(disabled ? "KNAVERY.ItemMaker.RollMissing" : "KNAVERY.ItemMaker.RollTip", { tables: listOf(named) }),
   };
 };
 
@@ -360,7 +358,7 @@ export class CreateItemWindow extends HandlebarsApplicationMixin(ApplicationV2) 
       const r = await fn(this.data);
       if (!r) return;
       if (r.missing?.length) {
-        ui.notifications.warn("KNAVERY.ItemMaker.RollMissing", { format: { tables: game.i18n.getListFormatter().format(r.missing) } });
+        ui.notifications.warn("KNAVERY.ItemMaker.RollMissing", { format: { tables: listOf(r.missing) } });
         return;
       }
       apply(r);

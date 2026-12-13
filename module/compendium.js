@@ -11,8 +11,7 @@
  */
 import { FLAG_SCOPE, MARKET_1E_PREFIX, MARKET_PREFIX, SETTINGS_NS, TABLES } from "./config.js";
 import { docKey, findByKey, keyOf, tableLabel, worldTable } from "./keys.js";
-
-const L = (k) => game.i18n.localize(k);
+import { esc, L } from "./i18n.js";
 
 /** Every RollTable compendium, system packs first. */
 const tablePacks = () => game.packs.filter((p) => p.documentName === "RollTable")
@@ -141,7 +140,6 @@ export const pickFrom = async (name, { title } = {}) => {
  * @param {{value:string,label:string,prefix?:string,img?:string}[]} options
  */
 export const pickFromList = async (options, { title = "", icon = "fas fa-list-ul" } = {}) => {
-  const esc = foundry.utils.escapeHTML;
   const rows = options.map((o) => `<label class="kn-pick-row" data-filter="${esc(o.label.toLowerCase())}">`
     + `<input type="radio" name="pick" value="${esc(o.value)}" />`
     + (o.img ? `<img src="${esc(o.img)}" alt="" />` : "")

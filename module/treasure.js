@@ -13,11 +13,7 @@
  */
 import { COMPANION_SHARE, SELL_RATE, TREASURE_COINS_PER_XP } from "./config.js";
 import { rule } from "./rules.js";
-import { P } from "./i18n.js";
-
-const L = (k) => game.i18n.localize(k);
-const F = (k, d) => game.i18n.format(k, d);
-const esc = (s) => foundry.utils.escapeHTML(String(s ?? ""));
+import { esc, F, L, P } from "./i18n.js";
 
 /** "coin", "gold" or "off". */
 export const treasureXpRule = () => rule("treasure-xp");

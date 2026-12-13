@@ -23,9 +23,9 @@ import { RULEBOOK, SETTINGS_NS, SYS_PATH } from "./config.js";
 import { emit, onSocket } from "./socket.js";
 import { cataloguePage } from "./rulebook-catalogue.js";
 import { bookPageOf, pdfPageOf, readLayout } from "./rulebook-tables.js";
+import { L } from "./i18n.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
-const L = (k) => game.i18n.localize(k);
 
 const READER_ID = "knavery-rulebook";
 /** Where a PDF picked from the GM's computer is uploaded, at the user data root (outside systems/). */

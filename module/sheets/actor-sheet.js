@@ -31,12 +31,10 @@ import { printActorSheet } from "../print.js";
 import { placeRail, placeRailSoon } from "./tab-rail.js";
 import { enrichForSheet } from "../clean-html.js";
 import { isLight } from "../hazard.js";
-import { listOf } from "../i18n.js";
+import { F, L, listOf } from "../i18n.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
-const L = (k) => game.i18n.localize(k);
-const F = (k, d) => game.i18n.format(k, d);
 
 /**
  * Form inputs render the STORED value: the form submits whole on every change,

@@ -15,10 +15,7 @@
 import { FLAG_SCOPE, MARKET_PREFIX, TABLES } from "./config.js";
 import { keyOf, tableLabel } from "./keys.js";
 import { canReadRulebook, hasRulebook, openRulebook, tablePage } from "./rulebook.js";
-
-const L = (k) => game.i18n.localize(k);
-const F = (k, d) => game.i18n.format(k, d);
-const esc = (s) => foundry.utils.escapeHTML(String(s ?? ""));
+import { esc, F, L } from "./i18n.js";
 
 const knownNames = () => [
   TABLES.careers, TABLES.spells, TABLES.namesA, TABLES.surnames, ...Object.values(TABLES.traits),

@@ -16,12 +16,9 @@ import { FLAG_SCOPE, MARKET_1E_PREFIX, MARKET_PREFIX, SETTINGS_NS, SYS_PATH } fr
 import { usesPrices1e } from "./rules.js";
 import { findTablesByPrefix, isPlaceholder, plainText, resultText } from "./compendium.js";
 import { slotsForItem } from "./documents/actor.js";
-import { P } from "./i18n.js";
+import { esc, F, L, P } from "./i18n.js";
 
 const { DialogV2 } = foundry.applications.api;
-const esc = (s) => foundry.utils.escapeHTML(String(s ?? ""));
-const L = (k) => game.i18n.localize(k);
-const F = (k, d) => game.i18n.format(k, d);
 const AISLE_ORDER = ["Weapons", "Armor", "Gear", "Food", "Animals & Transport", "Clothing", "Lodging & Meals", "Buildings"];
 
 export const playerMarketClosed = () => !game.user.isGM && !game.settings.get(SETTINGS_NS, "allow-player-marketplace");

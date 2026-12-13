@@ -6,7 +6,21 @@
  * section whose forms are the Intl.PluralRules categories, `one`, `two`, `few`, `many`, `other`.
  * English gives `one` and `other`; a language gives the forms it needs, and `other` stands in for
  * any form it leaves out.
+ *
+ * Also the three text helpers every module imports: L, F and esc. Keep the name F:
+ * tools/dev/i18n-check.mjs finds the placeholders a key is given by matching `F(`.
+ * This file imports nothing and touches Foundry's globals only when called, so any module can
+ * import it without a cycle.
  */
+
+/** The user's language's string for `key`. */
+export const L = (key) => game.i18n.localize(key);
+
+/** The user's language's string for `key`, its {placeholders} filled from `data`. */
+export const F = (key, data) => game.i18n.format(key, data);
+
+/** Text made safe to put in HTML; null and undefined become "". */
+export const esc = (s) => foundry.utils.escapeHTML(String(s ?? ""));
 
 /** The plural form of `key` for `count`, formatted with `{n}` = count (in the language's digits) and `data`. */
 export const P = (key, count, data = {}) => {

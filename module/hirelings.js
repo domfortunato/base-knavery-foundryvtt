@@ -18,13 +18,10 @@
 import { FLAG_SCOPE } from "./config.js";
 import { usesQuality } from "./rules.js";
 import { onPcSide } from "./initiative.js";
-import { P, listOf } from "./i18n.js";
+import { esc, F, L, P, listOf } from "./i18n.js";
 import { isDutyGM } from "./duty.js";
 
 const { DialogV2 } = foundry.applications.api;
-const L = (k) => game.i18n.localize(k);
-const F = (k, d) => game.i18n.format(k, d);
-const esc = (s) => foundry.utils.escapeHTML(String(s ?? ""));
 
 export const DAY_SECONDS = 24 * 60 * 60;
 export const MONTH_DAYS = 30;

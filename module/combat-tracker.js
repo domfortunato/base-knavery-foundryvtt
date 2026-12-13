@@ -7,8 +7,8 @@
  */
 import { FLAG_SCOPE, SYS_PATH } from "./config.js";
 import { onPcSide, sidesOn } from "./initiative.js";
+import { L } from "./i18n.js";
 
-const L = (k) => game.i18n.localize(k);
 const CoreTracker = foundry.applications.sidebar.tabs.CombatTracker;
 
 export class KnaveryCombatTracker extends CoreTracker {

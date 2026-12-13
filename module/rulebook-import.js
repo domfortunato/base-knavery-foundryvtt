@@ -20,7 +20,7 @@
  */
 import { FLAG_SCOPE, RULEBOOK, SETTINGS_NS, SYS_PATH } from "./config.js";
 import { keyOf, worldTable } from "./keys.js";
-import { listOf } from "./i18n.js";
+import { F, L, listOf } from "./i18n.js";
 import { COMBINED_TABLES, RULEBOOK_TABLES } from "./rulebook-catalogue.js";
 import { bookPageReader, capitalise, parseTable, readLayout, splitNamed } from "./rulebook-tables.js";
 import { loadPdfjs, rulebookPath, hasRulebook } from "./rulebook.js";
@@ -28,8 +28,6 @@ import { parseRows } from "./table-importer.js";
 import { offerRulesSwitch } from "./rules.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
-const L = (k) => game.i18n.localize(k);
-const F = (k, d) => game.i18n.format(k, d);
 
 const REVIEW_ID = "knavery-rulebook-tables";
 

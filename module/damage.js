@@ -9,9 +9,9 @@ import { emit } from "./socket.js";
 import { whenDutyGM } from "./duty.js";
 import { rollDamage } from "./rolls.js";
 import { openWearDialog, wearTaken } from "./quality.js";
+import { L } from "./i18n.js";
 
 const { DialogV2 } = foundry.applications.api;
-const L = (k) => game.i18n.localize(k);
 
 /** Most targets one relayed request may name. */
 const MAX_RELAY_TARGETS = 50;

@@ -9,8 +9,7 @@
  */
 import { ABILITIES, FLAG_SCOPE, SETTINGS_NS } from "./config.js";
 import { TAB_ID } from "./duty.js";
-
-const esc = (s) => foundry.utils.escapeHTML(String(s ?? ""));
+import { esc, L } from "./i18n.js";
 
 /**
  * The tab that makes a change posts its card. Every tab of a user sees that user's `userId` as its own, so
@@ -25,7 +24,6 @@ export const registerChangeLogTab = () => {
   Hooks.on("preDeleteItem", (_doc, options) => mark(options));
 };
 const fromThisTab = (options, userId) => userId === game.user.id && (options.knaveryTab ?? TAB_ID) === TAB_ID;
-const L = (k) => game.i18n.localize(k);
 
 /** Tracked scalar fields: source path -> label thunk. */
 export const AUDIT_LABELS = {

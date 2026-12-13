@@ -320,7 +320,9 @@ flowchart LR
 
 - **Interface:** [lang/en.json](../lang/en.json). Plurals are sections of `Intl.PluralRules` forms,
   used only through `P(key, n)` or `{{knPlural}}` ([i18n.js](../module/i18n.js)); `listOf` and `num`
-  format lists and numbers in the user's language.
+  format lists and numbers in the user's language. The same file holds the text helpers every module
+  imports rather than redefines: `L` (localize), `F` (format) and `esc` (escape for HTML). Keep the name
+  `F`: `npm run check:i18n` finds the placeholders a key is given by matching `F(`.
 - **Content:** Babele. [babele-template/](../babele-template/) is generated from `src/packs/` by
   [build-babele-template.mjs](../tools/content/build-babele-template.mjs), keyed by English names.
   Knave 1e table rows keep their English in `flags.base-knavery.en`, so the 1e starting-gear roll still
@@ -589,7 +591,9 @@ The rest of the README is hand-written. Keep it a short feature list; detail bel
   Plain ones pass `{ localize: true }`.
 - **Dialog content ids** carry a random prefix (`idp = foundry.utils.randomID()`), because two dialogs
   can be open at once and a `<label for>` resolves to the first match in the page.
-- **Escape** anything interpolated into HTML with `foundry.utils.escapeHTML`.
+- **Escape** anything interpolated into HTML with `esc` ([i18n.js](../module/i18n.js), which wraps
+  `foundry.utils.escapeHTML` and turns null into ""). A few older calls still use
+  `foundry.utils.escapeHTML` directly.
 - **Re-preparing actors:** `actor.reset()` (`reprepareActors`), never `prepareData()` alone, which
   applies Active Effects a second time.
 - **Automatic updates** pass `knNoLog` (or `knLogAction`) so they do not post change-log cards.

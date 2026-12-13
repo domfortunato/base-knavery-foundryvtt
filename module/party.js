@@ -14,8 +14,8 @@
  */
 import { FLAG_SCOPE, SETTINGS_NS } from "./config.js";
 import { isDutyGM } from "./duty.js";
+import { L } from "./i18n.js";
 
-const L = (k) => game.i18n.localize(k);
 const isNamed = (f, name) => f.type === "Actor" && f.name.trim().toLowerCase() === String(name).trim().toLowerCase();
 
 /** The Party folder: the system's own, else an Actors folder named Party (in this language, then in English). */

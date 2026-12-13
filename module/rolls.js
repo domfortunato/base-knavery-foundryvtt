@@ -14,11 +14,9 @@ import {
 } from "./config.js";
 import { spellRule, usesQuality, usesWounds } from "./rules.js";
 import { wearItem } from "./quality.js";
-import { P, listOf } from "./i18n.js";
+import { F, L, P, listOf } from "./i18n.js";
 
 const { DialogV2 } = foundry.applications.api;
-const L = (k) => game.i18n.localize(k);
-const F = (k, d) => game.i18n.format(k, d);
 
 /** "d6" -> "1d6"; "2d6+1" stays. */
 export const normalizeDice = (formula) => String(formula ?? "").trim().replace(/(^|[^\d)])d(\d)/g, "$11d$2");
