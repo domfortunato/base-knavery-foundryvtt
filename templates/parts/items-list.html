@@ -5,12 +5,13 @@
       once on, the Blessed tag (relics.js; user ruling 2026-12-12); on an NPC's
       sheet an opened row still shows the Blessing, with no switch (user ruling
       2026-12-13). A mule or cart still a line on a character's sheet has Lead
-      out, for its owner and the GM (transport.js). --}}
+      out, for its owner and the GM (transport.js). The Marketplace control shows on
+      any sheet the user may edit, NPCs included (user, 2026-12-13). --}}
 <div class="knavery-items-list-header">
   <div>{{localize "KNAVERY.Name"}} <i>{{localize "KNAVERY.BoldMeansEquipped"}}</i></div>
   <span class="items-header-controls">
     {{#if showShop}}
-    <a class="item-control item-shop" data-action="itemShop" data-tooltip="KNAVERY.MarketplaceHint"><i class="fas fa-store"></i>&nbsp;{{localize "KNAVERY.Marketplace"}}</a>
+    <a class="item-control item-shop" data-action="itemShop" data-tooltip="{{#if isCharacter}}KNAVERY.MarketplaceHint{{else}}KNAVERY.MarketplaceHintNpc{{/if}}"><i class="fas fa-store"></i>&nbsp;{{localize "KNAVERY.Marketplace"}}</a>
     {{/if}}
     {{#if editable}}
     <a class="item-control item-create" data-action="itemCreate" data-type="item" data-tooltip="KNAVERY.CreateItem"><i class="fas fa-plus"></i>&nbsp;{{localize "KNAVERY.AddItem"}}</a>

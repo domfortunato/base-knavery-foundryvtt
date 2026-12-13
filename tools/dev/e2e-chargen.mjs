@@ -4512,7 +4512,7 @@ await withSettings(gm, async () => {
     ok(restored, "the rules and the ammo switch are put back; every actor and chat card the part made is deleted", JSON.stringify({ restored }));
   });
 
-  await section("41d. Create NPC's Animal or vehicle (user, 2026-12-13): the window has the tile and lists the price list's Mule with what it carries, the GM's own transport items first; it makes the sheet a purchase would (carrying 50, HP 0/0, a linked Friendly token with the item's picture, the Party folder), belonging to the chosen knave, whose player owns it, with no coins spent, nothing added to or taken from the knave and no change-log card; with no one chosen it belongs to no one; an item the list does not offer makes nothing; Knave 1e's list is its own.", async () => {
+  await section("41d. Create NPC's Animal or vehicle, and the Marketplace on NPC sheets (user, 2026-12-13): the window has the tile and lists the price list's Mule with what it carries, the GM's own transport items first; it makes the sheet a purchase would (carrying 50, HP 0/0, a linked Friendly token with the item's picture, the Party folder), belonging to the chosen knave, whose player owns it, with no coins spent, nothing added to or taken from the knave and no change-log card; with no one chosen it belongs to no one; an item the list does not offer makes nothing; Knave 1e's list is its own.", async () => {
     let r = null;
     let win = null;
     let restored = false;
@@ -4628,6 +4628,59 @@ await withSettings(gm, async () => {
         track();
         out.employerField = hire ? await field(hire, 'select[name="system.employer"]', "KNAVERY.Employer") : null;
 
+        // The Marketplace on NPC sheets (user, 2026-12-13): the hireling's and the animal's Inventory have the control;
+        // what the hireling buys, the knave it belongs to pays for; an animal that belongs to no one has Buy off, and
+        // the GM's Take loads it.
+        const M = await import(`${sys}/marketplace.js`);
+        out.shopControl = { hire: !!hire?.sheet.element?.querySelector(".item-shop"), spare: !!b?.sheet.element?.querySelector(".item-shop") };
+        const openShop = async (actor) => {
+          const before = new Set(foundry.applications.instances.values());
+          await M.openMarketplace(actor);
+          return (await until(() => [...foundry.applications.instances.values()]
+            .find((x) => !before.has(x) && x.element?.classList.contains("knavery-marketplace")), 5000)) ?? null;
+        };
+        const press = async (shop, name, cls) => {
+          const btn = shop?.element?.querySelector(`.mkt-row[data-name="${name}"] ${cls}`);
+          if (!btn || btn.disabled) return false;
+          btn.click();
+          await wait(200);
+          return !!(await until(() => !btn.isConnected || !btn.disabled, 15000));
+        };
+        const count = (actor, name) => actor.items.filter((i) => i.name === name).reduce((n, i) => n + (i.system.quantity ?? 1), 0);
+        if (hire) {
+          await hire.update({ "system.employer": knave.id }, { knNoLog: true });
+          const shop = await openShop(hire);
+          const cost = Number(shop?.element?.querySelector('.mkt-row[data-name="torch"]')?.dataset.cost);
+          const payer = shop?.element?.querySelector(".mkt-payer")?.textContent.trim() ?? null;
+          const [k0, h0, t0] = [knave._source.system.coins, hire._source.system.coins, count(hire, "Torch")];
+          const seen = new Set(game.messages.map((m) => m.id));
+          const bought = await press(shop, "torch", ".mkt-buy");
+          await until(() => count(hire, "Torch") > t0, 5000);
+          const card = game.messages.find((m) => !seen.has(m.id) && m.content.includes("knavery-market-note"));
+          out.npcBuy = {
+            shop: !!shop, title: shop?.element?.querySelector(".window-title")?.textContent.trim() ?? null,
+            wantTitle: game.i18n.format("KNAVERY.Market.Title", { name: hire.name }), cost, bought,
+            payer, wantPayer: game.i18n.format("KNAVERY.Market.PaidBy", { name: knave.name }),
+            knavePaid: k0 - knave._source.system.coins, hirePaid: h0 - hire._source.system.coins, torches: count(hire, "Torch") - t0,
+            card: card ? new DOMParser().parseFromString(card.content, "text/html").body.textContent.trim() : null,
+            wantCard: game.i18n.format("KNAVERY.Market.BoughtFor", { name: "Torch", npc: hire.name, cost }), speaker: card?.speaker?.actor === knave.id,
+          };
+          await shop?.close();
+        }
+        if (b) {
+          const shop = await openShop(b);
+          const buys = [...(shop?.element?.querySelectorAll(".mkt-buy") ?? [])];
+          const r0 = count(b, "Rations");
+          const took = await press(shop, "rations", ".mkt-take");
+          await until(() => count(b, "Rations") > r0, 5000);
+          out.npcTake = {
+            shop: !!shop, buyOff: buys.length > 0 && buys.every((x) => x.disabled),
+            payer: shop?.element?.querySelector(".mkt-payer")?.textContent.trim() ?? null, wantPayer: game.i18n.localize("KNAVERY.Market.NoPayer"),
+            took, rations: count(b, "Rations") - r0, coins: b._source.system.coins,
+          };
+          await shop?.close();
+        }
+
         // An item the list does not offer (the Dog, which carries nothing; a made-up uuid) makes nothing.
         const index = await game.packs.get(`${ns}.gear`).getIndex();
         const dog = [...index].find((e) => e.name === "Dog");
@@ -4646,8 +4699,62 @@ await withSettings(gm, async () => {
           only1e: list1e.filter((c) => c.uuid.startsWith("Compendium.")).every((c) => c.uuid.startsWith(`Compendium.${ns}.gear-1e.`)),
           noMule: !list1e.some((c) => c.name === "Mule"),
         };
+        out.aliceMule = a?.id ?? null;
         return out;
       }, [SYS, TIME_SCALE, setup.knave]);
+
+      // A player's side: with the player marketplace on, Alice's own mule has the control; Bob, who only observes it,
+      // has none.
+      if (r?.aliceMule) {
+        const keepMarket = await gm.evaluate(() => game.settings.get("base-knavery", "allow-player-marketplace"));
+        await SET(gm, "allow-player-marketplace", true);
+        try {
+          const look = (page) => page.evaluate(async ([id, scale]) => {
+            const actor = game.actors.get(id);
+            if (!actor) return { actor: false };
+            await actor.sheet.render({ force: true });
+            const end = Date.now() + 5000 * scale;
+            while (!actor.sheet.element?.querySelector(".knavery-items-list-header") && Date.now() < end) await new Promise((res) => setTimeout(res, 100));
+            const out = { actor: true, list: !!actor.sheet.element?.querySelector(".knavery-items-list-header"), shop: !!actor.sheet.element?.querySelector(".item-shop") };
+            await actor.sheet.close();
+            return out;
+          }, [r.aliceMule, TIME_SCALE]);
+          r.playerShop = { alice: await look(alice), bob: await look(bob) };
+          // Alice buys a Torch for her mule from her own client: it lands on the mule, and her knave pays.
+          const coinsOf = () => gm.evaluate((id) => game.actors.get(id)?._source.system.coins ?? null, setup.knave);
+          const k0 = await coinsOf();
+          const bought = await alice.evaluate(async ([sys, id, scale]) => {
+            const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+            const until = async (fn, ms) => {
+              const end = Date.now() + ms * scale;
+              let v = fn();
+              while (!v && Date.now() < end) { await wait(100); v = fn(); }
+              return v;
+            };
+            const M = await import(`${sys}/marketplace.js`);
+            const actor = game.actors.get(id);
+            const before = new Set(foundry.applications.instances.values());
+            await M.openMarketplace(actor);
+            const shop = await until(() => [...foundry.applications.instances.values()]
+              .find((x) => !before.has(x) && x.element?.classList.contains("knavery-marketplace")), 5000);
+            const payer = shop?.element?.querySelector(".mkt-payer")?.textContent.trim() ?? null;
+            const btn = shop?.element?.querySelector('.mkt-row[data-name="torch"] .mkt-buy');
+            const enabled = !!btn && !btn.disabled;
+            if (enabled) {
+              btn.click();
+              await wait(200);
+              await until(() => !btn.isConnected || !btn.disabled, 15000);
+            }
+            await until(() => actor.items.some((i) => i.name === "Torch"), 5000);
+            const torches = actor.items.filter((i) => i.name === "Torch").length;
+            await shop?.close();
+            return { shop: !!shop, payer, enabled, torches };
+          }, [SYS, r.aliceMule, TIME_SCALE]);
+          r.aliceBuy = { ...bought, paid: k0 - await coinsOf(), cost: r.npcBuy?.cost ?? null };
+        } finally {
+          await SET(gm, "allow-player-marketplace", keepMarket);
+        }
+      }
     } finally {
       // The rules and the change log put back; every sheet, actor, world item and chat card the part made, gone.
       restored = await gm.evaluate(async ([sys, scale]) => {
@@ -4655,6 +4762,7 @@ await withSettings(gm, async () => {
         const keep = globalThis.knProbeCarrier;
         if (!keep) return false;
         const R = await import(`${sys}/rules.js`);
+        for (const app of [...foundry.applications.instances.values()]) if (app.element?.classList.contains("knavery-marketplace")) await app.close();
         for (const [k, v] of Object.entries(keep.rules)) if (game.settings.get(ns, k) !== v) await game.settings.set(ns, k, v);
         if (game.settings.get(ns, "change-log") !== keep.log) await game.settings.set(ns, "change-log", keep.log);
         for (const a of game.actors) if (!keep.actorsBefore.includes(a.id) && !keep.actors.includes(a.id) && a.system?.role === "transport") keep.actors.push(a.id);
@@ -4702,6 +4810,23 @@ await withSettings(gm, async () => {
       && ef.found && ef.value === "" && ef.empty === ef.want && ef.shown === ef.want && ef.label === ef.wantLabel && ef.oneRow,
     "the animal's sheet shows Belongs to beside its box, reading \"No one yet\" when it belongs to no one; a hireling's Employer the same",
     JSON.stringify({ belongs: bf, employer: ef }));
+    const nb = a.npcBuy ?? {};
+    const nt = a.npcTake ?? {};
+    ok(a.shopControl?.hire && a.shopControl.spare && nb.shop && nb.title === nb.wantTitle && nb.payer === nb.wantPayer && nb.cost > 0
+      && nb.bought && nb.knavePaid === nb.cost && nb.hirePaid === 0 && nb.torches === 1 && nb.card === nb.wantCard && nb.speaker,
+    "NPC sheets have the Marketplace (user, 2026-12-13): a Torch bought in a hireling's shop lands on the hireling, its knave pays (named by the purse and in the chat line), the hireling's own coins untouched",
+    JSON.stringify({ control: a.shopControl, buy: nb }));
+    ok(nt.shop && nt.buyOff && nt.payer === nt.wantPayer && nt.took && nt.rations === 1 && nt.coins === 0,
+      "an animal that belongs to no one has every Buy off, saying no knave pays; the GM's Take still puts Rations on it for nothing",
+      JSON.stringify(nt));
+    const ps = a.playerShop ?? {};
+    ok(ps.alice?.list && ps.alice.shop && ps.bob?.list && !ps.bob.shop,
+      "with the player marketplace on, Alice sees the Marketplace on her own mule's sheet; Bob, who only observes it, does not",
+      JSON.stringify(ps));
+    const ab = a.aliceBuy ?? {};
+    ok(ab.shop && ab.enabled && ab.payer === nb.wantPayer && ab.torches === 1 && ab.cost > 0 && ab.paid === ab.cost,
+      "Alice buys a Torch in her mule's shop from her own client: it lands on the mule, and her knave pays",
+      JSON.stringify(ab));
     ok(a.refused?.dog && a.refused.dogMade && a.refused.fakeMade && a.refused.added === 0,
       "an item the list does not offer (the Dog, which carries nothing; a made-up uuid) makes nothing", JSON.stringify(a.refused));
     ok(a.list1e?.donkey === 50 && a.list1e.only1e && a.list1e.noMule,

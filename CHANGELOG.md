@@ -63,6 +63,10 @@
   a side's leader is picked from them only when the GM chooses one. Carouse and Forage leave them out, and Fatigue
   lists them unticked. Dropping gear on someone else's animal or vehicle offers it to them, and the Give window
   lists them under "Animals and vehicles".
+- **The Marketplace on NPC sheets.** The Game Master can shop for any NPC, and a player for an NPC they own, such
+  as their mule. What is bought lands on the NPC, and the knave it belongs to pays (a mule's Belongs to, a
+  hireling's employer); an NPC that belongs to no one can only be given gear with the GM's free Take. An animal or
+  vehicle bought onto an NPC stays a row there.
 - **Ranged attacks use up ammo**, a house rule of this system (neither book counts shots), on in every world and
   switched off in Configure Rules. A bow shoots arrows, a sling sling stones, a crossbow bolts: the Attack window
   shows how many the knave carries, each shot takes one from their own Inventory (never a mule's), and the card

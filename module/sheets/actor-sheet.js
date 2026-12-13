@@ -605,7 +605,9 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
       })) : [],
       showTraits: game.settings.get(SETTINGS_NS, "show-traits"),
       traitsCollapsed: this.#traitsCollapsed,
-      showShop: isChar && this.isEditable && !playerMarketClosed(),
+      // The shop on any sheet the user may edit (user, 2026-12-13: NPCs too): Buy spends the sheet's own coins, Take is
+      // the GM's (and Char Gen Mode's on a character). A transport bought onto an NPC stays a row: only a character leads out.
+      showShop: this.isEditable && !playerMarketClosed(),
       // Only the GM makes an NPC an animal or vehicle: a player's Role select on any other NPC offers no such choice.
       roles: NPC_ROLES.filter((r) => r !== "transport" || carrier || mayEditTransport())
         .map((r) => ({ value: r, label: L(`KNAVERY.Role.${r}`) })),

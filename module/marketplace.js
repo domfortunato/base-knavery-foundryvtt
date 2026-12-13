@@ -14,6 +14,9 @@
  *
  * An animal or vehicle with a capacity (a mule, a cart) reads "carries N slots" on its row, and once it
  * lands on a character the duty GM leads it out to its own sheet (transport.js, 1.0.0).
+ *
+ * An NPC's sheet opens the shop too (user, 2026-12-13): what is bought lands on the NPC, and the knave it belongs
+ * to pays (`payerFor`); with no such knave of the user's, only the GM's Take works.
  */
 import { FLAG_SCOPE, MARKET_1E_PREFIX, MARKET_PREFIX, SETTINGS_NS, SYS_PATH } from "./config.js";
 import { usesPrices1e } from "./rules.js";
@@ -26,6 +29,17 @@ const { DialogV2 } = foundry.applications.api;
 const AISLE_ORDER = ["Weapons", "Armor", "Gear", "Food", "Animals & Transport", "Clothing", "Lodging & Meals", "Buildings"];
 
 export const playerMarketClosed = () => !game.user.isGM && !game.settings.get(SETTINGS_NS, "allow-player-marketplace");
+
+/**
+ * Who pays for what lands on `actor` (user, 2026-12-13): a character pays for itself; an NPC is paid for by the knave
+ * it belongs to (`system.employer`: a mule's Belongs to, a hireling's employer), and only when the user owns that
+ * knave. Null when no one can pay: Buy is off, and the GM's Take still works.
+ */
+export const payerFor = (actor) => {
+  if (actor?.type === "character") return actor;
+  const knave = game.actors.get(actor?.system?.employer || "");
+  return knave?.type === "character" && knave.isOwner ? knave : null;
+};
 
 /** The aisle tables' prefix for the world's price list. */
 export const marketPrefix = () => (usesPrices1e() ? MARKET_1E_PREFIX : MARKET_PREFIX);
@@ -137,28 +151,37 @@ export const mayTakeFree = (actor) => {
 
 const acquire = async (actor, data, pay, { service = false } = {}) => {
   if (playerMarketClosed()) return ui.notifications.warn("KNAVERY.Notify.MarketplaceClosed", { localize: true });
+  if (!actor.isOwner) return false;
   if (!pay && !mayTakeFree(actor)) return ui.notifications.warn("KNAVERY.Notify.RandomizationDisabled", { localize: true });
+  // A character pays for itself, an NPC's knave for it (payerFor).
+  const payer = pay ? payerFor(actor) : null;
+  if (pay && !payer) {
+    ui.notifications.warn("KNAVERY.Notify.NoPayer", { format: { name: actor.name } });
+    return false;
+  }
   const cost = Math.max(0, Math.ceil(Number(data.system.cost) || 0));
-  const coins = actor._source.system.coins ?? 0;
+  const coins = payer?._source.system.coins ?? 0;
   if (pay && coins < cost) {
     ui.notifications.warn("KNAVERY.Notify.NotEnoughCoins", { format: { name: data.name, cost } });
     return false;
   }
   // The coins go first: an item handed over before a payment that then failed
   // was free. If the item cannot be added, the coins come back.
-  if (pay && cost) await actor.update({ "system.coins": coins - cost }, { knNoLog: true });
+  if (pay && cost) await payer.update({ "system.coins": coins - cost }, { knNoLog: true });
   let landed = [];
   try {
     if (!service) landed = await actor.addItems([data], { knNoLog: pay });
   } catch (err) {
-    if (pay && cost) await actor.update({ "system.coins": actor._source.system.coins + cost }, { knNoLog: true });
+    if (pay && cost) await payer.update({ "system.coins": payer._source.system.coins + cost }, { knNoLog: true });
     throw err;
   }
   if (pay) {
+    const said = payer === actor ? F("KNAVERY.Market.Bought", { name: data.name, cost })
+      : F("KNAVERY.Market.BoughtFor", { name: data.name, npc: actor.name, cost });
     await ChatMessage.create({
-      speaker: ChatMessage.getSpeaker({ actor }),
-      content: `<p class="knavery-market-note"><i class="fas fa-store"></i> ${esc(F("KNAVERY.Market.Bought", { name: data.name, cost }))}</p>`,
-      whisper: game.users.filter((u) => u.isGM || actor.testUserPermission(u, "OWNER")).map((u) => u.id),
+      speaker: ChatMessage.getSpeaker({ actor: payer }),
+      content: `<p class="knavery-market-note"><i class="fas fa-store"></i> ${esc(said)}</p>`,
+      whisper: game.users.filter((u) => u.isGM || payer.testUserPermission(u, "OWNER") || actor.testUserPermission(u, "OWNER")).map((u) => u.id),
     });
   }
   if (actor.overburdened) ui.notifications.warn("KNAVERY.Notify.Overburdened", { format: { name: actor.name } });
@@ -205,7 +228,7 @@ export const openMarketplace = async (actor) => {
     position: { width: 600, height: 640 },
     content: `<div class="marketplace">
       <div class="mkt-header">
-        <span class="mkt-purse"><i class="fas fa-coins"></i> <span class="mkt-coins"></span></span>
+        <span class="mkt-purse"><i class="fas fa-coins"></i> <span class="mkt-coins"></span> <span class="mkt-payer"></span></span>
         <span class="mkt-slotcount"><i class="fas fa-box"></i> <span class="mkt-slotval"></span></span>
         <input type="search" class="mkt-search" placeholder="${esc(L("KNAVERY.Filter"))}" />
       </div>
@@ -215,10 +238,14 @@ export const openMarketplace = async (actor) => {
   const refresh = () => {
     const root = dialog.element;
     if (!root) return;
-    const coins = actor.system.coins ?? 0;
-    root.querySelector(".mkt-coins").textContent = coins;
+    // The purse is the payer's: the NPC's knave on an NPC's shop, named beside it; none, and Buy is off.
+    const payer = payerFor(actor);
+    const coins = payer?.system.coins ?? 0;
+    root.querySelector(".mkt-coins").textContent = payer ? coins : "";
+    root.querySelector(".mkt-payer").textContent = !payer ? L("KNAVERY.Market.NoPayer")
+      : (payer === actor ? "" : F("KNAVERY.Market.PaidBy", { name: payer.name }));
     root.querySelector(".mkt-slotval").textContent = `${actor.calcSlotsUsed()}/${actor.system.slotsMax ?? 0}`;
-    root.querySelectorAll(".mkt-buy").forEach((b) => { b.disabled = busy || coins < Number(b.closest(".mkt-row").dataset.cost); });
+    root.querySelectorAll(".mkt-buy").forEach((b) => { b.disabled = busy || !payer || coins < Number(b.closest(".mkt-row").dataset.cost); });
     root.querySelectorAll(".mkt-take").forEach((b) => { b.disabled = busy; });
   };
   // One purchase at a time: two quick clicks would both pass the coin check.

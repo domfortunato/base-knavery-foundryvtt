@@ -401,6 +401,16 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     no one yet (then Observer for all, no employer). The same NPC as a lead-out, no coins, no row deleted. The
     builder's details: only the GM's own window offers it (Create NPC is GM-only), and the uuid must be one the list
     offers.
+  - The Marketplace on NPC sheets (user, 2026-12-13): the Inventory's Marketplace control shows on any sheet the user
+    may edit (`showShop`), NPCs included, under the same player switch. Buy on an NPC's shop: the item lands on the
+    NPC and the knave it belongs to pays (user's choice: `marketplace.js` `payerFor`, the NPC's `system.employer`,
+    a character only, and only one the user owns; none, and Buy is off, `KNAVERY.Market.NoPayer`). The builder's
+    details: the purse shows the payer's coins with "(name pays)"; the chat line names the NPC
+    (`Market.BoughtFor`), spoken by the knave, whispered to the GMs and both actors' owners; Take stays the GM's
+    (Char Gen Mode's only on a character, `mayTakeFree`); `acquire` refuses an actor the user does not own; a
+    transport bought onto an NPC stays a row (only a character leads out). Selling stays on characters' rows.
+  - The NPC sheet's role line (user, 2026-12-13): each label wraps with its control (`.kn-field-pair`), and an empty
+    Belongs to or Employer reads "No one yet" (`KNAVERY.Npc.NoOne`), not a dash.
   - A hurt mule (ruling 3): an animal or vehicle starts with blank HP (0/0), and damage or fatigue does nothing
     until the GM sets its HP (blank means Max HP 0); its damage card says so, and it shows no peril, is not dead and
     is not defeated. After that it takes HP only and dies at 0 (dead and defeated, as other NPCs). It never takes
