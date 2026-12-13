@@ -553,7 +553,7 @@ const MONSTER_ICON = {
   ogre: GI("creatures", "ogre"),
   orc: GI("creatures", "orc-head"),
   owlbear: GI("mammals", "bear-head"),
-  "purple worm": GI("creatures", "purple-tentacle"),
+  "purple worm": GI("animals", "leeching-worm"),
   "rust monster": GI("insects", "beetle-shell"),
   skeleton: GI("heads", "dead-head"),
   treant: GI("creatures", "evil-tree"),

@@ -6,7 +6,7 @@ _id: 6Y1ANNm1cXsIOgt4
 _key: '!actors!6Y1ANNm1cXsIOgt4'
 name: Purple Worm
 type: npc
-img: systems/base-knavery/art/game-icons/creatures/purple-tentacle.svg
+img: systems/base-knavery/art/game-icons/animals/leeching-worm.svg
 system:
   role: monster
   level: 15
@@ -25,7 +25,7 @@ prototypeToken:
   actorLink: false
   disposition: -1
   texture:
-    src: systems/base-knavery/art/game-icons/creatures/purple-tentacle.svg
+    src: systems/base-knavery/art/game-icons/animals/leeching-worm.svg
   bar1:
     attribute: hp
 items:

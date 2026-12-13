@@ -34,7 +34,9 @@
   last three by Delapouite), all from game-icons.net, in both price lists and their Marketplace aisles. A copy
   already in a world keeps its old picture.
 - The portrait picker's Icons gallery has a **Vehicles** folder: 24 game-icons.net pictures of ships, boats, carts,
-  wagons, a chariot and siege engines. The sci-fi "Bubble Field" left the Shields folder.
+  wagons, a chariot and siege engines. 288 icons that do not suit a medieval fantasy game left it: modern things
+  (phones, fast food, national flags, suitcases), sci-fi (Bubble Field, aliens, lasers), pop-culture jokes and
+  interface symbols. The bestiary's Purple Worm, which showed one of them, now shows a giant worm.
 - Fixed: on a narrow NPC sheet a field could wrap onto the next line without its label, and a long knave's name
   was cut off in Belongs to and Employer. Each label now stays beside its box, those two boxes take the rest of
   their row, and a hireling's Employer with no one chosen reads "No one yet" rather than a dash.

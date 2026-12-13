@@ -20,9 +20,9 @@ the artist lives in the source download's folder structure, which the flatten
 discards (see `tools/import/game-icons.mjs`). Nothing else in the repo carries
 it.
 
-Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, DarkZaitzev, Delapouite, Faithtoken, GeneralAce135, Guard13007, HeavenlyDog, Irongamer, Lorc, Lord Berandas, Lucas, Pierre Leducq, Quoting, Rihlsul, Sbed, SeregaCthtuf, Skoll, Sparker, Starseeker, Various artists, Willdabeast.
+Icons made by Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, DarkZaitzev, Delapouite, Faithtoken, GeneralAce135, HeavenlyDog, Irongamer, Lorc, Lucas, Pierre Leducq, Rihlsul, Sbed, SeregaCthtuf, Skoll, Sparker, Starseeker, Willdabeast.
 
-2298 icons in 39 categories.
+2011 icons in 39 categories.
 
 ## Animals
 
@@ -47,8 +47,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `boar-tusks.svg` | Boar Tusks | Lorc | <https://game-icons.net/1x1/lorc/boar-tusks.html> |
 | `bull-horns.svg` | Bull Horns | Lorc | <https://game-icons.net/1x1/lorc/bull-horns.html> |
 | `bull.svg` | Bull | Lorc | <https://game-icons.net/1x1/lorc/bull.html> |
-| `bunny-slippers.svg` | Bunny Slippers | Caro Asercion | <https://game-icons.net/1x1/caro-asercion/bunny-slippers.html> |
-| `butterfly-warning.svg` | Butterfly Warning | Lorc | <https://game-icons.net/1x1/lorc/butterfly-warning.html> |
 | `butterfly.svg` | Butterfly | Lorc | <https://game-icons.net/1x1/lorc/butterfly.html> |
 | `camel-head.svg` | Camel Head | Delapouite | <https://game-icons.net/1x1/delapouite/camel-head.html> |
 | `cassowary-head.svg` | Cassowary Head | Delapouite | <https://game-icons.net/1x1/delapouite/cassowary-head.html> |
@@ -71,7 +69,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `deer-track.svg` | Deer Track | Delapouite | <https://game-icons.net/1x1/delapouite/deer-track.html> |
 | `desert-skull.svg` | Desert Skull | Lorc | <https://game-icons.net/1x1/lorc/desert-skull.html> |
 | `dinosaur-rex.svg` | Dinosaur Rex | Lorc | <https://game-icons.net/1x1/lorc/dinosaur-rex.html> |
-| `dog-bowl.svg` | Dog Bowl | Delapouite | <https://game-icons.net/1x1/delapouite/dog-bowl.html> |
 | `dog-house.svg` | Dog House | Delapouite | <https://game-icons.net/1x1/delapouite/dog-house.html> |
 | `dolphin.svg` | Dolphin | Delapouite | <https://game-icons.net/1x1/delapouite/dolphin.html> |
 | `donkey.svg` | Donkey | Skoll | <https://game-icons.net/1x1/skoll/donkey.html> |
@@ -137,7 +134,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `owl.svg` | Owl | Lorc | <https://game-icons.net/1x1/lorc/owl.html> |
 | `panda.svg` | Panda | Delapouite | <https://game-icons.net/1x1/delapouite/panda.html> |
 | `pangolin.svg` | Pangolin | Caro Asercion | <https://game-icons.net/1x1/caro-asercion/pangolin.html> |
-| `parmecia.svg` | Parmecia | Lorc | <https://game-icons.net/1x1/lorc/parmecia.html> |
 | `parrot-head.svg` | Parrot Head | Lorc | <https://game-icons.net/1x1/lorc/parrot-head.html> |
 | `paw-front.svg` | Paw Front | Lorc | <https://game-icons.net/1x1/lorc/paw-front.html> |
 | `paw-heart.svg` | Paw Heart | Lorc | <https://game-icons.net/1x1/lorc/paw-heart.html> |
@@ -146,8 +142,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `pegasus.svg` | Pegasus | Skoll | <https://game-icons.net/1x1/skoll/pegasus.html> |
 | `penguin.svg` | Penguin | Delapouite | <https://game-icons.net/1x1/delapouite/penguin.html> |
 | `pig.svg` | Pig | Skoll | <https://game-icons.net/1x1/skoll/pig.html> |
-| `pinata.svg` | Pinata | Delapouite | <https://game-icons.net/1x1/delapouite/pinata.html> |
-| `plants-and-animals.svg` | Plants And Animals | DarkZaitzev | <https://game-icons.net/1x1/darkzaitzev/plants-and-animals.html> |
 | `poison.svg` | Poison | Sbed | <https://game-icons.net/1x1/sbed/poison.html> |
 | `polar-bear.svg` | Polar Bear | Cathelineau | <https://game-icons.net/1x1/cathelineau/polar-bear.html> |
 | `praying-mantis.svg` | Praying Mantis | Delapouite | <https://game-icons.net/1x1/delapouite/praying-mantis.html> |
@@ -161,8 +155,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `saddle.svg` | Saddle | Delapouite | <https://game-icons.net/1x1/delapouite/saddle.html> |
 | `salamander.svg` | Salamander | Lorc | <https://game-icons.net/1x1/lorc/salamander.html> |
 | `scarab-beetle.svg` | Scarab Beetle | Lorc | <https://game-icons.net/1x1/lorc/scarab-beetle.html> |
-| `schrodingers-cat-alive.svg` | Schrodingers Cat Alive | Caro Asercion | <https://game-icons.net/1x1/caro-asercion/schrodingers-cat-alive.html> |
-| `schrodingers-cat-dead.svg` | Schrodingers Cat Dead | Caro Asercion | <https://game-icons.net/1x1/caro-asercion/schrodingers-cat-dead.html> |
 | `scorpion-tail.svg` | Scorpion Tail | Lorc | <https://game-icons.net/1x1/lorc/scorpion-tail.html> |
 | `scorpion.svg` | Scorpion | Lorc | <https://game-icons.net/1x1/lorc/scorpion.html> |
 | `sea-serpent.svg` | Sea Serpent | Lorc | <https://game-icons.net/1x1/lorc/sea-serpent.html> |
@@ -203,7 +195,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `turtle-shell.svg` | Turtle Shell | Lorc | <https://game-icons.net/1x1/lorc/turtle-shell.html> |
 | `turtle.svg` | Turtle | Lorc | <https://game-icons.net/1x1/lorc/turtle.html> |
 | `udder.svg` | Udder | Delapouite | <https://game-icons.net/1x1/delapouite/udder.html> |
-| `virus.svg` | Virus | Lorc | <https://game-icons.net/1x1/lorc/virus.html> |
 | `vulture.svg` | Vulture | Lorc | <https://game-icons.net/1x1/lorc/vulture.html> |
 | `wasp-sting.svg` | Wasp Sting | Lorc | <https://game-icons.net/1x1/lorc/wasp-sting.html> |
 | `web-spit.svg` | Web Spit | Lorc | <https://game-icons.net/1x1/lorc/web-spit.html> |
@@ -223,7 +214,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | --- | --- | --- | --- |
 | `armor-cuisses.svg` | Armor Cuisses | Delapouite | <https://game-icons.net/1x1/delapouite/armor-cuisses.html> |
 | `armor-punch.svg` | Armor Punch | Delapouite | <https://game-icons.net/1x1/delapouite/armor-punch.html> |
-| `armor-vest.svg` | Armor Vest | Lorc | <https://game-icons.net/1x1/lorc/armor-vest.html> |
 | `armored-pants.svg` | Armored Pants | Irongamer | <https://game-icons.net/1x1/irongamer/armored-pants.html> |
 | `barbute.svg` | Barbute | Lorc | <https://game-icons.net/1x1/lorc/barbute.html> |
 | `battle-gear.svg` | Battle Gear | Lorc | <https://game-icons.net/1x1/lorc/battle-gear.html> |
@@ -236,13 +226,11 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `chest-armor.svg` | Chest Armor | Delapouite | <https://game-icons.net/1x1/delapouite/chest-armor.html> |
 | `closed-barbute.svg` | Closed Barbute | Delapouite | <https://game-icons.net/1x1/delapouite/closed-barbute.html> |
 | `crested-helmet.svg` | Crested Helmet | Lorc | <https://game-icons.net/1x1/lorc/crested-helmet.html> |
-| `elbow-pad.svg` | Elbow Pad | Delapouite | <https://game-icons.net/1x1/delapouite/elbow-pad.html> |
 | `gauntlet.svg` | Gauntlet | Delapouite | <https://game-icons.net/1x1/delapouite/gauntlet.html> |
 | `gloves.svg` | Gloves | Delapouite | <https://game-icons.net/1x1/delapouite/gloves.html> |
 | `greaves.svg` | Greaves | Delapouite | <https://game-icons.net/1x1/delapouite/greaves.html> |
 | `heart-armor.svg` | Heart Armor | Delapouite | <https://game-icons.net/1x1/delapouite/heart-armor.html> |
 | `heavy-helm.svg` | Heavy Helm | Lorc | <https://game-icons.net/1x1/lorc/heavy-helm.html> |
-| `knee-pad.svg` | Knee Pad | Delapouite | <https://game-icons.net/1x1/delapouite/knee-pad.html> |
 | `lamellar.svg` | Lamellar | Lorc | <https://game-icons.net/1x1/lorc/lamellar.html> |
 | `layered-armor.svg` | Layered Armor | Lorc | <https://game-icons.net/1x1/lorc/layered-armor.html> |
 | `leather-armor.svg` | Leather Armor | Delapouite | <https://game-icons.net/1x1/delapouite/leather-armor.html> |
@@ -258,7 +246,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `spartan-helmet.svg` | Spartan Helmet | Delapouite | <https://game-icons.net/1x1/delapouite/spartan-helmet.html> |
 | `spartan.svg` | Spartan | Lorc | <https://game-icons.net/1x1/lorc/spartan.html> |
 | `spiked-shoulder-armor.svg` | Spiked Shoulder Armor | Delapouite | <https://game-icons.net/1x1/delapouite/spiked-shoulder-armor.html> |
-| `steeltoe-boots.svg` | Steeltoe Boots | Lorc | <https://game-icons.net/1x1/lorc/steeltoe-boots.html> |
 | `visored-helm.svg` | Visored Helm | Lorc | <https://game-icons.net/1x1/lorc/visored-helm.html> |
 
 ## Bags
@@ -267,38 +254,21 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | --- | --- | --- | --- |
 | `backpack.svg` | Backpack | Delapouite | <https://game-icons.net/1x1/delapouite/backpack.html> |
 | `basket.svg` | Basket | Delapouite | <https://game-icons.net/1x1/delapouite/basket.html> |
-| `beach-bag.svg` | Beach Bag | Delapouite | <https://game-icons.net/1x1/delapouite/beach-bag.html> |
 | `bindle.svg` | Bindle | Delapouite | <https://game-icons.net/1x1/delapouite/bindle.html> |
-| `briefcase.svg` | Briefcase | Delapouite | <https://game-icons.net/1x1/delapouite/briefcase.html> |
 | `cash.svg` | Cash | Lorc | <https://game-icons.net/1x1/lorc/cash.html> |
-| `chips-bag.svg` | Chips Bag | Delapouite | <https://game-icons.net/1x1/delapouite/chips-bag.html> |
-| `concrete-bag.svg` | Concrete Bag | Delapouite | <https://game-icons.net/1x1/delapouite/concrete-bag.html> |
-| `disc-golf-bag.svg` | Disc Golf Bag | Delapouite | <https://game-icons.net/1x1/delapouite/disc-golf-bag.html> |
-| `duffel-bag.svg` | Duffel Bag | Delapouite | <https://game-icons.net/1x1/delapouite/duffel-bag.html> |
-| `expense.svg` | Expense | Delapouite | <https://game-icons.net/1x1/delapouite/expense.html> |
-| `fertilizer-bag.svg` | Fertilizer Bag | Delapouite | <https://game-icons.net/1x1/delapouite/fertilizer-bag.html> |
 | `flour.svg` | Flour | Delapouite | <https://game-icons.net/1x1/delapouite/flour.html> |
 | `grain.svg` | Grain | Delapouite | <https://game-icons.net/1x1/delapouite/grain.html> |
-| `gym-bag.svg` | Gym Bag | Delapouite | <https://game-icons.net/1x1/delapouite/gym-bag.html> |
 | `hand-bag.svg` | Hand Bag | Delapouite | <https://game-icons.net/1x1/delapouite/hand-bag.html> |
 | `knapsack.svg` | Knapsack | Lorc | <https://game-icons.net/1x1/lorc/knapsack.html> |
 | `light-backpack.svg` | Light Backpack | Delapouite | <https://game-icons.net/1x1/delapouite/light-backpack.html> |
-| `paper-bag-crumpled.svg` | Paper Bag Crumpled | Caro Asercion | <https://game-icons.net/1x1/caro-asercion/paper-bag-crumpled.html> |
-| `paper-bag-folded.svg` | Paper Bag Folded | Caro Asercion | <https://game-icons.net/1x1/caro-asercion/paper-bag-folded.html> |
-| `paper-bag-open.svg` | Paper Bag Open | Caro Asercion | <https://game-icons.net/1x1/caro-asercion/paper-bag-open.html> |
 | `pouch-with-beads.svg` | Pouch With Beads | SeregaCthtuf | <https://game-icons.net/1x1/seregacthtuf/pouch-with-beads.html> |
 | `powder-bag.svg` | Powder Bag | Delapouite | <https://game-icons.net/1x1/delapouite/powder-bag.html> |
-| `profit.svg` | Profit | Lorc | <https://game-icons.net/1x1/lorc/profit.html> |
 | `robber-hand.svg` | Robber Hand | DarkZaitzev | <https://game-icons.net/1x1/darkzaitzev/robber-hand.html> |
 | `robber.svg` | Robber | Delapouite | <https://game-icons.net/1x1/delapouite/robber.html> |
-| `rolling-suitcase.svg` | Rolling Suitcase | Caro Asercion | <https://game-icons.net/1x1/caro-asercion/rolling-suitcase.html> |
-| `school-bag.svg` | School Bag | Delapouite | <https://game-icons.net/1x1/delapouite/school-bag.html> |
 | `shiny-purse.svg` | Shiny Purse | Lorc | <https://game-icons.net/1x1/lorc/shiny-purse.html> |
-| `shopping-bag.svg` | Shopping Bag | Delapouite | <https://game-icons.net/1x1/delapouite/shopping-bag.html> |
 | `shoulder-bag.svg` | Shoulder Bag | Delapouite | <https://game-icons.net/1x1/delapouite/shoulder-bag.html> |
 | `snatch.svg` | Snatch | Lorc | <https://game-icons.net/1x1/lorc/snatch.html> |
 | `stork-delivery.svg` | Stork Delivery | Delapouite | <https://game-icons.net/1x1/delapouite/stork-delivery.html> |
-| `suitcase.svg` | Suitcase | Delapouite | <https://game-icons.net/1x1/delapouite/suitcase.html> |
 | `swap-bag.svg` | Swap Bag | Lorc | <https://game-icons.net/1x1/lorc/swap-bag.html> |
 
 ## Birds
@@ -348,7 +318,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `horus.svg` | Horus | Delapouite | <https://game-icons.net/1x1/delapouite/horus.html> |
 | `hummingbird.svg` | Hummingbird | Delapouite | <https://game-icons.net/1x1/delapouite/hummingbird.html> |
 | `ibis.svg` | Ibis | Delapouite | <https://game-icons.net/1x1/delapouite/ibis.html> |
-| `incubator.svg` | Incubator | Delapouite | <https://game-icons.net/1x1/delapouite/incubator.html> |
 | `kenku-head.svg` | Kenku Head | Delapouite | <https://game-icons.net/1x1/delapouite/kenku-head.html> |
 | `kiwi-bird.svg` | Kiwi Bird | Delapouite | <https://game-icons.net/1x1/delapouite/kiwi-bird.html> |
 | `nest-birds.svg` | Nest Birds | Delapouite | <https://game-icons.net/1x1/delapouite/nest-birds.html> |
@@ -361,7 +330,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `peace-dove.svg` | Peace Dove | Delapouite | <https://game-icons.net/1x1/delapouite/peace-dove.html> |
 | `penguin.svg` | Penguin | Delapouite | <https://game-icons.net/1x1/delapouite/penguin.html> |
 | `plague-doctor-profile.svg` | Plague Doctor Profile | Delapouite | <https://game-icons.net/1x1/delapouite/plague-doctor-profile.html> |
-| `plastic-duck.svg` | Plastic Duck | Delapouite | <https://game-icons.net/1x1/delapouite/plastic-duck.html> |
 | `raven.svg` | Raven | Lorc | <https://game-icons.net/1x1/lorc/raven.html> |
 | `roast-chicken.svg` | Roast Chicken | Lorc | <https://game-icons.net/1x1/lorc/roast-chicken.html> |
 | `rooster.svg` | Rooster | Delapouite | <https://game-icons.net/1x1/delapouite/rooster.html> |
@@ -384,16 +352,13 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `ancient-sword.svg` | Ancient Sword | Delapouite | <https://game-icons.net/1x1/delapouite/ancient-sword.html> |
 | `assassin-pocket.svg` | Assassin Pocket | Lorc | <https://game-icons.net/1x1/lorc/assassin-pocket.html> |
 | `axe-sword.svg` | Axe Sword | Delapouite | <https://game-icons.net/1x1/delapouite/axe-sword.html> |
-| `bat-leth.svg` | Bat Leth | Delapouite | <https://game-icons.net/1x1/delapouite/bat-leth.html> |
 | `battle-gear.svg` | Battle Gear | Lorc | <https://game-icons.net/1x1/lorc/battle-gear.html> |
 | `blade-bite.svg` | Blade Bite | Lorc | <https://game-icons.net/1x1/lorc/blade-bite.html> |
 | `bone-knife-delapouite.svg` | Bone Knife | Delapouite | <https://game-icons.net/1x1/delapouite/bone-knife.html> |
 | `bone-knife-lorc.svg` | Bone Knife | Lorc | <https://game-icons.net/1x1/lorc/bone-knife.html> |
-| `bowie-knife-lorc.svg` | Bowie Knife | Lorc | <https://game-icons.net/1x1/lorc/bowie-knife.html> |
 | `bowie-knife-skoll.svg` | Bowie Knife | Skoll | <https://game-icons.net/1x1/skoll/bowie-knife.html> |
 | `broad-dagger.svg` | Broad Dagger | Lorc | <https://game-icons.net/1x1/lorc/broad-dagger.html> |
 | `broadsword.svg` | Broadsword | Lorc | <https://game-icons.net/1x1/lorc/broadsword.html> |
-| `butterfly-knife.svg` | Butterfly Knife | Delapouite | <https://game-icons.net/1x1/delapouite/butterfly-knife.html> |
 | `coiled-nail.svg` | Coiled Nail | Delapouite | <https://game-icons.net/1x1/delapouite/coiled-nail.html> |
 | `cracked-saber.svg` | Cracked Saber | Lorc | <https://game-icons.net/1x1/lorc/cracked-saber.html> |
 | `croc-sword.svg` | Croc Sword | Lorc | <https://game-icons.net/1x1/lorc/croc-sword.html> |
@@ -406,7 +371,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `dripping-blade.svg` | Dripping Blade | Lorc | <https://game-icons.net/1x1/lorc/dripping-blade.html> |
 | `dripping-knife.svg` | Dripping Knife | Lorc | <https://game-icons.net/1x1/lorc/dripping-knife.html> |
 | `dripping-sword.svg` | Dripping Sword | Lorc | <https://game-icons.net/1x1/lorc/dripping-sword.html> |
-| `energy-sword.svg` | Energy Sword | Lorc | <https://game-icons.net/1x1/lorc/energy-sword.html> |
 | `fragmented-sword.svg` | Fragmented Sword | Lorc | <https://game-icons.net/1x1/lorc/fragmented-sword.html> |
 | `gladius.svg` | Gladius | Skoll | <https://game-icons.net/1x1/skoll/gladius.html> |
 | `glaive.svg` | Glaive | Delapouite | <https://game-icons.net/1x1/delapouite/glaive.html> |
@@ -419,7 +383,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `reaper-scythe.svg` | Reaper Scythe | Lorc | <https://game-icons.net/1x1/lorc/reaper-scythe.html> |
 | `sacrificial-dagger.svg` | Sacrificial Dagger | Lorc | <https://game-icons.net/1x1/lorc/sacrificial-dagger.html> |
 | `sai.svg` | Sai | Delapouite | <https://game-icons.net/1x1/delapouite/sai.html> |
-| `scalpel-strike.svg` | Scalpel Strike | Lorc | <https://game-icons.net/1x1/lorc/scalpel-strike.html> |
 | `scissors.svg` | Scissors | Lorc | <https://game-icons.net/1x1/lorc/scissors.html> |
 | `scythe.svg` | Scythe | Lorc | <https://game-icons.net/1x1/lorc/scythe.html> |
 | `shard-sword.svg` | Shard Sword | Lorc | <https://game-icons.net/1x1/lorc/shard-sword.html> |
@@ -439,12 +402,9 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 
 | file | icon | author | source |
 | --- | --- | --- | --- |
-| `3d-meeple.svg` | 3d Meeple | Delapouite | <https://game-icons.net/1x1/delapouite/3d-meeple.html> |
-| `abbot-meeple.svg` | Abbot Meeple | Delapouite | <https://game-icons.net/1x1/delapouite/abbot-meeple.html> |
 | `ace.svg` | Ace | Lorc | <https://game-icons.net/1x1/lorc/ace.html> |
 | `ages.svg` | Ages | Delapouite | <https://game-icons.net/1x1/delapouite/ages.html> |
 | `backgammon.svg` | Backgammon | Delapouite | <https://game-icons.net/1x1/delapouite/backgammon.html> |
-| `buy-card.svg` | Buy Card | Delapouite | <https://game-icons.net/1x1/delapouite/buy-card.html> |
 | `card-10-clubs.svg` | Card 10 Clubs | Aussiesim | <https://game-icons.net/1x1/aussiesim/card-10-clubs.html> |
 | `card-10-diamonds.svg` | Card 10 Diamonds | Aussiesim | <https://game-icons.net/1x1/aussiesim/card-10-diamonds.html> |
 | `card-10-hearts.svg` | Card 10 Hearts | Aussiesim | <https://game-icons.net/1x1/aussiesim/card-10-hearts.html> |
@@ -485,10 +445,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `card-ace-diamonds.svg` | Card Ace Diamonds | Aussiesim | <https://game-icons.net/1x1/aussiesim/card-ace-diamonds.html> |
 | `card-ace-hearts.svg` | Card Ace Hearts | Aussiesim | <https://game-icons.net/1x1/aussiesim/card-ace-hearts.html> |
 | `card-ace-spades.svg` | Card Ace Spades | Aussiesim | <https://game-icons.net/1x1/aussiesim/card-ace-spades.html> |
-| `card-burn.svg` | Card Burn | Delapouite | <https://game-icons.net/1x1/delapouite/card-burn.html> |
-| `card-discard.svg` | Card Discard | Faithtoken | <https://game-icons.net/1x1/faithtoken/card-discard.html> |
-| `card-draw.svg` | Card Draw | Faithtoken | <https://game-icons.net/1x1/faithtoken/card-draw.html> |
-| `card-exchange.svg` | Card Exchange | Delapouite | <https://game-icons.net/1x1/delapouite/card-exchange.html> |
 | `card-jack-clubs.svg` | Card Jack Clubs | Aussiesim | <https://game-icons.net/1x1/aussiesim/card-jack-clubs.html> |
 | `card-jack-diamonds.svg` | Card Jack Diamonds | Aussiesim | <https://game-icons.net/1x1/aussiesim/card-jack-diamonds.html> |
 | `card-jack-hearts.svg` | Card Jack Hearts | Aussiesim | <https://game-icons.net/1x1/aussiesim/card-jack-hearts.html> |
@@ -498,14 +454,10 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `card-king-diamonds.svg` | Card King Diamonds | Aussiesim | <https://game-icons.net/1x1/aussiesim/card-king-diamonds.html> |
 | `card-king-hearts.svg` | Card King Hearts | Aussiesim | <https://game-icons.net/1x1/aussiesim/card-king-hearts.html> |
 | `card-king-spades.svg` | Card King Spades | Aussiesim | <https://game-icons.net/1x1/aussiesim/card-king-spades.html> |
-| `card-pick.svg` | Card Pick | Faithtoken | <https://game-icons.net/1x1/faithtoken/card-pick.html> |
-| `card-pickup.svg` | Card Pickup | Quoting | <https://game-icons.net/1x1/quoting/card-pickup.html> |
-| `card-play.svg` | Card Play | Quoting | <https://game-icons.net/1x1/quoting/card-play.html> |
 | `card-queen-clubs.svg` | Card Queen Clubs | Aussiesim | <https://game-icons.net/1x1/aussiesim/card-queen-clubs.html> |
 | `card-queen-diamonds.svg` | Card Queen Diamonds | Aussiesim | <https://game-icons.net/1x1/aussiesim/card-queen-diamonds.html> |
 | `card-queen-hearts.svg` | Card Queen Hearts | Aussiesim | <https://game-icons.net/1x1/aussiesim/card-queen-hearts.html> |
 | `card-queen-spades.svg` | Card Queen Spades | Aussiesim | <https://game-icons.net/1x1/aussiesim/card-queen-spades.html> |
-| `card-random.svg` | Card Random | Faithtoken | <https://game-icons.net/1x1/faithtoken/card-random.html> |
 | `chess-bishop.svg` | Chess Bishop | Skoll | <https://game-icons.net/1x1/skoll/chess-bishop.html> |
 | `chess-king.svg` | Chess King | Skoll | <https://game-icons.net/1x1/skoll/chess-king.html> |
 | `chess-knight.svg` | Chess Knight | Skoll | <https://game-icons.net/1x1/skoll/chess-knight.html> |
@@ -514,7 +466,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `chess-rook.svg` | Chess Rook | Skoll | <https://game-icons.net/1x1/skoll/chess-rook.html> |
 | `clubs.svg` | Clubs | Skoll | <https://game-icons.net/1x1/skoll/clubs.html> |
 | `coins.svg` | Coins | Delapouite | <https://game-icons.net/1x1/delapouite/coins.html> |
-| `conway-life-glider.svg` | Conway Life Glider | Delapouite | <https://game-icons.net/1x1/delapouite/conway-life-glider.html> |
 | `diamonds.svg` | Diamonds | Skoll | <https://game-icons.net/1x1/skoll/diamonds.html> |
 | `dice-six-faces-three.svg` | Dice Six Faces Three | Delapouite | <https://game-icons.net/1x1/delapouite/dice-six-faces-three.html> |
 | `domino-tiles.svg` | Domino Tiles | Delapouite | <https://game-icons.net/1x1/delapouite/domino-tiles.html> |
@@ -523,19 +474,10 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `hexes.svg` | Hexes | Skoll | <https://game-icons.net/1x1/skoll/hexes.html> |
 | `honeycomb.svg` | Honeycomb | Lorc | <https://game-icons.net/1x1/lorc/honeycomb.html> |
 | `hourglass.svg` | Hourglass | Lorc | <https://game-icons.net/1x1/lorc/hourglass.html> |
-| `meeple-army.svg` | Meeple Army | Delapouite | <https://game-icons.net/1x1/delapouite/meeple-army.html> |
-| `meeple-circle.svg` | Meeple Circle | Delapouite | <https://game-icons.net/1x1/delapouite/meeple-circle.html> |
-| `meeple-group.svg` | Meeple Group | Delapouite | <https://game-icons.net/1x1/delapouite/meeple-group.html> |
-| `meeple-king.svg` | Meeple King | Delapouite | <https://game-icons.net/1x1/delapouite/meeple-king.html> |
-| `meeple.svg` | Meeple | Delapouite | <https://game-icons.net/1x1/delapouite/meeple.html> |
 | `opposite-hearts.svg` | Opposite Hearts | Delapouite | <https://game-icons.net/1x1/delapouite/opposite-hearts.html> |
 | `pawn.svg` | Pawn | Lorc | <https://game-icons.net/1x1/lorc/pawn.html> |
 | `pay-money.svg` | Pay Money | Delapouite | <https://game-icons.net/1x1/delapouite/pay-money.html> |
 | `perspective-dice-six-faces-four.svg` | Perspective Dice Six Faces Four | Delapouite | <https://game-icons.net/1x1/delapouite/perspective-dice-six-faces-four.html> |
-| `player-base.svg` | Player Base | Delapouite | <https://game-icons.net/1x1/delapouite/player-base.html> |
-| `player-next.svg` | Player Next | Delapouite | <https://game-icons.net/1x1/delapouite/player-next.html> |
-| `player-previous.svg` | Player Previous | Delapouite | <https://game-icons.net/1x1/delapouite/player-previous.html> |
-| `player-time.svg` | Player Time | Delapouite | <https://game-icons.net/1x1/delapouite/player-time.html> |
 | `poker-hand.svg` | Poker Hand | Lorc | <https://game-icons.net/1x1/lorc/poker-hand.html> |
 | `receive-money.svg` | Receive Money | Delapouite | <https://game-icons.net/1x1/delapouite/receive-money.html> |
 | `rolling-dice-cup.svg` | Rolling Dice Cup | Delapouite | <https://game-icons.net/1x1/delapouite/rolling-dice-cup.html> |
@@ -543,18 +485,12 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `round-table.svg` | Round Table | Delapouite | <https://game-icons.net/1x1/delapouite/round-table.html> |
 | `rule-book.svg` | Rule Book | Delapouite | <https://game-icons.net/1x1/delapouite/rule-book.html> |
 | `sands-of-time.svg` | Sands Of Time | Lorc | <https://game-icons.net/1x1/lorc/sands-of-time.html> |
-| `sell-card.svg` | Sell Card | Delapouite | <https://game-icons.net/1x1/delapouite/sell-card.html> |
 | `spades.svg` | Spades | Skoll | <https://game-icons.net/1x1/skoll/spades.html> |
 | `stack.svg` | Stack | Delapouite | <https://game-icons.net/1x1/delapouite/stack.html> |
-| `stopwatch.svg` | Stopwatch | Lorc | <https://game-icons.net/1x1/lorc/stopwatch.html> |
 | `suits.svg` | Suits | Lorc | <https://game-icons.net/1x1/lorc/suits.html> |
-| `tabletop-players.svg` | Tabletop Players | Delapouite | <https://game-icons.net/1x1/delapouite/tabletop-players.html> |
-| `team-downgrade.svg` | Team Downgrade | Delapouite | <https://game-icons.net/1x1/delapouite/team-downgrade.html> |
-| `team-upgrade.svg` | Team Upgrade | Delapouite | <https://game-icons.net/1x1/delapouite/team-upgrade.html> |
 | `tic-tac-toe.svg` | Tic Tac Toe | Delapouite | <https://game-icons.net/1x1/delapouite/tic-tac-toe.html> |
 | `token.svg` | Token | Delapouite | <https://game-icons.net/1x1/delapouite/token.html> |
 | `two-coins.svg` | Two Coins | Delapouite | <https://game-icons.net/1x1/delapouite/two-coins.html> |
-| `up-card.svg` | Up Card | Delapouite | <https://game-icons.net/1x1/delapouite/up-card.html> |
 
 ## Body
 
@@ -574,16 +510,11 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `bowman.svg` | Bowman | Lorc | <https://game-icons.net/1x1/lorc/bowman.html> |
 | `cavalry.svg` | Cavalry | Delapouite | <https://game-icons.net/1x1/delapouite/cavalry.html> |
 | `caveman.svg` | Caveman | Delapouite | <https://game-icons.net/1x1/delapouite/caveman.html> |
-| `cement-shoes.svg` | Cement Shoes | Skoll | <https://game-icons.net/1x1/skoll/cement-shoes.html> |
-| `chalk-outline-murder.svg` | Chalk Outline Murder | Delapouite | <https://game-icons.net/1x1/delapouite/chalk-outline-murder.html> |
 | `character.svg` | Character | Delapouite | <https://game-icons.net/1x1/delapouite/character.html> |
-| `cryo-chamber.svg` | Cryo Chamber | Delapouite | <https://game-icons.net/1x1/delapouite/cryo-chamber.html> |
 | `dark-squad.svg` | Dark Squad | Lorc | <https://game-icons.net/1x1/lorc/dark-squad.html> |
 | `deadly-strike.svg` | Deadly Strike | Lorc | <https://game-icons.net/1x1/lorc/deadly-strike.html> |
 | `despair.svg` | Despair | Lorc | <https://game-icons.net/1x1/lorc/despair.html> |
 | `distraction.svg` | Distraction | DarkZaitzev | <https://game-icons.net/1x1/darkzaitzev/distraction.html> |
-| `dna1.svg` | Dna1 | Lorc | <https://game-icons.net/1x1/lorc/dna1.html> |
-| `dna2.svg` | Dna2 | Lorc | <https://game-icons.net/1x1/lorc/dna2.html> |
 | `dodging.svg` | Dodging | Lorc | <https://game-icons.net/1x1/lorc/dodging.html> |
 | `dozen.svg` | Dozen | Lorc | <https://game-icons.net/1x1/lorc/dozen.html> |
 | `duality.svg` | Duality | Lorc | <https://game-icons.net/1x1/lorc/duality.html> |
@@ -612,15 +543,12 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `king.svg` | King | Lorc | <https://game-icons.net/1x1/lorc/king.html> |
 | `knee-bandage.svg` | Knee Bandage | Delapouite | <https://game-icons.net/1x1/delapouite/knee-bandage.html> |
 | `kneeling.svg` | Kneeling | Delapouite | <https://game-icons.net/1x1/delapouite/kneeling.html> |
-| `lift.svg` | Lift | Lorc | <https://game-icons.net/1x1/lorc/lift.html> |
 | `master-of-arms.svg` | Master Of Arms | Lorc | <https://game-icons.net/1x1/lorc/master-of-arms.html> |
 | `medallist.svg` | Medallist | Delapouite | <https://game-icons.net/1x1/delapouite/medallist.html> |
 | `meditation.svg` | Meditation | Lorc | <https://game-icons.net/1x1/lorc/meditation.html> |
-| `meeple.svg` | Meeple | Delapouite | <https://game-icons.net/1x1/delapouite/meeple.html> |
 | `mighty-force.svg` | Mighty Force | Delapouite | <https://game-icons.net/1x1/delapouite/mighty-force.html> |
 | `miner.svg` | Miner | Delapouite | <https://game-icons.net/1x1/delapouite/miner.html> |
 | `minions.svg` | Minions | Lorc | <https://game-icons.net/1x1/lorc/minions.html> |
-| `mona-lisa.svg` | Mona Lisa | Delapouite | <https://game-icons.net/1x1/delapouite/mona-lisa.html> |
 | `mounted-knight.svg` | Mounted Knight | Skoll | <https://game-icons.net/1x1/skoll/mounted-knight.html> |
 | `muscle-fat.svg` | Muscle Fat | Lorc | <https://game-icons.net/1x1/lorc/muscle-fat.html> |
 | `muscle-up.svg` | Muscle Up | Lorc | <https://game-icons.net/1x1/lorc/muscle-up.html> |
@@ -651,11 +579,9 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `skeleton-inside.svg` | Skeleton Inside | Lorc | <https://game-icons.net/1x1/lorc/skeleton-inside.html> |
 | `skeleton.svg` | Skeleton | Skoll | <https://game-icons.net/1x1/skoll/skeleton.html> |
 | `slavery-whip.svg` | Slavery Whip | Lorc | <https://game-icons.net/1x1/lorc/slavery-whip.html> |
-| `sleeping-bag.svg` | Sleeping Bag | Delapouite | <https://game-icons.net/1x1/delapouite/sleeping-bag.html> |
 | `spartan.svg` | Spartan | Lorc | <https://game-icons.net/1x1/lorc/spartan.html> |
 | `split-body.svg` | Split Body | Lorc | <https://game-icons.net/1x1/lorc/split-body.html> |
 | `sprint.svg` | Sprint | Lorc | <https://game-icons.net/1x1/lorc/sprint.html> |
-| `stairs-goal.svg` | Stairs Goal | Delapouite | <https://game-icons.net/1x1/delapouite/stairs-goal.html> |
 | `static-guard.svg` | Static Guard | Lorc | <https://game-icons.net/1x1/lorc/static-guard.html> |
 | `stone-bust.svg` | Stone Bust | Delapouite | <https://game-icons.net/1x1/delapouite/stone-bust.html> |
 | `strong.svg` | Strong | Lorc | <https://game-icons.net/1x1/lorc/strong.html> |
@@ -672,14 +598,11 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `three-friends.svg` | Three Friends | Delapouite | <https://game-icons.net/1x1/delapouite/three-friends.html> |
 | `throne-king.svg` | Throne King | Delapouite | <https://game-icons.net/1x1/delapouite/throne-king.html> |
 | `tightrope.svg` | Tightrope | Delapouite | <https://game-icons.net/1x1/delapouite/tightrope.html> |
-| `transportation-rings.svg` | Transportation Rings | Lorc | <https://game-icons.net/1x1/lorc/transportation-rings.html> |
 | `tribunal-jury.svg` | Tribunal Jury | Delapouite | <https://game-icons.net/1x1/delapouite/tribunal-jury.html> |
 | `two-shadows.svg` | Two Shadows | Lorc | <https://game-icons.net/1x1/lorc/two-shadows.html> |
 | `uprising.svg` | Uprising | Delapouite | <https://game-icons.net/1x1/delapouite/uprising.html> |
 | `vampire-cape.svg` | Vampire Cape | Delapouite | <https://game-icons.net/1x1/delapouite/vampire-cape.html> |
-| `van-damme-split.svg` | Van Damme Split | Delapouite | <https://game-icons.net/1x1/delapouite/van-damme-split.html> |
 | `venus-of-willendorf.svg` | Venus Of Willendorf | Delapouite | <https://game-icons.net/1x1/delapouite/venus-of-willendorf.html> |
-| `vitruvian-man.svg` | Vitruvian Man | Delapouite | <https://game-icons.net/1x1/delapouite/vitruvian-man.html> |
 | `walk.svg` | Walk | Delapouite | <https://game-icons.net/1x1/delapouite/walk.html> |
 | `wisdom.svg` | Wisdom | Delapouite | <https://game-icons.net/1x1/delapouite/wisdom.html> |
 
@@ -702,7 +625,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `folded-paper.svg` | Folded Paper | Lorc | <https://game-icons.net/1x1/lorc/folded-paper.html> |
 | `gift-of-knowledge.svg` | Gift Of Knowledge | Lorc | <https://game-icons.net/1x1/lorc/gift-of-knowledge.html> |
 | `ink-swirl.svg` | Ink Swirl | Lorc | <https://game-icons.net/1x1/lorc/ink-swirl.html> |
-| `letter-bomb.svg` | Letter Bomb | Lorc | <https://game-icons.net/1x1/lorc/letter-bomb.html> |
 | `open-book.svg` | Open Book | Lorc | <https://game-icons.net/1x1/lorc/open-book.html> |
 | `paint-brush.svg` | Paint Brush | Delapouite | <https://game-icons.net/1x1/delapouite/paint-brush.html> |
 | `papers.svg` | Papers | Lorc | <https://game-icons.net/1x1/lorc/papers.html> |
@@ -723,12 +645,7 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | file | icon | author | source |
 | --- | --- | --- | --- |
 | `amphora.svg` | Amphora | Delapouite | <https://game-icons.net/1x1/delapouite/amphora.html> |
-| `aquarium.svg` | Aquarium | Delapouite | <https://game-icons.net/1x1/delapouite/aquarium.html> |
-| `baby-bottle.svg` | Baby Bottle | Delapouite | <https://game-icons.net/1x1/delapouite/baby-bottle.html> |
-| `beer-bottle.svg` | Beer Bottle | Delapouite | <https://game-icons.net/1x1/delapouite/beer-bottle.html> |
-| `boba.svg` | Boba | Caro Asercion | <https://game-icons.net/1x1/caro-asercion/boba.html> |
 | `booze.svg` | Booze | Delapouite | <https://game-icons.net/1x1/delapouite/booze.html> |
-| `bottle-cap.svg` | Bottle Cap | Delapouite | <https://game-icons.net/1x1/delapouite/bottle-cap.html> |
 | `bottle-vapors.svg` | Bottle Vapors | Lorc | <https://game-icons.net/1x1/lorc/bottle-vapors.html> |
 | `bottled-bolt.svg` | Bottled Bolt | Lorc | <https://game-icons.net/1x1/lorc/bottled-bolt.html> |
 | `bottled-shadow.svg` | Bottled Shadow | Delapouite | <https://game-icons.net/1x1/delapouite/bottled-shadow.html> |
@@ -737,7 +654,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `bubbling-flask.svg` | Bubbling Flask | Lorc | <https://game-icons.net/1x1/lorc/bubbling-flask.html> |
 | `champagne-cork.svg` | Champagne Cork | Delapouite | <https://game-icons.net/1x1/delapouite/champagne-cork.html> |
 | `cloth-jar.svg` | Cloth Jar | Delapouite | <https://game-icons.net/1x1/delapouite/cloth-jar.html> |
-| `coffee-pot.svg` | Coffee Pot | Delapouite | <https://game-icons.net/1x1/delapouite/coffee-pot.html> |
 | `covered-jar.svg` | Covered Jar | Delapouite | <https://game-icons.net/1x1/delapouite/covered-jar.html> |
 | `delicate-perfume.svg` | Delicate Perfume | Delapouite | <https://game-icons.net/1x1/delapouite/delicate-perfume.html> |
 | `drink-me.svg` | Drink Me | Lorc | <https://game-icons.net/1x1/lorc/drink-me.html> |
@@ -747,16 +663,11 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `heart-bottle.svg` | Heart Bottle | Lorc | <https://game-icons.net/1x1/lorc/heart-bottle.html> |
 | `holy-water.svg` | Holy Water | Delapouite | <https://game-icons.net/1x1/delapouite/holy-water.html> |
 | `honey-jar.svg` | Honey Jar | Delapouite | <https://game-icons.net/1x1/delapouite/honey-jar.html> |
-| `jerrycan.svg` | Jerrycan | Delapouite | <https://game-icons.net/1x1/delapouite/jerrycan.html> |
 | `jug.svg` | Jug | Delapouite | <https://game-icons.net/1x1/delapouite/jug.html> |
-| `ketchup.svg` | Ketchup | Delapouite | <https://game-icons.net/1x1/delapouite/ketchup.html> |
-| `liquid-soap.svg` | Liquid Soap | Delapouite | <https://game-icons.net/1x1/delapouite/liquid-soap.html> |
 | `magic-lamp.svg` | Magic Lamp | Lorc | <https://game-icons.net/1x1/lorc/magic-lamp.html> |
 | `magic-potion.svg` | Magic Potion | Delapouite | <https://game-icons.net/1x1/delapouite/magic-potion.html> |
 | `mason-jar.svg` | Mason Jar | Caro Asercion | <https://game-icons.net/1x1/caro-asercion/mason-jar.html> |
-| `molotov.svg` | Molotov | Lorc | <https://game-icons.net/1x1/lorc/molotov.html> |
 | `nectar.svg` | Nectar | Delapouite | <https://game-icons.net/1x1/delapouite/nectar.html> |
-| `oil-can.svg` | Oil Can | Delapouite | <https://game-icons.net/1x1/delapouite/oil-can.html> |
 | `perfume-bottle.svg` | Perfume Bottle | Lorc | <https://game-icons.net/1x1/lorc/perfume-bottle.html> |
 | `poison-bottle.svg` | Poison Bottle | Lorc | <https://game-icons.net/1x1/lorc/poison-bottle.html> |
 | `potion-ball.svg` | Potion Ball | Lorc | <https://game-icons.net/1x1/lorc/potion-ball.html> |
@@ -766,14 +677,10 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `sake-bottle.svg` | Sake Bottle | SeregaCthtuf | <https://game-icons.net/1x1/seregacthtuf/sake-bottle.html> |
 | `skull-in-jar.svg` | Skull In Jar | Lorc | <https://game-icons.net/1x1/lorc/skull-in-jar.html> |
 | `snow-bottle.svg` | Snow Bottle | Lorc | <https://game-icons.net/1x1/lorc/snow-bottle.html> |
-| `soda-bottle.svg` | Soda Bottle | Caro Asercion | <https://game-icons.net/1x1/caro-asercion/soda-bottle.html> |
-| `soda-can.svg` | Soda Can | Guard13007 | <https://game-icons.net/1x1/guard13007/soda-can.html> |
 | `spiral-bottle.svg` | Spiral Bottle | Lorc | <https://game-icons.net/1x1/lorc/spiral-bottle.html> |
 | `square-bottle.svg` | Square Bottle | Lorc | <https://game-icons.net/1x1/lorc/square-bottle.html> |
 | `standing-potion.svg` | Standing Potion | Lorc | <https://game-icons.net/1x1/lorc/standing-potion.html> |
-| `water-bottle.svg` | Water Bottle | Delapouite | <https://game-icons.net/1x1/delapouite/water-bottle.html> |
 | `water-flask.svg` | Water Flask | Delapouite | <https://game-icons.net/1x1/delapouite/water-flask.html> |
-| `water-gallon.svg` | Water Gallon | Delapouite | <https://game-icons.net/1x1/delapouite/water-gallon.html> |
 | `waterskin.svg` | Waterskin | Delapouite | <https://game-icons.net/1x1/delapouite/waterskin.html> |
 | `wine-bottle.svg` | Wine Bottle | Delapouite | <https://game-icons.net/1x1/delapouite/wine-bottle.html> |
 
@@ -809,18 +716,15 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `blanket.svg` | Blanket | Delapouite | <https://game-icons.net/1x1/delapouite/blanket.html> |
 | `chain-mail.svg` | Chain Mail | Willdabeast | <https://game-icons.net/1x1/willdabeast/chain-mail.html> |
 | `cloak.svg` | Cloak | Lucas | <https://game-icons.net/1x1/lucasms/cloak.html> |
-| `clothes.svg` | Clothes | Delapouite | <https://game-icons.net/1x1/delapouite/clothes.html> |
 | `fur-shirt.svg` | Fur Shirt | Delapouite | <https://game-icons.net/1x1/delapouite/fur-shirt.html> |
 | `gloves.svg` | Gloves | Delapouite | <https://game-icons.net/1x1/delapouite/gloves.html> |
 | `heavy-collar.svg` | Heavy Collar | Delapouite | <https://game-icons.net/1x1/delapouite/heavy-collar.html> |
 | `hood.svg` | Hood | Lorc | <https://game-icons.net/1x1/lorc/hood.html> |
-| `hoodie.svg` | Hoodie | Delapouite | <https://game-icons.net/1x1/delapouite/hoodie.html> |
 | `knapsack.svg` | Knapsack | Lorc | <https://game-icons.net/1x1/lorc/knapsack.html> |
 | `leather-armor.svg` | Leather Armor | Delapouite | <https://game-icons.net/1x1/delapouite/leather-armor.html> |
 | `mail-shirt.svg` | Mail Shirt | Lorc | <https://game-icons.net/1x1/lorc/mail-shirt.html> |
 | `ninja-armor.svg` | Ninja Armor | Delapouite | <https://game-icons.net/1x1/delapouite/ninja-armor.html> |
 | `pirate-coat.svg` | Pirate Coat | Delapouite | <https://game-icons.net/1x1/delapouite/pirate-coat.html> |
-| `polo-shirt.svg` | Polo Shirt | Delapouite | <https://game-icons.net/1x1/delapouite/polo-shirt.html> |
 | `poncho.svg` | Poncho | Delapouite | <https://game-icons.net/1x1/delapouite/poncho.html> |
 | `robe.svg` | Robe | Lorc | <https://game-icons.net/1x1/lorc/robe.html> |
 | `rolled-cloth.svg` | Rolled Cloth | Delapouite | <https://game-icons.net/1x1/delapouite/rolled-cloth.html> |
@@ -834,8 +738,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 
 | file | icon | author | source |
 | --- | --- | --- | --- |
-| `alien-bug.svg` | Alien Bug | Delapouite | <https://game-icons.net/1x1/delapouite/alien-bug.html> |
-| `alien-egg.svg` | Alien Egg | Delapouite | <https://game-icons.net/1x1/delapouite/alien-egg.html> |
 | `anubis.svg` | Anubis | Delapouite | <https://game-icons.net/1x1/delapouite/anubis.html> |
 | `beast-eye.svg` | Beast Eye | Lorc | <https://game-icons.net/1x1/lorc/beast-eye.html> |
 | `behold.svg` | Behold | Lorc | <https://game-icons.net/1x1/lorc/behold.html> |
@@ -848,7 +750,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `ceiling-barnacle.svg` | Ceiling Barnacle | Delapouite | <https://game-icons.net/1x1/delapouite/ceiling-barnacle.html> |
 | `centaur.svg` | Centaur | Delapouite | <https://game-icons.net/1x1/delapouite/centaur.html> |
 | `cloaked-figure-on-horseback.svg` | Cloaked Figure On Horseback | Caro Asercion | <https://game-icons.net/1x1/caro-asercion/cloaked-figure-on-horseback.html> |
-| `cracked-alien-skull.svg` | Cracked Alien Skull | Lorc | <https://game-icons.net/1x1/lorc/cracked-alien-skull.html> |
 | `cyclops.svg` | Cyclops | Lorc | <https://game-icons.net/1x1/lorc/cyclops.html> |
 | `daemon-pull.svg` | Daemon Pull | Delapouite | <https://game-icons.net/1x1/delapouite/daemon-pull.html> |
 | `daemon-skull.svg` | Daemon Skull | Lorc | <https://game-icons.net/1x1/lorc/daemon-skull.html> |
@@ -911,7 +812,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `lizardman.svg` | Lizardman | Lorc | <https://game-icons.net/1x1/lorc/lizardman.html> |
 | `medusa-head.svg` | Medusa Head | Cathelineau | <https://game-icons.net/1x1/cathelineau/medusa-head.html> |
 | `mermaid.svg` | Mermaid | Delapouite | <https://game-icons.net/1x1/delapouite/mermaid.html> |
-| `metroid.svg` | Metroid | Delapouite | <https://game-icons.net/1x1/delapouite/metroid.html> |
 | `mimic-chest.svg` | Mimic Chest | Delapouite | <https://game-icons.net/1x1/delapouite/mimic-chest.html> |
 | `minotaur.svg` | Minotaur | Lorc | <https://game-icons.net/1x1/lorc/minotaur.html> |
 | `mummy-head.svg` | Mummy Head | Delapouite | <https://game-icons.net/1x1/delapouite/mummy-head.html> |
@@ -920,7 +820,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `orc-head.svg` | Orc Head | Delapouite | <https://game-icons.net/1x1/delapouite/orc-head.html> |
 | `pick-of-destiny.svg` | Pick Of Destiny | Delapouite | <https://game-icons.net/1x1/delapouite/pick-of-destiny.html> |
 | `pretty-fangs.svg` | Pretty Fangs | Lorc | <https://game-icons.net/1x1/lorc/pretty-fangs.html> |
-| `purple-tentacle.svg` | Purple Tentacle | Delapouite | <https://game-icons.net/1x1/delapouite/purple-tentacle.html> |
 | `rock-golem.svg` | Rock Golem | Delapouite | <https://game-icons.net/1x1/delapouite/rock-golem.html> |
 | `sasquatch.svg` | Sasquatch | Delapouite | <https://game-icons.net/1x1/delapouite/sasquatch.html> |
 | `sea-creature.svg` | Sea Creature | Skoll | <https://game-icons.net/1x1/skoll/sea-creature.html> |
@@ -935,7 +834,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `spiked-dragon-head.svg` | Spiked Dragon Head | Delapouite | <https://game-icons.net/1x1/delapouite/spiked-dragon-head.html> |
 | `swallower.svg` | Swallower | Delapouite | <https://game-icons.net/1x1/delapouite/swallower.html> |
 | `swamp-bat.svg` | Swamp Bat | Delapouite | <https://game-icons.net/1x1/delapouite/swamp-bat.html> |
-| `thwomp.svg` | Thwomp | Delapouite | <https://game-icons.net/1x1/delapouite/thwomp.html> |
 | `toad-teeth.svg` | Toad Teeth | Lorc | <https://game-icons.net/1x1/lorc/toad-teeth.html> |
 | `transparent-slime.svg` | Transparent Slime | Cathelineau | <https://game-icons.net/1x1/cathelineau/transparent-slime.html> |
 | `tree-face.svg` | Tree Face | Cathelineau | <https://game-icons.net/1x1/cathelineau/tree-face.html> |
@@ -964,7 +862,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `burning-eye.svg` | Burning Eye | Lorc | <https://game-icons.net/1x1/lorc/burning-eye.html> |
 | `croissants-pupil.svg` | Croissants Pupil | Lorc | <https://game-icons.net/1x1/lorc/croissants-pupil.html> |
 | `crystal-eye.svg` | Crystal Eye | Lorc | <https://game-icons.net/1x1/lorc/crystal-eye.html> |
-| `cyber-eye.svg` | Cyber Eye | Delapouite | <https://game-icons.net/1x1/delapouite/cyber-eye.html> |
 | `cyclops.svg` | Cyclops | Lorc | <https://game-icons.net/1x1/lorc/cyclops.html> |
 | `dead-eye.svg` | Dead Eye | Lorc | <https://game-icons.net/1x1/lorc/dead-eye.html> |
 | `egg-eye.svg` | Egg Eye | Delapouite | <https://game-icons.net/1x1/delapouite/egg-eye.html> |
@@ -991,14 +888,12 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `one-eyed.svg` | One Eyed | Lorc | <https://game-icons.net/1x1/lorc/one-eyed.html> |
 | `paranoia.svg` | Paranoia | Lorc | <https://game-icons.net/1x1/lorc/paranoia.html> |
 | `semi-closed-eye.svg` | Semi Closed Eye | Lorc | <https://game-icons.net/1x1/lorc/semi-closed-eye.html> |
-| `sheikah-eye.svg` | Sheikah Eye | Lorc | <https://game-icons.net/1x1/lorc/sheikah-eye.html> |
 | `six-eyes.svg` | Six Eyes | Lorc | <https://game-icons.net/1x1/lorc/six-eyes.html> |
 | `snail-eyes.svg` | Snail Eyes | Delapouite | <https://game-icons.net/1x1/delapouite/snail-eyes.html> |
 | `spectacles.svg` | Spectacles | Lorc | <https://game-icons.net/1x1/lorc/spectacles.html> |
 | `spider-eye.svg` | Spider Eye | Delapouite | <https://game-icons.net/1x1/delapouite/spider-eye.html> |
 | `spyglass.svg` | Spyglass | Lorc | <https://game-icons.net/1x1/lorc/spyglass.html> |
 | `star-pupil.svg` | Star Pupil | Lorc | <https://game-icons.net/1x1/lorc/star-pupil.html> |
-| `sunglasses.svg` | Sunglasses | Delapouite | <https://game-icons.net/1x1/delapouite/sunglasses.html> |
 | `sunken-eye.svg` | Sunken Eye | Lorc | <https://game-icons.net/1x1/lorc/sunken-eye.html> |
 | `surrounded-eye.svg` | Surrounded Eye | Lorc | <https://game-icons.net/1x1/lorc/surrounded-eye.html> |
 | `tear-tracks.svg` | Tear Tracks | Lorc | <https://game-icons.net/1x1/lorc/tear-tracks.html> |
@@ -1015,7 +910,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `arson.svg` | Arson | Lorc | <https://game-icons.net/1x1/lorc/arson.html> |
 | `bellows.svg` | Bellows | Delapouite | <https://game-icons.net/1x1/delapouite/bellows.html> |
 | `blast.svg` | Blast | Sbed | <https://game-icons.net/1x1/sbed/blast.html> |
-| `blaster.svg` | Blaster | Sbed | <https://game-icons.net/1x1/sbed/blaster.html> |
 | `brasero.svg` | Brasero | Delapouite | <https://game-icons.net/1x1/delapouite/brasero.html> |
 | `burn.svg` | Burn | Sbed | <https://game-icons.net/1x1/sbed/burn.html> |
 | `burning-book.svg` | Burning Book | Lorc | <https://game-icons.net/1x1/lorc/burning-book.html> |
@@ -1047,7 +941,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `fire-bowl.svg` | Fire Bowl | Lorc | <https://game-icons.net/1x1/lorc/fire-bowl.html> |
 | `fire-breath.svg` | Fire Breath | Lorc | <https://game-icons.net/1x1/lorc/fire-breath.html> |
 | `fire-dash.svg` | Fire Dash | Lorc | <https://game-icons.net/1x1/lorc/fire-dash.html> |
-| `fire-extinguisher.svg` | Fire Extinguisher | Delapouite | <https://game-icons.net/1x1/delapouite/fire-extinguisher.html> |
 | `fire-flower.svg` | Fire Flower | Delapouite | <https://game-icons.net/1x1/delapouite/fire-flower.html> |
 | `fire-gem.svg` | Fire Gem | Delapouite | <https://game-icons.net/1x1/delapouite/fire-gem.html> |
 | `fire-iris.svg` | Fire Iris | Delapouite | <https://game-icons.net/1x1/delapouite/fire-iris.html> |
@@ -1066,7 +959,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `fireflake.svg` | Fireflake | Sbed | <https://game-icons.net/1x1/sbed/fireflake.html> |
 | `fireplace.svg` | Fireplace | Delapouite | <https://game-icons.net/1x1/delapouite/fireplace.html> |
 | `firewall.svg` | Firewall | Delapouite | <https://game-icons.net/1x1/delapouite/firewall.html> |
-| `firework-rocket.svg` | Firework Rocket | Lorc | <https://game-icons.net/1x1/lorc/firework-rocket.html> |
 | `fish-smoking.svg` | Fish Smoking | Delapouite | <https://game-icons.net/1x1/delapouite/fish-smoking.html> |
 | `flame-claws.svg` | Flame Claws | Lorc | <https://game-icons.net/1x1/lorc/flame-claws.html> |
 | `flame-spin.svg` | Flame Spin | Lorc | <https://game-icons.net/1x1/lorc/flame-spin.html> |
@@ -1074,8 +966,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `flame.svg` | Flame | Carl Olsen | <https://game-icons.net/1x1/carl-olsen/flame.html> |
 | `flamed-leaf.svg` | Flamed Leaf | Lorc | <https://game-icons.net/1x1/lorc/flamed-leaf.html> |
 | `flamer.svg` | Flamer | Sbed | <https://game-icons.net/1x1/sbed/flamer.html> |
-| `flamethrower-soldier.svg` | Flamethrower Soldier | Delapouite | <https://game-icons.net/1x1/delapouite/flamethrower-soldier.html> |
-| `flamethrower.svg` | Flamethrower | Delapouite | <https://game-icons.net/1x1/delapouite/flamethrower.html> |
 | `flaming-arrow.svg` | Flaming Arrow | Lorc | <https://game-icons.net/1x1/lorc/flaming-arrow.html> |
 | `flaming-claw.svg` | Flaming Claw | Lorc | <https://game-icons.net/1x1/lorc/flaming-claw.html> |
 | `flaming-sheet.svg` | Flaming Sheet | Lorc | <https://game-icons.net/1x1/lorc/flaming-sheet.html> |
@@ -1084,7 +974,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `fluffy-flame.svg` | Fluffy Flame | Lorc | <https://game-icons.net/1x1/lorc/fluffy-flame.html> |
 | `frostfire.svg` | Frostfire | Lorc | <https://game-icons.net/1x1/lorc/frostfire.html> |
 | `furnace.svg` | Furnace | Delapouite | <https://game-icons.net/1x1/delapouite/furnace.html> |
-| `gas-stove.svg` | Gas Stove | Delapouite | <https://game-icons.net/1x1/delapouite/gas-stove.html> |
 | `heartburn.svg` | Heartburn | Lorc | <https://game-icons.net/1x1/lorc/heartburn.html> |
 | `heat-haze.svg` | Heat Haze | Lorc | <https://game-icons.net/1x1/lorc/heat-haze.html> |
 | `hot-spices.svg` | Hot Spices | Lorc | <https://game-icons.net/1x1/lorc/hot-spices.html> |
@@ -1093,15 +982,9 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `kindle.svg` | Kindle | Lorc | <https://game-icons.net/1x1/lorc/kindle.html> |
 | `lantern-flame.svg` | Lantern Flame | Lorc | <https://game-icons.net/1x1/lorc/lantern-flame.html> |
 | `lava.svg` | Lava | Sbed | <https://game-icons.net/1x1/sbed/lava.html> |
-| `lighter.svg` | Lighter | Delapouite | <https://game-icons.net/1x1/delapouite/lighter.html> |
 | `lightning-flame.svg` | Lightning Flame | Delapouite | <https://game-icons.net/1x1/delapouite/lightning-flame.html> |
 | `lit-candelabra.svg` | Lit Candelabra | Lorc | <https://game-icons.net/1x1/lorc/lit-candelabra.html> |
 | `lucifer-cannon.svg` | Lucifer Cannon | Sbed | <https://game-icons.net/1x1/sbed/lucifer-cannon.html> |
-| `marshmallows.svg` | Marshmallows | Delapouite | <https://game-icons.net/1x1/delapouite/marshmallows.html> |
-| `match-head.svg` | Match Head | Lorc | <https://game-icons.net/1x1/lorc/match-head.html> |
-| `match-tip.svg` | Match Tip | Lorc | <https://game-icons.net/1x1/lorc/match-tip.html> |
-| `matchbox.svg` | Matchbox | Delapouite | <https://game-icons.net/1x1/delapouite/matchbox.html> |
-| `molotov.svg` | Molotov | Lorc | <https://game-icons.net/1x1/lorc/molotov.html> |
 | `plasma-bolt.svg` | Plasma Bolt | Lorc | <https://game-icons.net/1x1/lorc/plasma-bolt.html> |
 | `primitive-torch.svg` | Primitive Torch | Delapouite | <https://game-icons.net/1x1/delapouite/primitive-torch.html> |
 | `pyre.svg` | Pyre | Delapouite | <https://game-icons.net/1x1/delapouite/pyre.html> |
@@ -1144,43 +1027,28 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `barracks-tent.svg` | Barracks Tent | Delapouite | <https://game-icons.net/1x1/delapouite/barracks-tent.html> |
 | `barracks.svg` | Barracks | Delapouite | <https://game-icons.net/1x1/delapouite/barracks.html> |
 | `black-flag.svg` | Black Flag | Lorc | <https://game-icons.net/1x1/lorc/black-flag.html> |
-| `brazil-flag.svg` | Brazil Flag | Delapouite | <https://game-icons.net/1x1/delapouite/brazil-flag.html> |
 | `broken-ribbon.svg` | Broken Ribbon | Lorc | <https://game-icons.net/1x1/lorc/broken-ribbon.html> |
-| `checkered-flag.svg` | Checkered Flag | Delapouite | <https://game-icons.net/1x1/delapouite/checkered-flag.html> |
 | `conqueror.svg` | Conqueror | Delapouite | <https://game-icons.net/1x1/delapouite/conqueror.html> |
-| `corner-flag.svg` | Corner Flag | Delapouite | <https://game-icons.net/1x1/delapouite/corner-flag.html> |
 | `crow-nest.svg` | Crow Nest | Delapouite | <https://game-icons.net/1x1/delapouite/crow-nest.html> |
 | `ermine.svg` | Ermine | Delapouite | <https://game-icons.net/1x1/delapouite/ermine.html> |
-| `european-flag.svg` | European Flag | Delapouite | <https://game-icons.net/1x1/delapouite/european-flag.html> |
-| `flag-objective.svg` | Flag Objective | Delapouite | <https://game-icons.net/1x1/delapouite/flag-objective.html> |
 | `fleur-de-lys.svg` | Fleur De Lys | Delapouite | <https://game-icons.net/1x1/delapouite/fleur-de-lys.html> |
 | `flying-flag.svg` | Flying Flag | Lorc | <https://game-icons.net/1x1/lorc/flying-flag.html> |
-| `golf-flag.svg` | Golf Flag | Delapouite | <https://game-icons.net/1x1/delapouite/golf-flag.html> |
-| `hammer-sickle.svg` | Hammer Sickle | Delapouite | <https://game-icons.net/1x1/delapouite/hammer-sickle.html> |
 | `hill-conquest.svg` | Hill Conquest | Delapouite | <https://game-icons.net/1x1/delapouite/hill-conquest.html> |
-| `klingon.svg` | Klingon | Delapouite | <https://game-icons.net/1x1/delapouite/klingon.html> |
 | `knight-banner.svg` | Knight Banner | Delapouite | <https://game-icons.net/1x1/delapouite/knight-banner.html> |
-| `level-end-flag.svg` | Level End Flag | Delapouite | <https://game-icons.net/1x1/delapouite/level-end-flag.html> |
 | `medieval-pavilion.svg` | Medieval Pavilion | Delapouite | <https://game-icons.net/1x1/delapouite/medieval-pavilion.html> |
 | `mid-summit.svg` | Mid Summit | Delapouite | <https://game-icons.net/1x1/delapouite/mid-summit.html> |
-| `occupy.svg` | Occupy | Cathelineau | <https://game-icons.net/1x1/cathelineau/occupy.html> |
 | `party-flags.svg` | Party Flags | Delapouite | <https://game-icons.net/1x1/delapouite/party-flags.html> |
 | `pirate-flag.svg` | Pirate Flag | Delapouite | <https://game-icons.net/1x1/delapouite/pirate-flag.html> |
-| `planet-conquest.svg` | Planet Conquest | Delapouite | <https://game-icons.net/1x1/delapouite/planet-conquest.html> |
 | `rally-the-troops.svg` | Rally The Troops | Lorc | <https://game-icons.net/1x1/lorc/rally-the-troops.html> |
 | `sand-castle.svg` | Sand Castle | Delapouite | <https://game-icons.net/1x1/delapouite/sand-castle.html> |
 | `skull-crossed-bones.svg` | Skull Crossed Bones | Lorc | <https://game-icons.net/1x1/lorc/skull-crossed-bones.html> |
-| `south-africa-flag.svg` | South Africa Flag | Delapouite | <https://game-icons.net/1x1/delapouite/south-africa-flag.html> |
 | `spinning-ribbons.svg` | Spinning Ribbons | Lorc | <https://game-icons.net/1x1/lorc/spinning-ribbons.html> |
-| `stairs-goal.svg` | Stairs Goal | Delapouite | <https://game-icons.net/1x1/delapouite/stairs-goal.html> |
 | `star-flag.svg` | Star Flag | Delapouite | <https://game-icons.net/1x1/delapouite/star-flag.html> |
 | `tattered-banner.svg` | Tattered Banner | Lorc | <https://game-icons.net/1x1/lorc/tattered-banner.html> |
 | `tower-flag.svg` | Tower Flag | Delapouite | <https://game-icons.net/1x1/delapouite/tower-flag.html> |
 | `truce.svg` | Truce | Delapouite | <https://game-icons.net/1x1/delapouite/truce.html> |
 | `trumpet-flag.svg` | Trumpet Flag | Delapouite | <https://game-icons.net/1x1/delapouite/trumpet-flag.html> |
 | `tusks-flag.svg` | Tusks Flag | Delapouite | <https://game-icons.net/1x1/delapouite/tusks-flag.html> |
-| `union-jack.svg` | Union Jack | Delapouite | <https://game-icons.net/1x1/delapouite/union-jack.html> |
-| `usa-flag.svg` | Usa Flag | Delapouite | <https://game-icons.net/1x1/delapouite/usa-flag.html> |
 | `vertical-banner.svg` | Vertical Banner | Delapouite | <https://game-icons.net/1x1/delapouite/vertical-banner.html> |
 
 ## Food
@@ -1193,12 +1061,10 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `aubergine.svg` | Aubergine | Lorc | <https://game-icons.net/1x1/lorc/aubergine.html> |
 | `avocado.svg` | Avocado | Delapouite | <https://game-icons.net/1x1/delapouite/avocado.html> |
 | `banana.svg` | Banana | Delapouite | <https://game-icons.net/1x1/delapouite/banana.html> |
-| `beer-bottle.svg` | Beer Bottle | Delapouite | <https://game-icons.net/1x1/delapouite/beer-bottle.html> |
 | `beer-stein.svg` | Beer Stein | Lorc | <https://game-icons.net/1x1/lorc/beer-stein.html> |
 | `beet.svg` | Beet | Delapouite | <https://game-icons.net/1x1/delapouite/beet.html> |
 | `bell-pepper.svg` | Bell Pepper | Delapouite | <https://game-icons.net/1x1/delapouite/bell-pepper.html> |
 | `berries-bowl.svg` | Berries Bowl | Delapouite | <https://game-icons.net/1x1/delapouite/berries-bowl.html> |
-| `boba.svg` | Boba | Caro Asercion | <https://game-icons.net/1x1/caro-asercion/boba.html> |
 | `bok-choy.svg` | Bok Choy | Caro Asercion | <https://game-icons.net/1x1/caro-asercion/bok-choy.html> |
 | `bowl-of-rice.svg` | Bowl Of Rice | Caro Asercion | <https://game-icons.net/1x1/caro-asercion/bowl-of-rice.html> |
 | `brandy-bottle.svg` | Brandy Bottle | Lorc | <https://game-icons.net/1x1/lorc/brandy-bottle.html> |
@@ -1209,15 +1075,11 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `butter.svg` | Butter | Delapouite | <https://game-icons.net/1x1/delapouite/butter.html> |
 | `cabbage.svg` | Cabbage | Delapouite | <https://game-icons.net/1x1/delapouite/cabbage.html> |
 | `cake-slice.svg` | Cake Slice | Lorc | <https://game-icons.net/1x1/lorc/cake-slice.html> |
-| `candy-canes.svg` | Candy Canes | Delapouite | <https://game-icons.net/1x1/delapouite/candy-canes.html> |
-| `canned-fish.svg` | Canned Fish | Delapouite | <https://game-icons.net/1x1/delapouite/canned-fish.html> |
 | `carrot.svg` | Carrot | Delapouite | <https://game-icons.net/1x1/delapouite/carrot.html> |
 | `charcuterie.svg` | Charcuterie | Caro Asercion | <https://game-icons.net/1x1/caro-asercion/charcuterie.html> |
 | `cheese-wedge.svg` | Cheese Wedge | Lorc | <https://game-icons.net/1x1/lorc/cheese-wedge.html> |
 | `cherry.svg` | Cherry | Delapouite | <https://game-icons.net/1x1/delapouite/cherry.html> |
 | `chili-pepper.svg` | Chili Pepper | Delapouite | <https://game-icons.net/1x1/delapouite/chili-pepper.html> |
-| `chips-bag.svg` | Chips Bag | Delapouite | <https://game-icons.net/1x1/delapouite/chips-bag.html> |
-| `chocolate-bar.svg` | Chocolate Bar | Rihlsul | <https://game-icons.net/1x1/rihlsul/chocolate-bar.html> |
 | `coffee-beans.svg` | Coffee Beans | Delapouite | <https://game-icons.net/1x1/delapouite/coffee-beans.html> |
 | `coffee-cup.svg` | Coffee Cup | Delapouite | <https://game-icons.net/1x1/delapouite/coffee-cup.html> |
 | `coffee-mug.svg` | Coffee Mug | Lorc | <https://game-icons.net/1x1/lorc/coffee-mug.html> |
@@ -1226,11 +1088,7 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `corn.svg` | Corn | Delapouite | <https://game-icons.net/1x1/delapouite/corn.html> |
 | `cornucopia.svg` | Cornucopia | Delapouite | <https://game-icons.net/1x1/delapouite/cornucopia.html> |
 | `croissant.svg` | Croissant | Delapouite | <https://game-icons.net/1x1/delapouite/croissant.html> |
-| `cupcake.svg` | Cupcake | Delapouite | <https://game-icons.net/1x1/delapouite/cupcake.html> |
 | `dango.svg` | Dango | Delapouite | <https://game-icons.net/1x1/delapouite/dango.html> |
-| `dog-bowl.svg` | Dog Bowl | Delapouite | <https://game-icons.net/1x1/delapouite/dog-bowl.html> |
-| `doner-kebab.svg` | Doner Kebab | Delapouite | <https://game-icons.net/1x1/delapouite/doner-kebab.html> |
-| `donut.svg` | Donut | Delapouite | <https://game-icons.net/1x1/delapouite/donut.html> |
 | `dripping-honey.svg` | Dripping Honey | Lorc | <https://game-icons.net/1x1/lorc/dripping-honey.html> |
 | `dumpling-bao.svg` | Dumpling Bao | Caro Asercion | <https://game-icons.net/1x1/caro-asercion/dumpling-bao.html> |
 | `dumpling.svg` | Dumpling | Caro Asercion | <https://game-icons.net/1x1/caro-asercion/dumpling.html> |
@@ -1238,60 +1096,40 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `eating.svg` | Eating | Delapouite | <https://game-icons.net/1x1/delapouite/eating.html> |
 | `egg-pod.svg` | Egg Pod | Sbed | <https://game-icons.net/1x1/sbed/egg-pod.html> |
 | `elderberry.svg` | Elderberry | Lorc | <https://game-icons.net/1x1/lorc/elderberry.html> |
-| `fast-noodles.svg` | Fast Noodles | Delapouite | <https://game-icons.net/1x1/delapouite/fast-noodles.html> |
 | `flour.svg` | Flour | Delapouite | <https://game-icons.net/1x1/delapouite/flour.html> |
 | `food-chain.svg` | Food Chain | Lorc | <https://game-icons.net/1x1/lorc/food-chain.html> |
-| `food-truck.svg` | Food Truck | Delapouite | <https://game-icons.net/1x1/delapouite/food-truck.html> |
-| `french-fries.svg` | French Fries | Delapouite | <https://game-icons.net/1x1/delapouite/french-fries.html> |
 | `fried-eggs.svg` | Fried Eggs | Delapouite | <https://game-icons.net/1x1/delapouite/fried-eggs.html> |
-| `full-pizza.svg` | Full Pizza | Delapouite | <https://game-icons.net/1x1/delapouite/full-pizza.html> |
 | `garlic.svg` | Garlic | Delapouite | <https://game-icons.net/1x1/delapouite/garlic.html> |
 | `gingerbread-man.svg` | Gingerbread Man | Delapouite | <https://game-icons.net/1x1/delapouite/gingerbread-man.html> |
 | `gluttony.svg` | Gluttony | Lorc | <https://game-icons.net/1x1/lorc/gluttony.html> |
 | `grain.svg` | Grain | Delapouite | <https://game-icons.net/1x1/delapouite/grain.html> |
 | `grapes.svg` | Grapes | Lorc | <https://game-icons.net/1x1/lorc/grapes.html> |
-| `hamburger.svg` | Hamburger | Delapouite | <https://game-icons.net/1x1/delapouite/hamburger.html> |
 | `herbs-bundle.svg` | Herbs Bundle | Delapouite | <https://game-icons.net/1x1/delapouite/herbs-bundle.html> |
 | `honey-jar.svg` | Honey Jar | Delapouite | <https://game-icons.net/1x1/delapouite/honey-jar.html> |
 | `honeycomb.svg` | Honeycomb | Lorc | <https://game-icons.net/1x1/lorc/honeycomb.html> |
 | `honeypot.svg` | Honeypot | Lorc | <https://game-icons.net/1x1/lorc/honeypot.html> |
-| `hot-dog.svg` | Hot Dog | Delapouite | <https://game-icons.net/1x1/delapouite/hot-dog.html> |
 | `hot-meal.svg` | Hot Meal | Delapouite | <https://game-icons.net/1x1/delapouite/hot-meal.html> |
 | `hot-spices.svg` | Hot Spices | Lorc | <https://game-icons.net/1x1/lorc/hot-spices.html> |
-| `ice-cream-cone.svg` | Ice Cream Cone | Delapouite | <https://game-icons.net/1x1/delapouite/ice-cream-cone.html> |
 | `ice-cube.svg` | Ice Cube | Lorc | <https://game-icons.net/1x1/lorc/ice-cube.html> |
-| `ice-pop.svg` | Ice Pop | Delapouite | <https://game-icons.net/1x1/delapouite/ice-pop.html> |
-| `jelly-beans.svg` | Jelly Beans | Delapouite | <https://game-icons.net/1x1/delapouite/jelly-beans.html> |
 | `jelly.svg` | Jelly | Delapouite | <https://game-icons.net/1x1/delapouite/jelly.html> |
-| `ketchup.svg` | Ketchup | Delapouite | <https://game-icons.net/1x1/delapouite/ketchup.html> |
 | `kiwi-fruit.svg` | Kiwi Fruit | Delapouite | <https://game-icons.net/1x1/delapouite/kiwi-fruit.html> |
-| `marshmallows.svg` | Marshmallows | Delapouite | <https://game-icons.net/1x1/delapouite/marshmallows.html> |
-| `martini.svg` | Martini | Lorc | <https://game-icons.net/1x1/lorc/martini.html> |
 | `meal.svg` | Meal | Delapouite | <https://game-icons.net/1x1/delapouite/meal.html> |
 | `meat-cleaver.svg` | Meat Cleaver | Lorc | <https://game-icons.net/1x1/lorc/meat-cleaver.html> |
 | `meat-hook.svg` | Meat Hook | Lorc | <https://game-icons.net/1x1/lorc/meat-hook.html> |
-| `milk-carton.svg` | Milk Carton | Rihlsul | <https://game-icons.net/1x1/rihlsul/milk-carton.html> |
 | `mushroom-gills.svg` | Mushroom Gills | Lorc | <https://game-icons.net/1x1/lorc/mushroom-gills.html> |
 | `mushroom.svg` | Mushroom | Lorc | <https://game-icons.net/1x1/lorc/mushroom.html> |
 | `mushrooms.svg` | Mushrooms | Delapouite | <https://game-icons.net/1x1/delapouite/mushrooms.html> |
 | `mussel.svg` | Mussel | Delapouite | <https://game-icons.net/1x1/delapouite/mussel.html> |
-| `nachos.svg` | Nachos | Delapouite | <https://game-icons.net/1x1/delapouite/nachos.html> |
 | `noodles.svg` | Noodles | Delapouite | <https://game-icons.net/1x1/delapouite/noodles.html> |
 | `oat.svg` | Oat | Lorc | <https://game-icons.net/1x1/lorc/oat.html> |
 | `oden.svg` | Oden | Delapouite | <https://game-icons.net/1x1/delapouite/oden.html> |
 | `olive.svg` | Olive | Delapouite | <https://game-icons.net/1x1/delapouite/olive.html> |
 | `onigori.svg` | Onigori | Delapouite | <https://game-icons.net/1x1/delapouite/onigori.html> |
-| `opened-food-can.svg` | Opened Food Can | Delapouite | <https://game-icons.net/1x1/delapouite/opened-food-can.html> |
-| `overdose.svg` | Overdose | Lorc | <https://game-icons.net/1x1/lorc/overdose.html> |
 | `peanut.svg` | Peanut | Rihlsul | <https://game-icons.net/1x1/rihlsul/peanut.html> |
 | `pear.svg` | Pear | Delapouite | <https://game-icons.net/1x1/delapouite/pear.html> |
 | `pickle.svg` | Pickle | Delapouite | <https://game-icons.net/1x1/delapouite/pickle.html> |
 | `pie-slice.svg` | Pie Slice | Lorc | <https://game-icons.net/1x1/lorc/pie-slice.html> |
-| `pill.svg` | Pill | Lorc | <https://game-icons.net/1x1/lorc/pill.html> |
 | `pimiento.svg` | Pimiento | Delapouite | <https://game-icons.net/1x1/delapouite/pimiento.html> |
-| `pizza-cutter.svg` | Pizza Cutter | Lorc | <https://game-icons.net/1x1/lorc/pizza-cutter.html> |
-| `pizza-slice.svg` | Pizza Slice | Delapouite | <https://game-icons.net/1x1/delapouite/pizza-slice.html> |
-| `popcorn.svg` | Popcorn | Delapouite | <https://game-icons.net/1x1/delapouite/popcorn.html> |
 | `potato.svg` | Potato | Delapouite | <https://game-icons.net/1x1/delapouite/potato.html> |
 | `powder.svg` | Powder | Lorc | <https://game-icons.net/1x1/lorc/powder.html> |
 | `pretzel.svg` | Pretzel | Delapouite | <https://game-icons.net/1x1/delapouite/pretzel.html> |
@@ -1303,19 +1141,13 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `shiny-apple.svg` | Shiny Apple | Lorc | <https://game-icons.net/1x1/lorc/shiny-apple.html> |
 | `sliced-bread.svg` | Sliced Bread | Lorc | <https://game-icons.net/1x1/lorc/sliced-bread.html> |
 | `sliced-mushroom.svg` | Sliced Mushroom | Delapouite | <https://game-icons.net/1x1/delapouite/sliced-mushroom.html> |
-| `soda-bottle.svg` | Soda Bottle | Caro Asercion | <https://game-icons.net/1x1/caro-asercion/soda-bottle.html> |
-| `soda-can.svg` | Soda Can | Guard13007 | <https://game-icons.net/1x1/guard13007/soda-can.html> |
-| `spiral-lollipop.svg` | Spiral Lollipop | Delapouite | <https://game-icons.net/1x1/delapouite/spiral-lollipop.html> |
 | `stairs-cake.svg` | Stairs Cake | Delapouite | <https://game-icons.net/1x1/delapouite/stairs-cake.html> |
 | `stomach.svg` | Stomach | Delapouite | <https://game-icons.net/1x1/delapouite/stomach.html> |
 | `sushis.svg` | Sushis | Delapouite | <https://game-icons.net/1x1/delapouite/sushis.html> |
-| `tacos.svg` | Tacos | Delapouite | <https://game-icons.net/1x1/delapouite/tacos.html> |
 | `tangerine.svg` | Tangerine | Delapouite | <https://game-icons.net/1x1/delapouite/tangerine.html> |
 | `teapot.svg` | Teapot | Lorc | <https://game-icons.net/1x1/lorc/teapot.html> |
-| `toaster.svg` | Toaster | Delapouite | <https://game-icons.net/1x1/delapouite/toaster.html> |
 | `tomato.svg` | Tomato | Delapouite | <https://game-icons.net/1x1/delapouite/tomato.html> |
 | `udder.svg` | Udder | Delapouite | <https://game-icons.net/1x1/delapouite/udder.html> |
-| `vending-machine.svg` | Vending Machine | Delapouite | <https://game-icons.net/1x1/delapouite/vending-machine.html> |
 | `wheat.svg` | Wheat | Lorc | <https://game-icons.net/1x1/lorc/wheat.html> |
 | `wine-bottle.svg` | Wine Bottle | Delapouite | <https://game-icons.net/1x1/delapouite/wine-bottle.html> |
 | `wine-glass.svg` | Wine Glass | Lorc | <https://game-icons.net/1x1/lorc/wine-glass.html> |
@@ -1325,7 +1157,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 
 | file | icon | author | source |
 | --- | --- | --- | --- |
-| `3d-glasses.svg` | 3d Glasses | Delapouite | <https://game-icons.net/1x1/delapouite/3d-glasses.html> |
 | `beer-stein.svg` | Beer Stein | Lorc | <https://game-icons.net/1x1/lorc/beer-stein.html> |
 | `booze.svg` | Booze | Delapouite | <https://game-icons.net/1x1/delapouite/booze.html> |
 | `brandy-bottle.svg` | Brandy Bottle | Lorc | <https://game-icons.net/1x1/lorc/brandy-bottle.html> |
@@ -1334,7 +1165,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `corked-tube.svg` | Corked Tube | Lorc | <https://game-icons.net/1x1/lorc/corked-tube.html> |
 | `cracked-glass.svg` | Cracked Glass | Lorc | <https://game-icons.net/1x1/lorc/cracked-glass.html> |
 | `crystal-ball.svg` | Crystal Ball | Lorc | <https://game-icons.net/1x1/lorc/crystal-ball.html> |
-| `dragon-balls.svg` | Dragon Balls | Lorc | <https://game-icons.net/1x1/lorc/dragon-balls.html> |
 | `empty-hourglass.svg` | Empty Hourglass | Lorc | <https://game-icons.net/1x1/lorc/empty-hourglass.html> |
 | `glass-ball.svg` | Glass Ball | Delapouite | <https://game-icons.net/1x1/delapouite/glass-ball.html> |
 | `glass-celebration.svg` | Glass Celebration | Delapouite | <https://game-icons.net/1x1/delapouite/glass-celebration.html> |
@@ -1345,13 +1175,10 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `ice-cubes.svg` | Ice Cubes | Delapouite | <https://game-icons.net/1x1/delapouite/ice-cubes.html> |
 | `lightning-dome.svg` | Lightning Dome | Delapouite | <https://game-icons.net/1x1/delapouite/lightning-dome.html> |
 | `magnifying-glass.svg` | Magnifying Glass | Lorc | <https://game-icons.net/1x1/lorc/magnifying-glass.html> |
-| `martini.svg` | Martini | Lorc | <https://game-icons.net/1x1/lorc/martini.html> |
 | `mason-jar.svg` | Mason Jar | Caro Asercion | <https://game-icons.net/1x1/caro-asercion/mason-jar.html> |
 | `mirror-mirror.svg` | Mirror Mirror | Lorc | <https://game-icons.net/1x1/lorc/mirror-mirror.html> |
 | `potion-ball.svg` | Potion Ball | Lorc | <https://game-icons.net/1x1/lorc/potion-ball.html> |
-| `prank-glasses.svg` | Prank Glasses | Caro Asercion | <https://game-icons.net/1x1/caro-asercion/prank-glasses.html> |
 | `prism.svg` | Prism | Delapouite | <https://game-icons.net/1x1/delapouite/prism.html> |
-| `protection-glasses.svg` | Protection Glasses | Delapouite | <https://game-icons.net/1x1/delapouite/protection-glasses.html> |
 | `shatter.svg` | Shatter | Lorc | <https://game-icons.net/1x1/lorc/shatter.html> |
 | `shattered-glass.svg` | Shattered Glass | Lorc | <https://game-icons.net/1x1/lorc/shattered-glass.html> |
 | `shattered-heart.svg` | Shattered Heart | Delapouite | <https://game-icons.net/1x1/delapouite/shattered-heart.html> |
@@ -1360,13 +1187,10 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `spectacle-lenses.svg` | Spectacle Lenses | Lorc | <https://game-icons.net/1x1/lorc/spectacle-lenses.html> |
 | `spectacles.svg` | Spectacles | Lorc | <https://game-icons.net/1x1/lorc/spectacles.html> |
 | `square-bottle.svg` | Square Bottle | Lorc | <https://game-icons.net/1x1/lorc/square-bottle.html> |
-| `steampunk-goggles.svg` | Steampunk Goggles | Delapouite | <https://game-icons.net/1x1/delapouite/steampunk-goggles.html> |
 | `striking-diamonds.svg` | Striking Diamonds | Lorc | <https://game-icons.net/1x1/lorc/striking-diamonds.html> |
-| `sunglasses.svg` | Sunglasses | Delapouite | <https://game-icons.net/1x1/delapouite/sunglasses.html> |
 | `test-tube-held.svg` | Test Tube Held | Caro Asercion | <https://game-icons.net/1x1/caro-asercion/test-tube-held.html> |
 | `test-tube-rack.svg` | Test Tube Rack | Caro Asercion | <https://game-icons.net/1x1/caro-asercion/test-tube-rack.html> |
 | `test-tubes.svg` | Test Tubes | Lorc | <https://game-icons.net/1x1/lorc/test-tubes.html> |
-| `ultrasound.svg` | Ultrasound | Lorc | <https://game-icons.net/1x1/lorc/ultrasound.html> |
 | `window.svg` | Window | Delapouite | <https://game-icons.net/1x1/delapouite/window.html> |
 | `wine-bottle.svg` | Wine Bottle | Delapouite | <https://game-icons.net/1x1/delapouite/wine-bottle.html> |
 | `wine-glass.svg` | Wine Glass | Lorc | <https://game-icons.net/1x1/lorc/wine-glass.html> |
@@ -1407,9 +1231,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 
 | file | icon | author | source |
 | --- | --- | --- | --- |
-| `alien-stare.svg` | Alien Stare | Lorc | <https://game-icons.net/1x1/lorc/alien-stare.html> |
-| `artificial-intelligence.svg` | Artificial Intelligence | Lord Berandas | <https://game-icons.net/1x1/lord-berandas/artificial-intelligence.html> |
-| `balaclava.svg` | Balaclava | Skoll | <https://game-icons.net/1x1/skoll/balaclava.html> |
 | `bandit.svg` | Bandit | Delapouite | <https://game-icons.net/1x1/delapouite/bandit.html> |
 | `barbarian.svg` | Barbarian | Delapouite | <https://game-icons.net/1x1/delapouite/barbarian.html> |
 | `barbute.svg` | Barbute | Lorc | <https://game-icons.net/1x1/lorc/barbute.html> |
@@ -1422,7 +1243,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `dead-head.svg` | Dead Head | Delapouite | <https://game-icons.net/1x1/delapouite/dead-head.html> |
 | `delighted.svg` | Delighted | Lorc | <https://game-icons.net/1x1/lorc/delighted.html> |
 | `diamonds-smile.svg` | Diamonds Smile | Lorc | <https://game-icons.net/1x1/lorc/diamonds-smile.html> |
-| `doctor-face.svg` | Doctor Face | Lorc | <https://game-icons.net/1x1/lorc/doctor-face.html> |
 | `dwarf-face.svg` | Dwarf Face | Delapouite | <https://game-icons.net/1x1/delapouite/dwarf-face.html> |
 | `eyepatch.svg` | Eyepatch | Delapouite | <https://game-icons.net/1x1/delapouite/eyepatch.html> |
 | `fish-monster.svg` | Fish Monster | Delapouite | <https://game-icons.net/1x1/delapouite/fish-monster.html> |
@@ -1437,9 +1257,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `iron-mask.svg` | Iron Mask | Lorc | <https://game-icons.net/1x1/lorc/iron-mask.html> |
 | `knockout.svg` | Knockout | Skoll | <https://game-icons.net/1x1/skoll/knockout.html> |
 | `lizardman.svg` | Lizardman | Lorc | <https://game-icons.net/1x1/lorc/lizardman.html> |
-| `mad-scientist.svg` | Mad Scientist | Lorc | <https://game-icons.net/1x1/lorc/mad-scientist.html> |
-| `mecha-head.svg` | Mecha Head | Delapouite | <https://game-icons.net/1x1/delapouite/mecha-head.html> |
-| `mecha-mask.svg` | Mecha Mask | Delapouite | <https://game-icons.net/1x1/delapouite/mecha-mask.html> |
 | `medusa-head.svg` | Medusa Head | Cathelineau | <https://game-icons.net/1x1/cathelineau/medusa-head.html> |
 | `metal-golem-head.svg` | Metal Golem Head | Delapouite | <https://game-icons.net/1x1/delapouite/metal-golem-head.html> |
 | `monk-face.svg` | Monk Face | Delapouite | <https://game-icons.net/1x1/delapouite/monk-face.html> |
@@ -1517,7 +1334,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `beetle-shell.svg` | Beetle Shell | Lorc | <https://game-icons.net/1x1/lorc/beetle-shell.html> |
 | `bug-net.svg` | Bug Net | Delapouite | <https://game-icons.net/1x1/delapouite/bug-net.html> |
 | `butterfly-flower.svg` | Butterfly Flower | Delapouite | <https://game-icons.net/1x1/delapouite/butterfly-flower.html> |
-| `butterfly-warning.svg` | Butterfly Warning | Lorc | <https://game-icons.net/1x1/lorc/butterfly-warning.html> |
 | `butterfly.svg` | Butterfly | Lorc | <https://game-icons.net/1x1/lorc/butterfly.html> |
 | `caterpillar.svg` | Caterpillar | Delapouite | <https://game-icons.net/1x1/delapouite/caterpillar.html> |
 | `centipede.svg` | Centipede | Lorc | <https://game-icons.net/1x1/lorc/centipede.html> |
@@ -1567,29 +1383,19 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 
 | file | icon | author | source |
 | --- | --- | --- | --- |
-| `airtight-hatch.svg` | Airtight Hatch | Delapouite | <https://game-icons.net/1x1/delapouite/airtight-hatch.html> |
-| `artificial-hive.svg` | Artificial Hive | Lorc | <https://game-icons.net/1x1/lorc/artificial-hive.html> |
 | `belt-buckles.svg` | Belt Buckles | Lorc | <https://game-icons.net/1x1/lorc/belt-buckles.html> |
-| `boarding-pass.svg` | Boarding Pass | Caro Asercion | <https://game-icons.net/1x1/caro-asercion/boarding-pass.html> |
-| `bolt-cutter.svg` | Bolt Cutter | Delapouite | <https://game-icons.net/1x1/delapouite/bolt-cutter.html> |
 | `boss-key.svg` | Boss Key | Delapouite | <https://game-icons.net/1x1/delapouite/boss-key.html> |
 | `breaking-chain.svg` | Breaking Chain | Skoll | <https://game-icons.net/1x1/skoll/breaking-chain.html> |
 | `cage.svg` | Cage | Delapouite | <https://game-icons.net/1x1/delapouite/cage.html> |
-| `car-key.svg` | Car Key | Delapouite | <https://game-icons.net/1x1/delapouite/car-key.html> |
 | `chest.svg` | Chest | Delapouite | <https://game-icons.net/1x1/delapouite/chest.html> |
 | `closed-doors.svg` | Closed Doors | Delapouite | <https://game-icons.net/1x1/delapouite/closed-doors.html> |
 | `cog-lock.svg` | Cog Lock | Lorc | <https://game-icons.net/1x1/lorc/cog-lock.html> |
-| `combination-lock.svg` | Combination Lock | Skoll | <https://game-icons.net/1x1/skoll/combination-lock.html> |
 | `crossed-chains.svg` | Crossed Chains | Lorc | <https://game-icons.net/1x1/lorc/crossed-chains.html> |
-| `dial-padlock.svg` | Dial Padlock | Delapouite | <https://game-icons.net/1x1/delapouite/dial-padlock.html> |
 | `door-handle.svg` | Door Handle | Delapouite | <https://game-icons.net/1x1/delapouite/door-handle.html> |
 | `door-ring-handle.svg` | Door Ring Handle | Delapouite | <https://game-icons.net/1x1/delapouite/door-ring-handle.html> |
 | `guarded-tower.svg` | Guarded Tower | Lorc | <https://game-icons.net/1x1/lorc/guarded-tower.html> |
-| `handcuffed.svg` | Handcuffed | Delapouite | <https://game-icons.net/1x1/delapouite/handcuffed.html> |
-| `handcuffs.svg` | Handcuffs | Lorc | <https://game-icons.net/1x1/lorc/handcuffs.html> |
 | `heart-key.svg` | Heart Key | Delapouite | <https://game-icons.net/1x1/delapouite/heart-key.html> |
 | `house-keys.svg` | House Keys | Delapouite | <https://game-icons.net/1x1/delapouite/house-keys.html> |
-| `key-card.svg` | Key Card | Delapouite | <https://game-icons.net/1x1/delapouite/key-card.html> |
 | `key-lock.svg` | Key Lock | Delapouite | <https://game-icons.net/1x1/delapouite/key-lock.html> |
 | `key-lorc.svg` | Key | Lorc | <https://game-icons.net/1x1/lorc/key.html> |
 | `key-sbed.svg` | Key | Sbed | <https://game-icons.net/1x1/sbed/key.html> |
@@ -1601,7 +1407,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `locked-door.svg` | Locked Door | Delapouite | <https://game-icons.net/1x1/delapouite/locked-door.html> |
 | `locked-fortress.svg` | Locked Fortress | Lorc | <https://game-icons.net/1x1/lorc/locked-fortress.html> |
 | `locked-heart.svg` | Locked Heart | Delapouite | <https://game-icons.net/1x1/delapouite/locked-heart.html> |
-| `lockers.svg` | Lockers | Delapouite | <https://game-icons.net/1x1/delapouite/lockers.html> |
 | `lockpicks.svg` | Lockpicks | Delapouite | <https://game-icons.net/1x1/delapouite/lockpicks.html> |
 | `manacles.svg` | Manacles | Lorc | <https://game-icons.net/1x1/lorc/manacles.html> |
 | `millenium-key.svg` | Millenium Key | Delapouite | <https://game-icons.net/1x1/delapouite/millenium-key.html> |
@@ -1619,13 +1424,11 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `star-key.svg` | Star Key | Delapouite | <https://game-icons.net/1x1/delapouite/star-key.html> |
 | `steel-door.svg` | Steel Door | Skoll | <https://game-icons.net/1x1/skoll/steel-door.html> |
 | `strongbox.svg` | Strongbox | Delapouite | <https://game-icons.net/1x1/delapouite/strongbox.html> |
-| `subway-pass.svg` | Subway Pass | Caro Asercion | <https://game-icons.net/1x1/caro-asercion/subway-pass.html> |
 | `three-keys.svg` | Three Keys | Lorc | <https://game-icons.net/1x1/lorc/three-keys.html> |
 | `tree-door.svg` | Tree Door | Delapouite | <https://game-icons.net/1x1/delapouite/tree-door.html> |
 | `triple-lock.svg` | Triple Lock | Lorc | <https://game-icons.net/1x1/lorc/triple-lock.html> |
 | `unlocking.svg` | Unlocking | Lorc | <https://game-icons.net/1x1/lorc/unlocking.html> |
 | `wax-seal.svg` | Wax Seal | Lorc | <https://game-icons.net/1x1/lorc/wax-seal.html> |
-| `zipper.svg` | Zipper | Delapouite | <https://game-icons.net/1x1/delapouite/zipper.html> |
 
 ## Mammals
 
@@ -1705,10 +1508,7 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 
 | file | icon | author | source |
 | --- | --- | --- | --- |
-| `android-mask.svg` | Android Mask | Lorc | <https://game-icons.net/1x1/lorc/android-mask.html> |
 | `architect-mask.svg` | Architect Mask | Lorc | <https://game-icons.net/1x1/lorc/architect-mask.html> |
-| `balaclava.svg` | Balaclava | Skoll | <https://game-icons.net/1x1/skoll/balaclava.html> |
-| `bat-mask.svg` | Bat Mask | Delapouite | <https://game-icons.net/1x1/delapouite/bat-mask.html> |
 | `bird-mask.svg` | Bird Mask | Lorc | <https://game-icons.net/1x1/lorc/bird-mask.html> |
 | `cadillac-helm.svg` | Cadillac Helm | Delapouite | <https://game-icons.net/1x1/delapouite/cadillac-helm.html> |
 | `calavera.svg` | Calavera | Delapouite | <https://game-icons.net/1x1/delapouite/calavera.html> |
@@ -1717,41 +1517,27 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `cracked-mask.svg` | Cracked Mask | Lorc | <https://game-icons.net/1x1/lorc/cracked-mask.html> |
 | `cultist.svg` | Cultist | Skoll | <https://game-icons.net/1x1/skoll/cultist.html> |
 | `curly-mask.svg` | Curly Mask | Lorc | <https://game-icons.net/1x1/lorc/curly-mask.html> |
-| `cyborg-face.svg` | Cyborg Face | Delapouite | <https://game-icons.net/1x1/delapouite/cyborg-face.html> |
 | `devil-mask.svg` | Devil Mask | Delapouite | <https://game-icons.net/1x1/delapouite/devil-mask.html> |
-| `doctor-face.svg` | Doctor Face | Lorc | <https://game-icons.net/1x1/lorc/doctor-face.html> |
 | `domino-mask.svg` | Domino Mask | Lorc | <https://game-icons.net/1x1/lorc/domino-mask.html> |
 | `double-face-mask.svg` | Double Face Mask | Lorc | <https://game-icons.net/1x1/lorc/double-face-mask.html> |
 | `drama-masks.svg` | Drama Masks | Lorc | <https://game-icons.net/1x1/lorc/drama-masks.html> |
 | `duality-mask.svg` | Duality Mask | Lorc | <https://game-icons.net/1x1/lorc/duality-mask.html> |
 | `executioner-hood.svg` | Executioner Hood | Delapouite | <https://game-icons.net/1x1/delapouite/executioner-hood.html> |
-| `gas-mask-lorc.svg` | Gas Mask | Lorc | <https://game-icons.net/1x1/lorc/gas-mask.html> |
-| `gas-mask-skoll.svg` | Gas Mask | Skoll | <https://game-icons.net/1x1/skoll/gas-mask.html> |
 | `invisible-face.svg` | Invisible Face | Delapouite | <https://game-icons.net/1x1/delapouite/invisible-face.html> |
 | `iron-mask.svg` | Iron Mask | Lorc | <https://game-icons.net/1x1/lorc/iron-mask.html> |
-| `jason-mask.svg` | Jason Mask | Delapouite | <https://game-icons.net/1x1/delapouite/jason-mask.html> |
 | `king-ju-mask.svg` | King Ju Mask | Delapouite | <https://game-icons.net/1x1/delapouite/king-ju-mask.html> |
 | `lightning-mask.svg` | Lightning Mask | Lorc | <https://game-icons.net/1x1/lorc/lightning-mask.html> |
-| `luchador.svg` | Luchador | Delapouite | <https://game-icons.net/1x1/delapouite/luchador.html> |
-| `mecha-mask.svg` | Mecha Mask | Delapouite | <https://game-icons.net/1x1/delapouite/mecha-mask.html> |
-| `mighty-boosh.svg` | Mighty Boosh | Delapouite | <https://game-icons.net/1x1/delapouite/mighty-boosh.html> |
 | `ninja-head.svg` | Ninja Head | DarkZaitzev | <https://game-icons.net/1x1/darkzaitzev/ninja-head.html> |
 | `ninja-mask.svg` | Ninja Mask | Lorc | <https://game-icons.net/1x1/lorc/ninja-mask.html> |
 | `pharoah.svg` | Pharoah | Delapouite | <https://game-icons.net/1x1/delapouite/pharoah.html> |
 | `plague-doctor-profile.svg` | Plague Doctor Profile | Delapouite | <https://game-icons.net/1x1/delapouite/plague-doctor-profile.html> |
-| `prank-glasses.svg` | Prank Glasses | Caro Asercion | <https://game-icons.net/1x1/caro-asercion/prank-glasses.html> |
-| `protection-glasses.svg` | Protection Glasses | Delapouite | <https://game-icons.net/1x1/delapouite/protection-glasses.html> |
 | `robber-mask.svg` | Robber Mask | Delapouite | <https://game-icons.net/1x1/delapouite/robber-mask.html> |
-| `scuba-mask.svg` | Scuba Mask | Delapouite | <https://game-icons.net/1x1/delapouite/scuba-mask.html> |
 | `skull-mask.svg` | Skull Mask | Lorc | <https://game-icons.net/1x1/lorc/skull-mask.html> |
 | `soul-vessel.svg` | Soul Vessel | Delapouite | <https://game-icons.net/1x1/delapouite/soul-vessel.html> |
-| `spider-mask.svg` | Spider Mask | Delapouite | <https://game-icons.net/1x1/delapouite/spider-mask.html> |
-| `steampunk-goggles.svg` | Steampunk Goggles | Delapouite | <https://game-icons.net/1x1/delapouite/steampunk-goggles.html> |
 | `tear-tracks.svg` | Tear Tracks | Lorc | <https://game-icons.net/1x1/lorc/tear-tracks.html> |
 | `totem-mask.svg` | Totem Mask | Lorc | <https://game-icons.net/1x1/lorc/totem-mask.html> |
 | `trap-mask.svg` | Trap Mask | Lorc | <https://game-icons.net/1x1/lorc/trap-mask.html> |
 | `tribal-mask.svg` | Tribal Mask | Lorc | <https://game-icons.net/1x1/lorc/tribal-mask.html> |
-| `vr-headset.svg` | Vr Headset | Delapouite | <https://game-icons.net/1x1/delapouite/vr-headset.html> |
 
 ## Metal
 
@@ -1761,7 +1547,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `anvil.svg` | Anvil | Lorc | <https://game-icons.net/1x1/lorc/anvil.html> |
 | `barbed-coil.svg` | Barbed Coil | Lorc | <https://game-icons.net/1x1/lorc/barbed-coil.html> |
 | `belt-armor.svg` | Belt Armor | Delapouite | <https://game-icons.net/1x1/delapouite/belt-armor.html> |
-| `bolt-cutter.svg` | Bolt Cutter | Delapouite | <https://game-icons.net/1x1/delapouite/bolt-cutter.html> |
 | `cash.svg` | Cash | Lorc | <https://game-icons.net/1x1/lorc/cash.html> |
 | `coins.svg` | Coins | Delapouite | <https://game-icons.net/1x1/delapouite/coins.html> |
 | `crossed-chains.svg` | Crossed Chains | Lorc | <https://game-icons.net/1x1/lorc/crossed-chains.html> |
@@ -1770,7 +1555,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `full-metal-bucket-handle.svg` | Full Metal Bucket Handle | Delapouite | <https://game-icons.net/1x1/delapouite/full-metal-bucket-handle.html> |
 | `full-metal-bucket.svg` | Full Metal Bucket | Delapouite | <https://game-icons.net/1x1/delapouite/full-metal-bucket.html> |
 | `furnace.svg` | Furnace | Delapouite | <https://game-icons.net/1x1/delapouite/furnace.html> |
-| `handcuffs.svg` | Handcuffs | Lorc | <https://game-icons.net/1x1/lorc/handcuffs.html> |
 | `horseshoe.svg` | Horseshoe | Delapouite | <https://game-icons.net/1x1/delapouite/horseshoe.html> |
 | `ladle.svg` | Ladle | Delapouite | <https://game-icons.net/1x1/delapouite/ladle.html> |
 | `lead-pipe.svg` | Lead Pipe | Delapouite | <https://game-icons.net/1x1/delapouite/lead-pipe.html> |
@@ -1779,14 +1563,11 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `metal-bar.svg` | Metal Bar | Lorc | <https://game-icons.net/1x1/lorc/metal-bar.html> |
 | `metal-golem-head.svg` | Metal Golem Head | Delapouite | <https://game-icons.net/1x1/delapouite/metal-golem-head.html> |
 | `metal-hand.svg` | Metal Hand | Lorc | <https://game-icons.net/1x1/lorc/metal-hand.html> |
-| `needle-drill.svg` | Needle Drill | Lorc | <https://game-icons.net/1x1/lorc/needle-drill.html> |
 | `ringing-bell.svg` | Ringing Bell | Lorc | <https://game-icons.net/1x1/lorc/ringing-bell.html> |
 | `shoulder-armor.svg` | Shoulder Armor | Delapouite | <https://game-icons.net/1x1/delapouite/shoulder-armor.html> |
 | `spoon.svg` | Spoon | Lorc | <https://game-icons.net/1x1/lorc/spoon.html> |
 | `steel-door.svg` | Steel Door | Skoll | <https://game-icons.net/1x1/skoll/steel-door.html> |
-| `steeltoe-boots.svg` | Steeltoe Boots | Lorc | <https://game-icons.net/1x1/lorc/steeltoe-boots.html> |
 | `torc.svg` | Torc | Cathelineau | <https://game-icons.net/1x1/cathelineau/torc.html> |
-| `wire-coil.svg` | Wire Coil | Delapouite | <https://game-icons.net/1x1/delapouite/wire-coil.html> |
 
 ## Mouth
 
@@ -1945,10 +1726,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | file | icon | author | source |
 | --- | --- | --- | --- |
 | `acid-shield.svg` | Acid Shield | SeregaCthtuf | <https://game-icons.net/1x1/seregacthtuf/acid-shield.html> |
-| `air-force.svg` | Air Force | Skoll | <https://game-icons.net/1x1/skoll/air-force.html> |
-| `american-shield.svg` | American Shield | Delapouite | <https://game-icons.net/1x1/delapouite/american-shield.html> |
-| `armor-downgrade.svg` | Armor Downgrade | Delapouite | <https://game-icons.net/1x1/delapouite/armor-downgrade.html> |
-| `armor-upgrade.svg` | Armor Upgrade | Delapouite | <https://game-icons.net/1x1/delapouite/armor-upgrade.html> |
 | `arrows-shield.svg` | Arrows Shield | Lorc | <https://game-icons.net/1x1/lorc/arrows-shield.html> |
 | `attached-shield.svg` | Attached Shield | Delapouite | <https://game-icons.net/1x1/delapouite/attached-shield.html> |
 | `battle-gear.svg` | Battle Gear | Lorc | <https://game-icons.net/1x1/lorc/battle-gear.html> |
@@ -1964,7 +1741,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `dice-shield.svg` | Dice Shield | Delapouite | <https://game-icons.net/1x1/delapouite/dice-shield.html> |
 | `dragon-shield.svg` | Dragon Shield | Delapouite | <https://game-icons.net/1x1/delapouite/dragon-shield.html> |
 | `edged-shield.svg` | Edged Shield | Lorc | <https://game-icons.net/1x1/lorc/edged-shield.html> |
-| `energy-shield.svg` | Energy Shield | Lorc | <https://game-icons.net/1x1/lorc/energy-shield.html> |
 | `eye-shield.svg` | Eye Shield | Lorc | <https://game-icons.net/1x1/lorc/eye-shield.html> |
 | `fire-shield.svg` | Fire Shield | Lorc | <https://game-icons.net/1x1/lorc/fire-shield.html> |
 | `griffin-shield.svg` | Griffin Shield | Delapouite | <https://game-icons.net/1x1/delapouite/griffin-shield.html> |
@@ -1974,15 +1750,12 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `layered-armor.svg` | Layered Armor | Lorc | <https://game-icons.net/1x1/lorc/layered-armor.html> |
 | `lightning-shield.svg` | Lightning Shield | Lorc | <https://game-icons.net/1x1/lorc/lightning-shield.html> |
 | `magic-shield.svg` | Magic Shield | Lorc | <https://game-icons.net/1x1/lorc/magic-shield.html> |
-| `police-badge.svg` | Police Badge | Andy Meneely | <https://game-icons.net/1x1/andymeneely/police-badge.html> |
 | `ribbon-shield.svg` | Ribbon Shield | Delapouite | <https://game-icons.net/1x1/delapouite/ribbon-shield.html> |
-| `riot-shield.svg` | Riot Shield | Lorc | <https://game-icons.net/1x1/lorc/riot-shield.html> |
 | `roman-shield.svg` | Roman Shield | Delapouite | <https://game-icons.net/1x1/delapouite/roman-shield.html> |
 | `rosa-shield.svg` | Rosa Shield | Lorc | <https://game-icons.net/1x1/lorc/rosa-shield.html> |
 | `round-shield.svg` | Round Shield | Willdabeast | <https://game-icons.net/1x1/willdabeast/round-shield.html> |
 | `shield-bash.svg` | Shield Bash | Delapouite | <https://game-icons.net/1x1/delapouite/shield-bash.html> |
 | `shield-bounces.svg` | Shield Bounces | Lorc | <https://game-icons.net/1x1/lorc/shield-bounces.html> |
-| `shield-disabled.svg` | Shield Disabled | Skoll | <https://game-icons.net/1x1/skoll/shield-disabled.html> |
 | `shield-echoes.svg` | Shield Echoes | Lorc | <https://game-icons.net/1x1/lorc/shield-echoes.html> |
 | `shield-impact.svg` | Shield Impact | Delapouite | <https://game-icons.net/1x1/delapouite/shield-impact.html> |
 | `shield-opposition.svg` | Shield Opposition | Delapouite | <https://game-icons.net/1x1/delapouite/shield-opposition.html> |
@@ -1999,7 +1772,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `swords-emblem.svg` | Swords Emblem | Lorc | <https://game-icons.net/1x1/lorc/swords-emblem.html> |
 | `swordwoman.svg` | Swordwoman | Cathelineau | <https://game-icons.net/1x1/cathelineau/swordwoman.html> |
 | `templar-shield.svg` | Templar Shield | Delapouite | <https://game-icons.net/1x1/delapouite/templar-shield.html> |
-| `temporary-shield.svg` | Temporary Shield | Delapouite | <https://game-icons.net/1x1/delapouite/temporary-shield.html> |
 | `tribal-gear.svg` | Tribal Gear | Delapouite | <https://game-icons.net/1x1/delapouite/tribal-gear.html> |
 | `tribal-shield.svg` | Tribal Shield | Delapouite | <https://game-icons.net/1x1/delapouite/tribal-shield.html> |
 | `trident-shield.svg` | Trident Shield | Delapouite | <https://game-icons.net/1x1/delapouite/trident-shield.html> |
@@ -2012,7 +1784,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 
 | file | icon | author | source |
 | --- | --- | --- | --- |
-| `alien-skull.svg` | Alien Skull | Lorc | <https://game-icons.net/1x1/lorc/alien-skull.html> |
 | `animal-skull.svg` | Animal Skull | Lorc | <https://game-icons.net/1x1/lorc/animal-skull.html> |
 | `bestial-fangs.svg` | Bestial Fangs | Lorc | <https://game-icons.net/1x1/lorc/bestial-fangs.html> |
 | `blade-bite.svg` | Blade Bite | Lorc | <https://game-icons.net/1x1/lorc/blade-bite.html> |
@@ -2024,7 +1795,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `chewed-skull.svg` | Chewed Skull | Lorc | <https://game-icons.net/1x1/lorc/chewed-skull.html> |
 | `chopped-skull.svg` | Chopped Skull | Lorc | <https://game-icons.net/1x1/lorc/chopped-skull.html> |
 | `condylura-skull.svg` | Condylura Skull | Lorc | <https://game-icons.net/1x1/lorc/condylura-skull.html> |
-| `cracked-alien-skull.svg` | Cracked Alien Skull | Lorc | <https://game-icons.net/1x1/lorc/cracked-alien-skull.html> |
 | `crowned-skull.svg` | Crowned Skull | Lorc | <https://game-icons.net/1x1/lorc/crowned-skull.html> |
 | `daemon-skull.svg` | Daemon Skull | Lorc | <https://game-icons.net/1x1/lorc/daemon-skull.html> |
 | `death-juice.svg` | Death Juice | DarkZaitzev | <https://game-icons.net/1x1/darkzaitzev/death-juice.html> |
@@ -2081,27 +1851,18 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 
 | file | icon | author | source |
 | --- | --- | --- | --- |
-| `aerosol.svg` | Aerosol | Lorc | <https://game-icons.net/1x1/lorc/aerosol.html> |
-| `barbecue.svg` | Barbecue | Delapouite | <https://game-icons.net/1x1/delapouite/barbecue.html> |
 | `bellows.svg` | Bellows | Delapouite | <https://game-icons.net/1x1/delapouite/bellows.html> |
 | `bottle-vapors.svg` | Bottle Vapors | Lorc | <https://game-icons.net/1x1/lorc/bottle-vapors.html> |
 | `bubbling-bowl.svg` | Bubbling Bowl | Lorc | <https://game-icons.net/1x1/lorc/bubbling-bowl.html> |
 | `chimney.svg` | Chimney | Delapouite | <https://game-icons.net/1x1/delapouite/chimney.html> |
 | `cigar.svg` | Cigar | Delapouite | <https://game-icons.net/1x1/delapouite/cigar.html> |
-| `cigarette.svg` | Cigarette | Delapouite | <https://game-icons.net/1x1/delapouite/cigarette.html> |
 | `cloudy-fork.svg` | Cloudy Fork | Lorc | <https://game-icons.net/1x1/lorc/cloudy-fork.html> |
-| `dreadnought.svg` | Dreadnought | Cathelineau | <https://game-icons.net/1x1/cathelineau/dreadnought.html> |
 | `fireball.svg` | Fireball | Lorc | <https://game-icons.net/1x1/lorc/fireball.html> |
 | `fizzing-flask.svg` | Fizzing Flask | Lorc | <https://game-icons.net/1x1/lorc/fizzing-flask.html> |
 | `fluffy-swirl.svg` | Fluffy Swirl | Lorc | <https://game-icons.net/1x1/lorc/fluffy-swirl.html> |
 | `fragrance.svg` | Fragrance | Lorc | <https://game-icons.net/1x1/lorc/fragrance.html> |
-| `gas-mask.svg` | Gas Mask | Lorc | <https://game-icons.net/1x1/lorc/gas-mask.html> |
 | `heat-haze.svg` | Heat Haze | Lorc | <https://game-icons.net/1x1/lorc/heat-haze.html> |
 | `incense.svg` | Incense | Lorc | <https://game-icons.net/1x1/lorc/incense.html> |
-| `iron-hulled-warship.svg` | Iron Hulled Warship | Cathelineau | <https://game-icons.net/1x1/cathelineau/iron-hulled-warship.html> |
-| `match-head.svg` | Match Head | Lorc | <https://game-icons.net/1x1/lorc/match-head.html> |
-| `mushroom-cloud.svg` | Mushroom Cloud | Lorc | <https://game-icons.net/1x1/lorc/mushroom-cloud.html> |
-| `nuclear-plant.svg` | Nuclear Plant | Delapouite | <https://game-icons.net/1x1/delapouite/nuclear-plant.html> |
 | `poison-cloud.svg` | Poison Cloud | Sbed | <https://game-icons.net/1x1/sbed/poison-cloud.html> |
 | `poison-gas.svg` | Poison Gas | Lorc | <https://game-icons.net/1x1/lorc/poison-gas.html> |
 | `smoke-bomb.svg` | Smoke Bomb | DarkZaitzev | <https://game-icons.net/1x1/darkzaitzev/smoke-bomb.html> |
@@ -2109,60 +1870,37 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `smoking-orb.svg` | Smoking Orb | Lorc | <https://game-icons.net/1x1/lorc/smoking-orb.html> |
 | `smoking-pipe.svg` | Smoking Pipe | Delapouite | <https://game-icons.net/1x1/delapouite/smoking-pipe.html> |
 | `smoking-volcano.svg` | Smoking Volcano | Delapouite | <https://game-icons.net/1x1/delapouite/smoking-volcano.html> |
-| `space-shuttle.svg` | Space Shuttle | Delapouite | <https://game-icons.net/1x1/delapouite/space-shuttle.html> |
 | `spiral-arrow.svg` | Spiral Arrow | Lorc | <https://game-icons.net/1x1/lorc/spiral-arrow.html> |
 | `steam-blast.svg` | Steam Blast | Delapouite | <https://game-icons.net/1x1/delapouite/steam-blast.html> |
-| `steam-locomotive.svg` | Steam Locomotive | Delapouite | <https://game-icons.net/1x1/delapouite/steam-locomotive.html> |
 | `steam.svg` | Steam | Delapouite | <https://game-icons.net/1x1/delapouite/steam.html> |
 
 ## Sounds
 
 | file | icon | author | source |
 | --- | --- | --- | --- |
-| `acoustic-megaphone.svg` | Acoustic Megaphone | Delapouite | <https://game-icons.net/1x1/delapouite/acoustic-megaphone.html> |
-| `alarm-clock.svg` | Alarm Clock | Delapouite | <https://game-icons.net/1x1/delapouite/alarm-clock.html> |
-| `amplitude.svg` | Amplitude | Lord Berandas | <https://game-icons.net/1x1/lord-berandas/amplitude.html> |
 | `anthem.svg` | Anthem | Lorc | <https://game-icons.net/1x1/lorc/anthem.html> |
-| `audio-cassette.svg` | Audio Cassette | Delapouite | <https://game-icons.net/1x1/delapouite/audio-cassette.html> |
-| `boombox.svg` | Boombox | Delapouite | <https://game-icons.net/1x1/delapouite/boombox.html> |
 | `bugle-call.svg` | Bugle Call | Lorc | <https://game-icons.net/1x1/lorc/bugle-call.html> |
 | `carillon.svg` | Carillon | Lorc | <https://game-icons.net/1x1/lorc/carillon.html> |
 | `carnyx.svg` | Carnyx | Cathelineau | <https://game-icons.net/1x1/cathelineau/carnyx.html> |
-| `compact-disc.svg` | Compact Disc | Delapouite | <https://game-icons.net/1x1/delapouite/compact-disc.html> |
 | `conversation.svg` | Conversation | Lorc | <https://game-icons.net/1x1/lorc/conversation.html> |
 | `double-quaver.svg` | Double Quaver | Lorc | <https://game-icons.net/1x1/lorc/double-quaver.html> |
-| `earbuds.svg` | Earbuds | Caro Asercion | <https://game-icons.net/1x1/caro-asercion/earbuds.html> |
 | `echo-ripples.svg` | Echo Ripples | Lorc | <https://game-icons.net/1x1/lorc/echo-ripples.html> |
 | `elf-ear.svg` | Elf Ear | Delapouite | <https://game-icons.net/1x1/delapouite/elf-ear.html> |
 | `f-clef.svg` | F Clef | Delapouite | <https://game-icons.net/1x1/delapouite/f-clef.html> |
-| `film-spool.svg` | Film Spool | Delapouite | <https://game-icons.net/1x1/delapouite/film-spool.html> |
 | `g-clef.svg` | G Clef | Delapouite | <https://game-icons.net/1x1/delapouite/g-clef.html> |
 | `gong.svg` | Gong | Delapouite | <https://game-icons.net/1x1/delapouite/gong.html> |
-| `headphones.svg` | Headphones | Delapouite | <https://game-icons.net/1x1/delapouite/headphones.html> |
-| `hearing-disabled.svg` | Hearing Disabled | Skoll | <https://game-icons.net/1x1/skoll/hearing-disabled.html> |
 | `heart-beats.svg` | Heart Beats | Delapouite | <https://game-icons.net/1x1/delapouite/heart-beats.html> |
 | `human-ear.svg` | Human Ear | Delapouite | <https://game-icons.net/1x1/delapouite/human-ear.html> |
 | `hunting-horn.svg` | Hunting Horn | Lorc | <https://game-icons.net/1x1/lorc/hunting-horn.html> |
-| `jack-plug.svg` | Jack Plug | Delapouite | <https://game-icons.net/1x1/delapouite/jack-plug.html> |
 | `love-howl.svg` | Love Howl | Lorc | <https://game-icons.net/1x1/lorc/love-howl.html> |
 | `love-song.svg` | Love Song | Lorc | <https://game-icons.net/1x1/lorc/love-song.html> |
-| `megaphone.svg` | Megaphone | Delapouite | <https://game-icons.net/1x1/delapouite/megaphone.html> |
-| `metronome.svg` | Metronome | Delapouite | <https://game-icons.net/1x1/delapouite/metronome.html> |
-| `microphone.svg` | Microphone | Delapouite | <https://game-icons.net/1x1/delapouite/microphone.html> |
-| `movement-sensor.svg` | Movement Sensor | Lorc | <https://game-icons.net/1x1/lorc/movement-sensor.html> |
 | `music-spell.svg` | Music Spell | Lorc | <https://game-icons.net/1x1/lorc/music-spell.html> |
 | `musical-notes.svg` | Musical Notes | Delapouite | <https://game-icons.net/1x1/delapouite/musical-notes.html> |
 | `musical-score.svg` | Musical Score | Delapouite | <https://game-icons.net/1x1/delapouite/musical-score.html> |
 | `mute.svg` | Mute | Delapouite | <https://game-icons.net/1x1/delapouite/mute.html> |
-| `old-microphone.svg` | Old Microphone | Delapouite | <https://game-icons.net/1x1/delapouite/old-microphone.html> |
-| `phone.svg` | Phone | Delapouite | <https://game-icons.net/1x1/delapouite/phone.html> |
 | `pick-of-destiny.svg` | Pick Of Destiny | Delapouite | <https://game-icons.net/1x1/delapouite/pick-of-destiny.html> |
-| `pocket-radio.svg` | Pocket Radio | Delapouite | <https://game-icons.net/1x1/delapouite/pocket-radio.html> |
-| `radio-tower.svg` | Radio Tower | Delapouite | <https://game-icons.net/1x1/delapouite/radio-tower.html> |
 | `resonance.svg` | Resonance | Lorc | <https://game-icons.net/1x1/lorc/resonance.html> |
-| `ringing-alarm.svg` | Ringing Alarm | Delapouite | <https://game-icons.net/1x1/delapouite/ringing-alarm.html> |
 | `ringing-bell.svg` | Ringing Bell | Lorc | <https://game-icons.net/1x1/lorc/ringing-bell.html> |
-| `rss.svg` | Rss | Lorc | <https://game-icons.net/1x1/lorc/rss.html> |
 | `screaming.svg` | Screaming | Lorc | <https://game-icons.net/1x1/lorc/screaming.html> |
 | `shouting.svg` | Shouting | Lorc | <https://game-icons.net/1x1/lorc/shouting.html> |
 | `silence.svg` | Silence | Lorc | <https://game-icons.net/1x1/lorc/silence.html> |
@@ -2171,18 +1909,10 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `sonic-boom.svg` | Sonic Boom | Lorc | <https://game-icons.net/1x1/lorc/sonic-boom.html> |
 | `sonic-screech.svg` | Sonic Screech | Lorc | <https://game-icons.net/1x1/lorc/sonic-screech.html> |
 | `sonic-shout.svg` | Sonic Shout | Lorc | <https://game-icons.net/1x1/lorc/sonic-shout.html> |
-| `sound-off.svg` | Sound Off | Delapouite | <https://game-icons.net/1x1/delapouite/sound-off.html> |
-| `sound-on.svg` | Sound On | Delapouite | <https://game-icons.net/1x1/delapouite/sound-on.html> |
-| `sound-waves.svg` | Sound Waves | Skoll | <https://game-icons.net/1x1/skoll/sound-waves.html> |
-| `speaker-off.svg` | Speaker Off | Delapouite | <https://game-icons.net/1x1/delapouite/speaker-off.html> |
-| `speaker.svg` | Speaker | Delapouite | <https://game-icons.net/1x1/delapouite/speaker.html> |
 | `talk.svg` | Talk | Skoll | <https://game-icons.net/1x1/skoll/talk.html> |
 | `trumpet-flag.svg` | Trumpet Flag | Delapouite | <https://game-icons.net/1x1/delapouite/trumpet-flag.html> |
 | `tune-pitch.svg` | Tune Pitch | Lorc | <https://game-icons.net/1x1/lorc/tune-pitch.html> |
-| `ultrasound.svg` | Ultrasound | Lorc | <https://game-icons.net/1x1/lorc/ultrasound.html> |
 | `vibrating-ball.svg` | Vibrating Ball | Lorc | <https://game-icons.net/1x1/lorc/vibrating-ball.html> |
-| `vuvuzelas.svg` | Vuvuzelas | Delapouite | <https://game-icons.net/1x1/delapouite/vuvuzelas.html> |
-| `walkie-talkie.svg` | Walkie Talkie | Delapouite | <https://game-icons.net/1x1/delapouite/walkie-talkie.html> |
 | `whistle.svg` | Whistle | Delapouite | <https://game-icons.net/1x1/delapouite/whistle.html> |
 | `windchimes.svg` | Windchimes | Caro Asercion | <https://game-icons.net/1x1/caro-asercion/windchimes.html> |
 | `zigzag-tune.svg` | Zigzag Tune | Lorc | <https://game-icons.net/1x1/lorc/zigzag-tune.html> |
@@ -2209,12 +1939,10 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `magic-trident.svg` | Magic Trident | Delapouite | <https://game-icons.net/1x1/delapouite/magic-trident.html> |
 | `mantrap.svg` | Mantrap | Lorc | <https://game-icons.net/1x1/lorc/mantrap.html> |
 | `mighty-horn.svg` | Mighty Horn | Delapouite | <https://game-icons.net/1x1/delapouite/mighty-horn.html> |
-| `mighty-spanner.svg` | Mighty Spanner | Lorc | <https://game-icons.net/1x1/lorc/mighty-spanner.html> |
 | `mining.svg` | Mining | Lorc | <https://game-icons.net/1x1/lorc/mining.html> |
 | `pitchfork.svg` | Pitchfork | Delapouite | <https://game-icons.net/1x1/delapouite/pitchfork.html> |
 | `rear-aura.svg` | Rear Aura | Lorc | <https://game-icons.net/1x1/lorc/rear-aura.html> |
 | `rough-wound.svg` | Rough Wound | Lorc | <https://game-icons.net/1x1/lorc/rough-wound.html> |
-| `scalpel-strike.svg` | Scalpel Strike | Lorc | <https://game-icons.net/1x1/lorc/scalpel-strike.html> |
 | `sea-urchin.svg` | Sea Urchin | Delapouite | <https://game-icons.net/1x1/delapouite/sea-urchin.html> |
 | `sharp-crown.svg` | Sharp Crown | Lorc | <https://game-icons.net/1x1/lorc/sharp-crown.html> |
 | `shattered-heart.svg` | Shattered Heart | Delapouite | <https://game-icons.net/1x1/delapouite/shattered-heart.html> |
@@ -2304,22 +2032,17 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `anvil.svg` | Anvil | Lorc | <https://game-icons.net/1x1/lorc/anvil.html> |
 | `aspergillum.svg` | Aspergillum | Delapouite | <https://game-icons.net/1x1/delapouite/aspergillum.html> |
 | `banging-gavel.svg` | Banging Gavel | Delapouite | <https://game-icons.net/1x1/delapouite/banging-gavel.html> |
-| `beach-bucket.svg` | Beach Bucket | Delapouite | <https://game-icons.net/1x1/delapouite/beach-bucket.html> |
 | `bellows.svg` | Bellows | Delapouite | <https://game-icons.net/1x1/delapouite/bellows.html> |
 | `binoculars.svg` | Binoculars | Delapouite | <https://game-icons.net/1x1/delapouite/binoculars.html> |
 | `blacksmith.svg` | Blacksmith | Delapouite | <https://game-icons.net/1x1/delapouite/blacksmith.html> |
-| `bolt-cutter.svg` | Bolt Cutter | Delapouite | <https://game-icons.net/1x1/delapouite/bolt-cutter.html> |
 | `broom.svg` | Broom | Delapouite | <https://game-icons.net/1x1/delapouite/broom.html> |
-| `chainsaw.svg` | Chainsaw | Delapouite | <https://game-icons.net/1x1/delapouite/chainsaw.html> |
 | `chisel.svg` | Chisel | Delapouite | <https://game-icons.net/1x1/delapouite/chisel.html> |
 | `claw-hammer.svg` | Claw Hammer | Lorc | <https://game-icons.net/1x1/lorc/claw-hammer.html> |
 | `coa-de-jima.svg` | Coa De Jima | Delapouite | <https://game-icons.net/1x1/delapouite/coa-de-jima.html> |
-| `concrete-bag.svg` | Concrete Bag | Delapouite | <https://game-icons.net/1x1/delapouite/concrete-bag.html> |
 | `crook-flail.svg` | Crook Flail | Delapouite | <https://game-icons.net/1x1/delapouite/crook-flail.html> |
 | `crosscut-saw.svg` | Crosscut Saw | Delapouite | <https://game-icons.net/1x1/delapouite/crosscut-saw.html> |
 | `crowbar.svg` | Crowbar | Delapouite | <https://game-icons.net/1x1/delapouite/crowbar.html> |
 | `dig-dug.svg` | Dig Dug | Lorc | <https://game-icons.net/1x1/lorc/dig-dug.html> |
-| `drill.svg` | Drill | Lorc | <https://game-icons.net/1x1/lorc/drill.html> |
 | `fishhook-fork.svg` | Fishhook Fork | Lorc | <https://game-icons.net/1x1/lorc/fishhook-fork.html> |
 | `flat-hammer.svg` | Flat Hammer | Lorc | <https://game-icons.net/1x1/lorc/flat-hammer.html> |
 | `froe-and-mallet.svg` | Froe And Mallet | Caro Asercion | <https://game-icons.net/1x1/caro-asercion/froe-and-mallet.html> |
@@ -2336,20 +2059,15 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `ladder.svg` | Ladder | Delapouite | <https://game-icons.net/1x1/delapouite/ladder.html> |
 | `large-paint-brush.svg` | Large Paint Brush | Delapouite | <https://game-icons.net/1x1/delapouite/large-paint-brush.html> |
 | `lead-pipe.svg` | Lead Pipe | Delapouite | <https://game-icons.net/1x1/delapouite/lead-pipe.html> |
-| `lightning-spanner.svg` | Lightning Spanner | Lorc | <https://game-icons.net/1x1/lorc/lightning-spanner.html> |
 | `lockpicks.svg` | Lockpicks | Delapouite | <https://game-icons.net/1x1/delapouite/lockpicks.html> |
-| `mighty-spanner.svg` | Mighty Spanner | Lorc | <https://game-icons.net/1x1/lorc/mighty-spanner.html> |
 | `mining.svg` | Mining | Lorc | <https://game-icons.net/1x1/lorc/mining.html> |
-| `needle-drill.svg` | Needle Drill | Lorc | <https://game-icons.net/1x1/lorc/needle-drill.html> |
 | `paint-brush.svg` | Paint Brush | Delapouite | <https://game-icons.net/1x1/delapouite/paint-brush.html> |
-| `paint-bucket.svg` | Paint Bucket | Delapouite | <https://game-icons.net/1x1/delapouite/paint-bucket.html> |
 | `pincers.svg` | Pincers | Lorc | <https://game-icons.net/1x1/lorc/pincers.html> |
 | `pitchfork.svg` | Pitchfork | Delapouite | <https://game-icons.net/1x1/delapouite/pitchfork.html> |
 | `plow.svg` | Plow | Delapouite | <https://game-icons.net/1x1/delapouite/plow.html> |
 | `rope-coil.svg` | Rope Coil | Delapouite | <https://game-icons.net/1x1/delapouite/rope-coil.html> |
 | `scalpel.svg` | Scalpel | Lorc | <https://game-icons.net/1x1/lorc/scalpel.html> |
 | `scissors.svg` | Scissors | Lorc | <https://game-icons.net/1x1/lorc/scissors.html> |
-| `screw.svg` | Screw | Delapouite | <https://game-icons.net/1x1/delapouite/screw.html> |
 | `scythe.svg` | Scythe | Lorc | <https://game-icons.net/1x1/lorc/scythe.html> |
 | `sewing-needle.svg` | Sewing Needle | Lorc | <https://game-icons.net/1x1/lorc/sewing-needle.html> |
 | `sextant.svg` | Sextant | Delapouite | <https://game-icons.net/1x1/delapouite/sextant.html> |
@@ -2362,7 +2080,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `stone-crafting.svg` | Stone Crafting | Lorc | <https://game-icons.net/1x1/lorc/stone-crafting.html> |
 | `sword-smithing.svg` | Sword Smithing | Lorc | <https://game-icons.net/1x1/lorc/sword-smithing.html> |
 | `sword-spade.svg` | Sword Spade | Lorc | <https://game-icons.net/1x1/lorc/sword-spade.html> |
-| `toolbox.svg` | Toolbox | Delapouite | <https://game-icons.net/1x1/delapouite/toolbox.html> |
 | `trowel.svg` | Trowel | Delapouite | <https://game-icons.net/1x1/delapouite/trowel.html> |
 | `war-pick.svg` | War Pick | Delapouite | <https://game-icons.net/1x1/delapouite/war-pick.html> |
 | `wheelbarrow.svg` | Wheelbarrow | Delapouite | <https://game-icons.net/1x1/delapouite/wheelbarrow.html> |
@@ -2409,7 +2126,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `barbed-spear.svg` | Barbed Spear | Lorc | <https://game-icons.net/1x1/lorc/barbed-spear.html> |
 | `baton.svg` | Baton | Skoll | <https://game-icons.net/1x1/skoll/baton.html> |
 | `battered-axe.svg` | Battered Axe | Lorc | <https://game-icons.net/1x1/lorc/battered-axe.html> |
-| `beam-wake.svg` | Beam Wake | Lorc | <https://game-icons.net/1x1/lorc/beam-wake.html> |
 | `blunderbuss.svg` | Blunderbuss | Lorc | <https://game-icons.net/1x1/lorc/blunderbuss.html> |
 | `bo.svg` | Bo | Delapouite | <https://game-icons.net/1x1/delapouite/bo.html> |
 | `bone-mace.svg` | Bone Mace | Delapouite | <https://game-icons.net/1x1/delapouite/bone-mace.html> |
@@ -2418,7 +2134,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `bow-arrow.svg` | Bow Arrow | Delapouite | <https://game-icons.net/1x1/delapouite/bow-arrow.html> |
 | `bow-string.svg` | Bow String | Delapouite | <https://game-icons.net/1x1/delapouite/bow-string.html> |
 | `bowman.svg` | Bowman | Lorc | <https://game-icons.net/1x1/lorc/bowman.html> |
-| `brass-knuckles.svg` | Brass Knuckles | Delapouite | <https://game-icons.net/1x1/delapouite/brass-knuckles.html> |
 | `broken-bottle.svg` | Broken Bottle | Lorc | <https://game-icons.net/1x1/lorc/broken-bottle.html> |
 | `cannon-shot.svg` | Cannon Shot | Lorc | <https://game-icons.net/1x1/lorc/cannon-shot.html> |
 | `crescent-staff.svg` | Crescent Staff | Delapouite | <https://game-icons.net/1x1/delapouite/crescent-staff.html> |
@@ -2442,7 +2157,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `high-shot.svg` | High Shot | Lorc | <https://game-icons.net/1x1/lorc/high-shot.html> |
 | `hook-swords.svg` | Hook Swords | Delapouite | <https://game-icons.net/1x1/delapouite/hook-swords.html> |
 | `hunting-bolas.svg` | Hunting Bolas | Delapouite | <https://game-icons.net/1x1/delapouite/hunting-bolas.html> |
-| `laser-blast.svg` | Laser Blast | Lorc | <https://game-icons.net/1x1/lorc/laser-blast.html> |
 | `lasso.svg` | Lasso | Delapouite | <https://game-icons.net/1x1/delapouite/lasso.html> |
 | `lead-pipe.svg` | Lead Pipe | Delapouite | <https://game-icons.net/1x1/delapouite/lead-pipe.html> |
 | `lightning-bow.svg` | Lightning Bow | Lorc | <https://game-icons.net/1x1/lorc/lightning-bow.html> |
@@ -2459,7 +2173,6 @@ Icons made by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, D
 | `sabers-choc.svg` | Sabers Choc | Lorc | <https://game-icons.net/1x1/lorc/sabers-choc.html> |
 | `sacrificial-dagger.svg` | Sacrificial Dagger | Lorc | <https://game-icons.net/1x1/lorc/sacrificial-dagger.html> |
 | `sai.svg` | Sai | Delapouite | <https://game-icons.net/1x1/delapouite/sai.html> |
-| `scalpel-strike.svg` | Scalpel Strike | Lorc | <https://game-icons.net/1x1/lorc/scalpel-strike.html> |
 | `scythe.svg` | Scythe | Lorc | <https://game-icons.net/1x1/lorc/scythe.html> |
 | `shepherds-crook.svg` | Shepherds Crook | GeneralAce135 | <https://game-icons.net/1x1/generalace135/shepherds-crook.html> |
 | `skull-staff.svg` | Skull Staff | Delapouite | <https://game-icons.net/1x1/delapouite/skull-staff.html> |
