@@ -8,6 +8,9 @@
  *                (Knave 1.0 p5, CC BY 4.0: a gold piece is 100 copper). Rule
  *                `treasure-xp`: "coin" (2e), "off" (1e as written), "gold" (1 XP per 100c).
  *                An item ticked Treasure counts once: the award marks it counted.
+ *                Treasure an NPC in the Party folder carries (a mule, a porter) counts too,
+ *                once any knave who helped is ticked on the XP page (gm-dashboard.js), split
+ *                the same way (user ruling 2026-12-12; neither book says who carries it).
  *   Selling      an item sells for half its price, treasure for its full value.
  *                Neither book says; the user's ruling.
  */

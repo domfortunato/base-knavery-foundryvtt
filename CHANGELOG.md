@@ -67,6 +67,12 @@
   have an Ammo field: pick a kind, or type the name of your own ammo (Darts) and carry a stack of that name.
   Knave 1e's Weapons aisle adds Sling Stones (20) and Crossbow Bolts (20) at 5 copper, this system's additions
   (the first edition sells arrows only). An attack now runs only for the actor's owner and the GM.
+- **What a mule carries counts**, by house rules of this system (the books do not say). A knave's Inventory shows
+  the animals and vehicles that belong to them on a line of its own, "With you: Mule 12/50" (red when loaded past
+  what it carries), each opening its sheet. A rest with no ration in the knave's own pack eats one packed on their
+  mule or cart, if the resting player owns it, and the rest card names it. Treasure carried by any NPC in the Party
+  folder (a mule, a porter) shows on the XP page's Treasure brought back once a knave who helped is ticked, and is
+  shared out as the knaves' own. Arrows on a mule are never shot, and a relic loaded onto one is switched off.
 
 ## 0.4.4
 

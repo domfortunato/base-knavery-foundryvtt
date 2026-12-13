@@ -72,7 +72,10 @@
       "SheetHint": {
         "one": "Carries {n} slot. Load it from its Inventory page: drag items there from a knave's sheet.",
         "other": "Carries {n} slots. Load it from its Inventory page: drag items there from a knave's sheet."
-      }
+      },
+      "WithYou": "With you:",
+      "WithYouEntry": "{name} {used}/{max}",
+      "WithYouTip": "This knave's animals and vehicles, each with the slots it uses out of what it carries; click one to open its sheet. House rules of this system: a rest eats a ration packed on one when the knave's own pack has none, and treasure packed on one in the Party folder counts when the party brings loot back. Arrows are shot only from the knave's own pack, and a relic packed on one is switched off."
     },
     "Ammo": {
       "Field": "Ammo",
@@ -244,7 +247,8 @@
       "Haven1e": "A safe haven: HP back to {max}.",
       "NoHp1e": "No full night's rest after a meal: HP stays at {hp}.",
       "Ate": "Ate a ration: {item}, {left} left.",
-      "NoRations": "No rations in the pack: the meal came from elsewhere, or there was none."
+      "NoRations": "No rations in the pack: the meal came from elsewhere, or there was none.",
+      "AteFrom": "Ate a ration from the {carrier}: {item}, {left} left there."
     },
     "RulesSwitch": {
       "Title": "Knave 2e rules?",

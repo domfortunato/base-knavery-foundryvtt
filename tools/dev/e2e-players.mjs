@@ -37,6 +37,10 @@
  *  13. Ammo (1.0.0): Alice's bow shot from her own client spends one of her
  *      arrows and its card says how many are left; Bob calling the attack or
  *      the API for her knave opens no window, posts nothing, spends nothing.
+ *  14. Animals and vehicles, handed over (1.0.0): the GM sets Alice's mule
+ *      to belong to Bob's knave; Bob owns it, loads a ration onto it from
+ *      his own client, and his rest, with no ration on his knave, eats it
+ *      from the mule, the rest card naming the mule.
  */
 import path from "node:path";
 import fs from "node:fs";
@@ -988,6 +992,124 @@ ok(am.forged?.notOwner && am.forged.bow && am.forged.call?.res === "nothing" && 
   && am.forged.api?.res === "nothing" && !am.forged.api.window && am.after?.left === 2 && am.after.attackCards === 1,
 "Bob, observing Alice's knave, calls the attack and the API for it: no window opens, no card posts as her knave, and her arrows stay at 2",
 JSON.stringify({ error: am.error, forged: am.forged, after: am.after }));
+
+// 14. Animals and vehicles, handed over (1.0.0, issue #2): the GM sets a mule of Alice's knave to belong to Bob's knave,
+// and Bob owns it. From his own client he drags a ration from his knave onto it, and his rest, with no ration left on his
+// knave, eats it from the mule, the rest card naming the mule, last. The mule, the rows and every chat card the step
+// made are deleted.
+const handKeep = await gm.evaluate(() => game.messages.map((m) => m.id));
+let handed = null;
+let handStep = null;
+try {
+  // Inside the try: a setup that throws fails the step's checks, and the finally still cleans up.
+  handed = await gm.evaluate(async ([a, b]) => {
+    const { OBSERVER, OWNER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
+    const { isRations } = await import("/systems/base-knavery/module/documents/actor.js");
+    const al = game.users.getName("Alice");
+    const bobPc = game.actors.get(b);
+    // Bob's knave carries no other ration (by kind, as the rest reads it; the probe's own rows, if a step left any).
+    const old = bobPc.items.filter((i) => isRations(i)).map((i) => i.id);
+    if (old.length) await bobPc.deleteEmbeddedDocuments("Item", old, { knNoLog: true });
+    const mule = await Actor.create({
+      name: "Probe Handed Mule", type: "npc", ownership: { default: OBSERVER, [al.id]: OWNER }, prototypeToken: { actorLink: true },
+      system: { role: "transport", level: 0, hp: { value: 0, max: 0 }, capacity: 50, employer: a },
+    });
+    const [ration] = await bobPc.createEmbeddedDocuments("Item", [
+      { name: "Probe Handed Rations", type: "item", system: { slots: 1, quantity: 1 } }], { knNoLog: true });
+    return { mule: mule.id, ration: ration.id };
+  }, [ids.a, ids.b]);
+  // The GM hands it to Bob's knave; the ownership rewrite on the duty GM is the last write.
+  await gm.evaluate(([m, b]) => game.actors.get(m).update({ "system.employer": b }), [handed.mule, ids.b]);
+  const bobOwnsIt = await gm.waitForFunction(([m]) => {
+    const mule = game.actors.get(m);
+    const al = game.users.getName("Alice"); const bo = game.users.getName("Bob");
+    return !!mule && mule.testUserPermission(bo, "OWNER") && !mule.testUserPermission(al, "OWNER");
+  }, [handed.mule], { timeout: T(10000) }).then(() => true, () => false);
+  // Bob's client knows it is his, and has his ration, before he loads it.
+  const bobSees = bobOwnsIt ? await bob.waitForFunction(([m, b, q]) => game.actors.get(m)?.isOwner === true && !!game.actors.get(b)?.items.get(q),
+    [handed.mule, ids.b, handed.ration], { timeout: T(10000) }).then(() => true, () => false) : false;
+  // Bob drags the ration onto the mule from his own client: a move, bounded (a drop he did not own would ask to offer it).
+  const loaded = bobSees ? await bob.evaluate(async ([b, m, q, scale]) => {
+    const mule = game.actors.get(m);
+    const ration = game.actors.get(b)?.items.get(q);
+    if (!mule || !ration) return { dragged: false, found: { mule: !!mule, ration: !!ration } };
+    const before = new Set(foundry.applications.instances.values());
+    const res = await Promise.race([
+      mule.sheet._onDropItem(new DragEvent("drop"), ration).then(() => "done", (e) => `threw: ${e?.message ?? e}`),
+      new Promise((r) => setTimeout(() => r("timeout"), 10000 * scale)),
+    ]);
+    if (res === "timeout") {
+      for (const app of [...foundry.applications.instances.values()]) {
+        if (!before.has(app) && app instanceof foundry.applications.api.DialogV2) await app.close();
+      }
+    }
+    return { dragged: res === "done", res, owner: mule.isOwner };
+  }, [ids.b, handed.mule, handed.ration, TIME_SCALE]) : { dragged: false, skipped: "Bob does not own the mule" };
+  // The delete on his knave is the move's last write; his own client must see it too before he rests.
+  const moved = loaded.dragged ? await gm.waitForFunction(([b, m]) => game.actors.get(m)?.items.getName("Probe Handed Rations")
+    && !game.actors.get(b)?.items.getName("Probe Handed Rations"), [ids.b, handed.mule], { timeout: T(10000) }).then(() => true, () => false) : false;
+  if (moved) {
+    await bob.waitForFunction(([b, m]) => game.actors.get(m)?.items.getName("Probe Handed Rations")
+      && !game.actors.get(b)?.items.getName("Probe Handed Rations"), [ids.b, handed.mule], { timeout: T(10000) }).catch(() => null);
+  }
+  // Bob rests from his own client, bounded: no ration on his knave, so one comes off the mule.
+  const rested = moved ? await bob.evaluate(async ([b, m, scale]) => {
+    const knave = game.actors.get(b);
+    const res = await Promise.race([
+      knave.rest({ slept: true, ate: true }).then(() => "done", (e) => `threw: ${e?.message ?? e}`),
+      new Promise((r) => setTimeout(() => r("timeout"), 10000 * scale)),
+    ]);
+    return { res, want: game.i18n.format("KNAVERY.RestCard.AteFrom", { item: "Probe Handed Rations", left: 0, carrier: game.actors.get(m)?.name }) };
+  }, [ids.b, handed.mule, TIME_SCALE]) : { res: "skipped" };
+  // On the GM's client: the mule's ration gone (one of one: deleted), then the rest card, the last message.
+  const eaten = rested.res === "done" ? await gm.waitForFunction(([m]) => !game.actors.get(m)?.items.getName("Probe Handed Rations"),
+    [handed.mule], { timeout: T(10000) }).then(() => true, () => false) : false;
+  const card = rested.res === "done" ? await gm.waitForFunction(([b, keep]) => game.messages.contents
+    .some((x) => !keep.includes(x.id) && x.speaker?.actor === b && x.content.includes("kind-rest")), [ids.b, handKeep], { timeout: T(10000) })
+    .then(() => true, () => false) : false;
+  await gm.waitForTimeout(T(1000));
+  const after = await gm.evaluate(([b, keep]) => {
+    const last = game.messages.contents.at(-1);
+    const body = last && !keep.includes(last.id) ? new DOMParser().parseFromString(last.content, "text/html").body : null;
+    return {
+      last: !!body?.querySelector(".kind-rest") && last.speaker?.actor === b,
+      lines: [...(body?.querySelectorAll("li") ?? [])].map((li) => li.textContent.trim()),
+    };
+  }, [ids.b, handKeep]);
+  handStep = { bobOwnsIt, bobSees, loaded, moved, rested, eaten, card, after };
+} catch (e) {
+  // A wait that timed out fails the step's checks (with the reason) instead of ending the probe.
+  handStep = { error: String(e?.message ?? e).split("\n")[0] };
+} finally {
+  for (const page of [alice, bob]) {
+    await page.evaluate(() => {
+      for (const app of [...foundry.applications.instances.values()]) if (app instanceof foundry.applications.api.DialogV2) app.close();
+    }).catch(() => {});
+  }
+  await gm.evaluate(async ([m, b, keep, scale]) => {
+    // By id, else by name (a setup that threw after making it).
+    const mules = m ? [game.actors.get(m)].filter(Boolean) : game.actors.filter((x) => x.name === "Probe Handed Mule");
+    for (const mule of mules) {
+      await mule.sheet?.close();
+      await mule.delete();
+    }
+    const knave = game.actors.get(b);
+    const rows = knave?.items.filter((i) => i.name === "Probe Handed Rations").map((i) => i.id) ?? [];
+    if (rows.length) await knave.deleteEmbeddedDocuments("Item", rows, { knNoLog: true });
+    for (let i = 0; i < 2; i++) {
+      const fresh = game.messages.filter((x) => !keep.includes(x.id)).map((x) => x.id);
+      if (fresh.length) await ChatMessage.implementation.deleteDocuments(fresh);
+      await new Promise((res) => setTimeout(res, 500 * scale));
+    }
+  }, [handed?.mule ?? null, ids.b, handKeep, TIME_SCALE]).catch(() => {});
+}
+const hd = handStep ?? {};
+ok(hd.bobOwnsIt && hd.bobSees && hd.loaded?.dragged && hd.loaded.owner && hd.moved,
+  "the GM sets Alice's mule to belong to Bob's knave: Bob owns it, and from his own client his ration dragged onto it moves",
+  JSON.stringify({ error: hd.error, bobOwnsIt: hd.bobOwnsIt, bobSees: hd.bobSees, loaded: hd.loaded, moved: hd.moved }));
+ok(hd.rested?.res === "done" && hd.eaten && hd.card && hd.after?.last && hd.after.lines?.includes(hd.rested.want),
+  "Bob rests from his own client with no ration on his knave: it eats the mule's, and the rest card, the last message, names the mule",
+  JSON.stringify({ error: hd.error, rested: hd.rested, eaten: hd.eaten, card: hd.card, after: hd.after }));
 
 // Cleanup.
 await gm.evaluate(async () => {

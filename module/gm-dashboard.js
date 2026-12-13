@@ -393,7 +393,7 @@ export class GmDashboard extends HandlebarsApplicationMixin(ApplicationV2) {
       this.element.querySelectorAll(".dash-xp-each").forEach((el) => el.toggleAttribute("hidden", !individual));
       this.element.querySelectorAll('.dash-xp-row input[name="xpPc"], .dash-xp-all').forEach((el) => el.toggleAttribute("hidden", individual));
     };
-    // Treasure: the chosen PCs' uncounted treasure, plus coins typed in, as XP.
+    // Treasure: the chosen PCs' uncounted treasure and, once any is chosen, the party's NPCs', plus coins typed in, as XP.
     const showTreasure = () => {
       const box = this.element.querySelector(".dash-xp-treasure");
       if (!box) return;
@@ -401,7 +401,7 @@ export class GmDashboard extends HandlebarsApplicationMixin(ApplicationV2) {
       box.toggleAttribute("hidden", !on);
       if (!on) return;
       const chosen = new Set([...this.element.querySelectorAll('input[name="xpPc"]:checked')].map((b) => b.value));
-      for (const row of box.querySelectorAll(".dash-xp-treasure-item")) row.toggleAttribute("hidden", !chosen.has(row.dataset.actorId));
+      for (const row of box.querySelectorAll(".dash-xp-treasure-item")) row.toggleAttribute("hidden", !treasureRowCounts(row, chosen));
       const { coins, xp } = this.#treasureTotal();
       const pcs = [...chosen].map((id) => game.actors.get(id)).filter(Boolean);
       const companions = companionsOf(pcs).length;
@@ -419,12 +419,12 @@ export class GmDashboard extends HandlebarsApplicationMixin(ApplicationV2) {
     }
   }
 
-  /** The treasure the XP tab counts now: typed coins plus the ticked items of chosen PCs. */
+  /** The treasure the XP tab counts now: typed coins plus the ticked items of chosen PCs and of the party's NPCs. */
   #treasureTotal() {
     const root = this.element;
     const chosen = new Set([...root.querySelectorAll('input[name="xpPc"]:checked')].map((b) => b.value));
     const items = [...root.querySelectorAll('.dash-xp-treasure-item input[name="xpTreasure"]:checked')]
-      .filter((b) => chosen.has(b.closest("[data-actor-id]")?.dataset.actorId));
+      .filter((b) => treasureRowCounts(b.closest(".dash-xp-treasure-item"), chosen));
     const coins = Math.max(0, Math.floor(Number(root.querySelector('[name="xpCoins"]')?.value) || 0))
       + items.reduce((sum, b) => sum + (Number(b.dataset.value) || 0), 0);
     return { coins, xp: xpForTreasure(coins), uuids: items.map((b) => b.value) };
@@ -960,7 +960,14 @@ export const partyRows = () => {
   });
 };
 
-/** The XP tab's treasure mode: the rule, and the party's uncounted treasure. */
+/**
+ * Whether a treasure row on the XP tab counts with these characters ticked: a character's own when that character
+ * helped (is ticked); one an NPC in the Party folder carries (a mule, a porter) when any knave who helped is (user
+ * ruling 2026-12-12: loot packed on a mule counts when the party brings it back).
+ */
+const treasureRowCounts = (row, chosen) => (row?.dataset.partyNpc !== undefined ? chosen.size > 0 : chosen.has(row?.dataset.actorId));
+
+/** The XP tab's treasure mode: the rule, and the party's uncounted treasure, the party's NPCs' included. */
 const treasureContext = () => {
   if (!treasureXpOn()) return { on: false };
   const owners = party();
@@ -968,7 +975,7 @@ const treasureContext = () => {
     on: true,
     hint: L(treasureXpRule() === "gold" ? "KNAVERY.Dashboard.TreasureHintGold" : "KNAVERY.Dashboard.TreasureHintCoin"),
     items: treasureCarried(owners).map(({ actor, item, value }) => ({
-      actorId: actor.id, uuid: item.uuid, img: item.img, owner: actor.name, value,
+      actorId: actor.id, uuid: item.uuid, img: item.img, owner: actor.name, value, npc: actor.type !== "character",
       name: (item.system.quantity ?? 1) > 1 ? `${item.name} ×${item.system.quantity}` : item.name,
     })),
   };

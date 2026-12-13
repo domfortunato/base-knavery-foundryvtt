@@ -34,7 +34,7 @@ import { placeRail, placeRailSoon } from "./tab-rail.js";
 import { enrichForSheet } from "../clean-html.js";
 import { isLight } from "../hazard.js";
 import { blessingCount, blessingOn, hasBlessing, setBlessing } from "../relics.js";
-import { isCarrier, isTransport, requestLeadOut } from "../transport.js";
+import { isCarrier, isTransport, requestLeadOut, withYou } from "../transport.js";
 import { F, L, listOf } from "../i18n.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -203,6 +203,8 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
       itemGive: owned(KnaveryActorSheet.#onItemGive),
       // An animal or vehicle on a character's sheet, to its own sheet (transport.js): the owner's or the GM's.
       itemLeadOut: owned(KnaveryActorSheet.#onItemLeadOut),
+      // The Inventory's "With you:" line: anyone who can see the animal or vehicle opens its sheet.
+      openCarrier: KnaveryActorSheet.#onOpenCarrier,
       itemShop: owned(KnaveryActorSheet.#onItemShop),
       itemSell: owned(KnaveryActorSheet.#onItemSell),
       itemRepair: owned(KnaveryActorSheet.#onItemRepair),
@@ -611,6 +613,8 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
       spellsLeft: isChar ? Math.max(0, s.spellsPerDay - s.spellsCastToday) : null,
       // "Blessings n / CHA" on the Inventory strip while the knave carries a relic with a Blessing written; red when over.
       blessings: blessingCount(actor),
+      // "With you: Mule 12/50" on its own row under the strip: the knave's animals and vehicles this user can see.
+      withYou: isChar ? withYou(actor) : [],
       // The sheet's footer is the short line; the welcome window carries the full disclaimer and credit.
       disclaimer: L("KNAVERY.DisclaimerShort"),
       logo: `${SYS_PATH}/logo/made-for-knave-black.png`,
@@ -1132,6 +1136,14 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
     const item = this.#itemFrom(target);
     if (!item || this.actor.type !== "character" || !isCarrier(item)) return;
     await requestLeadOut(item);
+  }
+
+  /** An animal or vehicle on the "With you:" line, to its own sheet, on its Inventory page (its load). */
+  static #onOpenCarrier(_event, target) {
+    const carrier = game.actors.get(target.dataset.actorId);
+    if (!isTransport(carrier) || carrier.system.employer !== this.actor.id || !carrier.visible) return;
+    if (!carrier.sheet.rendered) carrier.sheet.tabGroups.primary = "inventory";
+    carrier.sheet.render({ force: true });
   }
 
   static async #onItemShop() {

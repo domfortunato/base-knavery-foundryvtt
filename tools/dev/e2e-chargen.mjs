@@ -4172,6 +4172,295 @@ await withSettings(gm, async () => {
     ok(restored, "the rules and the clock are put back; every combat, actor and chat card the part made is deleted", JSON.stringify({ restored }));
   });
 
+  await section("41c. Animals and vehicles (1.0.0, issue #2): what packed gear counts for. The knave's Inventory says \"With you\" with its mule's load, red when over, and opens its sheet; a rest with no ration on the knave eats one from the mule and names it, else the knave's own; treasure on the mule in the Party folder counts in the XP page's award; a relic dragged onto it arrives switched off; arrows only on the mule are never shot.", async () => {
+    let r = null;
+    let restored = false;
+    try {
+      r = await gm.evaluate(async ([sys, scale]) => {
+        const ns = "base-knavery";
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        // Poll until fn() gives something, for at most ms (scaled like T()).
+        const until = async (fn, ms) => {
+          const end = Date.now() + ms * scale;
+          let v = fn();
+          while (!v && Date.now() < end) { await wait(100); v = fn(); }
+          return v;
+        };
+        const R = await import(`${sys}/rules.js`);
+        const I = await import(`${sys}/i18n.js`);
+        const Party = await import(`${sys}/party.js`);
+        const D = await import(`${sys}/gm-dashboard.js`);
+        const Rolls = await import(`${sys}/rolls.js`);
+        const Relics = await import(`${sys}/relics.js`);
+        const keys = await import(`${sys}/keys.js`);
+        const has = (k) => game.settings.settings.has(`${ns}.${k}`);
+        // Kept for the cleanup, which runs even when the part throws: the rules, the ammo switch, the actors, the chat.
+        const keep = globalThis.knProbePacked = {
+          rules: Object.fromEntries(R.RULE_KEYS.map((k) => [k, game.settings.get(ns, k)])),
+          ammo: has("ranged-ammo") ? game.settings.get(ns, "ranged-ammo") : null,
+          actors: [], messages: game.messages.map((m) => m.id),
+        };
+        const { OBSERVER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
+        // Knave 2e: treasure XP is 1 a coin.
+        await R.applyRules("2e");
+        if (has("ranged-ammo")) await game.settings.set(ns, "ranged-ammo", true);
+        const folder = Party.partyFolder();
+        const out = { folder: !!folder };
+        // The knave, in the Party folder, CHA 1 for one blessing, at full HP (a rest changes no HP); it carries nothing.
+        const knave = await Actor.create({
+          name: "Probe Pack Knave", type: "character", folder: folder?.id ?? null,
+          system: { abilities: { CHA: { value: 1 } }, hp: { value: 4, max: 4 } },
+        });
+        keep.actors.push(knave.id);
+        // Its Inventory page while nothing belongs to it: no With you line.
+        await knave.sheet.render({ force: true });
+        await until(() => knave.sheet.rendered, 5000);
+        knave.sheet.changeTab("inventory", "primary");
+        const page = () => knave.sheet.element?.querySelector(".knavery-page-inventory") ?? null;
+        await until(() => page(), 5000);
+        out.none = { page: !!page(), line: !!page()?.querySelector(".kn-with-you") };
+
+        // A mule that belongs to it, in the Party folder (the GM owns it): three rations and a 40c gem.
+        const mule = await Actor.create({
+          name: "Probe Pack Mule", type: "npc", folder: folder?.id ?? null, ownership: { default: OBSERVER },
+          prototypeToken: { actorLink: true }, system: { role: "transport", level: 0, hp: { value: 0, max: 0 }, capacity: 50, employer: knave.id },
+        });
+        keep.actors.push(mule.id);
+        const [muleRations, gem] = await mule.createEmbeddedDocuments("Item", [
+          { name: "Probe Pack Rations", type: "item", system: { slots: 1, quantity: 3 } },
+          { name: "Probe Pack Gem", type: "item", system: { slots: 1, cost: 40, treasure: true } },
+        ], { knNoLog: true });
+
+        // The open sheet follows: "With you:" and the mule's slots used / what it carries; red once it is loaded past them.
+        const line = () => page()?.querySelector(".kn-with-you") ?? null;
+        const entry = () => line()?.querySelector(`.kn-with-you-entry[data-actor-id="${mule.id}"]`) ?? null;
+        const wantEntry = () => game.i18n.format("KNAVERY.Transport.WithYouEntry", { name: mule.name, used: I.num(mule.calcSlotsUsed()), max: I.num(mule.system.slotsMax) });
+        await until(() => entry()?.textContent.trim() === wantEntry(), 5000);
+        out.line = {
+          label: line()?.querySelector(".kn-with-you-label")?.textContent.trim() ?? null, wantLabel: game.i18n.localize("KNAVERY.Transport.WithYou"),
+          text: entry()?.textContent.trim() ?? null, want: wantEntry(), used: mule.calcSlotsUsed(), peril: !!entry()?.classList.contains("peril"),
+          entries: line()?.querySelectorAll(".kn-with-you-entry").length ?? 0,
+        };
+        await mule.update({ "system.capacity": 1 });
+        await until(() => entry()?.classList.contains("peril") && entry().textContent.trim() === wantEntry(), 5000);
+        out.over = { text: entry()?.textContent.trim() ?? null, want: wantEntry(), peril: !!entry()?.classList.contains("peril") };
+        await mule.update({ "system.capacity": 50 });
+        await until(() => entry() && !entry().classList.contains("peril"), 5000);
+        // A click on the entry opens the mule's sheet.
+        await mule.sheet.close();
+        entry()?.click();
+        out.opened = { clicked: !!entry(), sheet: !!(await until(() => mule.sheet.rendered, 5000)) };
+        await mule.sheet.close();
+        await knave.sheet.close();
+
+        // A rest; its card must be the last message (a later write's card would have landed in the wait).
+        const restCard = async () => {
+          const seen = new Set(game.messages.map((m) => m.id));
+          const done = await Promise.race([
+            knave.rest({ slept: true, ate: true }).then(() => "done", (e) => `threw: ${e?.message ?? e}`),
+            wait(10000 * scale).then(() => "timeout"),
+          ]);
+          await wait(800 * scale);
+          const last = game.messages.contents.at(-1) ?? null;
+          const card = last && !seen.has(last.id) ? new DOMParser().parseFromString(last.content, "text/html").body : null;
+          return { done, last: !!card?.querySelector(".kind-rest"), lines: [...(card?.querySelectorAll("li") ?? [])].map((li) => li.textContent.trim()) };
+        };
+        // No ration on the knave: the rest eats one of the mule's three, and its card names the mule.
+        const r1 = await restCard();
+        out.fromMule = {
+          ...r1, left: mule.items.get(muleRations.id)?.system.quantity ?? null,
+          want: game.i18n.format("KNAVERY.RestCard.AteFrom", { item: "Probe Pack Rations", left: 2, carrier: mule.name }),
+        };
+        // A ration on the knave: the rest eats the knave's own, and the mule's two stay.
+        const [own] = await knave.createEmbeddedDocuments("Item", [
+          { name: "Probe Pack Own Rations", type: "item", system: { slots: 1, quantity: 1 } }], { knNoLog: true });
+        const r2 = await restCard();
+        out.fromPack = {
+          ...r2, own: knave.items.has(own.id), mule: mule.items.get(muleRations.id)?.system.quantity ?? null,
+          want: game.i18n.format("KNAVERY.RestCard.Ate", { item: "Probe Pack Own Rations", left: 0 }),
+        };
+
+        // Treasure brought back, on the XP page: the mule's gem stays hidden while no knave is ticked; with the knave
+        // ticked (and only the gem left ticked among the treasure listed) it shows, counts and is awarded.
+        await D.openGmDashboard("xp");
+        const app = await until(() => {
+          const a = foundry.applications.instances.get("knavery-gm-dashboard");
+          return a?.rendered ? a : null;
+        }, 5000);
+        app?.changeTab("xp", "primary");
+        const root = () => app?.element ?? null;
+        const gemBox = () => root()?.querySelector(`.dash-xp-treasure-item input[name="xpTreasure"][value="${gem.uuid}"]`) ?? null;
+        const pcBox = () => root()?.querySelector(`.dash-xp-row input[name="xpPc"][value="${knave.id}"]`) ?? null;
+        await until(() => gemBox() && pcBox(), 5000);
+        const mode = () => root()?.querySelector('[name="xpMode"]') ?? null;
+        out.treasure = { mode: !!mode()?.querySelector('option[value="treasure"]'), row: !!gemBox(), pc: !!pcBox() };
+        if (mode()) { mode().value = "treasure"; mode().dispatchEvent(new Event("change", { bubbles: true })); }
+        const coinsBox = root()?.querySelector('[name="xpCoins"]');
+        if (coinsBox) coinsBox.value = "";
+        for (const b of root()?.querySelectorAll('input[name="xpPc"]') ?? []) b.checked = false;
+        for (const b of root()?.querySelectorAll('input[name="xpTreasure"]') ?? []) b.checked = b.value === gem.uuid;
+        pcBox()?.dispatchEvent(new Event("change", { bubbles: true }));
+        await wait(300 * scale);
+        out.treasure.hiddenUnticked = !!gemBox()?.closest(".dash-xp-treasure-item")?.hidden;
+        if (pcBox()) { pcBox().checked = true; pcBox().dispatchEvent(new Event("change", { bubbles: true })); }
+        await wait(300 * scale);
+        out.treasure.shownTicked = !!gemBox() && !gemBox().closest(".dash-xp-treasure-item")?.hidden;
+        out.treasure.total = root()?.querySelector(".dash-xp-treasure-total")?.textContent.trim() ?? null;
+        out.treasure.wantTotal = game.i18n.format("KNAVERY.Dashboard.TreasureTotal", { coins: 40, xp: 40, n: 1 });
+        const xp0 = knave._source.system.xp;
+        const seenAward = new Set(game.messages.map((m) => m.id));
+        root()?.querySelector('[data-action="awardXp"]')?.click();
+        // The award card is the last write, after the knave's XP and the gem marked counted.
+        const award = await until(() => game.messages.contents.findLast((m) => !seenAward.has(m.id) && m.getFlag(ns, "treasure")), 10000);
+        Object.assign(out.treasure, {
+          xp: knave._source.system.xp - xp0, counted: mule.items.get(gem.id)?.system.treasureCounted ?? null, card: award?.getFlag(ns, "treasure") ?? null,
+        });
+        await app?.close();
+
+        // A relic with its blessing switched on, dragged from the knave onto the mule: it arrives switched off, its
+        // Blessing kept, and the mule's row has no switch (B3's arrival rule; no code of this batch).
+        const [relic] = await knave.createEmbeddedDocuments("Item", [
+          { name: "Probe Pack Relic", type: "item", system: { slots: 1, kind: "relic", blessing: "Probe blessing" } }], { knNoLog: true });
+        out.relic = { set: await Relics.setBlessing(relic, true) };
+        out.relic.on = !!(await until(() => knave.items.get(relic.id)?.system.blessingActive === true, 5000));
+        await mule.sheet._onDropItem(new DragEvent("drop"), knave.items.get(relic.id));
+        await until(() => mule.items.getName("Probe Pack Relic") && !knave.items.has(relic.id), 5000);
+        const moved = mule.items.getName("Probe Pack Relic");
+        Object.assign(out.relic, { found: !!moved, active: moved?.system.blessingActive ?? null, blessing: moved?.system.blessing ?? null, left: !knave.items.has(relic.id) });
+        await mule.sheet.render({ force: true });
+        await until(() => mule.sheet.rendered, 5000);
+        mule.sheet.changeTab("inventory", "primary");
+        const relicRow = await until(() => (moved ? mule.sheet.element?.querySelector(`.knavery-page-inventory .knavery-items-list-row[data-item-id="${moved.id}"]`) : null), 5000);
+        out.relic.row = !!relicRow;
+        out.relic.toggle = !!relicRow?.querySelector('[data-action="itemToggleBlessing"]');
+        await mule.sheet.close();
+
+        // Arrows only on the mule: the knave's Bow shows none at hand, the shot still goes and says so, the mule's
+        // ten stay (B5's own-pack rule; no code of this batch; section 42 checks it from the ammo side).
+        const gearIndex = await game.packs.get(`${ns}.gear`).getIndex();
+        const packItem = async (name, type, system = {}) => {
+          const doc = await game.packs.get(`${ns}.gear`).getDocument(gearIndex.find((e) => e.name === name && e.type === type)?._id ?? "");
+          const data = doc.toObject();
+          delete data._id;
+          Object.assign(data.system, system);
+          return data;
+        };
+        const [bow] = await knave.createEmbeddedDocuments("Item", [await packItem("Bow", "weapon", { equipped: true })], { knNoLog: true });
+        const [muleArrows] = await mule.createEmbeddedDocuments("Item", [await packItem("Arrows", "item", { quantity: 10 })], { knNoLog: true });
+        const arrowsLabel = game.i18n.localize("KNAVERY.Ammo.Kind.arrows");
+        // Only the window this step opens; a click that does not settle it fails instead of hanging.
+        const prompts = () => [...foundry.applications.instances.values()]
+          .filter((a) => a instanceof foundry.applications.api.DialogV2 && a.element?.classList.contains("knavery-roll-prompt"));
+        const shot = await (async () => {
+          const seen = new Set(game.messages.map((m) => m.id));
+          const old = new Set(prompts());
+          const pr = Rolls.openAttack(knave);
+          const dlgApp = await until(() => prompts().find((a) => !old.has(a) && a.rendered), 10000);
+          const dlg = dlgApp?.element ?? null;
+          if (!dlg) return { dialog: false };
+          await wait(300 * scale);
+          const input = dlg.querySelector(`input[name="weapon"][value="${bow.id}"]`);
+          if (input) { input.checked = true; input.dispatchEvent(new Event("change", { bubbles: true })); }
+          const t = input?.closest(".kn-attack-weapon")?.querySelector(".kn-ammo-tag") ?? null;
+          const tag = t ? { text: t.textContent.trim(), none: t.classList.contains("kn-ammo-none") } : null;
+          const target = dlg.querySelector('select[name="target"]');
+          if (target) target.value = "";
+          const dmg = dlg.querySelector('input[name="rollDamage"]');
+          if (dmg) dmg.checked = false;
+          const straight = dlg.querySelector('footer button[data-action="normal"]');
+          if (!straight) { await dlgApp.close(); return { dialog: true, tag, msg: false }; }
+          straight.click();
+          const settled = await Promise.race([pr.then(() => true, () => true), wait(15000 * scale).then(() => false)]);
+          if (!settled) { await dlgApp.close(); return { dialog: true, tag, msg: false, settled: false }; }
+          const msg = await until(() => game.messages.contents.findLast((m) => !seen.has(m.id) && m.speaker?.actor === knave.id && m.getFlag(ns, "attack")), 10000);
+          const card = msg ? new DOMParser().parseFromString(msg.content, "text/html").body : null;
+          const note = card?.querySelector(".card-note.kn-ammo-note") ?? null;
+          return { dialog: true, tag, msg: !!msg, note: note ? { text: note.textContent.trim(), none: note.classList.contains("kn-ammo-none") } : null };
+        })();
+        out.arrows = {
+          ...shot, wantTag: I.P("KNAVERY.Ammo.Count", 0, { ammo: arrowsLabel }), want: game.i18n.format("KNAVERY.Ammo.None", { ammo: arrowsLabel }),
+          mule: mule.items.get(muleArrows.id)?.system.quantity ?? null,
+        };
+
+        // The Guide: the Animals and vehicles part of Your Knave and of Items (GM) say what packed food and loot count
+        // for, as house rules, and that arrows and relics must be on the knave.
+        const guide = await game.packs.get(`${ns}.guide`).getDocuments();
+        const said = (title, id) => {
+          const p = keys.findByKey(guide[0].pages, title);
+          const body = p ? new DOMParser().parseFromString(p.text.content, "text/html").body : null;
+          let text = "";
+          for (let el = body?.querySelector(`h2#${id}`)?.nextElementSibling; el && el.tagName !== "H2"; el = el.nextElementSibling) text += `${el.textContent}\n`;
+          return text;
+        };
+        const reads = (t) => /house rul/.test(t) && /ration/.test(t) && /treasure/i.test(t) && /arrows/i.test(t) && /relic/i.test(t);
+        out.guide = {
+          players: reads(said("Your Knave (players)", "knave-animals-and-vehicles")),
+          gm: reads(said("Items, Careers and the Marketplace (GM)", "items-animals-and-vehicles")),
+        };
+        return out;
+      }, [SYS, TIME_SCALE]);
+    } finally {
+      // The rules and the ammo switch put back; every window, actor and chat card the part made, gone.
+      restored = await gm.evaluate(async ([sys, scale]) => {
+        const ns = "base-knavery";
+        const keep = globalThis.knProbePacked;
+        if (!keep) return false;
+        const R = await import(`${sys}/rules.js`);
+        for (const app of [...foundry.applications.instances.values()]) {
+          if (app instanceof foundry.applications.api.DialogV2) await app.close();
+        }
+        await foundry.applications.instances.get("knavery-gm-dashboard")?.close();
+        for (const [k, v] of Object.entries(keep.rules)) if (game.settings.get(ns, k) !== v) await game.settings.set(ns, k, v);
+        if (keep.ammo !== null && game.settings.get(ns, "ranged-ammo") !== keep.ammo) await game.settings.set(ns, "ranged-ammo", keep.ammo);
+        for (const id of keep.actors) {
+          const a = game.actors.get(id);
+          await a?.sheet?.close();
+          await a?.delete();
+        }
+        // Twice: a card from the last write may land just after the first sweep.
+        for (let i = 0; i < 2; i++) {
+          const fresh = game.messages.filter((m) => !keep.messages.includes(m.id)).map((m) => m.id);
+          if (fresh.length) await ChatMessage.implementation.deleteDocuments(fresh);
+          await new Promise((res) => setTimeout(res, 500 * scale));
+        }
+        delete globalThis.knProbePacked;
+        return R.RULE_KEYS.every((k) => game.settings.get(ns, k) === keep.rules[k])
+          && (keep.ammo === null || game.settings.get(ns, "ranged-ammo") === keep.ammo)
+          && keep.actors.every((id) => !game.actors.has(id)) && game.messages.every((m) => keep.messages.includes(m.id));
+      }, [SYS, TIME_SCALE]).catch(() => false);
+    }
+    const a = r ?? {};
+    const l = a.line ?? {};
+    ok(a.folder && a.none?.page && !a.none.line && l.label === l.wantLabel && l.text === l.want && l.used > 0 && !l.peril && l.entries === 1,
+      "the knave's Inventory has no With you line until a mule belongs to it; then the line reads \"With you:\" and the mule's name with its slots used / what it carries",
+      JSON.stringify({ folder: a.folder, none: a.none, line: l }));
+    ok(a.over?.peril && a.over.text === a.over.want && a.opened?.clicked && a.opened.sheet,
+      "loaded past what it carries, the mule's entry turns red; a click on it opens the mule's sheet", JSON.stringify({ over: a.over, opened: a.opened }));
+    const fm = a.fromMule ?? {};
+    const fp = a.fromPack ?? {};
+    ok(fm.done === "done" && fm.last && fm.lines?.includes(fm.want) && fm.left === 2
+      && fp.done === "done" && fp.last && fp.lines?.includes(fp.want) && fp.own === false && fp.mule === 2,
+    "with no ration on the knave, a rest eats one of the mule's three, its card naming the mule and the last message; with one on the knave, the rest eats the knave's own and leaves the mule's two",
+    JSON.stringify({ fromMule: fm, fromPack: fp }));
+    const tr = a.treasure ?? {};
+    ok(tr.mode && tr.row && tr.pc && tr.hiddenUnticked && tr.shownTicked && tr.total === tr.wantTotal && tr.xp === 40 && tr.counted === true
+      && tr.card?.coins === 40 && tr.card.xp === 40,
+    "the XP page's Treasure brought back lists the gem on the mule in the Party folder once a knave who helped is ticked (hidden before), and the award gives that knave its 40 XP and marks the gem counted",
+    JSON.stringify(tr));
+    const rl = a.relic ?? {};
+    ok(rl.set && rl.on && rl.found && rl.active === false && rl.blessing === "Probe blessing" && rl.left && rl.row && !rl.toggle,
+      "a relic with its blessing on, dragged onto the mule, arrives switched off with its Blessing kept, and the mule's row has no switch",
+      JSON.stringify(rl));
+    const ar = a.arrows ?? {};
+    ok(ar.dialog && ar.tag?.text === ar.wantTag && ar.tag.none && ar.msg && ar.note?.text === ar.want && ar.note.none && ar.mule === 10,
+      "with arrows only on the mule, the knave's Bow shows none at hand; the shot still goes, its card says none was at hand, and the mule's ten stay",
+      JSON.stringify(ar));
+    ok(a.guide?.players && a.guide.gm,
+      "the Guide's Animals and vehicles parts (players and GM) say, as house rules, that packed rations and treasure count and that arrows and relics must be on the knave",
+      JSON.stringify(a.guide));
+    ok(restored, "the rules and the ammo switch are put back; every actor and chat card the part made is deleted", JSON.stringify({ restored }));
+  });
+
   /* ------------------------------------------------------------------ */
   await section("42. Ammo (1.0.0, issue #2): shipped ranged weapons name their ammo and the 1e shop sells sling stones and bolts; a character's shot spends one of their own, says how many are left, and still goes at none; melee, Improvised, a mule's load, the switch off and NPCs spend nothing; homebrew ammo by name.", async () => {
     let r = null;

@@ -194,7 +194,10 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     `applyDamage` (HP max 0: nothing, `noHp` and `KNAVERY.Damage.NoHp` on the card; then HP only, never wounds or
     tripled direct damage), the sheet's `hpPeril`, `hirelings.js` (`testsMorale`, `checkBreakingPoints`' side
     counts and its fall, `combatSide`'s rally), `rolls.js` `rollMorale`, `initiative.js` `pickLeaders`, the Fatigue
-    window (unticked), Carouse and Forage (`gm-dashboard.js`), and the Give window's own group
+    window (unticked), Carouse and Forage (`gm-dashboard.js`), and the Give window's own group. What packed gear
+    counts for (B6): `carriersOf` (the knave's transports, by `employer`), `withYou` (the character sheet's "With
+    you:" line, `.kn-with-you`, entries `data-action` `openCarrier`), and each client redraws a knave's open sheet
+    when its transports' loads, names, owners or Belongs to change (`followLoads`)
   - `ammo.js` (1.0.0, issue #2): ranged weapons use up ammo, a house rule behind the world setting `ranged-ammo`
     ("Ranged attacks use up ammo", Configure Rules under Combat, default on, OUTSIDE `RULES_PRESETS`, so
     `currentRules` never reads it). A weapon's `system.ammoType` (StringField, default "") holds an ammo kind's key
@@ -377,7 +380,23 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     at 0/0 keeps the old behaviour. This project's consequence, not the ruling: the automatic leader pick
     (`initiative.js` `pickLeaders`, which also picks the 2e initiative leader) and the rally's list of leaders
     (`hirelings.js` `combatSide`) leave it out, though the GM may still choose it as a side's leader by hand.
-    Ruling 4 (what packed gear counts for) is recorded when it is built.
+  - What packed gear counts for (ruling 4): food and loot packed on a mule count. A rest eats from the knave's own
+    mule when their pack has no ration: `KnaveryActor.rest` takes it from an animal or vehicle that belongs to the
+    knave AND that the resting user owns (one they only observe is left alone), by the pack's own rule (the stack
+    with the fewest left, `knNoLog`), and the rest card names it (`KNAVERY.RestCard.AteFrom`) and stays the last
+    message. Treasure on ANY NPC in the Party folder (a mule, a porter) counts when the party brings loot back, once
+    any knave who helped is ticked, never only under its own knave's tick (the XP page's Treasure brought back,
+    `gm-dashboard.js` `treasureRowCounts`, rows marked `data-party-npc`), split as the knaves' own (companions' half
+    share, `treasureCounted`, the `treasure-xp` rule unchanged). Arrows must be on the knave to be shot (`ammo.js`)
+    and a relic loaded onto a mule is switched off (`KnaveryItem._preCreate`): no code of their own. From the
+    approved B6 plan: the knave's Inventory page gets a "With you: Mule 12/50" line on its own row below the strip,
+    each entry opening that sheet; no line when nothing belongs to the knave. The Guide's Animals and vehicles parts
+    (players, Items (GM)) call these house rulings.
+  - The B6 brief's and builder's details, not the user's rulings: the line sits on its own row because two items on
+    the strip's line wrap at 440px; an entry is red (`.peril`) when its animal is loaded past what it carries; the
+    line lists only what the user can see, and gives a Limited viewer the name alone; the rest's ration may come
+    from any of the knave's animals the user owns, in the Party folder or not; the Guide's Rest and Treasure and
+    selling paragraphs say so too.
   - Ammo (ruling 6): ammo is a stack with a quantity. A ranged shot takes one from the knave's own pack, and the
     card says how many are left. With none, the shot still goes, the card says so, and the GM rules. The switch is on
     in every world and can be turned off in Configure Rules. NPCs shoot freely. With ruling 4: arrows must be on the

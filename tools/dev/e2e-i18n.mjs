@@ -119,6 +119,81 @@ await withSettings(page, async () => {
     await inspect(".knavery.sheet.actor", `sheet-${tab}`);
   }
   await page.evaluate((x) => game.actors.get(x).sheet.close(), id);
+  // The knave's mule (1.0.0): the Inventory's "With you" line and the rest card's line for a ration eaten from the mule
+  // come from the language file and fit. The leg waits a bounded time, and deletes its mule and its chat cards.
+  const leftKeep = await page.evaluate(() => game.messages.map((m) => m.id));
+  let packed = null;
+  let withYouLine = {};
+  let restLine = {};
+  try {
+    // Inside the try: a setup that throws fails the check, and the finally still cleans up.
+    packed = await page.evaluate(async (x) => {
+      const { isRations } = await import("/systems/base-knavery/module/documents/actor.js");
+      const knave = game.actors.get(x);
+      // The probe knave's own rations go, so its rest eats the mule's.
+      const own = knave.items.filter((i) => isRations(i)).map((i) => i.id);
+      if (own.length) await knave.deleteEmbeddedDocuments("Item", own, { knNoLog: true });
+      const mule = await Actor.create({
+        name: "Probe Polyglot Mule", type: "npc", system: { role: "transport", level: 0, hp: { value: 0, max: 0 }, capacity: 50, employer: x },
+      });
+      await mule.createEmbeddedDocuments("Item", [{ name: "Probe Rations", type: "item", system: { slots: 1, quantity: 2 } }], { knNoLog: true });
+      const sheet = game.actors.get(x).sheet;
+      await sheet.render({ force: true });
+      sheet.changeTab("inventory", "primary");
+      return { mule: mule.id };
+    }, id);
+    await page.waitForSelector(".knavery.sheet.actor .kn-with-you .kn-with-you-entry", { timeout: T(10000) }).catch(() => {});
+    await inspect(".knavery.sheet.actor", "sheet-inventory-with-you");
+    withYouLine = await page.evaluate(() => {
+      const line = document.querySelector(".knavery.sheet.actor .kn-with-you");
+      // Fits: nothing in the line runs past its own width or the sheet's.
+      const page = line?.closest(".knavery-page-inventory");
+      const fits = !!line && line.scrollWidth <= line.clientWidth + 2
+        && [...line.children].every((el) => el.getBoundingClientRect().right <= page.getBoundingClientRect().right + 2);
+      return { label: line?.querySelector(".kn-with-you-label")?.textContent.trim() ?? null, entry: line?.querySelector(".kn-with-you-entry")?.textContent.trim() ?? null,
+        tip: line?.dataset.tooltip ? game.i18n.localize(line.dataset.tooltip) : null, fits };
+    });
+    await page.evaluate((x) => game.actors.get(x).sheet.close(), id);
+    restLine = await page.evaluate(async ([x, m, scale]) => {
+      const knave = game.actors.get(x);
+      const seen = new Set(game.messages.map((msg) => msg.id));
+      const res = await Promise.race([
+        knave.rest({ slept: true, ate: true }).then(() => "done", (e) => `threw: ${e?.message ?? e}`),
+        new Promise((r) => setTimeout(() => r("timeout"), 10000 * scale)),
+      ]);
+      const msg = game.messages.contents.findLast((c) => !seen.has(c.id) && c.content.includes("kind-rest")) ?? null;
+      const want = game.i18n.format("KNAVERY.RestCard.AteFrom", { item: "Probe Rations", left: 1, carrier: game.actors.get(m)?.name });
+      const lines = msg ? [...new DOMParser().parseFromString(msg.content, "text/html").body.querySelectorAll("li")].map((li) => li.textContent.trim()) : [];
+      return { res, id: msg?.id ?? null, line: lines.find((l) => l === want) ?? null, lines };
+    }, [id, packed.mule, TIME_SCALE]);
+    if (restLine.id) {
+      const card = `#chat .chat-message[data-message-id="${restLine.id}"]`;
+      await page.waitForSelector(card, { timeout: T(5000) }).catch(() => {});
+      await inspect(card, "chat-rest-from-mule");
+    }
+  } catch (e) {
+    // A step that threw fails the check below (with the reason) instead of ending the probe.
+    withYouLine = { ...withYouLine, error: String(e?.message ?? e).split("\n")[0] };
+  } finally {
+    // The sheet closed; the mule and every chat card the leg made, deleted.
+    await page.evaluate(async ([x, m, keep, scale]) => {
+      await game.actors.get(x)?.sheet?.close();
+      // By id, else by name (a setup that threw after making it).
+      const mules = m ? [game.actors.get(m)].filter(Boolean) : game.actors.filter((a) => a.name === "Probe Polyglot Mule");
+      for (const mule of mules) {
+        await mule.sheet?.close();
+        await mule.delete();
+      }
+      for (let i = 0; i < 2; i++) {
+        const fresh = game.messages.filter((msg) => !keep.includes(msg.id)).map((msg) => msg.id);
+        if (fresh.length) await ChatMessage.implementation.deleteDocuments(fresh);
+        await new Promise((res) => setTimeout(res, 500 * scale));
+      }
+    }, [id, packed?.mule ?? null, leftKeep, TIME_SCALE]).catch(() => {});
+  }
+  ok([withYouLine.label, withYouLine.entry, withYouLine.tip, restLine.line].every((t) => typeof t === "string" && t.startsWith("⟦")) && withYouLine.fits,
+    "the Inventory's With you line (its label, the mule's entry, its tooltip) and the rest card's line for a ration eaten from the mule come from the language file, and the longer line fits the sheet",
+    JSON.stringify({ withYouLine, restLine }));
   // An NPC sheet and a weapon's sheet.
   await page.evaluate((x) => game.actors.get(x).sheet.render(true), npcId);
   await inspect(".knavery.sheet.actor", "npc-sheet");

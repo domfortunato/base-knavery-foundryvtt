@@ -190,6 +190,12 @@
         <span class="summary-item summary-coins" data-tooltip="KNAVERY.CoinsTip"><i class="fas fa-coins"></i>{{knPlural "KNAVERY.CoinsCount" system.coins}}{{#if coinsTakeSlots}} · {{knPlural "KNAVERY.NSlots" system.coinSlots}}{{/if}}</span>
         {{#if usesWounds}}<span class="summary-item {{#if woundPeril}}peril{{/if}}" data-tooltip="KNAVERY.WoundsTip"><i class="fas fa-droplet"></i>{{localize "KNAVERY.WoundSlots" n=system.wounds}}</span>{{/if}}
       </div>
+      {{#if withYou.length}}
+      <div class="kn-with-you" data-tooltip="KNAVERY.Transport.WithYouTip">
+        <i class="fas fa-horse"></i><span class="kn-with-you-label">{{localize "KNAVERY.Transport.WithYou"}}</span>
+        {{#each withYou}}<a class="kn-with-you-entry {{#if this.over}}peril{{/if}}" data-action="openCarrier" data-actor-id="{{this.id}}">{{this.label}}</a>{{/each}}
+      </div>
+      {{/if}}
       {{> "systems/base-knavery/templates/parts/items-list.html"}}
     </div>
 

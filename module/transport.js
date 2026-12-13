@@ -17,17 +17,44 @@
  * Whom it belongs to is the GM's to change (edit-gates.js refuses a player's write to an NPC's employer); when a GM
  * changes it, the duty GM rewrites the ownership to match the new knave's players. Loading past capacity is allowed
  * (ruling 2): the count turns red and the GM rules.
+ *
+ * What packed gear counts for (ruling 4): the knave's Inventory page lists the animals and vehicles that belong to it
+ * ("With you: Mule 12/50", `withYou`), each opening its sheet; a rest with no ration in the knave's own pack eats one
+ * packed on an animal or vehicle of the knave's that the resting user owns (KnaveryActor.rest); treasure on any NPC
+ * in the Party folder counts when the party brings loot back (gm-dashboard.js, the XP page). Arrows on it are never
+ * shot (ammo.js reads the knave's own pack) and a relic loaded onto it arrives switched off (KnaveryItem._preCreate).
  */
 import { AC_BASE } from "./config.js";
 import { emit, onSocket } from "./socket.js";
 import { isDutyGM, whenDutyGM } from "./duty.js";
 import { partyFolder } from "./party.js";
+import { F, num } from "./i18n.js";
 
 /** An animal or vehicle that carries slots: a transport item with a capacity above 0. */
 export const isCarrier = (item) => item?.type === "transport" && (Number(item.system?.capacity) || 0) > 0;
 
 /** An NPC that is an animal or vehicle (role "transport"). */
 export const isTransport = (actor) => actor?.type === "npc" && actor.system?.role === "transport";
+
+/** The animals and vehicles that belong to a knave (their Belongs to names it), by name. */
+export const carriersOf = (knave) => {
+  if (knave?.type !== "character" || !knave.id || !game.actors) return [];
+  return game.actors.filter((a) => isTransport(a) && a.system.employer === knave.id)
+    .sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang));
+};
+
+/**
+ * The knave's Inventory "With you:" line: each animal or vehicle that belongs to it and that this user can see, with
+ * its slots used / what it carries, red when loaded past them. A user who may see no more than its name (Limited)
+ * gets the name alone, as its sheet would show them. Empty when there is none.
+ * @returns {{id: string, label: string, over: boolean}[]}
+ */
+export const withYou = (knave) => carriersOf(knave).filter((a) => a.visible).map((a) => {
+  if (!a.testUserPermission(game.user, "OBSERVER")) return { id: a.id, label: a.name, over: false };
+  const used = a.calcSlotsUsed();
+  const max = a.system.slotsMax ?? 0;
+  return { id: a.id, label: F("KNAVERY.Transport.WithYouEntry", { name: a.name, used: num(used), max: num(max) }), over: used > max };
+});
 
 /**
  * The ownership an animal or vehicle wears: everyone reads it (Observer), each player who owns the knave owns it.
@@ -134,8 +161,47 @@ const followBelongsTo = async (actor) => {
   await actor.update({ ownership: foundry.data.operators.ForcedReplacement.create(shape) }, { knNoLog: true });
 };
 
-/** At init: the request's handler, the owners following Belongs to, and the new sheet opened for its asker. */
+/** Knaves whose open sheets redraw at the next quiet moment, so their "With you:" line keeps up. */
+const redrawing = new Set();
+const redrawSoon = foundry.utils.debounce(() => {
+  // Not forced: only a sheet already open redraws.
+  for (const id of redrawing) game.actors?.get(id)?.render(false);
+  redrawing.clear();
+}, 100);
+const redrawKnave = (id) => {
+  if (!id) return;
+  redrawing.add(id);
+  redrawSoon();
+};
+
+/**
+ * Each client: a knave's open sheet follows its animals and vehicles (their load, name, capacity and who may see them),
+ * and every open character sheet when one changes hands or roles, since the knave it left is not known any more.
+ */
+const followLoads = () => {
+  const onLoad = (item) => { if (isTransport(item?.parent)) redrawKnave(item.parent.system.employer); };
+  for (const hook of ["createItem", "updateItem", "deleteItem"]) Hooks.on(hook, onLoad);
+  const onCarrier = (actor) => { if (isTransport(actor)) redrawKnave(actor.system.employer); };
+  Hooks.on("createActor", onCarrier);
+  Hooks.on("deleteActor", onCarrier);
+  Hooks.on("updateActor", (actor, changed) => {
+    // Only an animal or vehicle, or an NPC changing its role to or from one, can change a "With you:" line.
+    if (actor.type !== "npc" || (!isTransport(actor) && !foundry.utils.hasProperty(changed, "system.role"))) return;
+    const moved = foundry.utils.hasProperty(changed, "system.employer") || foundry.utils.hasProperty(changed, "system.role")
+      || "ownership" in changed;
+    if (!moved) return onCarrier(actor);
+    for (const app of foundry.applications.instances.values()) {
+      if (app.document?.documentName === "Actor" && app.document.type === "character") redrawKnave(app.document.id);
+    }
+  });
+};
+
+/**
+ * At init: the request's handler, the owners following Belongs to, the new sheet opened for its asker, and the knaves'
+ * "With you:" lines kept up.
+ */
 export const registerTransport = () => {
+  followLoads();
   onSocket("leadOutTransport", async (msg, senderId) => {
     if (!(await whenDutyGM())) return;
     await leadOut(msg?.itemUuid, senderId);

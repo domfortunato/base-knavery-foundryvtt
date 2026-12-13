@@ -11,7 +11,7 @@ import { healingRule, setting, usesWounds } from "../rules.js";
 import { isKind } from "../keys.js";
 import { isDutyGM } from "../duty.js";
 import { fileInParty } from "../party.js";
-import { isTransport } from "../transport.js";
+import { carriersOf, isTransport } from "../transport.js";
 import { esc, F, P } from "../i18n.js";
 
 /** Food: an item of kind "rations" (keys.js: its flag, else its name). */
@@ -320,8 +320,8 @@ export class KnaveryActor extends Actor {
    * returns to max only if the character slept two watches and ate a meal; in a
    * safe haven that night also heals one wound. With no arguments: a full night.
    * Under Knave 1e's healing rule (p5) the night heals d8 + CON bonus, and a safe
-   * haven all HP; the dead do not heal.
-   * Posts a short card saying what happened.
+   * haven all HP; the dead do not heal. A meal eats a ration from the knave's own pack, else from a mule or cart of
+   * theirs the user owns. Posts a short card saying what happened, last.
    */
   async rest({ slept = true, ate = true, haven = false } = {}) {
     const s = this.system;
@@ -346,16 +346,20 @@ export class KnaveryActor extends Actor {
     const books = this.items.filter((i) => i.type === "spellbook" && i.system.castToday)
       .map((i) => ({ _id: i.id, "system.castToday": false }));
     if (books.length) await this.updateEmbeddedDocuments("Item", books, { knNoLog: true });
-    // A meal eats a ration (0.3.0): the stack with the fewest left; an empty pack is said so.
+    // A meal eats a ration (0.3.0): the stack with the fewest left; an empty pack is said so. With none in the knave's
+    // own pack, one packed on an animal or vehicle that belongs to the knave and that this user owns, by the same rule,
+    // and the card names it (user ruling 2026-12-12, transport.js). One the user only observes is left alone.
     let ateLine = null;
     if (ate && this.type === "character") {
-      const food = this.items.filter((i) => isRations(i) && (i.system.quantity ?? 1) > 0)
+      const fewest = (items) => items.filter((i) => isRations(i) && (i.system.quantity ?? 1) > 0)
         .sort((a, b) => (a.system.quantity ?? 1) - (b.system.quantity ?? 1))[0];
+      const food = fewest([...this.items]) ?? fewest(carriersOf(this).filter((a) => a.isOwner).flatMap((a) => [...a.items]));
       if (food) {
         const q = food.system.quantity ?? 1;
         if (q > 1) await food.update({ "system.quantity": q - 1 }, { knNoLog: true });
         else await food.delete({ knNoLog: true });
-        ateLine = F("KNAVERY.RestCard.Ate", { item: food.name, left: q - 1 });
+        ateLine = food.parent === this ? F("KNAVERY.RestCard.Ate", { item: food.name, left: q - 1 })
+          : F("KNAVERY.RestCard.AteFrom", { item: food.name, left: q - 1, carrier: food.parent.name });
       } else ateLine = game.i18n.localize("KNAVERY.RestCard.NoRations");
     }
     const lines = [

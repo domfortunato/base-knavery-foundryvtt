@@ -22,7 +22,7 @@
     </div>
     <div class="dash-xp-treasure-items">
       {{#each treasure.items}}
-      <label class="dash-xp-treasure-item" data-actor-id="{{this.actorId}}"><input type="checkbox" name="xpTreasure" value="{{this.uuid}}" data-value="{{this.value}}" checked /> <img src="{{this.img}}" alt="" /> <span>{{this.name}}</span> <em>{{this.owner}}</em> <span class="dash-xp-treasure-value">{{this.value}}c</span></label>
+      <label class="dash-xp-treasure-item" data-actor-id="{{this.actorId}}"{{#if this.npc}} data-party-npc{{/if}}><input type="checkbox" name="xpTreasure" value="{{this.uuid}}" data-value="{{this.value}}" checked /> <img src="{{this.img}}" alt="" /> <span>{{this.name}}</span> <em>{{this.owner}}</em> <span class="dash-xp-treasure-value">{{this.value}}c</span></label>
       {{/each}}
     </div>
     <p class="dash-xp-treasure-total"></p>

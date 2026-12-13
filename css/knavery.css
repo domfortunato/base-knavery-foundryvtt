@@ -5173,6 +5173,16 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery .item-lead-out { white-space: nowrap; }
 .knavery .kn-transport-hint .hint { white-space: normal; }
 .knavery .kn-belongs-to { min-width: 0; max-width: 160px; }
+/* A knave's Inventory: "With you:" on its own row under the strip (two items on the strip's line wrapped at 440px),
+   each animal or vehicle a link to its sheet, red as the strip's .peril when it is loaded past what it carries. */
+.knavery .kn-with-you {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 0 2px 6px; margin-bottom: 4px;
+    font-family: "Alegreya", Times, "Times New Roman", Georgia, serif; font-size: 14px; font-variant: small-caps;
+}
+.knavery .kn-with-you > i { color: var(--kn-muted); margin-right: -5px; }
+.knavery .kn-with-you-entry { cursor: pointer; min-width: 0; overflow-wrap: anywhere; }
+.knavery .kn-with-you-entry:hover { text-decoration: underline; }
+.knavery .kn-with-you-entry.peril { color: var(--kn-peril); }
 
 /* ---- Ammo (ammo.js, 1.0.0) ------------------------------------------------------------------ */
 /* A ranged row's count in the Attack window, red at none; the card's line, red when no ammo was at hand; the weapon
