@@ -70,7 +70,13 @@ const knave = await gm.evaluate(async (sys) => {
     weapons: a.items.filter((i) => i.type === "weapon").length,
     abilities: Object.fromEntries(Object.entries(s.abilities).map(([k, v]) => [k, v.value])),
     hpMax: s.hp.max, spellTable: spellTableName(), spells1e: TABLES.spells1e,
+    // The edition it was built for (2026-12-13), and its sheet's footer label.
+    builtFor: a.getFlag(ns, "builtFor") ?? null, wantLabel: game.i18n.localize("KNAVERY.SheetEdition.1e"),
   };
+  if (!a.sheet.rendered) a.sheet.render(true);
+  for (let i = 0; i < 50 && !a.sheet.element?.querySelector(".knavery-compat-footer"); i++) await new Promise((res) => setTimeout(res, 100));
+  out.label = a.sheet.element?.querySelector(".kn-sheet-edition")?.textContent.trim() ?? null;
+  await a.sheet.close();
   const combat = await Combat.create({});
   await combat.createEmbeddedDocuments("Combatant", [{ actorId: a.id }]);
   await combat.startCombat();
@@ -84,6 +90,7 @@ ok(knave.twoWords && knave.coins === 0 && knave.careers === 0 && knave.rations =
 ok(abilityValues.length === 6 && abilityValues.every((v) => v >= 1 && v <= 6) && knave.hpMax >= 1 && knave.hpMax <= 8,
   "abilities from the lowest of 3d6, first-level HP from 1d8", JSON.stringify({ abilities: knave.abilities, hp: knave.hpMax }));
 ok(knave.spellTable === knave.spells1e && knave.initiative === "d6", "Knave 1e's spells and d6 initiative", JSON.stringify({ table: knave.spellTable, initiative: knave.initiative }));
+ok(knave.builtFor === "1e" && knave.label === knave.wantLabel, "the knave is stamped as built for Knave 1e, and its sheet's footer reads \"1e sheet\"", JSON.stringify({ builtFor: knave.builtFor, label: knave.label }));
 
 // 3. The book.
 const book = await gm.evaluate(async (sys) => {
