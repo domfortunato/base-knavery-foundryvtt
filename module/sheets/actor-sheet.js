@@ -8,7 +8,7 @@
  * and Print.
  */
 import {
-  ABILITIES, BACKSTORY_WORDS, LEVEL_UP_ABILITIES, NPC_ROLES, SETTINGS_NS, STARTING_COINS, SYS_PATH, TABLES,
+  ABILITIES, BACKSTORY_WORDS, FLAG_SCOPE, LEVEL_UP_ABILITIES, NPC_ROLES, SETTINGS_NS, STARTING_COINS, SYS_PATH, TABLES,
 } from "../config.js";
 import { slotsForItem } from "../documents/actor.js";
 import { levelLadder } from "../data-models.js";
@@ -637,6 +637,10 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
       employers: isChar ? [] : game.actors.filter((a) => a.type === "character"
         && (a.hasPlayerOwner || a.id === actor._source.system.employer))
         .map((a) => ({ id: a.id, name: a.name, selected: a.id === actor._source.system.employer })),
+      // Every NPC that is not an animal or vehicle shows its link to a knave, named for its role (Create NPC assigns
+      // any kind, user 2026-12-13): a hireling's Employer, a companion's Companion of, anyone else's Assigned to.
+      employerLabel: ({ hireling: "KNAVERY.Employer", companion: "KNAVERY.Npc.CompanionOf" })[s.role] ?? "KNAVERY.Npc.AssignedTo",
+      employerTip: ({ hireling: "KNAVERY.EmployerTip", companion: "KNAVERY.Npc.CompanionOfTip" })[s.role] ?? "KNAVERY.Npc.AssignedToTip",
       enrichedNotes: await enrichForSheet(s.notes ?? "", { relativeTo: actor, secrets: actor.isOwner }),
       enrichedBio: await enrichForSheet(s.biography ?? s.description ?? "", { relativeTo: actor, secrets: actor.isOwner }),
       spellsLeft: isChar ? Math.max(0, s.spellsPerDay - s.spellsCastToday) : null,
@@ -646,6 +650,10 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
       withYou: isChar ? withYou(actor) : [],
       // The sheet's footer is the short line; the welcome window carries the full disclaimer and credit.
       disclaimer: L("KNAVERY.DisclaimerShort"),
+      // "1e sheet" or "2e sheet": the edition a character was built for (character-generator.js buildEdition; user,
+      // 2026-12-13). None on an older character or an NPC.
+      sheetEdition: isChar && ["1e", "2e"].includes(actor.getFlag(FLAG_SCOPE, "builtFor"))
+        ? { label: L(`KNAVERY.SheetEdition.${actor.getFlag(FLAG_SCOPE, "builtFor")}`), tip: `KNAVERY.SheetEditionTip.${actor.getFlag(FLAG_SCOPE, "builtFor")}` } : null,
       logo: `${SYS_PATH}/logo/made-for-knave-black.png`,
       logoDark: `${SYS_PATH}/logo/made-for-knave-white.png`,
     });

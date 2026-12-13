@@ -32,7 +32,7 @@ import { emit, onSocket } from "./socket.js";
 import { isDutyGM, whenDutyGM } from "./duty.js";
 import { mayEditCareers } from "./edit-gates.js";
 import { traitShown } from "./settings.js";
-import { abilityHint, creationAbilities, startingKit, usesCareers, usesPrices1e } from "./rules.js";
+import { abilityHint, creationAbilities, currentRules, startingKit, usesCareers, usesPrices1e } from "./rules.js";
 import { ammoOf, isAmmoFor, kindOf as ammoKind } from "./ammo.js";
 
 /** A career's art: a tied scroll (user, 2026-11-14). Careers made earlier carry the shattered heart. */
@@ -818,6 +818,16 @@ export const createCharacterInteractive = async () => {
   return createCharacter({ ...choice, owner: game.user.id });
 };
 
+/**
+ * The edition a new character is built for, for its sheet's "1e sheet" or "2e sheet" (user, 2026-12-13): the world's
+ * rules when they are one edition's, else (a mix) the starting kit's: careers are Knave 2e's.
+ */
+export const buildEdition = () => {
+  const rules = currentRules();
+  if (rules === "1e" || rules === "2e") return rules;
+  return usesCareers() ? "2e" : "1e";
+};
+
 /** Create (and, if random, generate) a character owned by `owner`. */
 export const createCharacter = async ({ mode = "random", level = 1, name = "", owner = null, abilities = null, rolled = null, weapon = null } = {}) => {
   const ownership = { default: 0 };
@@ -827,6 +837,8 @@ export const createCharacter = async ({ mode = "random", level = 1, name = "", o
     type: "character",
     ownership,
     system: { level, xp: levelLadder().find((r) => r.level === level)?.xp ?? 0, generationEnabled: true, hp: { value: 1, max: 1 } },
+    // Which edition it is built for (a character made before 2026-12-13 carries none, and shows none).
+    flags: { [FLAG_SCOPE]: { builtFor: buildEdition() } },
   });
   if (!actor) return null;
   if (mode === "random") {

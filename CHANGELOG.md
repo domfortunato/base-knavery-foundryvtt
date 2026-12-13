@@ -34,6 +34,11 @@
 - **Who plays it, named.** In the Actors sidebar a star marks each actor a player owns; the Game Master sees the
   players' names beside it. A sheet's title bar names its players ("Alice: Mule" in place of "NPC: Mule"), and the
   Party page names an NPC's players too, those of the knave it belongs to or works for when no player owns it.
+- **Create NPC in two steps.** First the five kinds; then a window for that kind with its name, its own choices and
+  the party member it goes with (Back returns to the kinds). Any kind can be assigned to a knave: it goes in the
+  Party folder and its sheet names the knave (Employer, Companion of, Belongs to or Assigned to).
+- **"1e sheet" or "2e sheet"** in a character sheet's footer: the edition whose creation rules made it. Characters
+  made before 1.0.0 show neither.
 - **Maneuvers and stunts** in the Guide. Rolling and Fighting says how to try one, under Knave 2e or Knave 1e: a
   check of the ability that fits, with the foe's score (or a monster's level) as the Difficulty. The Combat page
   shows the Game Master how to roll a monster's. Under Knave 2e, hovering an attack card's "21 or more: a free

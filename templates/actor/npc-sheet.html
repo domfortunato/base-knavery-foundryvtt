@@ -73,12 +73,15 @@
                 <option value="month" {{#if (eq source.wagePeriod "month")}}selected{{/if}}>{{localize "KNAVERY.WagePeriod.month"}}</option>
                 <option value="day" {{#if (eq source.wagePeriod "day")}}selected{{/if}}>{{localize "KNAVERY.WagePeriod.day"}}</option>
               </select></span></span>
-            <span class="kn-field-pair kn-field-wide"><label data-tooltip="KNAVERY.EmployerTip">{{localize "KNAVERY.Employer"}}</label>
+            {{/if}}
+            {{#unless isTransport}}
+            {{!-- The knave it goes with, on every role (Create NPC assigns any kind): Employer, Companion of or Assigned to. --}}
+            <span class="kn-field-pair kn-field-wide kn-npc-link"><label data-tooltip="{{employerTip}}">{{localize employerLabel}}</label>
             <select name="system.employer" class="employer-select" {{#unless isGM}}disabled{{/unless}}>
               <option value="">{{localize "KNAVERY.Npc.NoOne"}}</option>
               {{#each employers}}<option value="{{this.id}}" {{#if this.selected}}selected{{/if}}>{{this.name}}</option>{{/each}}
             </select></span>
-            {{/if}}
+            {{/unless}}
           </div>
           {{#unless isTransport}}
           <div class="level-line">

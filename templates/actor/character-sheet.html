@@ -258,6 +258,7 @@
     <img class="knavery-logo-light" src="{{logo}}" alt="{{localize 'KNAVERY.MadeForKnave'}}" />
     <img class="knavery-logo-dark" src="{{logoDark}}" alt="" />
     <div class="knavery-compat-caption">{{disclaimer}}</div>
+    {{#if sheetEdition}}<span class="kn-sheet-edition" data-tooltip="{{sheetEdition.tip}}">{{sheetEdition.label}}</span>{{/if}}
   </footer>
 </div>
 {{/if}}

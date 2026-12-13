@@ -1071,16 +1071,48 @@ await withSettings(gm, async () => {
     await closeDialogs();
     ok(!aliceBlank, "a player does not see Blank Sheet", String(aliceBlank));
 
-    // Create NPC: the window, then one of each kind.
+    // Create NPC in two steps (user, 2026-12-13): the kinds alone, then the kind's own window; Back returns.
     gm.evaluate(() => { game.knavery.createNpcInteractive(); });
     await gm.waitForSelector(".knavery-create-npc .form-footer", { timeout: T(10000) });
-    const npcWin = await gm.evaluate(() => ({
-      tiles: [...document.querySelectorAll(".knavery-create-npc .form-footer button")].map((b) => b.dataset.action),
-      monsters: document.querySelectorAll('.knavery-create-npc select[name="monster"] option').length,
-    }));
+    const stepOne = () => gm.evaluate(() => {
+      const root = document.querySelector(".knavery-create-npc");
+      return {
+        tiles: [...(root?.querySelectorAll(".form-footer button") ?? [])].map((b) => b.dataset.action),
+        fields: root?.querySelectorAll("input, select").length ?? -1,
+        prompt: root?.querySelector(".kn-npc-prompt")?.textContent.trim() ?? null, wantPrompt: game.i18n.localize("KNAVERY.Npc.WhatKind"),
+      };
+    });
+    const npcWin = await stepOne();
     await gm.screenshot({ path: `${SHOTS}/chargen-create-npc.png` });
+    await gm.locator('.knavery-create-npc .form-footer button[data-action="monster"]').click();
+    await gm.waitForSelector('.knavery-npc-step select[name="monster"]', { timeout: T(10000) }).catch(() => {});
+    npcWin.step2 = await gm.evaluate(() => {
+      const root = document.querySelector(".knavery-npc-step");
+      const app = [...foundry.applications.instances.values()].find((x) => x.element === root);
+      const names = [...(root?.querySelectorAll("[name]") ?? [])].map((e) => e.name);
+      return {
+        open: !!root, stepOneGone: !document.querySelector(".knavery-create-npc"), title: app?.title ?? null,
+        wantTitle: game.i18n.format("KNAVERY.Npc.CreateKind", { kind: game.i18n.localize("KNAVERY.Npc.Kind.monster") }),
+        first: names[0] ?? null, monsters: root?.querySelectorAll('select[name="monster"] option').length ?? 0,
+        others: ["hireling", "carrier"].filter((n) => names.includes(n)),
+        assign: root?.querySelector(".kn-npc-assign label")?.textContent.trim() ?? null, wantAssign: game.i18n.localize("KNAVERY.Npc.AssignedTo"),
+        noOne: root?.querySelector('select[name="assignedTo"] option')?.textContent.trim() ?? null,
+        buttons: [...(root?.querySelectorAll(".form-footer button") ?? [])].map((b) => b.dataset.action),
+      };
+    });
+    await gm.screenshot({ path: `${SHOTS}/chargen-create-npc-step2.png` });
+    await gm.locator('.knavery-npc-step .form-footer button[data-action="back"]').click().catch(() => {});
+    await gm.waitForSelector(".knavery-create-npc .form-footer", { timeout: T(10000) }).catch(() => {});
+    npcWin.back = await stepOne();
+    npcWin.back.stepTwoGone = await gm.evaluate(() => !document.querySelector(".knavery-npc-step"));
     await closeDialogs();
-    ok(npcWin.tiles.join() === "monster,person,hireling,companion,transport" && npcWin.monsters > 10, "Create NPC offers Monster, Person, Hireling, Companion and Animal or vehicle, with the bestiary listed", JSON.stringify(npcWin));
+    ok(npcWin.tiles.join() === "monster,person,hireling,companion,transport" && npcWin.fields === 0 && npcWin.prompt === npcWin.wantPrompt,
+      "Create NPC opens on the five kinds alone (Monster, Person, Hireling, Companion, Animal or vehicle) under \"What kind of NPC?\", no fields", JSON.stringify(npcWin));
+    const s2 = npcWin.step2 ?? {};
+    ok(s2.open && s2.stepOneGone && s2.title === s2.wantTitle && s2.first === "name" && s2.monsters > 10 && !s2.others.length
+      && s2.assign === s2.wantAssign && s2.buttons?.join() === "back,create",
+    "pressing Monster opens \"Create NPC: Monster\": the name first, the bestiary listed, no hireling or animal fields, Assigned to, Back and Create", JSON.stringify(s2));
+    ok(npcWin.back?.tiles?.length === 5 && npcWin.back.stepTwoGone, "Back returns to the five kinds", JSON.stringify(npcWin.back));
     const npc = await gm.evaluate(async () => {
       // With the change log on, Create NPC still posts no change-log card (generation passes knNoLog).
       const keepLog = game.settings.get("base-knavery", "change-log");
@@ -4536,22 +4568,30 @@ await withSettings(gm, async () => {
         return { knave: knave.id, knaveName: knave.name };
       }, [SYS]);
 
-      // The window: its Animal or vehicle tile and line, the list (the GM's own first, the Mule with what it carries)
-      // and Belongs to with the knave; then closed unanswered.
+      // The window: its Animal or vehicle tile and line; pressed, the second step lists what it may be (the GM's own
+      // first, the Mule with what it carries) and Belongs to with the knave; then closed unanswered.
       gm.evaluate(() => { game.knavery.createNpcInteractive(); });
       await gm.waitForSelector('.knavery-create-npc .form-footer button[data-action="transport"]', { timeout: T(10000) });
-      win = await gm.evaluate(([knaveId]) => {
-        const root = document.querySelector(".knavery-create-npc");
-        const opts = (name) => [...(root?.querySelectorAll(`select[name="${name}"] option`) ?? [])].map((o) => ({ value: o.value, text: o.textContent.trim() }));
-        const tile = root?.querySelector('.form-footer button[data-action="transport"]');
+      const tileRead = await gm.evaluate(() => {
+        const tile = document.querySelector('.knavery-create-npc .form-footer button[data-action="transport"]');
         return {
           tile: tile?.textContent.includes(game.i18n.localize("KNAVERY.Npc.Kind.transport")) ?? false,
           line: tile?.querySelector(".kn-create-sub")?.textContent.trim() ?? null, wantLine: game.i18n.localize("KNAVERY.Npc.Hint.transport"),
+        };
+      });
+      await gm.locator('.knavery-create-npc .form-footer button[data-action="transport"]').click();
+      await gm.waitForSelector('.knavery-npc-step select[name="carrier"]', { timeout: T(10000) }).catch(() => {});
+      win = await gm.evaluate(([knaveId, tileRead]) => {
+        const root = document.querySelector(".knavery-npc-step");
+        const opts = (name) => [...(root?.querySelectorAll(`select[name="${name}"] option`) ?? [])].map((o) => ({ value: o.value, text: o.textContent.trim() }));
+        return {
+          ...tileRead,
           carriers: opts("carrier").map((o) => o.text), wantMule: `Mule, ${game.i18n.format("KNAVERY.Market.Carries.other", { n: 50 })}`,
           wantBarge: `Probe Barge, ${game.i18n.format("KNAVERY.Market.Carries.other", { n: 120 })}`,
-          belongs: opts("carrierOf"), knave: knaveId, noOne: game.i18n.localize("KNAVERY.Npc.NoOne"),
+          belongs: opts("assignedTo"), knave: knaveId, noOne: game.i18n.localize("KNAVERY.Npc.NoOne"),
+          label: root?.querySelector(".kn-npc-assign label")?.textContent.trim() ?? null, wantLabel: game.i18n.localize("KNAVERY.Transport.BelongsTo"),
         };
-      }, [setup.knave]);
+      }, [setup.knave, tileRead]);
       await closeDialogs();
 
       r = await gm.evaluate(async ([sys, scale, knaveId]) => {
@@ -4788,8 +4828,8 @@ await withSettings(gm, async () => {
     const w = win ?? {};
     ok(w.tile && w.line === w.wantLine && w.carriers?.includes(w.wantBarge) && w.carriers.includes(w.wantMule)
       && w.carriers.indexOf(w.wantBarge) < w.carriers.indexOf(w.wantMule)
-      && w.belongs?.[0]?.value === "" && w.belongs[0].text === w.noOne && w.belongs.some((o) => o.value === w.knave),
-    "Create NPC's Animal or vehicle tile carries its line; Which lists the GM's own Probe Barge before \"Mule, carries 50 slots\"; Belongs to offers No one yet and the knave",
+      && w.belongs?.[0]?.value === "" && w.belongs[0].text === w.noOne && w.belongs.some((o) => o.value === w.knave) && w.label === w.wantLabel,
+    "Create NPC's Animal or vehicle tile carries its line; its second step's Which lists the GM's own Probe Barge before \"Mule, carries 50 slots\"; Belongs to offers No one yet and the knave",
     JSON.stringify(w));
     const a = r ?? {};
     const k = a.forKnave ?? {};
@@ -4991,6 +5031,141 @@ await withSettings(gm, async () => {
       && t.hireStillOpen && t.hireAfter?.endsWith(": Probe Marks Porter") && !t.hireAfter.startsWith("Alice"),
     "title bars name the players (\"Alice: Probe Marks Mule\", the hireling through its knave), the stranger's keeps its type; clearing the hireling's employer retitles its open sheet",
     JSON.stringify(t));
+    ok(restored, "the rules are put back; every actor and chat card the part made is deleted", JSON.stringify({ restored }));
+  });
+
+  /* ------------------------------------------------------------------ */
+  await section("41f. Create NPC assigns any kind to a party member, and a character sheet names its edition (user, 2026-12-13): each kind assigned to a knave carries it as its employer, is filed in the Party folder and names it on its sheet under its role's label; one assigned to no one stays out; a character made under Knave 1e reads \"1e sheet\", under 2e \"2e sheet\", in a mixed world with careers \"2e sheet\", a Blank Sheet too; an older (unflagged) character and an NPC show none.", async () => {
+    let r = null;
+    let restored = false;
+    try {
+      r = await gm.evaluate(async ([sys, scale]) => {
+        const ns = "base-knavery";
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        const until = async (fn, ms) => {
+          const end = Date.now() + ms * scale;
+          let v = fn();
+          while (!v && Date.now() < end) { await wait(100); v = fn(); }
+          return v;
+        };
+        const R = await import(`${sys}/rules.js`);
+        const N = await import(`${sys}/npc-generator.js`);
+        const C = await import(`${sys}/character-generator.js`);
+        const Party = await import(`${sys}/party.js`);
+        const keep = globalThis.knProbeAssign = {
+          rules: Object.fromEntries(R.RULE_KEYS.map((k) => [k, game.settings.get(ns, k)])),
+          actors: [], messages: game.messages.map((m) => m.id), actorsBefore: game.actors.map((a) => a.id),
+        };
+        await R.applyRules("2e");
+        const { OBSERVER, OWNER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
+        const alice = game.users.getName("Alice");
+        const folder = Party.partyFolder()?.id ?? null;
+        const knave = await Actor.create({ name: "Probe Assign Knave", type: "character", folder, ownership: { default: OBSERVER, [alice.id]: OWNER } });
+        keep.actors.push(knave.id);
+        const out = { folder: !!folder, listed: N.assignableKnaves().some((k) => k.id === knave.id) };
+
+        // One of each kind, assigned to the knave; a person assigned to no one.
+        const first = [...(await game.packs.get(`${ns}.monsters`).getIndex())][0];
+        const mule = (await N.carrierChoices()).find((c) => c.name === "Mule");
+        const made = {
+          monster: await N.createNpc({ kind: "monster", name: "Probe Assign Monster", monster: first?._id, hp: "average", assignedTo: knave.id }),
+          person: await N.createNpc({ kind: "person", name: "Probe Assign Person", assignedTo: knave.id }),
+          hireling: await N.createNpc({ kind: "hireling", name: "Probe Assign Porter", assignedTo: knave.id }),
+          companion: await N.createNpc({ kind: "companion", name: "Probe Assign Friend", assignedTo: knave.id }),
+          transport: mule ? await N.createNpc({ kind: "transport", carrier: mule.uuid, name: "Probe Assign Mule", assignedTo: knave.id }) : null,
+        };
+        const loose = await N.createNpc({ kind: "person", name: "Probe Assign Loose" });
+        for (const x of [...Object.values(made), loose]) if (x) keep.actors.push(x.id);
+        const LABEL = { monster: "KNAVERY.Npc.AssignedTo", person: "KNAVERY.Npc.AssignedTo", hireling: "KNAVERY.Employer", companion: "KNAVERY.Npc.CompanionOf", transport: "KNAVERY.Transport.BelongsTo" };
+        const link = async (a) => {
+          const sel = a ? await until(() => a.sheet.element?.querySelector('select[name="system.employer"]'), 5000) : null;
+          return { label: sel?.closest(".kn-field-pair")?.querySelector("label")?.textContent.trim() ?? null, shown: sel?.selectedOptions[0]?.textContent.trim() ?? null };
+        };
+        out.kinds = {};
+        for (const [kind, a] of Object.entries(made)) {
+          out.kinds[kind] = { made: !!a, employer: a?.system.employer === knave.id, inParty: !!folder && a?.folder?.id === folder, ...(await link(a)), want: game.i18n.localize(LABEL[kind]) };
+        }
+        out.knaveName = knave.name;
+        out.loose = { made: !!loose, employer: loose?.system.employer ?? null, inParty: !!folder && loose?.folder?.id === folder, ...(await link(loose)), noOne: game.i18n.localize("KNAVERY.Npc.NoOne") };
+        for (const a of [...Object.values(made), loose]) await a?.sheet?.close();
+
+        // "1e sheet" / "2e sheet" in the footer, from the edition createCharacter stamps.
+        const footer = async (a) => {
+          if (!a) return { made: false };
+          if (!a.sheet.rendered) a.sheet.render(true);
+          const el = await until(() => a.sheet.element?.querySelector(".knavery-compat-footer"), 5000);
+          const out = { made: true, flag: a.getFlag(ns, "builtFor") ?? null, footer: !!el, label: el?.querySelector(".kn-sheet-edition")?.textContent.trim() ?? null };
+          await a.sheet.close();
+          return out;
+        };
+        const want = { "1e": game.i18n.localize("KNAVERY.SheetEdition.1e"), "2e": game.i18n.localize("KNAVERY.SheetEdition.2e") };
+        out.sheets = { want };
+        await R.applyRules("1e");
+        const one = await C.createCharacter({ mode: "random", name: "Probe Edition One" });
+        if (one) keep.actors.push(one.id);
+        out.sheets.one = await footer(one);
+        await R.applyRules("2e");
+        const two = await C.createCharacter({ mode: "random", name: "Probe Edition Two" });
+        if (two) keep.actors.push(two.id);
+        out.sheets.two = await footer(two);
+        const blank = await C.createCharacter({ mode: "blank", name: "Probe Edition Blank" });
+        if (blank) keep.actors.push(blank.id);
+        out.sheets.blank = await footer(blank);
+        // A mixed world: Knave 1e but for the careers' starting kit.
+        await R.applyRules("1e");
+        await game.settings.set(ns, "starting-kit", "careers");
+        out.sheets.mixedRules = R.currentRules();
+        const mixed = await C.createCharacter({ mode: "random", name: "Probe Edition Mixed" });
+        if (mixed) keep.actors.push(mixed.id);
+        out.sheets.mixed = await footer(mixed);
+        // A character made before the stamp (no flag), and an NPC.
+        const old = await Actor.create({ name: "Probe Edition Old", type: "character" });
+        if (old) keep.actors.push(old.id);
+        out.sheets.old = await footer(old);
+        const npcEl = made.person ? (made.person.sheet.render(true), await until(() => made.person.sheet.element?.querySelector(".window-content"), 5000)) : null;
+        out.sheets.npc = { open: !!npcEl, label: !!made.person?.sheet.element?.querySelector(".kn-sheet-edition") };
+        await made.person?.sheet.close();
+        return out;
+      }, [SYS, TIME_SCALE]);
+    } finally {
+      restored = await gm.evaluate(async ([sys, scale]) => {
+        const ns = "base-knavery";
+        const keep = globalThis.knProbeAssign;
+        if (!keep) return false;
+        const R = await import(`${sys}/rules.js`);
+        for (const [k, v] of Object.entries(keep.rules)) if (game.settings.get(ns, k) !== v) await game.settings.set(ns, k, v);
+        for (const a of game.actors) if (!keep.actorsBefore.includes(a.id) && !keep.actors.includes(a.id)) keep.actors.push(a.id);
+        for (const id of keep.actors) {
+          const a = game.actors.get(id);
+          await a?.sheet?.close();
+          await a?.delete();
+        }
+        for (const u of game.users) if (u.character && keep.actors.includes(u.character.id)) await u.update({ character: null });
+        for (let i = 0; i < 2; i++) {
+          const fresh = game.messages.filter((m) => !keep.messages.includes(m.id)).map((m) => m.id);
+          if (fresh.length) await ChatMessage.implementation.deleteDocuments(fresh);
+          await new Promise((res) => setTimeout(res, 500 * scale));
+        }
+        delete globalThis.knProbeAssign;
+        return R.RULE_KEYS.every((k) => game.settings.get(ns, k) === keep.rules[k]) && keep.actors.every((id) => !game.actors.has(id))
+          && game.messages.every((m) => keep.messages.includes(m.id));
+      }, [SYS, TIME_SCALE]).catch(() => false);
+    }
+    const a = r ?? {};
+    ok(a.folder && a.listed, "the Party folder's knave is offered as a party member", JSON.stringify({ folder: a.folder, listed: a.listed }));
+    const k = a.kinds ?? {};
+    const kindsOk = ["monster", "person", "hireling", "companion", "transport"].every((n) => k[n]?.made && k[n].employer && k[n].inParty && k[n].label === k[n].want && k[n].shown === a.knaveName);
+    ok(kindsOk,
+      "a monster, person, hireling, companion and animal assigned to the knave each carry it as employer, sit in the Party folder, and name it on their sheet (Assigned to, Assigned to, Employer, Companion of, Belongs to)",
+      JSON.stringify(k));
+    const l = a.loose ?? {};
+    ok(l.made && !l.employer && !l.inParty && l.shown === l.noOne, "a person assigned to no one has no employer, stays out of the Party folder, and its sheet reads \"No one yet\"", JSON.stringify(l));
+    const s = a.sheets ?? {};
+    const w = s.want ?? {};
+    ok(s.one?.flag === "1e" && s.one.footer && s.one.label === w["1e"] && s.two?.flag === "2e" && s.two.label === w["2e"] && s.blank?.flag === "2e" && s.blank.label === w["2e"],
+      "a character made under Knave 1e is stamped 1e and its footer reads \"1e sheet\"; under 2e \"2e sheet\", a Blank Sheet too", JSON.stringify({ one: s.one, two: s.two, blank: s.blank, want: w }));
+    ok(s.mixedRules === "custom" && s.mixed?.flag === "2e" && s.mixed.label === w["2e"], "in a mixed world (Knave 1e but careers) a new character reads \"2e sheet\"", JSON.stringify({ rules: s.mixedRules, mixed: s.mixed }));
+    ok(s.old?.footer && s.old.flag === null && s.old.label === null && s.npc?.open && !s.npc.label, "a character with no stamp (made before 1.0.0) and an NPC sheet show no edition", JSON.stringify({ old: s.old, npc: s.npc }));
     ok(restored, "the rules are put back; every actor and chat card the part made is deleted", JSON.stringify({ restored }));
   });
 

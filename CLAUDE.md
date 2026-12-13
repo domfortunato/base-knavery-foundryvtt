@@ -38,7 +38,8 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   logos.
 - The disclaimer string lives in `lang/en.json` `KNAVERY.Disclaimer` and in
   LICENSE.txt and README.md. The welcome window shows it verbatim, with the
-  logo credit. The sheet footer carries only `KNAVERY.DisclaimerShort`, in the
+  logo credit. The sheet footer carries only `KNAVERY.DisclaimerShort` (and, on a
+  character's sheet, its edition label, "1e sheet" or "2e sheet": user, 2026-12-13), in the
   user's words: "Base Knavery is an unofficial fan-made Foundry system for Knave
   (first and second editions) and is not affiliated with Questing Beast LLC."
   (rulings 2026-11-13 and 2026-11-14). The welcome window links the Knave 1e PDF
@@ -113,7 +114,9 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   - `rolls.js`: the edge prompt, checks, attacks, spells, dice; an item's chat card (`postItemCard`, 1.0.0)
     and the Inventory row's tags it shares (`itemTags`)
   - `damage.js`: chat-card buttons and the GM relay
-  - `item-offer.js`, `marketplace.js`, `character-generator.js`, `level-up.js`
+  - `item-offer.js`, `marketplace.js`, `character-generator.js`, `level-up.js`. `createCharacter` stamps
+    `flags.base-knavery.builtFor` ("1e"/"2e", `buildEdition`: the world's edition, else in a mixed world careers →
+    2e); the character sheet's footer shows "1e sheet"/"2e sheet" from it (`sheetEdition`), nothing when unflagged
   - `initiative.js`: `KnaveryCombat`; the rule `initiative-rule` (0.3.0): `1e-d6` one d6 a round
     orders the sides (the GM rolls; a round a player advances is rolled by the active GM's client),
     `2e-leaders` one CHA check between the sides' leaders (`pickLeaders`, flag `leaders`) once a
@@ -142,7 +145,11 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   - `npc-generator.js`: Create NPC (GM): a bestiary monster with HP rolled (p67), a
     person, a hireling/mercenary/expert (p59 lines and wages), a companion, or an animal or vehicle (user,
     2026-12-13: `carrierChoices`, world transport items with a Capacity then the price list's pack; `createNpc`
-    takes only a uuid from that list and makes `transport.js` `transportActorData`, no coins)
+    takes only a uuid from that list and makes `transport.js` `transportActorData`, no coins). Two steps (user,
+    2026-12-13): `pickNpcKind` (the five tiles), then `npcOptions` (name, the kind's fields, the party member,
+    `assignableKnaves`: the Party folder's characters, else every character with a player; Back and Create).
+    `createNpc`'s `assignedTo` (old names `employer`, `carrierOf`) sets `system.employer` on any kind and files it in
+    the Party folder; the NPC sheet shows the link on every role but a transport's (`employerLabel`)
   - `hazard.js`: the dashboard's Time tab (dungeon turns, travel watches, the world
     clock, the hazard die) and the hazard cards' apply buttons: fatigue, burn,
     depletion, applied only when the GM clicks (user ruling 2026-11-14); the party
@@ -409,6 +416,13 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     no one yet (then Observer for all, no employer). The same NPC as a lead-out, no coins, no row deleted. The
     builder's details: only the GM's own window offers it (Create NPC is GM-only), and the uuid must be one the list
     offers.
+  - Create NPC in two steps (user, 2026-12-13): the five kinds first, then a window tailored to the kind, including
+    the party member it is assigned to, for every kind, Monster and Person too (user's answer); one assigned to a
+    party member is filed in the Party folder (user's answer), one assigned to no one is not. The builder's details:
+    the list is the Party folder's characters (all characters with a player when it has none); the link's label
+    follows the role (Employer, Companion of, Belongs to, Assigned to), and only the GM changes it, as before.
+  - "1e sheet" / "2e sheet" (user, 2026-12-13): a character sheet says which edition built it, in the footer;
+    characters made before it are left unmarked (user's answer). Not on NPCs, not on the printed sheet.
   - The Marketplace on NPC sheets (user, 2026-12-13): the Inventory's Marketplace control shows on any sheet the user
     may edit (`showShop`), NPCs included, under the same player switch. Buy on an NPC's shop: the item lands on the
     NPC and the knave it belongs to pays (user's choice: `marketplace.js` `payerFor`, the NPC's `system.employer`,

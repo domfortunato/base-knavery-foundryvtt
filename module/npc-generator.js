@@ -14,12 +14,15 @@
  * wages in copper on the line of the 2e hireling nearest each (config.js HENCHMEN_1E).
  * An animal or vehicle (user, 2026-12-13) is the sheet a purchase leads out (transport.js), made from
  * the price list's transport item with slots, or the GM's own, for the knave it belongs to; no coins.
+ * The window comes in two steps (user, 2026-12-13): the five kinds first, then that kind's options with the party
+ * member it is assigned to (every kind, user's answer); an assigned NPC is filed in the Party folder (user's answer).
  */
 import { GEAR_1E_PACK, HENCHMEN_1E, HIRELINGS, NPC_PERSON, SYS_PATH } from "./config.js";
 import { usesPrices1e } from "./rules.js";
 import { randomPortraitPair, setActorArt } from "./art.js";
 import { rollFullName, rollTraits } from "./character-generator.js";
 import { isCarrier, transportActorData } from "./transport.js";
+import { partyCharacters, partyFolder } from "./party.js";
 import { esc, F, L, P } from "./i18n.js";
 
 export const MONSTER_PACK = "base-knavery.monsters";
@@ -81,15 +84,20 @@ const dressPerson = async (actor, name) => {
  * @param {string} [o.monster]   a bestiary entry's id, or "" for a random one
  * @param {"roll"|"average"} [o.hp]
  * @param {string} [o.hireling]  a key of hirelingChoices()
- * @param {string} [o.employer]  a companion's knave
  * @param {string} [o.carrier]   an animal or vehicle: one of carrierChoices()' uuids ("" for the first)
- * @param {string} [o.carrierOf] the knave it belongs to ("" for no one yet)
+ * @param {string} [o.assignedTo] the party member (a character's id) it is assigned to: its employer, the knave a
+ *                               companion follows or an animal belongs to ("" for no one yet). `employer` and
+ *                               `carrierOf` are the older names, still read.
  * @returns {Promise<Actor|null>}
  */
 export const createNpc = async ({
-  kind = "monster", name = "", monster = "", hp = "roll", hireling = "hireling", employer = "", carrier = "", carrierOf = "",
+  kind = "monster", name = "", monster = "", hp = "roll", hireling = "hireling", carrier = "", assignedTo = "", employer = "", carrierOf = "",
 } = {}) => {
   if (!game.user.isGM) return null;
+  // The party member it is assigned to: its system.employer, and the Party folder for it (user, 2026-12-13).
+  const knaveFor = game.actors.get(assignedTo || employer || carrierOf || "");
+  const assigned = knaveFor?.type === "character" ? knaveFor : null;
+  const partyId = assigned ? (partyFolder()?.id ?? null) : null;
   let actor = null;
   if (kind === "transport") {
     // Only an item the window offers: the GM's own or the price list's, with slots.
@@ -97,8 +105,7 @@ export const createNpc = async ({
     const pick = choices.find((c) => c.uuid === carrier) ?? (carrier ? null : choices[0]);
     const item = pick ? await fromUuid(pick.uuid) : null;
     if (!isCarrier(item)) { ui.notifications.warn("KNAVERY.Npc.NoCarriers", { localize: true }); return null; }
-    const knave = game.actors.get(carrierOf);
-    actor = await Actor.implementation.create(transportActorData(item, knave?.type === "character" ? knave : null, name), { knNoLog: true });
+    actor = await Actor.implementation.create(transportActorData(item, assigned, name), { knNoLog: true });
   } else if (kind === "monster") {
     const pack = game.packs.get(MONSTER_PACK);
     const index = pack ? await pack.getIndex() : null;
@@ -110,6 +117,8 @@ export const createNpc = async ({
     const life = await monsterHp(data.system?.level, hp);
     foundry.utils.setProperty(data, "system.hp", { value: life.max, max: life.max });
     if (name) { data.name = name; foundry.utils.setProperty(data, "prototypeToken.name", name); }
+    if (assigned) foundry.utils.setProperty(data, "system.employer", assigned.id);
+    if (partyId) data.folder = partyId;
     actor = await Actor.create(data);
     if (actor && life.roll) {
       await ChatMessage.create({
@@ -126,10 +135,11 @@ export const createNpc = async ({
     actor = await Actor.create({
       name: L(line.label),
       type: "npc",
+      ...(partyId ? { folder: partyId } : {}),
       system: {
         // A companion (Knave 2e p53, p59) travels with a knave: a half share of XP, no morale tests.
         role: kind === "hireling" ? "hireling" : (kind === "companion" ? "companion" : "npc"),
-        ...(kind === "companion" && employer ? { employer } : {}),
+        ...(assigned ? { employer: assigned.id } : {}),
         level: 1, hp: { value: 3, max: 3 }, armorClass: line.armorClass, morale: line.morale, wage: line.wage, wagePeriod: line.period,
         movement: "40'",
       },
@@ -143,53 +153,91 @@ export const createNpc = async ({
   return actor;
 };
 
-/** The Create NPC window: name, the monster, hireling, companion and animal choices, and a tile for each kind. */
-export const createNpcInteractive = async () => {
-  if (!game.user.isGM) return null;
-  const pack = game.packs.get(MONSTER_PACK);
+/** The five kinds of NPC, step 1's tiles, in order. */
+const NPC_KINDS = [
+  { kind: "monster", icon: "fas fa-dragon" },
+  { kind: "person", icon: "fas fa-user" },
+  { kind: "hireling", icon: "fas fa-coins" },
+  { kind: "companion", icon: "fas fa-user-group" },
+  { kind: "transport", icon: "fas fa-horse" },
+];
+/** How step 2 names the party member, per kind (an NPC sheet labels its link the same, actor-sheet.js). */
+export const ASSIGN_LABELS = {
+  monster: "KNAVERY.Npc.AssignedTo", person: "KNAVERY.Npc.AssignedTo", hireling: "KNAVERY.Employer",
+  companion: "KNAVERY.Npc.CompanionOf", transport: "KNAVERY.Transport.BelongsTo",
+};
+/** The party members an NPC may be assigned to: the Party folder's characters, else every character a player owns. */
+export const assignableKnaves = () => {
+  const inParty = partyCharacters();
+  const list = inParty.length ? inParty : game.actors.filter((a) => a.type === "character" && a.hasPlayerOwner);
+  return list.map((a) => ({ id: a.id, name: a.name }));
+};
+
+/** Step 1: the five tiles, each with its line (core escapes labels, so the line goes in here). The kind, or null. */
+const pickNpcKind = () => foundry.applications.api.DialogV2.wait({
+  window: { title: L("KNAVERY.CreateNpc"), icon: "fas fa-users" },
+  classes: ["knavery", "knavery-create", "knavery-create-npc"],
+  position: { width: 560 },
+  content: `<p class="kn-npc-prompt">${esc(L("KNAVERY.Npc.WhatKind"))}</p>`,
+  render: (_e, dialog) => {
+    for (const { kind } of NPC_KINDS) {
+      const button = dialog.element.querySelector(`.form-footer button[data-action="${kind}"]`);
+      if (!button || button.querySelector(".kn-create-sub")) continue;
+      const sub = document.createElement("span");
+      sub.className = "kn-create-sub";
+      sub.textContent = L(`KNAVERY.Npc.Hint.${kind}`);
+      button.append(sub);
+    }
+  },
+  buttons: NPC_KINDS.map(({ kind, icon }, i) => ({ action: kind, label: `KNAVERY.Npc.Kind.${kind}`, icon, default: i === 0, callback: () => kind })),
+  rejectClose: false,
+});
+
+/** Step 2: that kind's options and the party member. Its choice, "back", or null. */
+const npcOptions = async (kind) => {
+  const pack = kind === "monster" ? game.packs.get(MONSTER_PACK) : null;
   const index = pack ? await pack.getIndex() : [];
-  const monsters = [...index].map((e) => ({ id: e._id, name: e.name })).sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang));
   const content = await foundry.applications.handlebars.renderTemplate(`${SYS_PATH}/templates/dialog/create-npc.html`, {
     idp: foundry.utils.randomID(), // ids unique to this window
-    monsters,
-    hirelings: Object.entries(hirelingChoices()).map(([key, h]) => ({
+    kind,
+    namePlaceholder: L({ monster: "KNAVERY.Npc.NameMonster", transport: "KNAVERY.Npc.NameCarrier" }[kind] ?? "KNAVERY.Gen.NameHint"),
+    monsters: [...index].map((e) => ({ id: e._id, name: e.name })).sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang)),
+    hirelings: kind === "hireling" ? Object.entries(hirelingChoices()).map(([key, h]) => ({
       key, label: F(h.period === "day" ? "KNAVERY.Npc.HirelingWageDay" : "KNAVERY.Npc.HirelingWage", { kind: L(h.label), wage: h.wage }),
-    })),
-    party: game.actors.filter((a) => a.type === "character").map((a) => ({ id: a.id, name: a.name })),
-    carriers: await carrierChoices(),
+    })) : [],
+    carriers: kind === "transport" ? await carrierChoices() : [],
+    assignLabel: L(ASSIGN_LABELS[kind]),
+    party: assignableKnaves(),
   });
-  const read = (kind) => (_e, b) => {
+  const read = (_e, b) => {
     const f = b.form.elements;
     return {
       kind, name: f.name.value.trim(), monster: f.monster?.value ?? "", hp: f.hp?.value ?? "roll", hireling: f.hireling?.value ?? "",
-      employer: f.employer?.value ?? "", carrier: f.carrier?.value ?? "", carrierOf: f.carrierOf?.value ?? "",
+      carrier: f.carrier?.value ?? "", assignedTo: f.assignedTo?.value ?? "",
     };
   };
-  const choice = await foundry.applications.api.DialogV2.wait({
-    window: { title: L("KNAVERY.CreateNpc"), icon: "fas fa-users" },
-    classes: ["knavery", "knavery-create", "knavery-create-npc"],
-    position: { width: 560 },
+  return foundry.applications.api.DialogV2.wait({
+    window: { title: F("KNAVERY.Npc.CreateKind", { kind: L(`KNAVERY.Npc.Kind.${kind}`) }), icon: NPC_KINDS.find((k) => k.kind === kind)?.icon ?? "fas fa-users" },
+    classes: ["knavery", "knavery-npc-step"],
+    position: { width: 480 },
     content,
-    // Each tile carries its own line (core escapes labels, so it goes in here).
-    render: (_e, dialog) => {
-      for (const kind of ["monster", "person", "hireling", "companion", "transport"]) {
-        const button = dialog.element.querySelector(`.form-footer button[data-action="${kind}"]`);
-        if (!button || button.querySelector(".kn-create-sub")) continue;
-        const sub = document.createElement("span");
-        sub.className = "kn-create-sub";
-        sub.textContent = L(`KNAVERY.Npc.Hint.${kind}`);
-        button.append(sub);
-      }
-    },
     buttons: [
-      { action: "monster", label: "KNAVERY.Npc.Kind.monster", icon: "fas fa-dragon", default: true, callback: read("monster") },
-      { action: "person", label: "KNAVERY.Npc.Kind.person", icon: "fas fa-user", callback: read("person") },
-      { action: "hireling", label: "KNAVERY.Npc.Kind.hireling", icon: "fas fa-coins", callback: read("hireling") },
-      { action: "companion", label: "KNAVERY.Npc.Kind.companion", icon: "fas fa-user-group", callback: read("companion") },
-      { action: "transport", label: "KNAVERY.Npc.Kind.transport", icon: "fas fa-horse", callback: read("transport") },
+      { action: "back", label: "KNAVERY.Npc.Back", icon: "fas fa-arrow-left", callback: () => "back" },
+      { action: "create", label: "KNAVERY.Npc.Create", icon: "fas fa-check", default: true, callback: read },
     ],
     rejectClose: false,
   });
-  if (!choice || typeof choice !== "object") return null;
-  return createNpc(choice);
+};
+
+/** The Create NPC window, in two steps: the kind, then its options (Back returns to the kinds). */
+export const createNpcInteractive = async () => {
+  if (!game.user.isGM) return null;
+  for (;;) {
+    const kind = await pickNpcKind();
+    if (!NPC_KINDS.some((k) => k.kind === kind)) return null;
+    const choice = await npcOptions(kind);
+    if (choice === "back") continue;
+    if (!choice || typeof choice !== "object") return null;
+    return createNpc(choice);
+  }
 };

@@ -406,6 +406,16 @@
       "CarrierOption": "{name}, {carries}",
       "NoCarriers": "No animal or vehicle with slots on the price list or in the Items sidebar.",
       "CompanionOf": "Companion of",
+      "CompanionOfTip": "The knave this companion travels with. Only the GM changes it.",
+      "AssignedTo": "Assigned to",
+      "AssignedToTip": "The knave this NPC goes with: that knave's players are named on the Party page and in this sheet's title. Only the GM changes it.",
+      "AssignHint": "An NPC assigned to a party member goes in the Party folder, under that knave's players' names.",
+      "WhatKind": "What kind of NPC?",
+      "CreateKind": "Create NPC: {kind}",
+      "NameMonster": "The bestiary's name if left blank",
+      "NameCarrier": "The animal's or vehicle's name if left blank",
+      "Back": "Back",
+      "Create": "Create",
       "NoOne": "No one yet",
       "FromBestiary": "From the bestiary",
       "Random": "Random",
@@ -457,6 +467,14 @@
     "Treasure": "Treasure",
     "TreasureTip": "Loot brought back from a dungeon: the XP tab counts it once for XP (when the Rules give XP for treasure), and it sells for its full value.",
     "TreasureCounted": "XP awarded",
+    "SheetEdition": {
+      "1e": "1e sheet",
+      "2e": "2e sheet"
+    },
+    "SheetEditionTip": {
+      "1e": "Made under Knave 1e's creation rules.",
+      "2e": "Made under Knave 2e's creation rules."
+    },
     "Sidebar": {
       "OwnedBy": "Owned by {names}",
       "OwnedByYou": "You own this"

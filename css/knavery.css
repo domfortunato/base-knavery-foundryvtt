@@ -4205,11 +4205,13 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-create .form-footer { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 /* A player sees only Randomly Generated: the one tile takes the row. */
 .knavery-create .form-footer button:only-child { grid-column: 1 / -1; }
-/* Create NPC: its tiles three to a row, and a fieldset each for the monster, hireling, companion and animal choices. */
+/* Create NPC, step 1: one prompt, then its five tiles three to a row. Step 2 (.knavery-npc-step) is a plain form
+   with Back and Create: the name, the kind's own fields, the party member. */
 .knavery-create-npc .form-footer { grid-template-columns: repeat(3, 1fr); }
-.knavery-create-npc .kn-npc-options { margin: 6px 0; padding: 4px 8px; border: 1px solid var(--kn-rule); border-radius: 4px; }
-.knavery-create-npc .kn-npc-hp { gap: 12px; }
-.knavery-create-npc .kn-npc-hp label { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.knavery-create-npc .kn-npc-prompt { margin: 2px 0 4px; font-size: 15px; font-weight: bold; text-align: center; }
+.knavery-npc-step .kn-npc-hp { gap: 12px; }
+.knavery-npc-step .kn-npc-hp label { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.knavery-npc-step .kn-npc-assign-hint { margin: 2px 0 0; }
 .knavery-create .form-footer button {
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
     min-height: 120px; height: auto; padding: 10px 12px; white-space: normal;
@@ -4646,6 +4648,8 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .theme-dark .knavery:not(.theme-light) .knavery-compat-footer .knavery-logo-dark,
 .knavery.theme-dark .knavery-compat-footer .knavery-logo-dark { display: block; }
 .knavery .knavery-compat-caption { margin: 0; font-size: 10px; line-height: 1.3; font-style: normal; opacity: 1; color: var(--kn-muted); text-align: left; }
+/* "1e sheet" / "2e sheet": the edition a character was built for, at the footer's right end (user, 2026-12-13). */
+.knavery .knavery-compat-footer .kn-sheet-edition { flex: 0 0 auto; margin-left: auto; font-size: 10px; font-weight: bold; white-space: nowrap; color: var(--kn-muted); }
 
 /* ---- Rulebook reader: the GM's own PDF in core's pdf.js viewer (rulebook.js) - */
 .knavery-rulebook .window-content { padding: 0; overflow: hidden; }
