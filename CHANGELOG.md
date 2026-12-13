@@ -28,8 +28,12 @@
 - Fixed: switching "Coins take slots" in Configure Inventory only redrew open sheets; every character and NPC kept
   counting its coins the old way. It now recomputes them at once.
 - Fixed: Create NPC posted a change-log card when it named a new person or hireling.
-- Fixed: on a narrow NPC sheet a field could wrap onto the next line without its label. Each label now stays
-  beside its box, and a hireling's Employer with no one chosen reads "No one yet" rather than a dash.
+- Fixed: on a narrow NPC sheet a field could wrap onto the next line without its label, and a long knave's name
+  was cut off in Belongs to and Employer. Each label now stays beside its box, those two boxes take the rest of
+  their row, and a hireling's Employer with no one chosen reads "No one yet" rather than a dash.
+- **Who plays it, named.** In the Actors sidebar a star marks each actor a player owns; the Game Master sees the
+  players' names beside it. A sheet's title bar names its players ("Alice: Mule" in place of "NPC: Mule"), and the
+  Party page names an NPC's players too, those of the knave it belongs to or works for when no player owns it.
 - **Maneuvers and stunts** in the Guide. Rolling and Fighting says how to try one, under Knave 2e or Knave 1e: a
   check of the ability that fits, with the foe's score (or a monster's level) as the Difficulty. The Combat page
   shows the Game Master how to roll a monster's. Under Knave 2e, hovering an attack card's "21 or more: a free

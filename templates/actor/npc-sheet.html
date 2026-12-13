@@ -55,7 +55,7 @@
             {{#if isTransport}}
             <span class="kn-field-pair"><label>{{localize "KNAVERY.Speed"}}</label>
             <input type="text" name="system.speed" value="{{source.speed}}" class="short-input" {{#if transportLocked}}disabled{{/if}} /></span>
-            <span class="kn-field-pair"><label data-tooltip="KNAVERY.Transport.BelongsToTip">{{localize "KNAVERY.Transport.BelongsTo"}}</label>
+            <span class="kn-field-pair kn-field-wide"><label data-tooltip="KNAVERY.Transport.BelongsToTip">{{localize "KNAVERY.Transport.BelongsTo"}}</label>
             <select name="system.employer" class="employer-select kn-belongs-to" {{#unless isGM}}disabled{{/unless}}>
               <option value="">{{localize "KNAVERY.Npc.NoOne"}}</option>
               {{#each employers}}<option value="{{this.id}}" {{#if this.selected}}selected{{/if}}>{{this.name}}</option>{{/each}}
@@ -73,7 +73,7 @@
                 <option value="month" {{#if (eq source.wagePeriod "month")}}selected{{/if}}>{{localize "KNAVERY.WagePeriod.month"}}</option>
                 <option value="day" {{#if (eq source.wagePeriod "day")}}selected{{/if}}>{{localize "KNAVERY.WagePeriod.day"}}</option>
               </select></span></span>
-            <span class="kn-field-pair"><label data-tooltip="KNAVERY.EmployerTip">{{localize "KNAVERY.Employer"}}</label>
+            <span class="kn-field-pair kn-field-wide"><label data-tooltip="KNAVERY.EmployerTip">{{localize "KNAVERY.Employer"}}</label>
             <select name="system.employer" class="employer-select" {{#unless isGM}}disabled{{/unless}}>
               <option value="">{{localize "KNAVERY.Npc.NoOne"}}</option>
               {{#each employers}}<option value="{{this.id}}" {{#if this.selected}}selected{{/if}}>{{this.name}}</option>{{/each}}

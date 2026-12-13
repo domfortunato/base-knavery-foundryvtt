@@ -44,6 +44,7 @@ import { createPartyFolder, moveIntoParty, partyCharacters, partyFolder, partyMe
 import { customPortraitFolder, GALLERIES, galleryOn, getCustomPortraitPaths, randomPortraitSource, refreshCustomPortraits } from "./art.js";
 import { spellRule, usesQuality, usesWounds } from "./rules.js";
 import { esc, F, L, P, listOf } from "./i18n.js";
+import { knaveOf, ownerUsersOf, playerNamesOf } from "./players.js";
 import { companionsOf, treasureCarried, treasureSplit, treasureXpOn, treasureXpRule, xpForTreasure } from "./treasure.js";
 import { isTransport } from "./transport.js";
 
@@ -928,20 +929,26 @@ export const xpAwards = (mode, amount, actors, valueFor = () => 0) => {
   return list.filter((a) => a.xp > 0);
 };
 
-/** The Party tab's rows: everyone in the Party folder, characters first (party.js), NPCs with their role. */
+/**
+ * The Party tab's rows: everyone in the Party folder, characters first (party.js). Each names its players
+ * (players.js: a character's assigned users, else its owners by name; an NPC's owners, else its knave's players,
+ * user 2026-12-13); an NPC's line adds its role, and its tooltip names the knave when the players come through it.
+ */
 export const partyRows = () => {
   const capped = spellRule() === "int-per-day";
   return party().map((a) => {
     const s = a.system;
     const npc = a.type === "npc";
-    const owners = game.users.filter((u) => !u.isGM && a.testUserPermission(u, "OWNER"));
+    const names = listOf(playerNamesOf(a));
+    const viaKnave = npc && names && !ownerUsersOf(a).length ? knaveOf(a) : null;
     const books = a.items.filter((i) => i.type === "spellbook" && !i.system.scroll);
     const ready = books.filter((i) => !i.system.castToday).length;
     const spellsLeft = Math.max(0, (s.spellsPerDay ?? 0) - (s.spellsCastToday ?? 0));
     const slotsUsed = a.calcSlotsUsed();
     return {
       id: a.id, name: a.name, img: a.img, level: s.level,
-      players: npc ? L(`KNAVERY.Role.${s.role}`) : listOf(owners.map((u) => u.name)),
+      players: npc ? [names, L(`KNAVERY.Role.${s.role}`)].filter(Boolean).join(" · ") : names,
+      playersTip: viaKnave ? F("KNAVERY.Party.BelongsTo", { name: viaKnave.name }) : "",
       hp: { value: s.hp?.value ?? 0, max: s.hp?.max ?? 0 },
       dead: s.dead, unconscious: s.unconscious,
       status: s.dead ? L("KNAVERY.Party.Dead") : (s.unconscious ? L("KNAVERY.Party.Unconscious") : ""),

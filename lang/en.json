@@ -457,8 +457,13 @@
     "Treasure": "Treasure",
     "TreasureTip": "Loot brought back from a dungeon: the XP tab counts it once for XP (when the Rules give XP for treasure), and it sells for its full value.",
     "TreasureCounted": "XP awarded",
+    "Sidebar": {
+      "OwnedBy": "Owned by {names}",
+      "OwnedByYou": "You own this"
+    },
     "Party": {
       "OpenSheet": "Open the sheet",
+      "BelongsTo": "Belongs to {name}",
       "FolderName": "Party",
       "FolderNote": "Only characters in the {folder} folder of the Actors tab (or a folder inside it) appear here, and only they count on the Time and XP pages. Drag a knave out to bench them; drag a hireling or another NPC in to bring them along.",
       "Unfiled": "Characters with a player outside the {folder} folder: {names}.",

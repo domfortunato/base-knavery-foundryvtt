@@ -36,6 +36,7 @@ import { isLight } from "../hazard.js";
 import { blessingCount, blessingOn, hasBlessing, setBlessing } from "../relics.js";
 import { isCarrier, isTransport, requestLeadOut, withYou } from "../transport.js";
 import { F, L, listOf } from "../i18n.js";
+import { playerNamesOf } from "../players.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
@@ -392,6 +393,26 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
   #syncPopOut() {
     this.element?.querySelector('.window-header button[data-action="detach"]')
       ?.classList.toggle("knavery-header-hidden", !this._canDetach?.());
+  }
+
+  /**
+   * The players' names, not the type, before the name in the title bar: "Alice: Mule" (user, 2026-12-13, as Pumpkin
+   * Coach does; players.js playerNamesOf). With no player, core's "NPC: …" or "Character: …" stays.
+   */
+  get title() {
+    const names = playerNamesOf(this.document);
+    if (!names.length) return super.title;
+    return `${listOf(names)}: ${this.document.name || this.document.id}`;
+  }
+
+  /** The title bar set again when the ownership or the knave it belongs to changes, as core does for a rename. */
+  _configureRenderOptions(options) {
+    super._configureRenderOptions(options);
+    const data = options.renderData;
+    if (this.hasFrame && options.renderContext && data && typeof data === "object"
+      && ("ownership" in data || foundry.utils.hasProperty(data, "system.employer"))) {
+      options.window = Object.assign(options.window ?? {}, { title: this.title });
+    }
   }
 
   /* -------------------------------------------- */

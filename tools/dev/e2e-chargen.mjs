@@ -4699,6 +4699,8 @@ await withSettings(gm, async () => {
           only1e: list1e.filter((c) => c.uuid.startsWith("Compendium.")).every((c) => c.uuid.startsWith(`Compendium.${ns}.gear-1e.`)),
           noMule: !list1e.some((c) => c.name === "Mule"),
         };
+        // Back to Knave 2e's price list: Alice's shop below buys from its Gear aisle (1e has no plain "Torch").
+        await R.applyRules("2e");
         out.aliceMule = a?.id ?? null;
         return out;
       }, [SYS, TIME_SCALE, setup.knave]);
@@ -4832,6 +4834,164 @@ await withSettings(gm, async () => {
     ok(a.list1e?.donkey === 50 && a.list1e.only1e && a.list1e.noMule,
       "on Knave 1e's price list the list is Knave 1e's own (Donkey/Pack Horse, carrying 50), with no Knave 2e Mule", JSON.stringify(a.list1e));
     ok(restored, "the rules and the change log are put back; every actor, world item and chat card the part made is deleted", JSON.stringify({ restored }));
+  });
+
+  await section("41e. Who plays it (user, 2026-12-13, as Pumpkin Coach does): Belongs to shows a long knave's name whole; the Actors sidebar stars what a player owns and shows the GM the players' names; the Party page names an NPC's players, its knave's when no player owns it; a sheet's title bar names its players and follows a change of employer.", async () => {
+    let r = null;
+    let side = null;
+    let restored = false;
+    try {
+      r = await gm.evaluate(async ([sys, scale]) => {
+        const ns = "base-knavery";
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        const until = async (fn, ms) => {
+          const end = Date.now() + ms * scale;
+          let v = fn();
+          while (!v && Date.now() < end) { await wait(100); v = fn(); }
+          return v;
+        };
+        const R = await import(`${sys}/rules.js`);
+        const N = await import(`${sys}/npc-generator.js`);
+        const Party = await import(`${sys}/party.js`);
+        const { openGmDashboard } = await import(`${sys}/gm-dashboard.js`);
+        const keep = globalThis.knProbeMarks = {
+          rules: Object.fromEntries(R.RULE_KEYS.map((k) => [k, game.settings.get(ns, k)])),
+          actors: [], messages: game.messages.map((m) => m.id), actorsBefore: game.actors.map((a) => a.id),
+          dashboard: foundry.applications.instances.get("knavery-gm-dashboard")?.rendered ?? false,
+        };
+        await R.applyRules("2e");
+        const { OBSERVER, OWNER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
+        const alice = game.users.getName("Alice");
+        const folder = Party.partyFolder()?.id ?? null;
+        // A knave of Alice's with a long name, its mule, a hireling working for it and a stranger, all in the Party.
+        const knave = await Actor.create({ name: "Probe Marks Knave of the Long Road", type: "character", folder, ownership: { default: OBSERVER, [alice.id]: OWNER } });
+        keep.actors.push(knave.id);
+        const mule = (await N.carrierChoices()).find((c) => c.name === "Mule");
+        const a = mule ? await N.createNpc({ kind: "transport", carrier: mule.uuid, carrierOf: knave.id, name: "Probe Marks Mule" }) : null;
+        const hire = await N.createNpc({ kind: "hireling", name: "Probe Marks Porter" });
+        const stranger = await N.createNpc({ kind: "person", name: "Probe Marks Stranger" });
+        for (const x of [a, hire, stranger]) if (x) keep.actors.push(x.id);
+        await hire?.update({ "system.employer": knave.id, folder }, { knNoLog: true });
+        await stranger?.update({ folder }, { knNoLog: true });
+        await wait(500 * scale);
+        const out = { folder: !!folder, made: !!(a && hire && stranger), ids: { knave: knave.id, mule: a?.id, hire: hire?.id, stranger: stranger?.id } };
+
+        // Belongs to on the mule's sheet: wide enough for the knave's whole name, in the box's own font.
+        const sel = a ? await until(() => a.sheet.element?.querySelector("select.kn-belongs-to"), 5000) : null;
+        if (sel) {
+          const ctx = document.createElement("canvas").getContext("2d");
+          ctx.font = getComputedStyle(sel).font;
+          const text = Math.ceil(ctx.measureText(knave.name).width);
+          out.width = { box: sel.clientWidth, text, shown: sel.selectedOptions[0]?.textContent.trim() ?? null, want: knave.name };
+        }
+
+        // The sidebar, the GM's: stars and names on what a player owns by name.
+        await ui.actors.render({ force: true });
+        await wait(300 * scale);
+        const mark = (id) => {
+          const row = ui.actors.element?.querySelector(`li.directory-item.entry[data-entry-id="${id}"]`);
+          return row ? { star: !!row.querySelector(":scope > .kn-own-star"), who: row.querySelector(":scope > .kn-own-who")?.textContent.trim() ?? null } : null;
+        };
+        out.gmSide = { knave: mark(knave.id), mule: a ? mark(a.id) : null, hire: hire ? mark(hire.id) : null, stranger: stranger ? mark(stranger.id) : null };
+
+        // The Party page: each row's players, and the tooltip naming the knave when they come through it.
+        openGmDashboard();
+        const app = await until(() => foundry.applications.instances.get("knavery-gm-dashboard")?.rendered && foundry.applications.instances.get("knavery-gm-dashboard"), 5000);
+        app?.changeTab("party", "primary");
+        await wait(600 * scale);
+        await app?.render({ parts: ["party"] });
+        await wait(400 * scale);
+        const line = (id) => {
+          const el = app?.element?.querySelector(`.dash-party-row[data-actor-id="${id}"] .dash-party-players`);
+          return el ? { text: el.textContent.replace(/\s+/g, " ").trim(), tip: el.dataset.tooltipText ?? null } : null;
+        };
+        const role = (k) => game.i18n.localize(`KNAVERY.Role.${k}`);
+        out.party = {
+          knave: line(knave.id), mule: a ? line(a.id) : null, hire: hire ? line(hire.id) : null, stranger: stranger ? line(stranger.id) : null,
+          want: { mule: `Alice · ${role("transport")}`, hire: `Alice · ${role("hireling")}`, stranger: role("npc"), tip: game.i18n.format("KNAVERY.Party.BelongsTo", { name: knave.name }) },
+        };
+
+        // Titles: the players' names on the mule's and the hireling's sheets, none on the stranger's; the hireling's
+        // follows its employer being cleared, without a reopen.
+        const titleOf = async (actor) => {
+          if (!actor) return null;
+          if (!actor.sheet.rendered) await actor.sheet.render({ force: true });
+          await until(() => actor.sheet.rendered, 5000);
+          return actor.sheet.window?.title?.textContent.trim() ?? null;
+        };
+        out.titles = { mule: await titleOf(a), hire: await titleOf(hire), stranger: await titleOf(stranger) };
+        if (hire) {
+          await hire.update({ "system.employer": "" });
+          await until(() => !hire.sheet.window?.title?.textContent.startsWith("Alice"), 5000);
+          out.titles.hireAfter = hire.sheet.window?.title?.textContent.trim() ?? null;
+          out.titles.hireStillOpen = hire.sheet.rendered;
+        }
+        return out;
+      }, [SYS, TIME_SCALE]);
+
+      // The sidebar on the players' pages: Alice's star on her knave and mule, none on the hireling; Bob's on none.
+      if (r?.ids) {
+        const look = (page) => page.evaluate(async ([ids, scale]) => {
+          await ui.actors.render({ force: true });
+          await new Promise((res) => setTimeout(res, 400 * scale));
+          const mark = (id) => {
+            const row = ui.actors.element?.querySelector(`li.directory-item.entry[data-entry-id="${id}"]`);
+            return row ? { star: !!row.querySelector(":scope > .kn-own-star"), who: !!row.querySelector(":scope > .kn-own-who") } : null;
+          };
+          return { knave: mark(ids.knave), mule: mark(ids.mule), hire: mark(ids.hire) };
+        }, [r.ids, TIME_SCALE]);
+        side = { alice: await look(alice), bob: await look(bob) };
+      }
+    } finally {
+      restored = await gm.evaluate(async ([sys, scale]) => {
+        const ns = "base-knavery";
+        const keep = globalThis.knProbeMarks;
+        if (!keep) return false;
+        const R = await import(`${sys}/rules.js`);
+        for (const [k, v] of Object.entries(keep.rules)) if (game.settings.get(ns, k) !== v) await game.settings.set(ns, k, v);
+        for (const a of game.actors) if (!keep.actorsBefore.includes(a.id) && !keep.actors.includes(a.id)) keep.actors.push(a.id);
+        for (const id of keep.actors) {
+          const a = game.actors.get(id);
+          await a?.sheet?.close();
+          await a?.delete();
+        }
+        if (!keep.dashboard) await foundry.applications.instances.get("knavery-gm-dashboard")?.close();
+        for (let i = 0; i < 2; i++) {
+          const fresh = game.messages.filter((m) => !keep.messages.includes(m.id)).map((m) => m.id);
+          if (fresh.length) await ChatMessage.implementation.deleteDocuments(fresh);
+          await new Promise((res) => setTimeout(res, 500 * scale));
+        }
+        delete globalThis.knProbeMarks;
+        return R.RULE_KEYS.every((k) => game.settings.get(ns, k) === keep.rules[k]) && keep.actors.every((id) => !game.actors.has(id))
+          && game.messages.every((m) => keep.messages.includes(m.id));
+      }, [SYS, TIME_SCALE]).catch(() => false);
+    }
+    const a = r ?? {};
+    ok(a.folder && a.made, "the part's knave, mule, hireling and stranger are made, in the Party folder", JSON.stringify({ folder: a.folder, made: a.made }));
+    const w = a.width ?? {};
+    ok(w.shown === w.want && w.box >= w.text + 20,
+      "the mule's Belongs to box is wide enough for its knave's whole name (\"Probe Marks Knave of the Long Road\"), in its own font",
+      JSON.stringify(w));
+    const g = a.gmSide ?? {};
+    ok(g.knave?.star && g.knave.who === "Alice" && g.mule?.star && g.mule.who === "Alice" && g.hire && !g.hire.star && g.stranger && !g.stranger.star,
+      "the GM's Actors sidebar stars the knave and the mule Alice owns, \"Alice\" beside each; the hireling (no player owns it) and the stranger have none",
+      JSON.stringify(g));
+    const s = side ?? {};
+    ok(s.alice?.knave?.star && !s.alice.knave.who && s.alice.mule?.star && !s.alice.hire?.star
+      && s.bob?.knave && !s.bob.knave.star && s.bob.mule && !s.bob.mule.star,
+    "Alice's sidebar stars her knave and her mule (no names beside them), not the hireling (which she cannot see); Bob's stars neither",
+    JSON.stringify(s));
+    const p = a.party ?? {};
+    ok(p.knave?.text.startsWith("Alice") && p.mule?.text.startsWith(p.want?.mule) && !p.mule.tip
+      && p.hire?.text.startsWith(p.want?.hire) && p.hire.tip === p.want.tip && p.stranger?.text.startsWith(p.want?.stranger) && !p.stranger.tip,
+    "the Party page names Alice on her knave, \"Alice · Animal or vehicle\" on the mule she owns, \"Alice · Hireling\" on the hireling through its knave (the tooltip says so), and the stranger's role alone",
+    JSON.stringify(p));
+    const t = a.titles ?? {};
+    ok(t.mule === "Alice: Probe Marks Mule" && t.hire === "Alice: Probe Marks Porter" && t.stranger?.endsWith(": Probe Marks Stranger") && !t.stranger.startsWith("Alice")
+      && t.hireStillOpen && t.hireAfter?.endsWith(": Probe Marks Porter") && !t.hireAfter.startsWith("Alice"),
+    "title bars name the players (\"Alice: Probe Marks Mule\", the hireling through its knave), the stranger's keeps its type; clearing the hireling's employer retitles its open sheet",
+    JSON.stringify(t));
+    ok(restored, "the rules are put back; every actor and chat card the part made is deleted", JSON.stringify({ restored }));
   });
 
   /* ------------------------------------------------------------------ */

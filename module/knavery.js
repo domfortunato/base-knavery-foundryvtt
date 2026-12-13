@@ -26,6 +26,7 @@ import { openSpellGenerator } from "./spell-generator.js";
 import { GmDashboard, openGmDashboard, openMarketplaceManager, registerCombatRefresh, registerPartyRefresh, registerRequestSocket, setToggle } from "./gm-dashboard.js";
 import { openCreateItem } from "./create-item.js";
 import { openMarketplace } from "./marketplace.js";
+import { registerPlayerMarks } from "./players.js";
 import { openTableImporter, importRows, parseRows } from "./table-importer.js";
 import { rollAttack, rollCheck, rollDieOfFate, rollSave } from "./rolls.js";
 import {
@@ -80,6 +81,7 @@ Hooks.once("init", () => {
   registerPortraitShow();
   registerRequestSocket();
   registerPartyRefresh();
+  registerPlayerMarks();
   registerCombatRefresh();
   registerRulebook();
 

@@ -1,5 +1,6 @@
 {{!-- The party at a glance (user, 2026-11-14): everyone in the Party folder (party.js; user, 2026-12-12),
-      characters first, then the NPCs the GM brought along, with their role where a player's name would be. --}}
+      characters first, then the NPCs the GM brought along. Each row names its players (players.js); an NPC's
+      adds its role, its tooltip naming the knave when the players come through it (user, 2026-12-13). --}}
 <section class="tab {{tab.cssClass}}" data-tab="party" data-group="primary">
   {{#if partyFolder.exists}}
   <p class="hint dash-party-note"><i class="fas fa-folder-open"></i> {{partyFolder.note}}</p>
@@ -18,7 +19,7 @@
       <a class="dash-party-name" data-action="openSheet" data-id="{{this.id}}" data-tooltip="KNAVERY.Party.OpenSheet">
         <img src="{{this.img}}" alt="" /><span>{{this.name}}</span>
       </a>
-      <span class="dash-party-players">{{this.players}}{{#if this.level}} · {{localize "KNAVERY.Party.Level" level=this.level}}{{/if}}</span>
+      <span class="dash-party-players"{{#if this.playersTip}} data-tooltip-text="{{this.playersTip}}"{{/if}}>{{this.players}}{{#if this.level}} · {{localize "KNAVERY.Party.Level" level=this.level}}{{/if}}</span>
       <div class="dash-party-stats">
         <span class="dash-party-stat hp" data-tooltip="KNAVERY.HP"><i class="fas fa-heart"></i> {{this.hp.value}}/{{this.hp.max}}{{#if this.status}} <em>{{this.status}}</em>{{/if}}</span>
         {{#if ../usesWounds}}<span class="dash-party-stat wounds{{#if this.wounds}} hurt{{/if}}" data-tooltip="KNAVERY.Party.Wounds"><i class="fas fa-droplet"></i> {{this.wounds}}</span>{{/if}}

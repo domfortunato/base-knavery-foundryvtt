@@ -4407,6 +4407,13 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery .npc-role-line .short-input { width: 54px; flex: 0 0 54px; text-align: center; }
 /* A label and its control wrap as one: the line breaks between pairs, never inside one. */
 .knavery .npc-role-line .kn-field-pair { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
+/* The knave an NPC belongs to or works for: the pair takes the rest of its row, so a long name shows whole. */
+.knavery .npc-role-line .kn-field-wide { flex: 1 1 18em; }
+.knavery .npc-role-line .kn-field-wide select { flex: 1 1 auto; max-width: none; }
+/* The Actors sidebar (players.js): a star on what a player owns; the GM sees the players' names beside it. Gold
+   reads on the sidebar's dark and light themes alike (the sidebar gets none of this sheet's dark tokens). */
+.directory .entry .kn-own-star { flex: 0 0 auto; align-self: center; margin: 0 8px 0 4px; font-size: var(--font-size-14); color: var(--kn-gold); }
+.directory .entry .kn-own-who { flex: 0 1 auto; align-self: center; max-width: 40%; margin-left: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--font-size-11); color: var(--kn-gold); opacity: 0.85; }
 .knavery-head-counters { grid-template-columns: 1fr 1fr; margin-top: auto; align-self: stretch; }
 /* The narrow character head: a smaller portrait, pronouns under the name, lines that wrap. */
 .knavery.sheet.actor:not(.knavery-npc-sheet) .knavery-head { grid-template-columns: 104px 1fr; }
@@ -4925,7 +4932,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-gm-dashboard .dash-wage-status { font-size: 12px; color: var(--kn-muted); }
 .knavery-gm-dashboard .dash-wage.overdue .dash-wage-status { color: var(--kn-warn); font-weight: bold; }
 .knavery-gm-dashboard .dash-wage button { flex: none; width: auto; padding: 0 10px; }
-.knavery .npc-role-line .employer-select { flex: 0 1 140px; width: auto; }
+.knavery .npc-role-line .employer-select { width: auto; }
 
 /* ---- Knave-page traits and the backstory counter (2026-11-14) ------------------- */
 /* Alignment and Background, each behind its Knave 1e switch: one line each under the pronouns. */
@@ -5174,7 +5181,6 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .marketplace .mkt-slots.mkt-carries { width: auto; min-width: 54px; }
 .knavery .item-lead-out { white-space: nowrap; }
 .knavery .kn-transport-hint .hint { white-space: normal; }
-.knavery .kn-belongs-to { min-width: 0; max-width: 160px; }
 /* A knave's Inventory: "With you:" on its own row under the strip (two items on the strip's line wrapped at 440px),
    each animal or vehicle a link to its sheet, red as the strip's .peril when it is loaded past what it carries. */
 .knavery .kn-with-you {

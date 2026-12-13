@@ -207,6 +207,14 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     counts for (B6): `carriersOf` (the knave's transports, by `employer`), `withYou` (the character sheet's "With
     you:" line, `.kn-with-you`, entries `data-action` `openCarrier`), and each client redraws a knave's open sheet
     when its transports' loads, names, owners or Belongs to change (`followLoads`)
+  - `players.js` (2026-12-13, as Pumpkin Coach's `owned-star.mjs`): who plays an actor. `playerUsersOf`: a
+    character's users assigned it (`user.character`), else its players with Owner BY NAME (never the default level);
+    an NPC's owners by name, else its `knaveOf` (the `system.employer` character) players (user's answer). Shown in
+    the Party page's rows (`partyRows`, an NPC's "Alice · Hireling", tooltip "Belongs to" when through the knave),
+    the sheet's title bar (`actor-sheet.js` `get title`: "Alice: Mule"; `_configureRenderOptions` retitles on an
+    ownership or employer change; `redrawTitles` on user and character-ownership changes) and the Actors sidebar
+    (`registerPlayerMarks`: `.kn-own-star` on what the viewing player owns by name; the GM sees `.kn-own-who` names;
+    OWNERSHIP ONLY, no employer fallback, the builder's choice so a player's star means "yours")
   - `ammo.js` (1.0.0, issue #2): ranged weapons use up ammo, a house rule behind the world setting `ranged-ammo`
     ("Ranged attacks use up ammo", Configure Rules under Combat, default on, OUTSIDE `RULES_PRESETS`, so
     `currentRules` never reads it). A weapon's `system.ammoType` (StringField, default "") holds an ammo kind's key
@@ -410,7 +418,11 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     (Char Gen Mode's only on a character, `mayTakeFree`); `acquire` refuses an actor the user does not own; a
     transport bought onto an NPC stays a row (only a character leads out). Selling stays on characters' rows.
   - The NPC sheet's role line (user, 2026-12-13): each label wraps with its control (`.kn-field-pair`), and an empty
-    Belongs to or Employer reads "No one yet" (`KNAVERY.Npc.NoOne`), not a dash.
+    Belongs to or Employer reads "No one yet" (`KNAVERY.Npc.NoOne`), not a dash; those two take the rest of their
+    row so a long knave's name shows whole (`.kn-field-wide`; "names are cut off").
+  - Who plays it (user, 2026-12-13): "do as Pumpkin Coach does" in the Actors sidebar and the Party page, and (user's
+    answer) the players' names in the sheet's title bar; an NPC no player owns names the players of the knave it
+    belongs to or works for (user's answer). `players.js`.
   - A hurt mule (ruling 3): an animal or vehicle starts with blank HP (0/0), and damage or fatigue does nothing
     until the GM sets its HP (blank means Max HP 0); its damage card says so, and it shows no peril, is not dead and
     is not defeated. After that it takes HP only and dies at 0 (dead and defeated, as other NPCs). It never takes
