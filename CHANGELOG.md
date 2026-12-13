@@ -1,5 +1,34 @@
 # Changelog
 
+## 1.0.0
+
+- **The Party folder.** The Actors sidebar has a folder named Party, made once at the Game Master's login. Only
+  the characters and NPCs in it (subfolders too) appear on the Dashboard's Party, Time and XP pages. A new
+  character is filed in it; the GM drags hirelings, companions and other NPCs in. The Party page says so, and
+  offers to move in player characters filed elsewhere.
+- **Players can read each other's sheets.** A new character is Friendly and Observer for everyone, so other players
+  can open its sheet. Only its owner can roll from it. A world's existing Limited characters are raised to
+  Observer once.
+- **Show to all** under every sheet's portrait: the GM on any sheet, a player on their own. Everyone sees the
+  picture; the name shows only to those who can open the sheet.
+- A character carrying a lit torch, candle or lantern shows a flame on its sheet's tab rail; clicking it opens the
+  Inventory page.
+- **One starting level** for every new character, on the Dashboard's Toggles page, in place of the lowest and
+  highest creation levels. The Create Character window says which level a new knave starts at.
+- Creating a character ends with Char Gen Mode off, for a Blank Sheet too. Level Up needs only the XP, not Char Gen
+  Mode.
+- A character sheet opens tall enough for the whole Knave page, Die of Fate and footer included, however it is
+  opened.
+- A Game Master with the world open in two browser tabs no longer gets each job done twice (a player's new
+  character, relayed damage, combat rounds, morale prompts, change-log cards). One tab of each user does them.
+- Fixed: rebuilding a table from your book could empty it if the write failed partway. The new rows are now written
+  before the old ones are removed.
+- Fixed: changing only the spell rule in Configure Rules left each knave's daily spell limit as it was until the
+  sheet was recomputed for another reason. It now updates at once.
+- Fixed: switching "Coins take slots" in Configure Inventory only redrew open sheets; every character and NPC kept
+  counting its coins the old way. It now recomputes them at once.
+- Fixed: Create NPC posted a change-log card when it named a new person or hireling.
+
 ## 0.4.4
 
 - Knave 2e PDFs purchased from DriveThruRPG now import correctly, as the itch.io PDF does. The "Spreads" PDF, which
