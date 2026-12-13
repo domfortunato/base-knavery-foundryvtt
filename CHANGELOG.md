@@ -28,6 +28,8 @@
 - Fixed: switching "Coins take slots" in Configure Inventory only redrew open sheets; every character and NPC kept
   counting its coins the old way. It now recomputes them at once.
 - Fixed: Create NPC posted a change-log card when it named a new person or hireling.
+- Fixed: a tag with an icon (Blessed, Lit and Treasure on Inventory rows, a career's effects) let its word sink out
+  through the bottom of its box. The icon and word now sit centred.
 - Fixed: the Sloop, the Caravel and the Galleon, ships with crews of 10 to 200, were pictured as a canoe, and so was
   the Fishing Boat, the Rowboat and Knave 1e's Raft. The ships now show a sailing ship (Galleon, by Lorc), the
   Fishing Boat a small fishing sailboat (Sinagot), the Rowboat a rowing boat (Boat Fishing) and the Raft a raft (the

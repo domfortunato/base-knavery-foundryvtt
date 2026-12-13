@@ -992,16 +992,26 @@
     gap: 4px;
 }
 
+/* A flex box so an icon and its word sit centred in the 18px chip: as an inline
+   block, a tag with an icon (Blessed, Lit, Treasure, a career's effect) let the
+   word drop out through its bottom edge (tester, 2026-12-13). */
 .knavery-item-tag {
     align-self: center;
+    align-items: center;
     background: var(--kn-wash);
     border: 1px solid var(--kn-chip-border);
     border-radius: 3px;
-    display: inline-block;
+    box-sizing: border-box;
+    display: inline-flex;
+    gap: 3px;
     font-size: 12px;
-    line-height: 16px;
+    line-height: 1;
     padding: 0 3px;
     height: 18px;
+}
+
+.knavery-item-tag i {
+    line-height: 1;
 }
 
 .knavery-item-uses i {
