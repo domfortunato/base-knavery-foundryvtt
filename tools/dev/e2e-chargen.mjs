@@ -3715,6 +3715,240 @@ await withSettings(gm, async () => {
       "the switch and the strip are there under Knave 1e and under Knave 2e; the rules are put back", JSON.stringify({ editions: b.editions, restored }));
   });
 
+  await section("41a. Animals and vehicles (1.0.0, issue #2): a Mule's aisle row says what it carries; bought, it leaves the knave for a sheet of its own (one NPC, owned by the knave's players, filed with the party); a Dog stays a row; gear dragged on, overloaded in red; Belongs to moves the owners; Knave 1e's Donkey/Pack Horse the same.", async () => {
+    let r = null;
+    let restored = false;
+    try {
+      r = await gm.evaluate(async ([sys, scale]) => {
+        const ns = "base-knavery";
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        // Poll until fn() gives something, for at most ms (scaled like T()).
+        const until = async (fn, ms) => {
+          const end = Date.now() + ms * scale;
+          let v = fn();
+          while (!v && Date.now() < end) { await wait(100); v = fn(); }
+          return v;
+        };
+        const R = await import(`${sys}/rules.js`);
+        const M = await import(`${sys}/marketplace.js`);
+        const I = await import(`${sys}/i18n.js`);
+        const Party = await import(`${sys}/party.js`);
+        // Kept for the cleanup, which runs even when the part throws: the rules, the actors made, the chat before.
+        const keep = globalThis.knProbeTransport = {
+          rules: Object.fromEntries(R.RULE_KEYS.map((k) => [k, game.settings.get(ns, k)])),
+          actors: [], messages: game.messages.map((m) => m.id),
+        };
+        const { OBSERVER, OWNER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
+        const alice = game.users.getName("Alice");
+        const bob = game.users.getName("Bob");
+        const knave = await Actor.create({ name: "Probe Mule Knave", type: "character", ownership: { default: 0, [alice.id]: OWNER }, system: { coins: 1000 } });
+        keep.actors.push(knave.id);
+        const other = await Actor.create({ name: "Probe Mule Other", type: "character", ownership: { default: 0, [bob.id]: OWNER } });
+        keep.actors.push(other.id);
+        // The animals and vehicles that belong to the probe's two knaves; each remembered for the cleanup.
+        const carriers = () => game.actors.filter((a) => a.type === "npc" && a.system.role === "transport" && [knave.id, other.id].includes(a.system.employer));
+        const track = () => { for (const a of carriers()) if (!keep.actors.includes(a.id)) keep.actors.push(a.id); };
+        // The shop the sheet's Marketplace button opens: the window this step opened, never an older one.
+        const openShop = async () => {
+          const before = new Set(foundry.applications.instances.values());
+          await M.openMarketplace(knave);
+          return (await until(() => [...foundry.applications.instances.values()]
+            .find((a) => !before.has(a) && a.element?.classList.contains("knavery-marketplace")), 5000)) ?? null;
+        };
+        const shopRow = (shop, name) => shop?.element?.querySelector(`.mkt-row[data-name="${name}"]`) ?? null;
+        const rowText = (shop, name) => shopRow(shop, name)?.querySelector(".mkt-slots")?.textContent.trim() ?? null;
+        // Buy with the row's own button; the window frees it again once the purchase and its lead-out are both done.
+        const buy = async (shop, name) => {
+          const btn = shopRow(shop, name)?.querySelector(".mkt-buy");
+          if (!btn || btn.disabled) return false;
+          btn.click();
+          await wait(200);
+          return !!(await until(() => !btn.isConnected || !btn.disabled, 15000));
+        };
+        const out = { want50: I.P("KNAVERY.Market.Carries", 50) };
+        track();
+        out.before = carriers().length;
+
+        // Knave 2e: the Mule's row, the purchase, the NPC it makes; the Dog's row and purchase.
+        await R.applyRules("2e");
+        let shop = await openShop();
+        await until(() => shopRow(shop, "mule") && shopRow(shop, "dog"), 5000);
+        out.shop2e = !!shop;
+        out.muleRow = rowText(shop, "mule");
+        out.muleImg = shopRow(shop, "mule")?.querySelector(".mkt-img")?.getAttribute("src") ?? null;
+        out.dogRow = rowText(shop, "dog");
+        out.dogCarries = !!shopRow(shop, "dog")?.querySelector(".mkt-carries");
+        const coins0 = knave._source.system.coins;
+        out.boughtMule = await buy(shop, "mule");
+        // The last write is the row's delete, after the NPC is made; a second NPC would have shown within the wait.
+        await until(() => carriers().length && !knave.items.some((i) => i.name === "Mule"), 10000);
+        await wait(1000 * scale);
+        track();
+        const mules = carriers();
+        const mule = mules[0] ?? null;
+        if (mule) await until(() => mule.sheet.rendered, 5000);
+        out.mule = mule ? {
+          n: mules.length, name: mule.name, role: mule.system.role, capacity: mule.system.capacity, slotsMax: mule.system.slotsMax,
+          hp: [mule.system.hp.value, mule.system.hp.max], link: mule.prototypeToken.actorLink === true,
+          friendly: mule.prototypeToken.disposition === CONST.TOKEN_DISPOSITIONS.FRIENDLY,
+          art: !!out.muleImg && mule.img === out.muleImg && mule.prototypeToken.texture.src === out.muleImg,
+          observer: mule.ownership.default === OBSERVER, aliceOwns: mule.ownership[alice.id] === OWNER, bobOwns: mule.testUserPermission(bob, "OWNER"),
+          employer: mule.system.employer === knave.id, folder: mule.folder?.id ?? null, party: Party.partyFolder()?.id ?? null,
+          sheet: mule.sheet.rendered, tab: mule.sheet.tabGroups.primary ?? null,
+        } : { n: mules.length };
+        out.coins = { before: coins0, after: knave._source.system.coins };
+        out.muleRowLeft = knave.items.some((i) => i.name === "Mule");
+        out.boughtDog = await buy(shop, "dog");
+        await until(() => knave.items.some((i) => i.name === "Dog"), 10000);
+        await wait(1000 * scale);
+        track();
+        out.dog = { row: knave.items.some((i) => i.name === "Dog"), carriers: carriers().length };
+        await shop?.close();
+
+        if (mule) {
+          // Rations dragged from the knave onto the mule: moved, as between any two sheets the user owns.
+          const [rations, anvil] = await knave.createEmbeddedDocuments("Item", [
+            { name: "Probe Mule Rations", type: "item", system: { slots: 1, quantity: 1 } },
+            { name: "Probe Mule Anvil", type: "item", system: { slots: 60 } },
+          ], { knNoLog: true });
+          await mule.sheet._onDropItem(new DragEvent("drop"), rations);
+          await until(() => mule.items.getName("Probe Mule Rations") && !knave.items.getName("Probe Mule Rations"), 5000);
+          out.rations = { onMule: !!mule.items.getName("Probe Mule Rations"), leftKnave: !knave.items.getName("Probe Mule Rations") };
+          // Past what it carries: allowed, and the Inventory's count turns red.
+          await mule.sheet._onDropItem(new DragEvent("drop"), anvil);
+          await until(() => mule.items.getName("Probe Mule Anvil") && !knave.items.getName("Probe Mule Anvil"), 5000);
+          await mule.sheet.render({ force: true });
+          await until(() => mule.sheet.rendered, 5000);
+          mule.sheet.changeTab("inventory", "primary");
+          const count = () => mule.sheet.element?.querySelector(".knavery-page-inventory .summary-slots") ?? null;
+          await until(() => count()?.classList.contains("peril"), 5000);
+          out.overload = {
+            onMule: !!mule.items.getName("Probe Mule Anvil"), used: mule.calcSlotsUsed(), max: mule.system.slotsMax,
+            text: count()?.textContent.replace(/\s+/g, " ").trim() ?? null, peril: !!count()?.classList.contains("peril"),
+            want: game.i18n.format("KNAVERY.SlotsUsed", { used: mule.calcSlotsUsed(), max: mule.system.slotsMax }),
+          };
+          // A sword and mail the knave wore, dragged on: carried, not worn. They arrive unequipped, their rows have no
+          // d20 and no fist, and the mule's AC stays what is typed.
+          const [sword, mail] = await knave.createEmbeddedDocuments("Item", [
+            { name: "Probe Mule Sword", type: "weapon", system: { damage: "d6", equipped: true } },
+            { name: "Probe Mule Mail", type: "armor", system: { points: 2, equipped: true } },
+          ], { knNoLog: true });
+          await mule.sheet._onDropItem(new DragEvent("drop"), sword);
+          await mule.sheet._onDropItem(new DragEvent("drop"), mail);
+          await until(() => mule.items.getName("Probe Mule Mail") && !knave.items.getName("Probe Mule Mail"), 5000);
+          await mule.sheet.render({ force: true });
+          await until(() => mule.sheet.rendered, 5000);
+          mule.sheet.changeTab("inventory", "primary");
+          const gearRow = (name) => {
+            const id = mule.items.getName(name)?.id;
+            return id ? mule.sheet.element?.querySelector(`.knavery-page-inventory .knavery-items-list-row[data-item-id="${id}"]`) ?? null : null;
+          };
+          await until(() => gearRow("Probe Mule Sword") && gearRow("Probe Mule Mail"), 5000);
+          const mSword = mule.items.getName("Probe Mule Sword");
+          const mMail = mule.items.getName("Probe Mule Mail");
+          out.worn = {
+            onMule: !!mSword && !!mMail, rows: !!gearRow("Probe Mule Sword") && !!gearRow("Probe Mule Mail"),
+            equipped: [mSword?.system.equipped ?? null, mMail?.system.equipped ?? null],
+            d20: !!gearRow("Probe Mule Sword")?.querySelector('[data-action="attack"]'),
+            fists: ["Probe Mule Sword", "Probe Mule Mail"].filter((n) => gearRow(n)?.querySelector(".item-toggle-equipped")).length,
+            ac: mule.system.ac, typed: mule.system.armorClass,
+          };
+          // Belongs to, from the mule's own sheet: the GM picks the other knave, and the owners follow it.
+          mule.sheet.changeTab("knave", "primary");
+          const sel = await until(() => mule.sheet.element?.querySelector("select.kn-belongs-to"), 5000);
+          out.belongs = { select: !!sel, disabled: !!sel?.disabled, option: !!sel?.querySelector(`option[value="${other.id}"]`) };
+          if (sel && out.belongs.option) { sel.value = other.id; sel.dispatchEvent(new Event("change", { bubbles: true })); }
+          // The ownership rewrite is the last write, after the employer's.
+          await until(() => mule.system.employer === other.id && mule.ownership[bob.id] === OWNER && mule.ownership[alice.id] === undefined, 10000);
+          Object.assign(out.belongs, {
+            employer: mule.system.employer === other.id, bobOwns: mule.ownership[bob.id] === OWNER, aliceGone: mule.ownership[alice.id] === undefined,
+            observer: mule.ownership.default === OBSERVER,
+          });
+          await mule.sheet.close();
+        }
+
+        // Knave 1e's price list: the Donkey/Pack Horse makes the same capacity-50 animal.
+        await R.applyRules("1e");
+        shop = await openShop();
+        const DONKEY = "donkey/pack horse";
+        await until(() => shopRow(shop, DONKEY), 5000);
+        out.shop1e = !!shop;
+        out.donkeyRow = rowText(shop, DONKEY);
+        const n1 = carriers().length;
+        out.boughtDonkey = await buy(shop, DONKEY);
+        await until(() => carriers().length > n1 && !knave.items.some((i) => i.name === "Donkey/Pack Horse"), 10000);
+        await wait(1000 * scale);
+        track();
+        const donkeys = carriers().filter((a) => a.name === "Donkey/Pack Horse");
+        out.donkey = {
+          n: donkeys.length, capacity: donkeys[0]?.system.capacity ?? null, aliceOwns: donkeys[0]?.ownership[alice.id] === OWNER,
+          rowLeft: knave.items.some((i) => i.name === "Donkey/Pack Horse"),
+        };
+        await shop?.close();
+        return out;
+      }, [SYS, TIME_SCALE]);
+    } finally {
+      // The rules put back; the shop closed; every actor the part made, and every chat card since it began, deleted.
+      restored = await gm.evaluate(async ([sys, scale]) => {
+        const ns = "base-knavery";
+        const keep = globalThis.knProbeTransport;
+        if (!keep) return false;
+        const R = await import(`${sys}/rules.js`);
+        for (const app of [...foundry.applications.instances.values()]) if (app.element?.classList.contains("knavery-marketplace")) await app.close();
+        for (const [k, v] of Object.entries(keep.rules)) if (game.settings.get(ns, k) !== v) await game.settings.set(ns, k, v);
+        for (const a of game.actors) {
+          if (a.type === "npc" && a.system.role === "transport" && keep.actors.includes(a.system.employer) && !keep.actors.includes(a.id)) keep.actors.push(a.id);
+        }
+        for (const id of keep.actors) {
+          const a = game.actors.get(id);
+          await a?.sheet?.close();
+          await a?.delete();
+        }
+        // Twice: a change-log card for the last move may land just after the first sweep.
+        for (let i = 0; i < 2; i++) {
+          const fresh = game.messages.filter((m) => !keep.messages.includes(m.id)).map((m) => m.id);
+          if (fresh.length) await ChatMessage.implementation.deleteDocuments(fresh);
+          await new Promise((res) => setTimeout(res, 500 * scale));
+        }
+        delete globalThis.knProbeTransport;
+        return R.RULE_KEYS.every((k) => game.settings.get(ns, k) === keep.rules[k]) && keep.actors.every((id) => !game.actors.has(id))
+          && game.messages.every((m) => keep.messages.includes(m.id));
+      }, [SYS, TIME_SCALE]).catch(() => false);
+    }
+    const a = r ?? {};
+    const m = a.mule ?? {};
+    ok(a.shop2e && a.muleRow === a.want50 && a.dogRow !== null && a.dogRow !== a.want50 && !a.dogCarries,
+      "Knave 2e: the Mule's aisle row reads \"carries 50 slots\"; the Dog's row (no capacity) keeps its ordinary slots",
+      JSON.stringify({ shop: a.shop2e, mule: a.muleRow, dog: a.dogRow, dogCarries: a.dogCarries, want: a.want50 }));
+    ok(a.boughtMule && m.n === 1 && a.before === 0 && m.role === "transport" && m.capacity === 50 && m.slotsMax === 50
+      && m.hp?.[0] === 0 && m.hp[1] === 0 && m.link && m.friendly && m.art,
+    "buying the Mule through the shop makes exactly one NPC: an animal or vehicle carrying 50, HP 0/0, a linked Friendly token with the item's picture",
+    JSON.stringify({ bought: a.boughtMule, before: a.before, mule: m, img: a.muleImg }));
+    ok(m.observer && m.aliceOwns && !m.bobOwns && m.employer && m.party && m.folder === m.party,
+      "the mule belongs to the knave: Observer for all, its player (Alice) Owner, Bob not, filed in the Party folder",
+      JSON.stringify({ observer: m.observer, aliceOwns: m.aliceOwns, bobOwns: m.bobOwns, employer: m.employer, folder: m.folder, party: m.party }));
+    ok(a.coins?.before - a.coins?.after === 30 && a.muleRowLeft === false && m.sheet && m.tab === "inventory",
+      "the knave pays 30 coins and keeps no Mule row; the mule's sheet opens on its Inventory page",
+      JSON.stringify({ coins: a.coins, rowLeft: a.muleRowLeft, sheet: m.sheet, tab: m.tab }));
+    ok(a.boughtDog && a.dog?.row && a.dog.carriers === 1, "buying a Dog leaves a Dog row on the knave and makes no actor", JSON.stringify({ bought: a.boughtDog, dog: a.dog }));
+    ok(a.rations?.onMule && a.rations.leftKnave, "Rations dragged onto the mule's sheet move from the knave to the mule", JSON.stringify(a.rations));
+    ok(a.overload?.onMule && a.overload.used > a.overload.max && a.overload.text === a.overload.want && a.overload.peril,
+      "loading past its capacity is allowed, and the mule's Inventory count shows it in red", JSON.stringify(a.overload));
+    ok(a.worn?.onMule && a.worn.rows && a.worn.equipped[0] === false && a.worn.equipped[1] === false && !a.worn.d20
+      && a.worn.fists === 0 && a.worn.ac === a.worn.typed,
+    "a sword and mail the knave wore, dragged onto the mule, arrive unequipped: no d20 or fist on their rows, and the mule's AC stays as typed",
+    JSON.stringify(a.worn));
+    ok(a.belongs?.select && !a.belongs.disabled && a.belongs.option && a.belongs.employer && a.belongs.bobOwns
+      && a.belongs.aliceGone && a.belongs.observer,
+    "the GM sets Belongs to another knave on the mule's sheet: that knave's player (Bob) owns it now, Alice no longer, everyone else observes",
+    JSON.stringify(a.belongs));
+    ok(a.shop1e && a.donkeyRow === a.want50 && a.boughtDonkey && a.donkey?.n === 1 && a.donkey.capacity === 50
+      && a.donkey.aliceOwns && a.donkey.rowLeft === false,
+    "Knave 1e: the Donkey/Pack Horse row reads \"carries 50 slots\", and buying it makes one capacity-50 animal Alice owns, its row gone",
+    JSON.stringify({ shop: a.shop1e, row: a.donkeyRow, bought: a.boughtDonkey, donkey: a.donkey }));
+    ok(restored, "the rules are put back, and every actor and chat card the part made is deleted", JSON.stringify({ restored }));
+  });
+
   // Cleanup.
   await gm.evaluate(async (tables) => {
     for (const app of [...foundry.applications.instances.values()]) if (app.id !== "sidebar") app.close?.();

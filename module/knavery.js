@@ -40,6 +40,7 @@ import { L, registerI18nHelpers } from "./i18n.js";
 import { dutyMode, dutySettled, isDutyGM, isDutyTab, startDutyElection } from "./duty.js";
 import { bindHazardCard, endTurn, registerClockSetting } from "./hazard.js";
 import { bindMoraleCard, checkBreakingPoints, payWage, rally } from "./hirelings.js";
+import { registerTransport } from "./transport.js";
 
 Hooks.once("init", () => {
   console.log("Base Knavery | init");
@@ -74,6 +75,8 @@ Hooks.once("init", () => {
   onSocket("applyDamage", handleApplyDamage);
   registerOfferSocket();
   registerCreationSocket();
+  // An animal or vehicle led out to its own sheet (socket action leadOutTransport), and its owners following Belongs to.
+  registerTransport();
   registerPortraitShow();
   registerRequestSocket();
   registerPartyRefresh();

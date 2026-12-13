@@ -11,11 +11,15 @@
  * A world on Knave 1e's price list (rule `price-list`) shops the "Market 1e: <Aisle>" tables
  * instead, in copper (Knave 1.0 p3, CC BY 4.0). A row flagged `base-knavery.service` (a bed, a
  * meal, a house) only takes the coins: nothing goes in the inventory.
+ *
+ * An animal or vehicle with a capacity (a mule, a cart) reads "carries N slots" on its row, and once it
+ * lands on a character the duty GM leads it out to its own sheet (transport.js, 1.0.0).
  */
 import { FLAG_SCOPE, MARKET_1E_PREFIX, MARKET_PREFIX, SETTINGS_NS, SYS_PATH } from "./config.js";
 import { usesPrices1e } from "./rules.js";
 import { findTablesByPrefix, isPlaceholder, plainText, resultText } from "./compendium.js";
 import { slotsForItem } from "./documents/actor.js";
+import { isCarrier, requestLeadOut } from "./transport.js";
 import { esc, F, L, P } from "./i18n.js";
 
 const { DialogV2 } = foundry.applications.api;
@@ -84,7 +88,7 @@ const linkedDocuments = async (results) => {
   return found;
 };
 
-/** Resolve an aisle's rows to {name, img, price, data, slots}. */
+/** Resolve an aisle's rows to {name, img, price, data, slots, carries}: `carries` is an animal's or vehicle's capacity, else 0. */
 export const aisleStock = async (table) => {
   const rows = [];
   const linked = await linkedDocuments(table.results);
@@ -110,6 +114,7 @@ export const aisleStock = async (table) => {
       data,
       service,
       slots: service ? 0 : (item ? slotsForItem(item) : 1),
+      carries: isCarrier(item) ? Math.floor(Number(item.system.capacity)) : 0,
       description: item?.system?.description ?? r.description ?? "",
     });
   }
@@ -142,8 +147,9 @@ const acquire = async (actor, data, pay, { service = false } = {}) => {
   // The coins go first: an item handed over before a payment that then failed
   // was free. If the item cannot be added, the coins come back.
   if (pay && cost) await actor.update({ "system.coins": coins - cost }, { knNoLog: true });
+  let landed = [];
   try {
-    if (!service) await actor.addItems([data], { knNoLog: pay });
+    if (!service) landed = await actor.addItems([data], { knNoLog: pay });
   } catch (err) {
     if (pay && cost) await actor.update({ "system.coins": actor._source.system.coins + cost }, { knNoLog: true });
     throw err;
@@ -156,6 +162,11 @@ const acquire = async (actor, data, pay, { service = false } = {}) => {
     });
   }
   if (actor.overburdened) ui.notifications.warn("KNAVERY.Notify.Overburdened", { format: { name: actor.name } });
+  // An animal or vehicle that carries slots goes to its own sheet: the duty GM leads the row out (transport.js). Only
+  // the row's uuid travels, never the price; with no GM online the row waits on the sheet with its Lead out control.
+  if (actor.type === "character") {
+    for (const item of landed ?? []) if (isCarrier(item)) await requestLeadOut(item);
+  }
   return true;
 };
 
@@ -176,7 +187,8 @@ export const openMarketplace = async (actor) => {
     return `<div class="mkt-row" data-idx="${idx}" data-cost="${row.price}" data-name="${esc(row.name.toLowerCase())}">
       <div class="mkt-line">
         <div class="mkt-row-main"><img class="mkt-img" src="${esc(row.img)}" alt="" /><span class="mkt-name">${esc(row.name)}</span></div>
-        <span class="mkt-slots">${row.service ? esc(L("KNAVERY.Market.Service")) : esc(P("KNAVERY.NSlots", row.slots))}</span>
+        ${row.carries > 0 ? `<span class="mkt-slots mkt-carries">${esc(P("KNAVERY.Market.Carries", row.carries))}</span>`
+    : `<span class="mkt-slots">${row.service ? esc(L("KNAVERY.Market.Service")) : esc(P("KNAVERY.NSlots", row.slots))}</span>`}
         <span class="mkt-cost"><i class="fas fa-coins"></i> ${row.price}</span>
         <span class="mkt-actions">
           <button type="button" class="mkt-buy" data-idx="${idx}">${L("KNAVERY.Market.Buy")}</button>

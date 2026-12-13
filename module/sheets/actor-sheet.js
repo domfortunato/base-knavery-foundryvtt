@@ -34,6 +34,7 @@ import { placeRail, placeRailSoon } from "./tab-rail.js";
 import { enrichForSheet } from "../clean-html.js";
 import { isLight } from "../hazard.js";
 import { blessingCount, blessingOn, hasBlessing, setBlessing } from "../relics.js";
+import { isCarrier, isTransport, requestLeadOut } from "../transport.js";
 import { F, L, listOf } from "../i18n.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -66,6 +67,8 @@ const TABS = {
   description: { label: "KNAVERY.Tab.Description", icon: "fa-solid fa-feather" },
 };
 const NPC_KNAVE_TAB = { label: "KNAVERY.Tab.Npc", icon: "fa-solid fa-dragon" };
+/** An animal's or vehicle's first page (transport.js): no creature, a carrier. */
+const TRANSPORT_KNAVE_TAB = { label: "KNAVERY.Role.transport", icon: "fa-solid fa-horse" };
 const TAB_IDS = {
   character: ["knave", "inventory", "growth", "description"],
   npc: ["knave", "inventory", "description"],
@@ -198,6 +201,8 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
       // The owner's or the GM's, on a sheet they cannot edit too (a link, never disabled); a reader gets no link.
       itemShowChat: ownerRoll(KnaveryActorSheet.#onItemShowChat),
       itemGive: owned(KnaveryActorSheet.#onItemGive),
+      // An animal or vehicle on a character's sheet, to its own sheet (transport.js): the owner's or the GM's.
+      itemLeadOut: owned(KnaveryActorSheet.#onItemLeadOut),
       itemShop: owned(KnaveryActorSheet.#onItemShop),
       itemSell: owned(KnaveryActorSheet.#onItemSell),
       itemRepair: owned(KnaveryActorSheet.#onItemRepair),
@@ -259,7 +264,10 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
     const base = super._getTabsConfig(group);
     if (group !== "primary" || !base) return base;
     const ids = TAB_IDS[this.actor.type] ?? TAB_IDS.character;
-    const tabFor = (id) => (id === "knave" && this.actor.type === "npc" ? NPC_KNAVE_TAB : TABS[id]);
+    const tabFor = (id) => {
+      if (id !== "knave" || this.actor.type !== "npc") return TABS[id];
+      return isTransport(this.actor) ? TRANSPORT_KNAVE_TAB : NPC_KNAVE_TAB;
+    };
     return { ...base, tabs: ids.map((id) => ({ id, ...tabFor(id) })) };
   }
 
@@ -393,6 +401,8 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
     const actor = this.actor;
     const s = actor.system;
     const isChar = actor.type === "character";
+    // An animal or vehicle (transport.js): HP, AC and what it carries, no morale, attacks, checks or wage.
+    const carrier = isTransport(actor);
     const gen = s.generationEnabled === true && this._mayRandomize() && this.isEditable;
     const layout = actor.slotLayout();
     const coinSlotStart = 1 + Math.max(0, ...[...layout.values()].map((l) => l.last ?? 0));
@@ -415,8 +425,11 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
         slotLabel: slots === 0 ? "—" : (pos?.first === pos?.last ? `${pos.first}` : `${pos.first}–${pos.last}`),
         wounded: pos?.wounded ?? false,
         broken: item.system.broken,
-        canAttack: item.type === "weapon" && item.system.equipped,
-        canCast: item.type === "spellbook",
+        // An animal or vehicle carries gear and never wields, wears or casts it: no d20, no hand, and a fist only to
+        // take off what it wore before it became one (KnaveryItem._preCreate unequips what arrives on it).
+        canAttack: !carrier && item.type === "weapon" && item.system.equipped,
+        canEquip: item.system.isEquipable && (!carrier || item.system.equipped),
+        canCast: !carrier && item.type === "spellbook",
         castToday: item.type === "spellbook" && item.system.castToday,
         badge: itemBadge(item),
         canLight: isLight(item),
@@ -427,6 +440,8 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
         blessed: isChar && blessingOn(item),
         blessingText: hasBlessing(item) ? item.system.blessing.trim() : "",
         canGive: this.isEditable && canOfferItem(item),
+        // A mule or cart still a line on a character's sheet: Lead out to its own sheet (transport.js refuses the rest).
+        canLeadOut: isChar && this.isEditable && isCarrier(item),
         // Selling follows the player shop's switch (user, 2026-11-14): half price, treasure in full.
         canSell: isChar && this.isEditable && !playerMarketClosed() && canSell(item),
         treasure: item.system.treasure,
@@ -464,7 +479,9 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
     else if (isChar && s.unconscious) banners.push({ key: "critical", icon: "fa-bed", label: L("KNAVERY.Status.Unconscious"), text: L("KNAVERY.Status.UnconsciousText") });
     else if (isChar && s.hp.value <= 0) banners.push({ key: "critical", icon: "fa-heart-crack", label: L("KNAVERY.Status.NoHp"), text: L("KNAVERY.Status.NoHpText") });
     if (isChar && items.some((i) => i.wounded)) banners.push({ key: "wounded", icon: "fa-droplet", label: L("KNAVERY.Status.Wounded"), text: L("KNAVERY.Status.WoundedText") });
-    if (actor.overburdened) banners.push({ key: "overburdened", icon: "fa-weight-hanging", label: L("KNAVERY.Status.Overburdened"), text: L("KNAVERY.Status.OverburdenedText") });
+    // An animal or vehicle loaded past its capacity is allowed and shown the same way (user ruling 2026-12-12).
+    const overburdened = actor.overburdened || actor.overloaded;
+    if (overburdened) banners.push({ key: "overburdened", icon: "fa-weight-hanging", label: L("KNAVERY.Status.Overburdened"), text: L("KNAVERY.Status.OverburdenedText") });
 
     // Careers change at creation only: players in Char Gen Mode at level 1; the GM in Char Gen Mode at any level.
     const careerEdit = gen && isChar && mayEditCareers(actor);
@@ -556,7 +573,8 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
       woundRows: isChar ? Array.from({ length: s.wounds ?? 0 }, (_, i) => i) : [],
       slotsUsed,
       slotsMax: s.slotsMax,
-      overburdened: actor.overburdened,
+      overburdened,
+      isTransport: carrier,
       banners,
       careers,
       showCareers: isChar && (usesCareers() || careers.length > 0),
@@ -582,8 +600,10 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
       traitsCollapsed: this.#traitsCollapsed,
       showShop: isChar && this.isEditable && !playerMarketClosed(),
       roles: NPC_ROLES.map((r) => ({ value: r, label: L(`KNAVERY.Role.${r}`) })),
-      // A hireling's employer: the player characters (hirelings.js pays the wage from them).
-      employers: isChar ? [] : game.actors.filter((a) => a.type === "character" && a.hasPlayerOwner)
+      // A hireling's employer (hirelings.js pays the wage from them), an animal's or vehicle's knave: the player
+      // characters, and the one already chosen. Only the GM changes it (edit-gates.js); players see it disabled.
+      employers: isChar ? [] : game.actors.filter((a) => a.type === "character"
+        && (a.hasPlayerOwner || a.id === actor._source.system.employer))
         .map((a) => ({ id: a.id, name: a.name, selected: a.id === actor._source.system.employer })),
       enrichedNotes: await enrichForSheet(s.notes ?? "", { relativeTo: actor, secrets: actor.isOwner }),
       enrichedBio: await enrichForSheet(s.biography ?? s.description ?? "", { relativeTo: actor, secrets: actor.isOwner }),
@@ -936,7 +956,8 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
 
   /** A weapon's own d20 (Inventory, NPCs) attacks with it; the character's Attack button asks which weapon. */
   static async #onAttack(_event, target) {
-    if (!this.actor.isOwner) return;
+    // An animal or vehicle never attacks (its sheet shows no d20; transport.js).
+    if (!this.actor.isOwner || isTransport(this.actor)) return;
     const id = target.closest("[data-item-id]")?.dataset.itemId;
     if (!id) return openAttack(this.actor);
     const item = this.actor.items.get(id);
@@ -950,6 +971,7 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
   }
 
   static async #onCastSpell(_event, target) {
+    if (isTransport(this.actor)) return;
     const item = this.actor.items.get(target.closest("[data-item-id]")?.dataset.itemId);
     if (item) await castSpell(this.actor, item);
   }
@@ -1055,7 +1077,9 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
 
   static async #onItemToggleEquipped(_event, target) {
     const item = this.#itemFrom(target);
-    if (item) await item.update({ "system.equipped": !item.system.equipped });
+    // An animal or vehicle wears nothing: it may only take off what it wore before it became one.
+    if (!item || (isTransport(this.actor) && !item.system.equipped)) return;
+    await item.update({ "system.equipped": !item.system.equipped });
   }
 
   /** A torch, candle or lantern lit or put out. */
@@ -1100,6 +1124,13 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
   static async #onItemGive(_event, target) {
     const item = this.#itemFrom(target);
     if (item) await promptOfferTarget(item);
+  }
+
+  /** Lead out: a character's mule or cart becomes its own sheet, made by the duty GM (transport.js checks the sender). */
+  static async #onItemLeadOut(_event, target) {
+    const item = this.#itemFrom(target);
+    if (!item || this.actor.type !== "character" || !isCarrier(item)) return;
+    await requestLeadOut(item);
   }
 
   static async #onItemShop() {

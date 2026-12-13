@@ -43,6 +43,15 @@
   switches off by itself. A relic given away or moved to another sheet arrives switched off, its Blessing kept.
   Knave 2e (p32) chooses blessings each morning; the switch works at any time, and its tooltip says so. Post to
   chat shows a relic's Blessing.
+- **Animals and vehicles carry gear.** A mule, a horse, a cart or a boat reads "carries N slots" in the
+  marketplace. Bought, it leaves the knave's Inventory for a sheet of its own (an NPC of the new role Animal or
+  vehicle) with that many slots, filed in the Party folder: the knave's players own it and everyone else can read
+  it. Drag gear onto it and back (it carries what it gets and never wields or wears it); loading it past its
+  capacity is allowed, and its count turns red. Its Belongs to is the GM's to change, and its owners follow. Its HP
+  start blank for the GM to set. A row bought while no GM is online waits on the sheet with a Lead out control.
+  Animals that carry nothing (a dog, a goat) stay rows. Knave 1e's price list gives no capacities (p3), so its pack
+  beasts, horses, carts and boats take those of the nearest Knave 2e entries (p38): this system's own mapping. Only
+  a GM changes any NPC's employer now.
 
 ## 0.4.4
 

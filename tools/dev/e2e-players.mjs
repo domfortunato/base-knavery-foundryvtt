@@ -27,6 +27,10 @@
  *      blessing on from her own sheet and is refused the second, with a
  *      warning naming CHA; the change log records her switch; Bob reads the
  *      Blessed tag on her sheet but gets no switch.
+ *  11. Animals and vehicles (1.0.0): Alice buys a mule from her own client;
+ *      one animal is made, its sheet opens for her, she owns it and Bob
+ *      observes it; she drags a ration onto it; Bob's forged Lead out for a
+ *      cart on her knave makes nothing, and hers then makes it.
  */
 import path from "node:path";
 import fs from "node:fs";
@@ -542,6 +546,165 @@ ok(rs.first && rs.lampOn && rs.second && rs.keyOn === false && rs.warned?.some((
   "Alice (CHA 1) switches one relic's blessing on from her own sheet, and the second is refused with a warning naming CHA", JSON.stringify(rs));
 ok(rs.logged, "Alice's switch reaches the change log as a blessing switched on", JSON.stringify({ logged: rs.logged }));
 ok(rs.bobView?.toggles === 0 && rs.bobView.tag, "Bob, reading Alice's sheet, sees the Blessed tag but no switch", JSON.stringify(rs.bobView));
+
+// 11. Animals and vehicles (1.0.0, issue #2): Alice buys a mule (Knave 1e's Donkey/Pack Horse on that price list) from
+// her own client; one animal is made, with a sheet of its own that she owns and Bob observes; she drags a ration onto
+// it; Bob's forged Lead out for a cart on her knave makes nothing, and her own Lead out then makes it. Her coins and
+// the shop switch are put back; every animal, row and chat card the step made is deleted.
+const MODS = "/systems/base-knavery/module";
+const haul = await gm.evaluate(async (a) => {
+  const ns = "base-knavery";
+  const actor = game.actors.get(a);
+  const keep = { coins: actor._source.system.coins, shop: game.settings.get(ns, "allow-player-marketplace"), messages: game.messages.map((m) => m.id) };
+  await game.settings.set(ns, "allow-player-marketplace", true);
+  await actor.update({ "system.coins": 1000 }, { knNoLog: true });
+  const [ration, cart] = await actor.createEmbeddedDocuments("Item", [
+    { name: "Probe Mule Ration", type: "item", system: { slots: 1, quantity: 1 } },
+    { name: "Probe Cart", type: "transport", system: { capacity: 200 } },
+  ], { knNoLog: true });
+  return { keep, ration: ration.id, cart: cart.id, cartUuid: cart.uuid };
+}, ids.a);
+/** The animals and vehicles that belong to Alice's knave and carry `name`, as the GM's client sees them. */
+const carriersNamed = (name) => gm.evaluate(([a, n]) => game.actors.filter((x) => x.type === "npc" && x.system.role === "transport"
+  && x.system.employer === a && x.name === n).map((x) => x.id), [ids.a, name]);
+let haulStep = null;
+try {
+  // Alice's shop, opened from her client once the switch has reached it: the window her step opened, its Buy button.
+  const bought = await alice.evaluate(async ([a, scale, mods]) => {
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+    const until = async (fn, ms) => {
+      const end = Date.now() + ms * scale;
+      let v = fn();
+      while (!v && Date.now() < end) { await wait(100); v = fn(); }
+      return v;
+    };
+    await until(() => game.settings.get("base-knavery", "allow-player-marketplace") === true, 10000);
+    const M = await import(`${mods}/marketplace.js`);
+    const before = new Set(foundry.applications.instances.values());
+    await M.openMarketplace(game.actors.get(a));
+    const shop = await until(() => [...foundry.applications.instances.values()]
+      .find((x) => !before.has(x) && x.element?.classList.contains("knavery-marketplace")), 5000);
+    const row = await until(() => shop?.element?.querySelector('.mkt-row[data-name="mule"], .mkt-row[data-name="donkey/pack horse"]'), 5000);
+    const btn = row?.querySelector(".mkt-buy");
+    const name = row?.querySelector(".mkt-name")?.textContent.trim() ?? null;
+    if (!btn || btn.disabled) { await shop?.close(); return { shop: !!shop, row: !!row, name, clicked: false }; }
+    btn.click();
+    await wait(200);
+    const freed = !!(await until(() => !btn.isConnected || !btn.disabled, 15000));
+    await shop.close();
+    return { shop: true, row: true, name, clicked: true, freed };
+  }, [ids.a, TIME_SCALE, MODS]);
+  // The duty GM makes the animal, then deletes the row: the last write.
+  const made = bought.name ? await gm.waitForFunction(([a, n]) => game.actors.some((x) => x.type === "npc" && x.system.role === "transport"
+    && x.system.employer === a && x.name === n) && !game.actors.get(a).items.some((i) => i.name === n),
+  [ids.a, bought.name], { timeout: T(15000) }).then(() => true, () => false) : false;
+  await gm.waitForTimeout(T(1500));
+  const muleIds = bought.name ? await carriersNamed(bought.name) : [];
+  const mule = muleIds.length ? await gm.evaluate((id) => {
+    const m = game.actors.get(id);
+    const al = game.users.getName("Alice"); const bo = game.users.getName("Bob");
+    return { id, aliceOwns: m.testUserPermission(al, "OWNER"), bobObserves: m.testUserPermission(bo, "OBSERVER"), bobOwns: m.testUserPermission(bo, "OWNER") };
+  }, muleIds[0]) : null;
+  // Its sheet opens on Alice's client, on its Inventory page.
+  const aliceSheet = mule ? await alice.waitForFunction((id) => game.actors.get(id)?.sheet?.rendered, mule.id, { timeout: T(10000) })
+    .then(() => alice.evaluate((id) => ({ open: true, tab: game.actors.get(id).sheet.tabGroups.primary ?? null }), mule.id), () => ({ open: false })) : { open: false };
+  // Alice drags the ration from her knave onto the mule, from her own client. Only once she owns it, and bounded: a
+  // drop on a sheet she does not own becomes an offer whose window nobody answers.
+  const dragged = mule?.aliceOwns ? await alice.evaluate(async ([a, muleId, rationId, scale]) => {
+    const m = game.actors.get(muleId);
+    const ration = game.actors.get(a)?.items.get(rationId);
+    if (!m || !ration) return { dragged: false, found: { mule: !!m, ration: !!ration } };
+    const before = new Set(foundry.applications.instances.values());
+    const res = await Promise.race([
+      m.sheet._onDropItem(new DragEvent("drop"), ration).then(() => "done", (e) => `threw: ${e?.message ?? e}`),
+      new Promise((r) => setTimeout(() => r("timeout"), 10000 * scale)),
+    ]);
+    if (res === "timeout") {
+      for (const app of [...foundry.applications.instances.values()]) {
+        if (!before.has(app) && app instanceof foundry.applications.api.DialogV2) await app.close();
+      }
+    }
+    return { dragged: res === "done", res };
+  }, [ids.a, mule.id, haul.ration, TIME_SCALE]) : { dragged: false, skipped: "Alice does not own the mule" };
+  const rationMoved = dragged.dragged ? await gm.waitForFunction(([a, muleId]) => game.actors.get(muleId)?.items.getName("Probe Mule Ration")
+    && !game.actors.get(a).items.getName("Probe Mule Ration"), [ids.a, mule.id], { timeout: T(10000) }).then(() => true, () => false) : false;
+  // Bob, reading Alice's sheet: no Lead out on her cart's row; the control forged into it, the call, and the request
+  // sent straight down the socket make nothing.
+  const cartRow = (sel) => `${sel} .knavery-items-list-row[data-item-id="${haul.cart}"]`;
+  const bobSheet = await openSheet(bob, ids.a);
+  await bob.evaluate((id) => game.actors.get(id).sheet.changeTab("inventory", "primary"), ids.a);
+  await bob.waitForSelector(cartRow(bobSheet), { state: "attached", timeout: T(15000) }).catch(() => null);
+  const forged = await bob.evaluate(async ([s, row, uuid, mods]) => {
+    const links = document.querySelectorAll(`${s} [data-action="itemLeadOut"]`).length;
+    const el = document.querySelector(row);
+    const link = document.createElement("a");
+    link.dataset.action = "itemLeadOut";
+    el?.append(link);
+    link.click();
+    let call;
+    try {
+      const { requestLeadOut } = await import(`${mods}/transport.js`);
+      call = typeof requestLeadOut === "function" ? await requestLeadOut(fromUuidSync(uuid)) : "missing";
+    } catch (e) { call = `threw: ${e?.message ?? e}`; }
+    game.socket.emit("system.base-knavery", { action: "leadOutTransport", itemUuid: uuid });
+    return { links, clicked: !!el, call };
+  }, [bobSheet, cartRow(bobSheet), haul.cartUuid, MODS]);
+  await bob.waitForTimeout(T(3000));
+  const afterForge = { carts: (await carriersNamed("Probe Cart")).length,
+    rowStays: await gm.evaluate(([a, c]) => game.actors.get(a).items.has(c), [ids.a, haul.cart]) };
+  // Alice's own Lead out on the same row makes it.
+  const aliceView = await openSheet(alice, ids.a);
+  await alice.evaluate((id) => game.actors.get(id).sheet.changeTab("inventory", "primary"), ids.a);
+  await alice.waitForSelector(`${cartRow(aliceView)} [data-action="itemLeadOut"]`, { state: "attached", timeout: T(15000) }).catch(() => null);
+  const aliceLink = await alice.evaluate((s) => {
+    const el = document.querySelector(`${s} [data-action="itemLeadOut"]`);
+    el?.click();
+    return !!el;
+  }, cartRow(aliceView));
+  const cartMade = aliceLink ? await gm.waitForFunction(([a, c]) => game.actors.some((x) => x.type === "npc" && x.system.role === "transport"
+    && x.system.employer === a && x.name === "Probe Cart") && !game.actors.get(a).items.has(c),
+  [ids.a, haul.cart], { timeout: T(15000) }).then(() => true, () => false) : false;
+  await gm.waitForTimeout(T(1000));
+  const carts = (await carriersNamed("Probe Cart")).length;
+  haulStep = { bought, made, n: muleIds.length, mule, aliceSheet, dragged, rationMoved, forged, afterForge, aliceLink, cartMade, carts };
+} catch (e) {
+  // A wait that timed out fails the step's checks (with the reason) instead of ending the probe.
+  haulStep = { error: String(e?.message ?? e).split("\n")[0] };
+} finally {
+  await gm.evaluate(async ([a, b, keep]) => {
+    const ns = "base-knavery";
+    const actor = game.actors.get(a);
+    for (const x of game.actors.filter((y) => y.type === "npc" && y.system.role === "transport" && [a, b].includes(y.system.employer))) {
+      await x.sheet?.close();
+      await x.delete();
+    }
+    const rows = actor.items.filter((i) => ["Probe Mule Ration", "Probe Cart", "Mule", "Donkey/Pack Horse"].includes(i.name)).map((i) => i.id);
+    if (rows.length) await actor.deleteEmbeddedDocuments("Item", rows, { knNoLog: true });
+    await actor.update({ "system.coins": keep.coins }, { knNoLog: true });
+    await game.settings.set(ns, "allow-player-marketplace", keep.shop);
+    for (let i = 0; i < 2; i++) {
+      const fresh = game.messages.filter((m) => !keep.messages.includes(m.id)).map((m) => m.id);
+      if (fresh.length) await ChatMessage.implementation.deleteDocuments(fresh);
+      await new Promise((res) => setTimeout(res, 500));
+    }
+  }, [ids.a, ids.b, haul.keep]).catch(() => {});
+  for (const page of [alice, bob]) {
+    await page.evaluate(() => {
+      for (const app of [...foundry.applications.instances.values()]) if (app.element?.classList.contains("knavery-marketplace")) app.close();
+    }).catch(() => {});
+    await page.evaluate((id) => game.actors.get(id).sheet.close(), ids.a).catch(() => {});
+  }
+}
+const hs = haulStep ?? {};
+ok(hs.bought?.clicked && hs.made && hs.n === 1 && hs.mule?.aliceOwns && hs.mule.bobObserves && !hs.mule.bobOwns,
+  "Alice buys a mule from her own client: one animal is made, her row leaves her knave, Alice owns it and Bob observes it",
+  JSON.stringify({ error: hs.error, bought: hs.bought, made: hs.made, n: hs.n, mule: hs.mule }));
+ok(hs.aliceSheet?.open && hs.aliceSheet.tab === "inventory", "the mule's sheet opens on Alice's client, on its Inventory page", JSON.stringify(hs.aliceSheet));
+ok(hs.dragged?.dragged && hs.rationMoved, "Alice drags a ration from her knave onto the mule from her own client, and it moves", JSON.stringify({ dragged: hs.dragged, moved: hs.rationMoved }));
+ok(hs.forged?.links === 0 && hs.forged.clicked && hs.forged.call === false && hs.afterForge?.carts === 0 && hs.afterForge.rowStays
+  && hs.aliceLink && hs.cartMade && hs.carts === 1,
+"Bob finds no Lead out on Alice's cart, and his forged control, call and socket request make nothing, the row staying; Alice's own Lead out then makes one cart",
+JSON.stringify({ forged: hs.forged, afterForge: hs.afterForge, aliceLink: hs.aliceLink, cartMade: hs.cartMade, carts: hs.carts }));
 
 // Cleanup.
 await gm.evaluate(async () => {

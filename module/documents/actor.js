@@ -87,8 +87,9 @@ export class KnaveryActor extends Actor {
       .sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
   }
 
-  /** Armor points from worn armor: one per equipped, unbroken piece, max seven. */
+  /** Armor points from worn armor: one per equipped, unbroken piece, max seven. An animal or vehicle wears none. */
   calcArmorPoints() {
+    if (this.type === "npc" && this.system.role === "transport") return 0;
     const ap = this.items
       .filter((i) => i.type === "armor" && i.system.equipped && !i.system.broken)
       .reduce((n, i) => n + (i.system.points ?? 1), 0);
@@ -151,6 +152,11 @@ export class KnaveryActor extends Actor {
 
   get overburdened() {
     return this.type === "character" && this.calcSlotsUsed() > (this.system.slotsMax ?? 0);
+  }
+
+  /** An animal or vehicle loaded past its capacity: allowed, and its count shows red (user ruling 2026-12-12). */
+  get overloaded() {
+    return this.type === "npc" && this.system.role === "transport" && this.calcSlotsUsed() > (this.system.slotsMax ?? 0);
   }
 
   getRollData() {

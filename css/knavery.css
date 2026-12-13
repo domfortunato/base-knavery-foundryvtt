@@ -5164,3 +5164,12 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-item-sheet .item-stats .kn-blessing { grid-column: 1 / -1; }
 .knavery-roll-card.kind-item .card-item-blessing { margin: 2px 0 4px; font-style: italic; }
 .knavery-roll-card.kind-item .card-item-blessing i { margin-right: 2px; color: var(--kn-chat-accent); }
+
+/* ---- Animals and vehicles (transport.js, 1.0.0) ------------------------------------------- */
+/* An aisle row that carries gear says how much in place of its own slots; a knave's carrier row offers Lead out; an
+   animal or vehicle's sheet has no abilities, so its hint takes their place. Its count turns red through the strip's
+   own .peril when it is loaded past what it carries. */
+.marketplace .mkt-slots.mkt-carries { width: auto; min-width: 54px; }
+.knavery .item-lead-out { white-space: nowrap; }
+.knavery .kn-transport-hint .hint { white-space: normal; }
+.knavery .kn-belongs-to { min-width: 0; max-width: 160px; }

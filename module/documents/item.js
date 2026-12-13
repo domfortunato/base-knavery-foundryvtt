@@ -1,6 +1,7 @@
 /**
  * The Item document: default art per type, a few derived display flags, where an arriving row goes, and a relic's
- * blessing switched off when it arrives or loses its Blessing (relics.js).
+ * blessing switched off when it arrives or loses its Blessing (relics.js); gear landing on an animal or vehicle arrives
+ * unequipped (transport.js).
  */
 import { SYS_PATH } from "../config.js";
 import { hackBundle, INVENTORY_TYPES } from "./actor.js";
@@ -86,6 +87,9 @@ export class KnaveryItem extends Item {
     // away all pass through this, as do offers, the marketplace and compendium drops. A choice of this system's:
     // item-offer.js resets equip and quantity on its own copy, but this one place covers every way in.
     if (this._source.system?.blessingActive === true) update["system.blessingActive"] = false;
+    // Gear loaded onto an animal or vehicle (transport.js) is carried, not worn or wielded: it arrives unequipped.
+    const onCarrier = this.parent?.type === "npc" && this.parent.system?.role === "transport";
+    if (onCarrier && this._source.system?.equipped === true) update["system.equipped"] = false;
     if (!foundry.utils.isEmpty(update)) this.updateSource(update);
     return true;
   }

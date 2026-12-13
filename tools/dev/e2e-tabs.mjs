@@ -9,6 +9,7 @@
  *      relay on 127.0.0.1, which the browser trusts as it would https).
  *   2. Alice asks the GM for a character: one is made, not one a tab.
  *   3. A change made in the second tab posts one change-log card; an item added in the first, one.
+ *   3b. A lead-out request (Alice's, sent twice; the second GM tab's) makes one mule, one cart.
  *   4. The duty tab closes: the second takes over, and Alice's next character is made once.
  *   5. The lease (forced, as on plain http): the first tab holds it, the second answers for it when the
  *      first closes, and a new tab takes over a lease whose holder no longer answers.
@@ -114,6 +115,51 @@ before = await logs(A);
 await A.evaluate((id) => game.actors.get(id).createEmbeddedDocuments("Item", [{ name: "Probe Tabs Rope", type: "item" }]), ids.pc);
 const itemCards = await logged(A, before);
 ok(itemCards === 1, "an item added in the first tab posts one change-log card", `posted ${itemCards}`);
+
+// 3b. Animals and vehicles (1.0.0): a request to lead a mule out reaches both GM tabs, and one mule is made. Alice
+// sends hers twice for her knave's mule; the second GM tab asks for the cart, which only the duty tab may make.
+const rider = await A.evaluate(async () => {
+  const al = game.users.getName("Alice");
+  const pc = await Actor.create({ name: "Probe Tabs Rider", type: "character", ownership: { default: 0, [al.id]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER } });
+  const [mule, cart] = await pc.createEmbeddedDocuments("Item", [
+    { name: "Probe Tabs Mule", type: "transport", system: { capacity: 50 } },
+    { name: "Probe Tabs Cart", type: "transport", system: { capacity: 200 } },
+  ], { knNoLog: true });
+  return { pc: pc.id, mule: mule.uuid, cart: cart.uuid, messages: game.messages.map((m) => m.id) };
+});
+/** How many animals or vehicles named `name` belong to the rider, once the duty tab has had time to make a second. */
+const ledOut = async (name) => {
+  await A.waitForFunction(([pc, n]) => game.actors.some((a) => a.type === "npc" && a.system.employer === pc && a.name === n),
+    [rider.pc, name], { timeout: 15000 * TIME_SCALE }).catch(() => {});
+  await A.waitForTimeout(3000 * TIME_SCALE);
+  return A.evaluate(([pc, n]) => game.actors.filter((a) => a.type === "npc" && a.system.role === "transport"
+    && a.system.employer === pc && a.name === n).length, [rider.pc, name]);
+};
+let mules = 0;
+let carts = 0;
+let failed = null;
+try {
+  await alice.evaluate((uuid) => {
+    for (let i = 0; i < 2; i++) game.socket.emit("system.base-knavery", { action: "leadOutTransport", itemUuid: uuid });
+  }, rider.mule);
+  mules = await ledOut("Probe Tabs Mule");
+  await B.evaluate(async (uuid) => {
+    const { requestLeadOut } = await import("/systems/base-knavery/module/transport.js");
+    await requestLeadOut(fromUuidSync(uuid));
+  }, rider.cart);
+  carts = await ledOut("Probe Tabs Cart");
+} catch (e) {
+  failed = String(e?.message ?? e).split("\n")[0];
+} finally {
+  await A.evaluate(async (r) => {
+    const mine = game.actors.filter((a) => a.id === r.pc || (a.type === "npc" && a.system.employer === r.pc));
+    for (const a of mine) await a.delete();
+    const fresh = game.messages.filter((m) => !r.messages.includes(m.id)).map((m) => m.id);
+    if (fresh.length) await ChatMessage.implementation.deleteDocuments(fresh);
+  }, rider).catch(() => {});
+}
+ok(mules === 1, "with two GM tabs open, Alice's lead-out request, sent twice, makes one mule", `made ${mules}${failed ? `; threw ${failed}` : ""}`);
+ok(carts === 1, "the second GM tab's lead-out goes to the duty tab and makes one cart", `made ${carts}${failed ? `; threw ${failed}` : ""}`);
 
 // 4. The duty tab closes: the other takes over.
 await A.close();

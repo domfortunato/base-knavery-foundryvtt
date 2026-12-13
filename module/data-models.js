@@ -126,11 +126,21 @@ export class NpcData extends KnaveryActorData {
       coins: int(0),
       wounds: int(0),
       wage: int(0),
-      /** A hireling's employer (a character's id), who pays the wage; and when it is next due (world time). */
+      /**
+       * A hireling's employer (a character's id), who pays the wage; and when it is next due (world time). For a
+       * companion, the knave it follows; for an animal or vehicle, the knave it belongs to. Only a GM changes it.
+       */
       employer: str(),
       wageDue: new NumberField({ required: false, nullable: true, initial: null }),
       /** The wage is by the month (Knave 2e) or by the day (Knave 1e's henchmen, p3). */
       wagePeriod: new StringField({ required: true, initial: "month", choices: ["month", "day"] }),
+      /**
+       * An animal or vehicle (role "transport", transport.js): the slots it carries, the crew it needs and its speed,
+       * copied from its item when it was led out. `employer` names the knave it belongs to. Other NPCs read 0, 0, "".
+       */
+      capacity: int(0),
+      crew: int(0),
+      speed: str(),
       pronouns: str(),
       traits: traits(),
       generationEnabled: bool(false),
@@ -144,7 +154,8 @@ export class NpcData extends KnaveryActorData {
     const worn = this.parent?.calcArmorPoints?.() ?? 0;
     this.ap = Math.max(0, this.armorClass - AC_BASE) + worn;
     this.ac = this.armorClass + worn;
-    this.slotsMax = this.role === "monster" ? 0 : HIRELING_SLOTS;
+    // An animal or vehicle carries its capacity; a monster has no slots; the rest carry a hireling's 10.
+    this.slotsMax = this.role === "transport" ? this.capacity : this.role === "monster" ? 0 : HIRELING_SLOTS;
     this.dead = this.hp.value <= 0 && this.hp.max > 0;
   }
 

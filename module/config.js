@@ -95,8 +95,11 @@ export const EDGES = ["disadvantage", "normal", "advantage"];
 /** Armor pieces. Each is one slot and one armor point by default. */
 export const ARMOR_TYPES = ["shield", "helmet", "gambeson", "mail", "breastplate", "armPlate", "legPlate", "other"];
 
-/** NPC roles (a field on the `npc` type, not separate actor types). */
-export const NPC_ROLES = ["monster", "npc", "hireling", "companion"];
+/**
+ * NPC roles (a field on the `npc` type, not separate actor types). "transport" is an animal or vehicle that carries
+ * gear on its own sheet (transport.js, 1.0.0); never "companion", which is Knave 2e's half-share follower (p53).
+ */
+export const NPC_ROLES = ["monster", "npc", "hireling", "companion", "transport"];
 /** What kind of special an item is (user, 2026-11-14): any item type may be magic, a relic or a potion. */
 export const ITEM_KINDS = ["ordinary", "magic", "relic", "potion"];
 

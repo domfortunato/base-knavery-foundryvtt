@@ -59,6 +59,21 @@
       "Count": "Blessings {n} / {max}",
       "CountTip": "Relic blessings active now, out of as many as CHA allows at once (Knave 2e p4, p32). Red when CHA has fallen below the count: set one aside."
     },
+    "Transport": {
+      "LeadOut": "Lead out",
+      "LeadOutTip": "Give this animal or vehicle a sheet of its own, with an Inventory page to load. A GM must be online.",
+      "NoGm": "No Game Master is online to lead {name} out, so it waits on the Inventory page. Press Lead out on its row once a GM joins.",
+      "LedOut": "{name} has a sheet of its own now: load it from its Inventory page.",
+      "BelongsTo": "Belongs to",
+      "BelongsToTip": "The knave this animal or vehicle belongs to: that knave's players own it and load it. Only the GM changes it.",
+      "CapacityTip": "The slots it carries. Loading more is allowed: the count turns red, and the GM rules what that costs.",
+      "CrewTip": "The crew it needs to sail or drive it, from its item.",
+      "SlotsTip": "Slots used out of what it carries. Red once it is loaded past them: allowed, and the GM rules what that costs.",
+      "SheetHint": {
+        "one": "Carries {n} slot. Load it from its Inventory page: drag items there from a knave's sheet.",
+        "other": "Carries {n} slots. Load it from its Inventory page: drag items there from a knave's sheet."
+      }
+    },
     "Employer": "Employer",
     "EmployerTip": "The character who hired them and pays their wage.",
     "Wage": "Wage",
@@ -550,7 +565,8 @@
       "monster": "Monster",
       "npc": "NPC",
       "hireling": "Hireling",
-      "companion": "Companion"
+      "companion": "Companion",
+      "transport": "Animal or vehicle"
     },
     "Movement": "MOV",
     "NumberAppearing": "NA",
@@ -842,6 +858,10 @@
       "TakeHint": "Take it without paying (the GM, or Char Gen Mode).",
       "Bought": "Bought {name} for {cost} coins.",
       "Service": "service",
+      "Carries": {
+        "one": "carries {n} slot",
+        "other": "carries {n} slots"
+      },
       "ManagerHint": "Aisles are roll tables named \"Market: …\" (Knave 2e prices) or \"Market 1e: …\" (Knave 1e prices); the page shows the world's price list. Shipped aisles are read-only: Customize makes a world copy that replaces them.",
       "Aisles": "Aisles",
       "NoAisles": "No aisles yet.",

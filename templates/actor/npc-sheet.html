@@ -1,7 +1,9 @@
 {{!-- The NPC sheet on the same frame as the character's: the first page
       carries the head (portrait, name, role, attacks line, level and morale),
       then abilities | vitals | attacks; Inventory and Description follow on
-      the rail. --}}
+      the rail. An animal or vehicle (role transport, transport.js) shows its
+      speed, whom it belongs to (the GM's to change), the slots it carries and
+      its crew instead, HP and AC, and no attacks, morale or checks. --}}
 {{#if limitedView}}
 <div class="knavery-limited-sheet">
   <img class="portrait" src="{{actor.img}}" alt="" />
@@ -46,10 +48,20 @@
             <select name="system.role">
               {{#each roles}}<option value="{{this.value}}" {{#if (eq this.value ../system.role)}}selected{{/if}}>{{this.label}}</option>{{/each}}
             </select>
+            {{#if isTransport}}
+            <label>{{localize "KNAVERY.Speed"}}</label>
+            <input type="text" name="system.speed" value="{{source.speed}}" class="short-input" />
+            <label data-tooltip="KNAVERY.Transport.BelongsToTip">{{localize "KNAVERY.Transport.BelongsTo"}}</label>
+            <select name="system.employer" class="employer-select kn-belongs-to" {{#unless isGM}}disabled{{/unless}}>
+              <option value="">—</option>
+              {{#each employers}}<option value="{{this.id}}" {{#if this.selected}}selected{{/if}}>{{this.name}}</option>{{/each}}
+            </select>
+            {{else}}
             <label>{{localize "KNAVERY.Movement"}}</label>
             <input type="text" name="system.movement" value="{{source.movement}}" class="short-input" />
             <label data-tooltip="KNAVERY.NumberAppearingTip">{{localize "KNAVERY.NumberAppearing"}}</label>
             <input type="text" name="system.numberAppearing" value="{{source.numberAppearing}}" class="short-input" />
+            {{/if}}
             {{#if (eq system.role "hireling")}}
             <label data-tooltip="KNAVERY.WageTip">{{localize "KNAVERY.Wage"}}</label>
             <span class="kn-wage-field"><input type="number" min="0" step="1" name="system.wage" value="{{source.wage}}" class="short-input" data-dtype="Number" />
@@ -58,17 +70,33 @@
                 <option value="day" {{#if (eq source.wagePeriod "day")}}selected{{/if}}>{{localize "KNAVERY.WagePeriod.day"}}</option>
               </select></span>
             <label data-tooltip="KNAVERY.EmployerTip">{{localize "KNAVERY.Employer"}}</label>
-            <select name="system.employer" class="employer-select">
+            <select name="system.employer" class="employer-select" {{#unless isGM}}disabled{{/unless}}>
               <option value="">—</option>
               {{#each employers}}<option value="{{this.id}}" {{#if this.selected}}selected{{/if}}>{{this.name}}</option>{{/each}}
             </select>
             {{/if}}
           </div>
+          {{#unless isTransport}}
           <div class="level-line">
             <label>{{localize "KNAVERY.AttacksText"}}</label>
             <input type="text" name="system.attacksText" value="{{source.attacksText}}" class="attacks-text" placeholder="{{localize 'KNAVERY.AttacksTextPlaceholder'}}" />
           </div>
+          {{/unless}}
           <div class="knavery-counter-row knavery-head-counters">
+            {{#if isTransport}}
+            <div class="resource-counter kn-capacity-counter">
+              <label data-tooltip="KNAVERY.Transport.CapacityTip">{{localize "KNAVERY.Slots"}}</label>
+              <div class="resource-input-wrapper">
+                <input type="number" min="0" step="1" name="system.capacity" value="{{source.capacity}}" data-dtype="Number" />
+              </div>
+            </div>
+            <div class="resource-counter kn-crew-counter">
+              <label data-tooltip="KNAVERY.Transport.CrewTip">{{localize "KNAVERY.Crew"}}</label>
+              <div class="resource-input-wrapper">
+                <input type="number" min="0" step="1" name="system.crew" value="{{source.crew}}" data-dtype="Number" />
+              </div>
+            </div>
+            {{else}}
             <div class="resource-counter level-counter">
               <label data-tooltip="KNAVERY.NpcLevelTip">{{localize "KNAVERY.LevelShort"}}</label>
               <div class="resource-input-wrapper">
@@ -81,12 +109,17 @@
                 <input type="number" min="2" max="12" step="1" name="system.morale" value="{{source.morale}}"{{{effAttrs.morale}}} data-dtype="Number" />
               </div>
             </div>
+            {{/if}}
           </div>
         </div>
       </div>
 
       <div class="knavery-body">
-        {{#if system.useAbilities}}
+        {{#if isTransport}}
+        <div class="knavery-abilities npc-no-abilities kn-transport-hint">
+          <p class="hint">{{knPlural "KNAVERY.Transport.SheetHint" source.capacity}}</p>
+        </div>
+        {{else if system.useAbilities}}
         {{> "systems/base-knavery/templates/parts/ability-list.html"}}
         {{else}}
         <div class="knavery-abilities npc-no-abilities">
@@ -114,12 +147,17 @@
           </div>
 
           <div class="knavery-vital-buttons">
+            {{#unless isTransport}}
             <button type="button" data-action="rollAbility" data-ability="STR" data-always-live class="strict-size-button" data-tooltip="KNAVERY.NpcCheckTip"><i class="fas fa-dice-d20"></i> {{localize "KNAVERY.Check"}}</button>
+            {{/unless}}
             <button id="die-of-fate-button" type="button" data-action="dieOfFate" data-always-live class="strict-size-button" data-tooltip="KNAVERY.DieOfFateTip"><i class="fas fa-dice-d6"></i> {{localize "KNAVERY.DieOfFate"}}</button>
+            {{#unless isTransport}}
             <label class="use-abilities-toggle"><input type="checkbox" name="system.useAbilities" {{checked source.useAbilities}} /> {{localize "KNAVERY.UseAbilities"}}</label>
+            {{/unless}}
           </div>
         </div>
 
+        {{#unless isTransport}}
         <div class="knavery-play">
           <div class="knavery-attacks">
             <div class="knavery-items-list-header"><div>{{localize "KNAVERY.Attacks"}}</div></div>
@@ -135,13 +173,14 @@
             {{/each}}
           </div>
         </div>
+        {{/unless}}
       </div>
     </div>
 
     <div class="tab knavery-page knavery-page-inventory {{tabs.inventory.cssClass}}" data-group="primary" data-tab="inventory">
       {{#if slotsMax}}
       <div class="knavery-summary-strip">
-        <span class="summary-item {{#if overburdened}}peril{{/if}}" data-tooltip="KNAVERY.SlotsTip"><i class="fas fa-weight-hanging"></i>{{localize "KNAVERY.SlotsUsed" used=slotsUsed max=slotsMax}}</span>
+        <span class="summary-item summary-slots {{#if overburdened}}peril{{/if}}" data-tooltip="{{#if isTransport}}KNAVERY.Transport.SlotsTip{{else}}KNAVERY.SlotsTip{{/if}}"><i class="fas fa-weight-hanging"></i>{{localize "KNAVERY.SlotsUsed" used=slotsUsed max=slotsMax}}</span>
       </div>
       {{/if}}
       {{> "systems/base-knavery/templates/parts/items-list.html"}}

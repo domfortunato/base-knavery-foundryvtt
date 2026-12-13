@@ -11,7 +11,9 @@
  * The sheet disables the inputs; KnaveryActor._preUpdate drops the same
  * changes from any other path in the player's browser. The Level Up window
  * (`knLevelUp`) and character generation (`knCreation`) write through.
- * NPC sheets are not gated.
+ * NPC sheets are not gated, but for whom an NPC works or to whom it belongs
+ * (`system.employer`: a hireling's employer, a companion's knave, an animal's
+ * or vehicle's knave), which only a GM changes (user ruling 2026-12-12).
  */
 import { SETTINGS_NS } from "./config.js";
 
@@ -49,7 +51,10 @@ const drop = (changed, path) => {
  * anything was removed.
  */
 export const stripLockedChanges = (actor, changed, options, user) => {
-  if (user.isGM || actor.type !== "character" || options.knLevelUp || options.knCreation) return false;
+  if (user.isGM) return false;
+  // Whom an NPC belongs to is the GM's: an animal's owners follow it (transport.js), a hireling's employer pays.
+  if (actor.type === "npc") return drop(changed, "system.employer");
+  if (actor.type !== "character" || options.knLevelUp || options.knCreation) return false;
   let hit = drop(changed, "system.gmNotes");
   if (!mayEditAbilities(actor, user, changed)) {
     for (const k of Object.keys(actor.system.abilities ?? {})) hit = drop(changed, `system.abilities.${k}.value`) || hit;

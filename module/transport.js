@@ -1,0 +1,156 @@
+/**
+ * Animals and vehicles that carry gear (1.0.0, issue #2; user rulings 2026-12-12), Air Bladder's way: a transport
+ * item with a Capacity (a mule, a horse, a cart, a wagon, a boat) becomes an NPC of its own, role "transport" (shown
+ * as "Animal or vehicle"), whose Inventory page holds that many slots. Its load is its own and never counts against
+ * the knave. Animals with no capacity (a dog, a goat) stay lines on the sheet.
+ *
+ * One path makes them. The marketplace buys as it always has (coins first, then the row lands on the knave); the
+ * buyer's client then asks the duty GM to lead the row out (socket action `leadOutTransport`, the row's uuid and
+ * nothing else, so no price can be forged). A row already on a character's sheet, or one that landed while no Game
+ * Master was online, has a Lead out control that sends the same request. On the duty GM's client the request is
+ * checked against the SENDER (they must own the row's character, the row must be a transport with capacity), then the
+ * NPC is made: a fresh ownership object (Observer for all, Owner for each player who owns the knave), a linked
+ * Friendly token with the item's art, HP 0/0 for the GM to set (the price lists give none), capacity,
+ * crew and speed from the item, `employer` naming the knave it belongs to, filed in the Party folder (else the
+ * knave's). Then the row goes, or one of a stack.
+ *
+ * Whom it belongs to is the GM's to change (edit-gates.js refuses a player's write to an NPC's employer); when a GM
+ * changes it, the duty GM rewrites the ownership to match the new knave's players. Loading past capacity is allowed
+ * (ruling 2): the count turns red and the GM rules.
+ */
+import { AC_BASE } from "./config.js";
+import { emit, onSocket } from "./socket.js";
+import { isDutyGM, whenDutyGM } from "./duty.js";
+import { partyFolder } from "./party.js";
+
+/** An animal or vehicle that carries slots: a transport item with a capacity above 0. */
+export const isCarrier = (item) => item?.type === "transport" && (Number(item.system?.capacity) || 0) > 0;
+
+/** An NPC that is an animal or vehicle (role "transport"). */
+export const isTransport = (actor) => actor?.type === "npc" && actor.system?.role === "transport";
+
+/**
+ * The ownership an animal or vehicle wears: everyone reads it (Observer), each player who owns the knave owns it.
+ * Always a new object: on 14.368 to 14.370 a document's ownership object can be shared (CLAUDE.md).
+ */
+export const ownershipFor = (knave) => {
+  const { OBSERVER, OWNER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
+  const shape = { default: OBSERVER };
+  if (knave) for (const u of game.users) if (!u.isGM && knave.testUserPermission(u, "OWNER")) shape[u.id] = OWNER;
+  return shape;
+};
+
+const sameOwnership = (a = {}, b = {}) => {
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every((k) => a[k] === b[k]);
+};
+
+/** Rows asked for from this tab: the new sheet opens here once it is made. */
+const requested = new Set();
+/** Rows being led out on this (the duty GM's) client: a double send makes one animal. */
+const inFlight = new Set();
+
+/**
+ * The duty GM's side: lead the row at `itemUuid` out for `senderId`. Refuses (null) unless the row is a transport
+ * with capacity on a world character the sender owns.
+ * @returns {Promise<Actor|null>}
+ */
+const leadOut = async (itemUuid, senderId) => {
+  if (typeof itemUuid !== "string" || !itemUuid || itemUuid.length > 200 || inFlight.has(itemUuid)) return null;
+  let item = null;
+  // A forged or malformed uuid is refused quietly, as any other refusal.
+  try { item = fromUuidSync(itemUuid, { strict: false }); } catch { return null; }
+  inFlight.add(itemUuid);
+  try {
+    const knave = item?.parent;
+    if (!(item instanceof Item) || !isCarrier(item)) return null;
+    if (!(knave instanceof Actor) || knave.type !== "character" || knave.pack || knave.isToken) return null;
+    const sender = game.users.get(senderId);
+    if (!sender || !knave.testUserPermission(sender, "OWNER")) return null;
+    const s = item.system;
+    const whole = (n) => Math.max(0, Math.floor(Number(n) || 0));
+    const actor = await Actor.implementation.create({
+      name: item.name,
+      type: "npc",
+      img: item.img,
+      folder: partyFolder()?.id ?? knave.folder?.id ?? null,
+      ownership: ownershipFor(knave),
+      prototypeToken: {
+        name: item.name, actorLink: true, disposition: CONST.TOKEN_DISPOSITIONS.FRIENDLY, texture: { src: item.img },
+      },
+      system: {
+        role: "transport", level: 0, hp: { value: 0, max: 0 }, armorClass: AC_BASE,
+        capacity: whole(s.capacity), crew: whole(s.crew), speed: String(s.speed ?? ""),
+        employer: knave.id, description: s.description ?? "",
+      },
+    }, { knNoLog: true, knLeadOut: itemUuid });
+    if (!actor) return null;
+    // One animal a lead-out: a stack of two mules keeps the second on the sheet, with its own Lead out.
+    const q = item.system.quantity ?? 1;
+    if (q > 1) await item.update({ "system.quantity": q - 1 }, { knNoLog: true });
+    else await item.delete({ knNoLog: true });
+    return actor;
+  } catch (err) {
+    console.error("Base Knavery | leading an animal or vehicle out failed", err);
+    return null;
+  } finally {
+    inFlight.delete(itemUuid);
+  }
+};
+
+/**
+ * Ask for a row on a character's sheet to be led out to its own sheet: the marketplace after a purchase, and the
+ * row's Lead out control. The duty GM's own tab leads it out at once; any other tab sends the request. With no GM
+ * online the row stays, and the user is told.
+ * @param {Item} item
+ * @returns {Promise<boolean>} whether the request was made
+ */
+export const requestLeadOut = async (item) => {
+  if (!isCarrier(item) || item.parent?.type !== "character" || !item.isOwner) return false;
+  const uuid = item.uuid;
+  if (isDutyGM()) {
+    // A second click while the first is under way changes nothing (and leaves the first one's sheet to open).
+    if (requested.has(uuid) || inFlight.has(uuid)) return false;
+    requested.add(uuid);
+    try { return !!(await leadOut(uuid, game.user.id)); } finally { requested.delete(uuid); }
+  }
+  if (!game.users.activeGM) {
+    ui.notifications.warn("KNAVERY.Transport.NoGm", { format: { name: item.name } });
+    return false;
+  }
+  requested.add(uuid);
+  // A request the duty GM refuses (or that is lost) is forgotten after a minute.
+  setTimeout(() => requested.delete(uuid), 60000);
+  emit("leadOutTransport", { itemUuid: uuid });
+  return true;
+};
+
+/** The duty GM: a GM changed whom an animal or vehicle belongs to, so its owners follow that knave's players. */
+const followBelongsTo = async (actor) => {
+  const knave = game.actors.get(actor.system.employer);
+  const shape = ownershipFor(knave?.type === "character" ? knave : null);
+  if (sameOwnership(actor._source.ownership, shape)) return;
+  // A replacement, not a merge: the old knave's players are taken off.
+  await actor.update({ ownership: foundry.data.operators.ForcedReplacement.create(shape) }, { knNoLog: true });
+};
+
+/** At init: the request's handler, the owners following Belongs to, and the new sheet opened for its asker. */
+export const registerTransport = () => {
+  onSocket("leadOutTransport", async (msg, senderId) => {
+    if (!(await whenDutyGM())) return;
+    await leadOut(msg?.itemUuid, senderId);
+  });
+  Hooks.on("updateActor", (actor, changed, _options, userId) => {
+    if (!foundry.utils.hasProperty(changed, "system.employer") || !isTransport(actor)) return;
+    if (!game.users.get(userId)?.isGM || !isDutyGM()) return;
+    followBelongsTo(actor).catch((err) => console.error("Base Knavery | updating an animal's owners failed", err));
+  });
+  Hooks.on("createActor", (actor, options) => {
+    if (!options?.knLeadOut || !requested.delete(options.knLeadOut)) return;
+    ui.notifications.info("KNAVERY.Transport.LedOut", { format: { name: actor.name } });
+    if (!actor.isOwner) return;
+    // On its Inventory page, where its load goes.
+    actor.sheet.tabGroups.primary = "inventory";
+    actor.sheet.render({ force: true });
+  });
+};

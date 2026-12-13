@@ -176,6 +176,21 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     CHA"), `setBlessing` (the row's switch; refuses past the cap with `KNAVERY.Notify.BlessingCap`, not knNoLog,
     so the change log's `bless` entry records it). `KnaveryItem._preCreate` switches an arriving item's blessing
     off; `_preUpdate` switches it off when its Blessing is cleared or it stops being a relic
+  - `transport.js` (1.0.0, issue #2): animals and vehicles. `isCarrier` (a transport item with `system.capacity` > 0),
+    `isTransport` (an NPC of role "transport", shown as "Animal or vehicle"; never "companion"), `ownershipFor` (a NEW
+    object: Observer for all, Owner for each non-GM owner of the knave). `requestLeadOut` (the marketplace after a
+    purchase lands on a character, and the row's Lead out, `itemLeadOut`): the duty GM's own tab leads out at once,
+    any other sends socket action `leadOutTransport` (the row's uuid only); no GM online, the row stays and the user
+    is warned. The handler (`whenDutyGM`, one lead-out a row at a time) checks the SENDER owns the row's world
+    character and the row carries slots, then makes the NPC (HP 0/0, capacity, crew and speed from the item,
+    `employer` = the knave, linked Friendly token with the item's art, the Party folder else the knave's) and deletes
+    the row (`knNoLog`), or takes one off a stack. The asking tab opens the new sheet on Inventory (operation option
+    `knLeadOut`). A GM's change of a transport's `employer` makes the duty GM replace its ownership
+    (`ForcedReplacement`). `edit-gates.js` drops a player's write to any NPC's `employer` (client-side, like the other
+    gates; no `gmOnlyFields`); `capacityVerdict` (`item-offer.js`) never refuses an overload for a transport. Gear on a
+    transport is carried, never wielded or worn: it arrives unequipped (`KnaveryItem._preCreate`), its rows get no d20
+    or hand, and a fist only to take off what it wore before it became one (the sheet's `canAttack`, `canCast`,
+    `canEquip`, refused in the handlers too); `calcArmorPoints` is 0
   - `duty.js` (2026-12-12): one tab of each user does the once-only jobs. GM jobs check `isDutyGM()` (in socket
     handlers `await whenDutyGM()`), never `game.user.isActiveGM`; a user's own socket jobs (an item offer's giver
     side) `whenDutyTab()`. A Web Lock on a secure page, else a localStorage lease with a BroadcastChannel ping.
@@ -328,6 +343,17 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     Only the knave's own items count. A relic that changes hands (offer, drag, market, compendium: all creates)
     arrives switched off, its Blessing kept (`KnaveryItem._preCreate`). The same in 1e and 2e worlds. Not for
     1.0.0: the one-slot minimum (2e p32), the pilgrim's relic mark, effects that follow the blessing.
+  - Animals and vehicles (rulings 1 and 2): a transport item with a Capacity (mule, horse, cart, boat) is an actor
+    with its own sheet and Inventory, Air Bladder's way: an NPC of role "transport" ("Animal or vehicle", never
+    "companion", 2e p53's half-share follower). Bought, it leaves the knave for its own sheet (`transport.js`); a row
+    already on a character's sheet, or one bought while no GM was online, has Lead out. The buying knave's players
+    own and load it, everyone else observes it; what another player drops on it becomes an offer the owner accepts
+    (`offerFromDrop`). Only the GM hands it to another knave (Belongs to, `system.employer`, refused to players on
+    every NPC), and its owners follow. Loading past its slots is allowed and the count turns red (`actor.overloaded`,
+    the strip's `.peril`). Its sheet hides morale, attacks, wage and checks and shows HP, AC, Slots, Crew, Speed and
+    Belongs to. Animals with no capacity (dog, goat) stay rows. Knave 1e's prices give no capacities (1e p3), so its
+    beasts, carts and boats keep the 2e capacities they ship with (2e p38), a house mapping the Guide states.
+    Rulings 3 and 4 (a hurt mule; what packed gear counts for) are recorded when they are built.
 
 
 ## Foundry v14 gotchas met so far

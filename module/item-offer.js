@@ -10,6 +10,7 @@
 import { FLAG_SCOPE } from "./config.js";
 import { emit, onSocket } from "./socket.js";
 import { whenDutyTab } from "./duty.js";
+import { isTransport } from "./transport.js";
 import { esc, L, listOf } from "./i18n.js";
 
 const FLAG = "itemOffer";
@@ -50,10 +51,13 @@ const sanitize = (data) => {
   return out;
 };
 
-/** "ok", "overburden" (fits only by going over) or "full" (no slots at all). */
+/**
+ * "ok", "overburden" (fits only by going over) or "full" (no slots at all). An animal or vehicle takes a load past its
+ * capacity without asking, as a drag onto its sheet does (user ruling 2026-12-12): its count turns red.
+ */
 const capacityVerdict = (actor, need) => {
   const max = actor.system.slotsMax ?? 0;
-  if (!max || !need) return "ok";
+  if (!max || !need || isTransport(actor)) return "ok";
   return actor.calcSlotsUsed() + need > max ? "overburden" : "ok";
 };
 
