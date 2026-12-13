@@ -1,7 +1,8 @@
 /**
  * Every roll a sheet or the GM can ask for: checks and saves, attacks with
  * optional damage in the same card, damage alone, spellcasting, the Die of
- * Fate, morale and the hazard die.
+ * Fate, morale and the hazard die. An item's card in chat (Post to chat)
+ * shares the spell card's template.
  *
  * Checks, saves and attacks always open the edge prompt first — Disadvantage,
  * Normal (default) or Advantage — and resolve it per the GM's paradigm:
@@ -9,11 +10,12 @@
  *   2d20  roll two d20s and keep the higher (advantage) or lower.
  */
 import {
-  ADVANTAGE_BONUS, CHECK_BASE, DEFAULT_DIFFICULTY, FLAG_SCOPE, HAZARD_DICE, MANEUVER_THRESHOLD,
+  ADVANTAGE_BONUS, CHECK_BASE, DEFAULT_DIFFICULTY, FLAG_SCOPE, HAZARD_DICE, ITEM_KINDS, MANEUVER_THRESHOLD,
   SAVE_CATEGORIES, SETTINGS_NS, SYS_PATH,
 } from "./config.js";
 import { rule, spellRule, usesQuality, usesWounds } from "./rules.js";
-import { wearItem } from "./quality.js";
+import { qualityOf, wearItem } from "./quality.js";
+import { cleanDescription } from "./clean-html.js";
 import { F, L, P, listOf } from "./i18n.js";
 
 const { DialogV2 } = foundry.applications.api;
@@ -539,6 +541,80 @@ export const castSpell = async (actor, book) => {
     await actor.update({ "system.spellsCastToday": actor.system.spellsCastToday + 1 }, { knNoLog: true });
   }
   return true;
+};
+
+/* -------------------------------------------- */
+/*  Items in chat                                */
+/* -------------------------------------------- */
+
+/**
+ * An inventory item's tags, as its Inventory row and its chat card show them: a weapon's damage, melee or ranged and
+ * two hands, armor's points, what Knave 1e quality is left (p4), scroll or spellbook, a stack's count.
+ */
+export const itemTags = (item) => {
+  const s = item.system ?? {};
+  const tags = [];
+  if (item.type === "weapon") {
+    tags.push(s.damage);
+    tags.push(L(s.attackType === "ranged" ? "KNAVERY.Ranged" : "KNAVERY.Melee"));
+    if (s.hands === 2) tags.push(L("KNAVERY.TwoHanded"));
+  }
+  if (item.type === "armor") tags.push(F("KNAVERY.NAp", { n: s.points }));
+  const q = usesQuality() ? qualityOf(item) : null;
+  if (q && q.value < q.max && !s.broken) tags.push(F("KNAVERY.Quality.Tag", { value: q.value, max: q.max }));
+  if (item.type === "spellbook") tags.push(L(s.scroll ? "KNAVERY.Scroll" : "KNAVERY.Spellbook"));
+  if (s.quantity > 1) tags.push(F("KNAVERY.NQuantity", { n: s.quantity }));
+  return tags;
+};
+
+/**
+ * A player's text going into a card: without the attributes the card's buttons are found by (damage.js
+ * bindRollCard), so a description cannot pass for an Apply or a Roll damage button.
+ */
+const inertForCard = (html) => {
+  if (!html) return "";
+  const tpl = document.createElement("template");
+  tpl.innerHTML = html;
+  for (const el of tpl.content.querySelectorAll("*")) {
+    for (const { name } of [...el.attributes]) if (name.startsWith("data-kn")) el.removeAttribute(name);
+  }
+  return tpl.innerHTML;
+};
+
+/**
+ * Post to chat (1.0.0, issue #2): any item's card, from its opened Inventory row or its item sheet. The picture, the
+ * type and kind, the tags and the description, with unrevealed secret blocks left out; posted in the chat's current
+ * message mode, as rolls are. Only the item's owner or a GM may post it: other users get no link, and this refuses
+ * them (a reader of someone's sheet, a call from the console). An item on an actor speaks as that actor.
+ * @param {Item} item
+ * @returns {Promise<ChatMessage|null>}
+ */
+export const postItemCard = async (item) => {
+  if (!item?.isOwner) return null;
+  const s = item.system ?? {};
+  const type = item.type === "spellbook" && s.scroll ? L("KNAVERY.Badge.scroll") : L(`TYPES.Item.${item.type}`);
+  const kind = ITEM_KINDS.includes(s.kind) && s.kind !== "ordinary" ? s.kind : null;
+  const tags = itemTags(item);
+  if (s.broken) tags.push(L("KNAVERY.Broken"));
+  if (s.treasure) tags.push(L("KNAVERY.Treasure"));
+  // Secrets off (an unrevealed secret block, the GM's or the owner's, never reaches chat), then cleaned as a sheet's is.
+  const enriched = await foundry.applications.ux.TextEditor.implementation.enrichHTML(s.description ?? "", {
+    relativeTo: item, secrets: false,
+  });
+  const description = inertForCard(cleanDescription(enriched));
+  const content = await renderCard({
+    kind: "item",
+    title: item.name,
+    img: item.img,
+    typeLine: kind ? F("KNAVERY.Badge.Kinded", { kind: L(`KNAVERY.ItemKind.${kind}`), what: type }) : type,
+    tags,
+    description,
+  });
+  return ChatMessage.create({
+    speaker: item.actor ? speakerFor(item.actor) : { alias: game.user.name },
+    content,
+    flags: { [FLAG_SCOPE]: { itemCard: { uuid: item.uuid, name: item.name } } },
+  }, { messageMode: currentMessageMode() });
 };
 
 /* -------------------------------------------- */

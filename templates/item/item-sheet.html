@@ -3,7 +3,8 @@
     <img class="item-img" src="{{item.img}}" data-action="editImage" data-tooltip="KNAVERY.ChooseImage" alt="" />
     <div class="item-header-fields">
       <input class="name-input" type="text" name="name" value="{{item.name}}" placeholder="{{localize 'KNAVERY.Name'}}" />
-      <div class="item-type-line">{{localize (concat "TYPES.Item." item.type)}}</div>
+      <div class="item-type-line"><span>{{localize (concat "TYPES.Item." item.type)}}</span>
+        {{#if canPost}}<a class="item-post-chat" data-action="itemShowChat" data-tooltip="KNAVERY.ItemCard.PostTip"><i class="fas fa-comment-dots"></i> {{localize "KNAVERY.ItemCard.Post"}}</a>{{/if}}</div>
     </div>
   </header>
 

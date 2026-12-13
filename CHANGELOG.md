@@ -32,6 +32,10 @@
   check of the ability that fits, with the foe's score (or a monster's level) as the Difficulty. The Combat page
   shows the Game Master how to roll a monster's. Under Knave 2e, hovering an attack card's "21 or more: a free
   maneuver as well." line says no roll is needed: the attacker says what they do, and the GM agrees.
+- **Post to chat** for any item: open its description on the Inventory page, or its item sheet, and press Post to
+  chat. A card shows the table its picture, type, tags and description; secret text in the description stays out,
+  and the chat's visibility setting decides who sees it, as for a roll. Only the item's owner and the GM can post
+  it.
 
 ## 0.4.4
 

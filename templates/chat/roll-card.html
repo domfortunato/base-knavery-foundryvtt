@@ -1,4 +1,4 @@
-{{!-- One card for every roll kind: check, attack, damage, spell, hazard.
+{{!-- One card for every roll kind: check, attack, damage, spell, hazard; and an item posted to chat (item).
       Buttons are bound in damage.js#bindRollCard. --}}
 <div class="knavery-roll-card kind-{{kind}}">
   <header class="card-title">
@@ -76,5 +76,16 @@
   {{#if scroll}}<p class="card-note">{{localize "KNAVERY.Spell.ScrollUsed"}}</p>{{/if}}
   {{#if chaos}}<p class="card-note">{{localize "KNAVERY.Spell.ChaosNote"}}</p>{{/if}}
   <div class="card-spell-text">{{{description}}}</div>
+  {{/if}}
+
+  {{#if (eq kind "item")}}
+  <div class="card-item-head">
+    {{#if img}}<img class="card-item-img" src="{{img}}" alt="" />{{/if}}
+    <div class="card-item-meta">
+      <span class="card-item-type">{{typeLine}}</span>
+      {{#if tags.length}}<span class="card-item-tags">{{#each tags}}<span class="card-item-tag">{{this}}</span>{{/each}}</span>{{/if}}
+    </div>
+  </div>
+  {{#if description}}<div class="card-item-text">{{{description}}}</div>{{/if}}
   {{/if}}
 </div>

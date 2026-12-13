@@ -3370,6 +3370,134 @@ await withSettings(gm, async () => {
       "the Guide explains maneuvers and stunts on Rolling and Fighting, and on Combat (GM): the knave's score as the Difficulty, never its defense", JSON.stringify(r.guide));
   });
 
+  /* ------------------------------------------------------------------ */
+  await section("40a. Post to chat (1.0.0, issue #2): an opened row and the item sheet post the item's card, without its secret text, in the chat's mode; GM-only whispers it.", async () => {
+    const r = await gm.evaluate(async (scale) => {
+      const ns = "base-knavery";
+      const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+      // Poll until fn() gives something, for at most ms (scaled like T()).
+      const until = async (fn, ms) => {
+        const end = Date.now() + ms * scale;
+        let v = fn();
+        while (!v && Date.now() < end) { await wait(100); v = fn(); }
+        return v;
+      };
+      const keepMode = game.settings.get("core", "messageMode");
+      const knave = await Actor.create({ name: "Probe Post Knave", type: "character" });
+      // A relic stack of two whose description hides a secret block (the GM's note, or the owner's).
+      const [bell] = await knave.createEmbeddedDocuments("Item", [{
+        name: "Probe Chat Bell", type: "item",
+        system: { kind: "relic", quantity: 2, description: '<p>Rings at dawn.</p><section class="secret" id="secret-probe-bell"><p>Probe secret: it is cursed.</p></section>' },
+      }], { knNoLog: true });
+      const made = []; // the cards this section posts, deleted after Alice's check
+      globalThis.knProbePostCards = made;
+      const bellUuid = bell.uuid;
+      const cards = () => game.messages.contents.filter((m) => m.getFlag(ns, "itemCard")?.uuid === bellUuid);
+      const newCard = async (n) => {
+        const m = await until(() => (cards().length > n ? cards().at(-1) : null), 10000);
+        if (m) made.push(m.id);
+        return m ?? null;
+      };
+      const read = (m) => {
+        const doc = new DOMParser().parseFromString(m.content, "text/html").body;
+        const card = doc.querySelector(".knavery-roll-card.kind-item");
+        return {
+          card: !!card,
+          name: card?.querySelector(".card-title h3")?.textContent.trim() ?? "",
+          type: card?.querySelector(".card-item-type")?.textContent.trim() ?? "",
+          tags: [...(card?.querySelectorAll(".card-item-tag") ?? [])].map((t) => t.textContent.trim()),
+          img: card?.querySelector(".card-item-img")?.getAttribute("src") ?? null,
+          text: card?.querySelector(".card-item-text")?.textContent.trim() ?? "",
+          secret: /Probe secret/.test(m.content) || !!doc.querySelector("section.secret"),
+          speaker: m.speaker?.actor === knave.id,
+          whisper: [...m.whisper],
+        };
+      };
+      const out = {
+        labels: { post: game.i18n.localize("KNAVERY.ItemCard.Post"), show: game.i18n.localize("KNAVERY.ShowPortrait") },
+        type: game.i18n.format("KNAVERY.Badge.Kinded", { kind: game.i18n.localize("KNAVERY.ItemKind.relic"), what: game.i18n.localize("TYPES.Item.item") }),
+        qty: game.i18n.format("KNAVERY.NQuantity", { n: 2 }),
+        img: bell.img,
+        gmUsers: game.users.filter((u) => u.isGM).map((u) => u.id),
+      };
+      let finished = false;
+      try {
+        await game.settings.set("core", "messageMode", "public");
+        const sheet = knave.sheet;
+        await sheet.render({ force: true });
+        const row = () => sheet.element?.querySelector(`.knavery-items-list-row[data-item-id="${bell.id}"]`);
+        await until(() => sheet.rendered && row(), 10000);
+        sheet.changeTab("inventory", "primary");
+        out.closedLink = !!row()?.querySelector('[data-action="itemShowChat"]');
+        // Opening the row (its name) shows the link under the description.
+        row()?.querySelector(".knavery-item-title")?.click();
+        const link = await until(() => row()?.querySelector('.knavery-item-description [data-action="itemShowChat"]'), 10000);
+        // Away from the portrait: not in the sheet's head, and on another page than the portrait and its Show to all.
+        const portraitPage = sheet.element?.querySelector("img.portrait")?.closest(".knavery-page") ?? null;
+        out.link = link ? {
+          text: link.textContent.trim(), icon: link.querySelector("i")?.className ?? "",
+          portraitFound: !!portraitPage,
+          nearPortrait: !!link.closest(".portrait-col, .knavery-head") || link.closest(".knavery-page") === portraitPage,
+        } : null;
+        link?.click();
+        const pub = await newCard(0);
+        out.pub = pub ? read(pub) : null;
+        out.pubId = pub?.id ?? null;
+        // GM-only: the same click whispers the card to the GMs.
+        await game.settings.set("core", "messageMode", "gm");
+        const again = await until(() => row()?.querySelector('.knavery-item-description [data-action="itemShowChat"]'), 5000);
+        again?.click();
+        const gmOnly = await newCard(1);
+        out.gm = gmOnly ? read(gmOnly) : null;
+        out.gmId = gmOnly?.id ?? null;
+        // The item sheet's header has the link too.
+        await game.settings.set("core", "messageMode", "public");
+        await bell.sheet.render({ force: true });
+        const head = await until(() => bell.sheet.element?.querySelector('.item-header [data-action="itemShowChat"]'), 10000);
+        out.sheetLink = !!head;
+        head?.click();
+        const fromSheet = await newCard(2);
+        out.sheet = fromSheet ? read(fromSheet) : null;
+        await bell.sheet.close();
+        await sheet.close();
+        finished = true;
+      } finally {
+        await game.settings.set("core", "messageMode", keepMode);
+        out.restored = game.settings.get("core", "messageMode") === keepMode;
+        // Thrown before Alice's check: the cards go now, not after it.
+        if (!finished) {
+          for (const m of cards()) await m.delete().catch(() => {});
+          delete globalThis.knProbePostCards;
+        }
+        await knave.delete();
+      }
+      return out;
+    }, TIME_SCALE);
+    // Alice, a player in the world: the public card reaches her; the GM-only one never does.
+    let seen = false;
+    let whisperedToAlice = null;
+    try {
+      seen = r.pubId ? await alice.waitForFunction((id) => !!game.messages.get(id), r.pubId, { timeout: T(10000) }).then(() => true, () => false) : false;
+      await alice.waitForTimeout(T(1000));
+      whisperedToAlice = r.gmId ? await alice.evaluate((id) => !!game.messages.get(id), r.gmId) : null;
+    } finally {
+      await gm.evaluate(async () => {
+        for (const id of globalThis.knProbePostCards ?? []) await game.messages.get(id)?.delete();
+        delete globalThis.knProbePostCards;
+      });
+    }
+    const p = r.pub ?? {};
+    ok(!r.closedLink && r.link && r.link.text === r.labels.post && r.labels.post !== r.labels.show && !/fa-eye/.test(r.link.icon) && r.link.portraitFound && !r.link.nearPortrait,
+      "a closed row has no link; opening it shows Post to chat under the description, in other words and with another icon than Show to all, away from the portrait", JSON.stringify({ closed: r.closedLink, link: r.link, labels: r.labels }));
+    ok(p.card && p.name === "Probe Chat Bell" && p.type === r.type && p.tags.includes(r.qty) && p.img === r.img && /Rings at dawn/.test(p.text)
+      && !p.secret && p.speaker && p.whisper.length === 0 && seen,
+    "clicking it posts the item's card in public: its name, picture, type and kind, tags and description, without the secret block, as the knave; Alice sees it", JSON.stringify({ pub: r.pub, seen }));
+    ok(r.gm?.card && r.gm.whisper.length > 0 && r.gm.whisper.every((id) => r.gmUsers.includes(id)) && !r.gm.secret && whisperedToAlice === false,
+      "with the chat on GM-only, the card is whispered to the GMs and never reaches Alice", JSON.stringify({ gm: r.gm, whisperedToAlice }));
+    ok(r.sheetLink && r.sheet?.card && r.sheet.name === "Probe Chat Bell" && !r.sheet.secret && r.restored,
+      "the item sheet's header posts the same card; the chat mode is put back", JSON.stringify({ sheetLink: r.sheetLink, sheet: r.sheet, restored: r.restored }));
+  });
+
   // Cleanup.
   await gm.evaluate(async (tables) => {
     for (const app of [...foundry.applications.instances.values()]) if (app.id !== "sidebar") app.close?.();

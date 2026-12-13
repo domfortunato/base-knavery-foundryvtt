@@ -14,10 +14,12 @@ import { slotsForItem } from "../documents/actor.js";
 import { levelLadder } from "../data-models.js";
 import { mayEditAbilities, mayEditCareers, mayEditLevelXp, mayUseCharGen } from "../edit-gates.js";
 import { KNAVE_PAGE_TRAITS, traitShown } from "../settings.js";
-import { abilityHint, healingRule, usesCareers, usesQuality, usesWounds } from "../rules.js";
-import { canRepair, qualityOf, repairAny, repairCost, repairsByQuality } from "../quality.js";
+import { abilityHint, healingRule, usesCareers, usesWounds } from "../rules.js";
+import { canRepair, repairAny, repairCost, repairsByQuality } from "../quality.js";
 import { canSell, sellItem } from "../treasure.js";
-import { attackRow, castSpell, openAttack, rollAttack, rollCheck, rollDamage, rollDieOfFate, rollMorale } from "../rolls.js";
+import {
+  attackRow, castSpell, itemTags, openAttack, postItemCard, rollAttack, rollCheck, rollDamage, rollDieOfFate, rollMorale,
+} from "../rolls.js";
 import { mayShowPortrait, pickArt, randomPortraitPair, setActorArt, showPortrait } from "../art.js";
 import { drawFrom, pickFrom } from "../compendium.js";
 import {
@@ -191,6 +193,8 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
       itemAddQty: owned(KnaveryActorSheet.#onItemAddQty),
       itemRemoveQty: owned(KnaveryActorSheet.#onItemRemoveQty),
       itemDescription: KnaveryActorSheet.#onItemDescription,
+      // The owner's or the GM's, on a sheet they cannot edit too (a link, never disabled); a reader gets no link.
+      itemShowChat: ownerRoll(KnaveryActorSheet.#onItemShowChat),
       itemGive: owned(KnaveryActorSheet.#onItemGive),
       itemShop: owned(KnaveryActorSheet.#onItemShop),
       itemSell: owned(KnaveryActorSheet.#onItemSell),
@@ -395,18 +399,8 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
     const items = inventory.map((item) => {
       const slots = slotsForItem(item);
       const pos = layout.get(item.id);
-      const tags = [];
-      if (item.type === "weapon") {
-        tags.push(item.system.damage);
-        tags.push(L(item.system.attackType === "ranged" ? "KNAVERY.Ranged" : "KNAVERY.Melee"));
-        if (item.system.hands === 2) tags.push(L("KNAVERY.TwoHanded"));
-      }
-      if (item.type === "armor") tags.push(F("KNAVERY.NAp", { n: item.system.points }));
-      // Knave 1e (p4): a worn weapon or piece of armor shows what quality it has left.
-      const q = usesQuality() ? qualityOf(item) : null;
-      if (q && q.value < q.max && !item.system.broken) tags.push(F("KNAVERY.Quality.Tag", { value: q.value, max: q.max }));
-      if (item.type === "spellbook") tags.push(L(item.system.scroll ? "KNAVERY.Scroll" : "KNAVERY.Spellbook"));
-      if (item.system.quantity > 1) tags.push(F("KNAVERY.NQuantity", { n: item.system.quantity }));
+      // Damage, reach and hands, armor points, Knave 1e quality left (p4), scroll, a stack's count: the chat card's too.
+      const tags = itemTags(item);
       return {
         id: item.id,
         uuid: item.uuid,
@@ -432,6 +426,8 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
         canRepair: this.isEditable && canRepair(item),
         repairTip: repairsByQuality(item) ? F("KNAVERY.Quality.Repair", { cost: repairCost(item) }) : L("KNAVERY.Quality.RepairFree"),
         expanded: this.#expandedRows.has(item.id),
+        // Post to chat, in the opened description: the item's owner or a GM (rolls.js postItemCard refuses the rest).
+        canPost: item.isOwner,
       };
     });
     for (const row of items) {
@@ -1078,6 +1074,12 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
     if (this.#expandedRows.has(id)) this.#expandedRows.delete(id);
     else this.#expandedRows.add(id);
     this.render();
+  }
+
+  /** Post to chat: the item's card (rolls.js), from its opened description. */
+  static async #onItemShowChat(_event, target) {
+    const item = this.#itemFrom(target);
+    if (item) await postItemCard(item);
   }
 
   static async #onItemGive(_event, target) {

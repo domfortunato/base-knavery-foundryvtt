@@ -8,6 +8,7 @@ import { ARMOR_TYPES, FEATURE_TYPES, ITEM_KINDS, SYS_PATH, defaultQualityMax } f
 import { usesQuality } from "../rules.js";
 import { canRepair, hasQuality, qualityOf, repairAny, repairCost, repairsByQuality } from "../quality.js";
 import { pickArt } from "../art.js";
+import { postItemCard } from "../rolls.js";
 import { enrichForSheet } from "../clean-html.js";
 import { L } from "../i18n.js";
 
@@ -31,6 +32,8 @@ export class KnaveryItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       deleteEffect: KnaveryItemSheet.#onDeleteEffect,
       toggleEffect: KnaveryItemSheet.#onToggleEffect,
       repair: KnaveryItemSheet.#onRepair,
+      // Post to chat (1.0.0): the item's owner or a GM, editable sheet or not (rolls.js postItemCard checks).
+      itemShowChat: KnaveryItemSheet.#onShowChat,
     },
   };
 
@@ -62,6 +65,8 @@ export class KnaveryItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       quality: this.#qualityContext(),
       // A Broken item that Repair mends for free (Knave 2e attacks, or gear without quality).
       freeRepair: this.isEditable && canRepair(item) && !repairsByQuality(item),
+      // Post to chat, in the header: the item's owner or a GM, never a reader.
+      canPost: item.isOwner,
       enrichedDescription: await enrichForSheet(s.description ?? "", { relativeTo: item, secrets: item.isOwner }),
     });
     return context;
@@ -166,6 +171,11 @@ export class KnaveryItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 
   static async #onRepair() {
     if (this.isEditable) await repairAny(this.item);
+  }
+
+  /** Post to chat: this item's card (rolls.js). */
+  static async #onShowChat() {
+    if (this.item.isOwner) await postItemCard(this.item);
   }
 
   static async #onToggleEffect(_e, target) {

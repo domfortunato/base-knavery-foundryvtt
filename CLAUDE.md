@@ -110,7 +110,8 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   on theirs. It goes over the system socket, since core's `shareImage` relay drops a plain Player's, and each client
   checks the sender and shows the actor's own image; the name only to those who can see the sheet.
 - Feature modules:
-  - `rolls.js`: the edge prompt, checks, attacks, spells, dice
+  - `rolls.js`: the edge prompt, checks, attacks, spells, dice; an item's chat card (`postItemCard`, 1.0.0)
+    and the Inventory row's tags it shares (`itemTags`)
   - `damage.js`: chat-card buttons and the GM relay
   - `item-offer.js`, `marketplace.js`, `character-generator.js`, `level-up.js`
   - `initiative.js`: `KnaveryCombat`; the rule `initiative-rule` (0.3.0): `1e-d6` one d6 a round
@@ -305,6 +306,12 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     total of 21+, hit or miss (2e p20 sets no hit condition). A maneuver or stunt is an ordinary check with the
     foe's SCORE (a monster's level) typed as Difficulty, never its defense (`rollCheck` adds the 11). Nothing more
     for 1.0.0: no Maneuver choice in the Attack window, no prompt on Apply, no 1e free-stunt switch.
+  - Post to chat (issue #2's "show a relic in chat", for any item): the link is in an opened Inventory row's
+    description (`items-list.html`, character and NPC sheets) and the item sheet's header, `data-action`
+    `itemShowChat`; only for the item's owner or a GM, hidden in the template AND refused by `rolls.js`
+    `postItemCard`. The card (`roll-card.html` kind `item`, flag `itemCard`) shows the picture, type and kind, tags
+    and the description enriched with secrets off, in the chat's message mode. Its label ("Post to chat") and chat
+    bubble must never look like Show to all's, and it stays away from the portrait.
 
 
 ## Foundry v14 gotchas met so far

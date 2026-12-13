@@ -1,5 +1,6 @@
 {{!-- The inventory, slot by slot. Wounds fill slots from the top down, so a
-      row in a wounded slot is marked unusable (user ruling 2026-11-14). --}}
+      row in a wounded slot is marked unusable (user ruling 2026-11-14). An opened
+      row's description offers Post to chat to the item's owner and the GM. --}}
 <div class="knavery-items-list-header">
   <div>{{localize "KNAVERY.Name"}} <i>{{localize "KNAVERY.BoldMeansEquipped"}}</i></div>
   <span class="items-header-controls">
@@ -63,7 +64,9 @@
     </div>
   </div>
   {{#if item.expanded}}
-  <div class="knavery-item-description">{{#if item.enriched}}{{{item.enriched}}}{{else}}<em>{{localize "KNAVERY.NoDescription"}}</em>{{/if}}</div>
+  <div class="knavery-item-description">{{#if item.enriched}}{{{item.enriched}}}{{else}}<em>{{localize "KNAVERY.NoDescription"}}</em>{{/if}}
+    {{#if item.canPost}}<div class="knavery-item-post"><a class="item-post-chat" data-action="itemShowChat" data-tooltip="KNAVERY.ItemCard.PostTip"><i class="fas fa-comment-dots"></i> {{localize "KNAVERY.ItemCard.Post"}}</a></div>{{/if}}
+  </div>
   {{/if}}
 </div>
 {{/each}}

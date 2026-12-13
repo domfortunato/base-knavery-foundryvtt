@@ -44,6 +44,10 @@
       "potion": "Potion",
       "Kinded": "{kind}: {what}"
     },
+    "ItemCard": {
+      "Post": "Post to chat",
+      "PostTip": "Put this item's card in chat: its picture, type, tags and description, without any secret text. The chat's visibility setting decides who sees it, as for rolls."
+    },
     "Employer": "Employer",
     "EmployerTip": "The character who hired them and pays their wage.",
     "Wage": "Wage",

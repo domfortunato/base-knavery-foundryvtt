@@ -5130,3 +5130,25 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-create-item .kn-ci-effect .form-fields { align-items: flex-start; }
 .knavery-create-item .kn-ci-formula,
 .knavery-create-item .kn-ci-chaos { margin: -4px 0 0; }
+
+/* ---- Post to chat (rolls.js postItemCard, 1.0.0): the link and the item's card ------------- */
+/* The link sits at the foot of an opened row's description and at the end of the item sheet's type line: small
+   and muted like Show to all, but a chat bubble in its own words, and never by a portrait. */
+.knavery .knavery-item-post { display: flex; justify-content: flex-end; margin-top: 4px; }
+.knavery .item-post-chat {
+    font-size: 12px; line-height: 16px; font-variant: normal; color: var(--kn-muted); white-space: nowrap; cursor: pointer;
+}
+.knavery .item-post-chat i { font-size: 11px; margin-right: 2px; }
+.knavery .item-post-chat:hover { color: var(--kn-accent); text-shadow: none; }
+.knavery-item-sheet .item-type-line { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+/* The card: the picture beside its type line and tags, then the description, in the pinned chat tokens. */
+.knavery-roll-card.kind-item .card-item-head { display: flex; align-items: flex-start; gap: 8px; margin: 4px 0; }
+.knavery-roll-card.kind-item .card-item-img { flex: 0 0 48px; width: 48px; height: 48px; object-fit: contain; border: none; }
+.knavery-roll-card.kind-item .card-item-meta { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.knavery-roll-card.kind-item .card-item-type { font-size: 13px; font-style: italic; color: var(--kn-chat-muted); }
+.knavery-roll-card.kind-item .card-item-tags { display: flex; flex-wrap: wrap; gap: 3px; }
+.knavery-roll-card.kind-item .card-item-tag {
+    font-size: 12px; line-height: 16px; padding: 0 3px; border: 1px solid var(--kn-chat-muted); border-radius: 3px;
+}
+.knavery-roll-card.kind-item .card-item-text > :first-child { margin-top: 0; }
+.knavery-roll-card.kind-item .card-item-text > :last-child { margin-bottom: 0; }

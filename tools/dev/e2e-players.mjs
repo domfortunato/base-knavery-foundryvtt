@@ -20,15 +20,20 @@
  *      folder, out of Char Gen Mode; Bob reads Alice's sheet but cannot roll
  *      from it; a lit torch hangs a flame on the rail; the GM's one starting
  *      level reaches a player's Create Character.
+ *   9. Post to chat (1.0.0): Bob opens a row of Alice's sheet and finds no
+ *      link; the action or the call forged for her item posts nothing; the
+ *      card Alice posts reaches Bob without its secret text.
  */
 import path from "node:path";
 import fs from "node:fs";
 import { chromium } from "playwright";
 import {
-  SHOTS, VIEWPORT, joinAs, joinAsGM, useProbeRulebook, waitForRulebook, watchErrors, watchdog,
+  SHOTS, TIME_SCALE, VIEWPORT, joinAs, joinAsGM, useProbeRulebook, waitForRulebook, watchErrors, watchdog,
 } from "./lib.mjs";
 
 const OUT = SHOTS;
+/** A wait scaled for a slow box (MB_TIME_SCALE), as the other probes' T(). */
+const T = (ms) => ms * TIME_SCALE;
 fs.mkdirSync(OUT, { recursive: true });
 let failures = 0;
 const ok = (cond, label, extra = "") => {
@@ -376,6 +381,81 @@ ok(/level 2/.test(win.line) && !win.select && started?.level === 2 && started.ge
   "the GM's starting level reaches Alice's Create Character (no level to choose), and her knave starts there", JSON.stringify({ win, started }));
 await gm.evaluate((lvl) => game.settings.set("base-knavery", "min-creation-level", lvl), keepLevel);
 await gm.evaluate(() => foundry.applications.instances.get("knavery-gm-dashboard")?.close());
+
+// 9. Post to chat (1.0.0, issue #2): the item's owner or the GM only; a card Alice posts reaches Bob.
+const ROLLS = "/systems/base-knavery/module/rolls.js";
+const charm = await gm.evaluate(async (a) => {
+  const [it] = await game.actors.get(a).createEmbeddedDocuments("Item", [{
+    name: "Probe Chat Charm", type: "item",
+    system: { description: '<p>Hums near silver.</p><section class="secret" id="secret-probe-charm"><p>Probe secret: it lies.</p></section>' },
+  }], { knNoLog: true });
+  return { id: it.id, uuid: it.uuid };
+}, ids.a);
+const charmRow = (sel) => `${sel} .knavery-items-list-row[data-item-id="${charm.id}"]`;
+/** Open the charm's row (its name) on the Inventory page of the sheet at `sel`; true once its description shows. */
+const openCharm = async (page, sel) => {
+  await page.evaluate((id) => game.actors.get(id).sheet.changeTab("inventory", "primary"), ids.a);
+  const title = await page.waitForSelector(`${charmRow(sel)} .knavery-item-title`, { state: "attached", timeout: T(15000) }).catch(() => null);
+  if (!title) return false;
+  await page.evaluate((s) => document.querySelector(`${s} .knavery-item-title`)?.click(), charmRow(sel));
+  return !!(await page.waitForSelector(`${charmRow(sel)} .knavery-item-description`, { state: "attached", timeout: T(15000) }).catch(() => null));
+};
+// Bob reads Alice's sheet: he may open the row, and finds no link in it.
+const bobCharm = await openSheet(bob, ids.a);
+const bobOpened = await openCharm(bob, bobCharm);
+const bobLinks = await bob.evaluate((s) => document.querySelectorAll(`${s} [data-action="itemShowChat"]`).length, charmRow(bobCharm));
+// The action and the card's own function, forged for Alice's item: nothing is posted.
+await bob.waitForTimeout(T(1000));
+const bobId = await bob.evaluate(() => game.user.id);
+const posted = (id) => game.messages.filter((m) => m.author?.id === id || m.getFlag("base-knavery", "itemCard")).length;
+const postsBefore = await gm.evaluate(posted, bobId);
+const forged = await bob.evaluate(async ([s, a, itemId, rolls]) => {
+  const desc = document.querySelector(`${s} .knavery-item-description`);
+  const link = document.createElement("a");
+  link.dataset.action = "itemShowChat";
+  desc?.append(link);
+  link.click();
+  let call;
+  try {
+    const { postItemCard } = await import(rolls);
+    call = typeof postItemCard === "function" ? await postItemCard(game.actors.get(a).items.get(itemId)) : "missing";
+  } catch (e) { call = `threw: ${e?.message ?? e}`; }
+  return { clicked: !!desc, call: call === null ? null : String(call) };
+}, [charmRow(bobCharm), ids.a, charm.id, ROLLS]);
+await bob.waitForTimeout(T(1500));
+const postsAfter = await gm.evaluate(posted, bobId);
+ok(bobOpened && bobLinks === 0 && forged.clicked && forged.call === null && postsAfter === postsBefore,
+  "Bob opens Alice's row and finds no Post to chat; the action and the call for her item post nothing", JSON.stringify({ bobOpened, bobLinks, forged, postsBefore, postsAfter }));
+// Alice posts it from her own sheet, in public: the card reaches Bob, without the secret text.
+const aliceCharm = await openSheet(alice, ids.a);
+const keepMode = await alice.evaluate(() => game.settings.get("core", "messageMode"));
+await alice.evaluate(() => game.settings.set("core", "messageMode", "public"));
+const aliceOpened = await openCharm(alice, aliceCharm);
+const aliceLink = await alice.evaluate((s) => {
+  const link = document.querySelector(`${s} .knavery-item-description [data-action="itemShowChat"]`);
+  link?.click();
+  return !!link;
+}, charmRow(aliceCharm));
+const reached = await bob.waitForFunction((uuid) => game.messages.contents.some((m) => m.getFlag("base-knavery", "itemCard")?.uuid === uuid),
+  charm.uuid, { timeout: T(15000) }).then(() => true, () => false);
+const seenCard = reached ? await bob.evaluate((uuid) => {
+  const m = game.messages.contents.findLast((x) => x.getFlag("base-knavery", "itemCard")?.uuid === uuid);
+  const shown = document.querySelector(`#chat .chat-message[data-message-id="${m.id}"] .knavery-roll-card.kind-item`);
+  const card = shown ?? new DOMParser().parseFromString(m.content, "text/html").body.querySelector(".knavery-roll-card.kind-item");
+  return {
+    id: m.id, card: !!card, name: card?.querySelector(".card-title h3")?.textContent.trim() ?? "",
+    text: /Hums near silver/.test(card?.textContent ?? ""), secret: /Probe secret/.test(m.content), whisper: m.whisper.length,
+  };
+}, charm.uuid) : null;
+await alice.evaluate((mode) => game.settings.set("core", "messageMode", mode), keepMode);
+ok(aliceOpened && aliceLink && seenCard?.card && seenCard.name === "Probe Chat Charm" && seenCard.text && !seenCard.secret && seenCard.whisper === 0,
+  "Alice posts her item's card from its opened row, and it reaches Bob without its secret text", JSON.stringify({ aliceOpened, aliceLink, seenCard }));
+await gm.evaluate(async ([a, itemId, uuid]) => {
+  for (const m of game.messages.filter((x) => x.getFlag("base-knavery", "itemCard")?.uuid === uuid)) await m.delete();
+  await game.actors.get(a).items.get(itemId)?.delete({ knNoLog: true });
+}, [ids.a, charm.id, charm.uuid]);
+await alice.evaluate((id) => game.actors.get(id).sheet.close(), ids.a);
+await bob.evaluate((id) => game.actors.get(id).sheet.close(), ids.a);
 
 // Cleanup.
 await gm.evaluate(async () => {
