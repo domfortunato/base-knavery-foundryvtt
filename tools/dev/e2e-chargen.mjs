@@ -7099,7 +7099,10 @@ await withSettings(gm, async () => {
         const before = game.messages.size;
         const result = await game.knavery.rollItemMacro(ids.knave, ids.book);
         await wait(800 * scale);
-        return { result: result ?? null, posted: game.messages.size - before, sawLog: logId ? game.messages.has(logId) : null };
+        // Core hands every client a whispered message and shows it only to its author and recipients (visible).
+        const log = logId ? game.messages.get(logId) : null;
+        const shown = logId ? !!document.querySelector(`#chat .message[data-message-id="${logId}"], .chat-log .message[data-message-id="${logId}"]`) : null;
+        return { result: result ?? null, posted: game.messages.size - before, sawLog: logId ? (!!log?.visible || shown) : null };
       }, [g?.ids ?? {}, g?.log?.id ?? null, TIME_SCALE]);
       after = await gm.evaluate(async (ids) => ({ castToday: game.actors.get(ids.knave)?.items.get(ids.book)?.system.castToday ?? null }), g?.ids ?? {});
     } finally {
