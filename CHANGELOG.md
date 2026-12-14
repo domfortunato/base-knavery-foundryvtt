@@ -2,186 +2,75 @@
 
 ## 1.0.0
 
-- **The Party folder.** The Actors sidebar has a folder named Party, made once at the Game Master's login. Only
-  the characters and NPCs in it (subfolders too) appear on the Dashboard's Party, Time and XP pages. A new
-  character is filed in it; the GM drags hirelings, companions and other NPCs in. The Party page says so, and
-  offers to move in player characters filed elsewhere.
-- **Players can read each other's sheets.** A new character is Friendly and Observer for everyone, so other players
-  can open its sheet. Only its owner can roll from it. A world's existing Limited characters are raised to
-  Observer once.
-- **Show to all** under every sheet's portrait: the GM on any sheet, a player on their own. Everyone sees the
-  picture; the name shows only to those who can open the sheet.
-- A character carrying a lit torch, candle or lantern shows a flame on its sheet's tab rail; clicking it opens the
-  Inventory page.
-- **One starting level** for every new character, on the Dashboard's Toggles page, in place of the lowest and
-  highest creation levels. The Create Character window says which level a new knave starts at.
-- Creating a character ends with Char Gen Mode off, for a Blank Sheet too. Level Up needs only the XP, not Char Gen
-  Mode.
-- A character sheet opens tall enough for the whole Knave page, Die of Fate and footer included, however it is
-  opened.
-- A Game Master with the world open in two browser tabs no longer gets each job done twice (a player's new
-  character, relayed damage, combat rounds, morale prompts, change-log cards). One tab of each user does them.
-- Fixed: rebuilding a table from your book could empty it if the write failed partway. The new rows are now written
-  before the old ones are removed.
-- Fixed: changing only the spell rule in Configure Rules as Written left each knave's daily spell limit as it was until the
-  sheet was recomputed for another reason. It now updates at once.
-- Fixed: switching "Coins take slots" in Configure Inventory only redrew open sheets; every character and NPC kept
-  counting its coins the old way. It now recomputes them at once.
-- Fixed: Create NPC posted a change-log card when it named a new person or hireling.
-- Fixed: a tag with an icon (Blessed, Lit and Treasure on Inventory rows, a career's effects) let its word sink out
-  through the bottom of its box. The icon and word now sit centred.
-- Fixed: the Sloop, the Caravel and the Galleon, ships with crews of 10 to 200, were pictured as a canoe, and so was
-  the Fishing Boat, the Rowboat and Knave 1e's Raft. The ships now show a sailing ship (Galleon, by Lorc), the
-  Fishing Boat a small fishing sailboat (Sinagot), the Rowboat a rowing boat (Boat Fishing) and the Raft a raft (the
-  last three by Delapouite), all from game-icons.net, in both price lists and their Marketplace aisles. A copy
-  already in a world keeps its old picture.
-- The portrait picker's Icons gallery has a **Vehicles** folder: 24 game-icons.net pictures of ships, boats, carts,
-  wagons, a chariot and siege engines. 288 icons that do not suit a medieval fantasy game left it: modern things
-  (phones, fast food, national flags, suitcases), sci-fi (Bubble Field, aliens, lasers), pop-culture jokes and
-  interface symbols. The bestiary's Purple Worm, which showed one of them, now shows a giant worm.
-- Fixed: on a narrow NPC sheet a field could wrap onto the next line without its label, and a long knave's name
-  was cut off in Belongs to and Employer. Each label now stays beside its box, those two boxes take the rest of
-  their row, and a hireling's Employer with no one chosen reads "No one yet" rather than a dash.
-- **Who plays it, named.** In the Actors sidebar a star marks each actor a player owns; the Game Master sees the
-  players' names beside it. A sheet's title bar names its players ("Alice: Mule" in place of "NPC: Mule"), and the
-  Party page names an NPC's players too, those of the knave it belongs to or works for when no player owns it.
-- **Create NPC in two steps.** First the five kinds; then a window for that kind with its name, its own choices and
-  the party member it goes with (Back returns to the kinds). Any kind can be assigned to a knave: it goes in the
-  Party folder and its sheet names the knave (Employer, Companion of, Belongs to or Assigned to).
-- **"1e sheet" or "2e sheet"** in a character sheet's footer: the edition whose creation rules made it. Characters
-  made before 1.0.0 show neither.
-- **Shared slots.** Knave 2e lets a group of small items that fit in one hand share a slot. Click a gear row's slot
-  number to put it in the slot of the row above; the rows show the same number, joined by a bracket, and count as
-  one slot. Click again to give it its own slot back. Plain gear only (never weapons, armor or spellbooks), on every
-  sheet with an Inventory, and not offered in a world playing Knave 1e, which bundles only identical items.
-- **The Party page shows more:** AC right after HP (amber while changed for now, its own AC in the tooltip),
-  rations carried (a loaf of bread, red when a knave has none) and a line of the abilities' bonuses. Wounds wear a
-  broken heart, there and on the sheets.
-- **The Game Master's Dashboard opens on the Party page.** On its Toggles page, **Rescan folder** is a button on a
-  line of its own.
-- **"More below."** When a window's text runs past its bottom (a sheet, the Attack window, any of the system's
-  windows), a round arrow bounces over its foot; click it to scroll down. Windows that used to cut their last rows
-  now scroll.
-- **Melee or ranged weapons.** A weapon's Attack can now be melee, ranged, or both (a dagger, a hand axe). Attacking
-  with one, the Attack window asks **Attack as** Melee or Ranged, each with its ability and bonus, starting on the way
-  last used; thrown, it spends no ammo and the Game Master says where it lands. The Knave 1e shop's Dagger and Spear
-  ship as melee or ranged, a house change.
-- **Homebrew Rules**, a new Configure window for the table's own rules, off unless ticked and working in any world:
-  - **DEX adds to AC without armor:** every point of DEX adds 1 to a character's AC while no armor, shield or helmet
-    is worn, up to AC 18;
-  - **DEX for ranged attacks** in place of WIS, with the abilities' lines to match (only one of the two DEX rules can
-    be on);
-  - **Weapon To hit and Damage modifiers:** boxes on every weapon's item sheet, relics' too, that only the Game Master
-    fills, added to the attack and the damage (never below 0) and shown in the weapon's tags.
-
-  This system's two house rules, Hard-mode wounds and Ranged attacks use up ammo, moved there from the Rules window
-  with their settings kept, so ammo stays on.
-- **Configure Rules is now Configure Rules as Written:** the books' rules, Knave 1e, Knave 2e or a mix.
-- **AC up or down for now.** − and + under the shield on every sheet change the AC for a while (a spell, cover, a
-  ruling), as typing a number over a character's armor already did; the arrow puts it back. On an NPC the box keeps
-  its own AC and the AC for now shows under it in amber.
-- **The thumb rail hangs on the left.** Sheets and the Game Master's Dashboard now hang their page tabs off the
-  window's left edge. Each player and the GM can move theirs to the right in Configure General (Thumb rail side), a
-  choice of their own. Near the screen's edge the rail still moves over to stay in view.
-- The portrait picker's "Portraits" tab is now named for its artist, Jon Aspeheim, like the others. A tab name that
-  does not fit takes two lines in smaller type.
-- **Portrait galleries in Configure Creation:** a box for each gallery, all ticked by default; untick one to hide it
-  from portrait pickers and random portraits. They are the same switches as the Dashboard's Toggles page.
-- **Maneuvers and stunts** in the Guide. Rolling and Fighting says how to try one, under Knave 2e or Knave 1e: a
-  check of the ability that fits, with the foe's score (or a monster's level) as the Difficulty. The Combat page
-  shows the Game Master how to roll a monster's. Under Knave 2e, hovering an attack card's "21 or more: a free
-  maneuver as well." line says no roll is needed: the attacker says what they do, and the GM agrees.
-- **Post to chat** for any item: open its description on the Inventory page, or its item sheet, and press Post to
-  chat. A card shows the table its picture, type, tags and description; secret text in the description stays out,
-  and the chat's visibility setting decides who sees it, as for a roll. Only the item's owner and the GM can post
-  it.
-- **Relic blessings.** A relic's item sheet has a Blessing line for what its patron gave. Once it is written, the
-  relic's row on a character's Inventory page gets a switch, and an active one is tagged Blessed. A knave can have
-  as many blessings active at once as their CHA (Knave 2e p4, p32): the Inventory page counts them, and switching
-  one on past CHA is refused, for the GM too. If CHA drops below the count, the count turns red and nothing
-  switches off by itself. A relic given away or moved to another sheet arrives switched off, its Blessing kept.
-  Knave 2e (p32) chooses blessings each morning; the switch works at any time, and its tooltip says so. Post to
-  chat shows a relic's Blessing.
-- **Animals and vehicles carry gear.** A mule, a horse, a cart or a boat reads "carries N slots" in the
-  marketplace. Bought, it leaves the knave's Inventory for a sheet of its own (an NPC of the new role Animal or
-  vehicle) with that many slots, filed in the Party folder: the knave's players own it and everyone else can read
-  it. Drag gear onto it and back (it carries what it gets and never wields or wears it); loading it past its
-  capacity is allowed, and its count turns red. Its Belongs to is the GM's to change, and its owners follow. Only
-  the GM sets its slots, crew, speed and role: its owners find those fields locked, and a player cannot make another
-  NPC an animal or vehicle. Its HP start blank for the GM to set. A row bought while no GM is online waits on the
-  sheet with a Lead out control, its capacity, crew and speed locked to the GM there too. Create NPC gains an Animal
-  or vehicle choice: the GM picks one from the price list (or their own transport items) and the knave it belongs
-  to, and gets the same sheet with no coins spent. Animals that carry nothing (a dog, a goat) stay rows. Knave 1e's
-  price list gives no capacities (p3), so its pack beasts, horses, carts and boats take those of the nearest Knave
-  2e entries (p38): this system's own mapping. Only a GM changes any NPC's employer now.
-- **Let it go.** An animal or vehicle that was sold, died or was left behind has a Let it go button on its sheet. After
-  a yes it leaves its knave, the Actors list and every map. Its owners may only once it carries nothing; the GM may at
-  any time, its load going with it. The GM is whispered who let what go, to settle any coins.
-- **A hurt mule.** Until the Game Master sets an animal's or vehicle's Max HP, damage and fatigue change nothing,
-  and its damage card says so. After that it loses HP only (no wounds, no tripled direct damage) and dies at 0, its
-  load still on its sheet. Animals and vehicles never test morale and do not count toward a side's breaking points;
-  a side's leader is picked from them only when the GM chooses one. Carouse and Forage leave them out, and Fatigue
-  lists them unticked. Dropping gear on someone else's animal or vehicle offers it to them, and the Give window
-  lists them under "Animals and vehicles".
-- **The Marketplace on NPC sheets.** The Game Master can shop for any NPC, and a player for an NPC they own, such
-  as their mule. What is bought lands on the NPC, and the knave it belongs to pays (a mule's Belongs to, a
-  hireling's employer); an NPC that belongs to no one can only be given gear with the GM's free Take. An animal or
-  vehicle bought onto an NPC stays a row there.
-- **Ranged attacks use up ammo**, a house rule of this system (neither book counts shots), on in every world and
-  switched off in Configure Homebrew Rules. A bow shoots arrows, a sling sling stones, a crossbow bolts: the Attack window
-  shows how many the knave carries, each shot takes one from their own Inventory (never a mule's), and the card
-  says how many are left. With none at hand the shot still goes, the card says so, and the GM rules. An emptied
-  stack stays at ×0 so its + can bring arrows back. NPCs shoot freely. A ranged weapon's item sheet and Create Item
-  have an Ammo field: pick a kind, or type the name of your own ammo (Darts) and carry a stack of that name.
-  Knave 1e's Weapons aisle adds Sling Stones (20) and Crossbow Bolts (20) at 5 copper, this system's additions
-  (the first edition sells arrows only). An attack now runs only for the actor's owner and the GM. A new knave
-  whose Knave 2e kit has a sling now starts with 20 sling stones (a crossbow, 20 bolts), a house change; a bow
-  still brings a quiver of 20 arrows. Knave 2e (p4) offers that quiver to every knave who can carry it; giving it
-  with a missile weapon, which handed slingers arrows, was this system's own reading.
-- **What a mule carries counts**, by house rules of this system (the books do not say). A knave's Inventory shows
-  the animals and vehicles that belong to them on a line of its own, "With you: Mule 12/50" (red when loaded past
-  what it carries), each opening its sheet. A rest with no ration in the knave's own pack eats one packed on their
-  mule or cart, if the resting player owns it, and the rest card names it. Treasure carried by any NPC in the Party
-  folder (a mule, a porter) shows on the XP page's Treasure brought back once a knave who helped is ticked, and is
-  shared out as the knaves' own. Arrows on a mule are never shot, and a relic loaded onto one is switched off.
-- Fixed, from a review of the whole system before 1.0.0:
-  - With the chat set to In character, every roll and item card floated over the token in a speech bubble holding
-    the whole card. Cards now go out public in that mode.
-  - Level Up, Sell, Wear armor and a spellbook's Cast could each be opened twice and done twice (two levels, paid
-    twice, two pieces worn). One window at a time now, and each checks again before it acts. Level Up with nothing
-    ticked warns instead of picking at random: Random is its own button.
-  - Create NPC: Enter in the second step's fields went Back instead of creating the NPC.
-  - A hotbar macro could cast from a spellbook on someone else's character. Casting, like attacking, is now the
-    owner's and the GM's only.
-  - A weapon's Ammo field showed a kind's internal name ("sling-stones") and stored a typed "Sling Stones" as your own
-    ammo. It now shows and offers the names, and stores the kind.
-  - A mule's owners did not follow when the GM changed who owns its knave. They do now.
-  - An NPC whose knave had been deleted lost its Employer or Belongs to at the GM's next edit of its sheet. It now
-    reads "A deleted character" until the GM chooses another.
-  - Change-log cards reached everyone who could read the actor's sheet, so with 1.0.0's Observer default every
-    player saw every other knave's coins and gear change. They now go to the actor's owners and the GMs.
-  - The XP page's Select all ticked the knaves without showing their treasure in Treasure brought back.
-  - A player's Rally for their hireling in a running fight failed after its window. It now works.
-  - Treasure already counted for XP stacked onto the same treasure not yet counted (and items of different prices
-    or kinds onto each other). They now keep their own rows.
-  - Roll Character on an existing sheet kept its old "1e sheet" or "2e sheet" mark. It now takes the world's current
-    edition.
-  - A career dropped on an NPC's sheet was added to it. It is now refused.
-  - Dragging an item from an actor in a compendium onto a sheet removed it from the compendium's actor.
-  - A negative AC typed on a sheet was kept. It is now 0, as with the − button.
-  - Quick clicks on the HP, wound and stack buttons, or a feature's track, could lose a click. Each now counts.
-  - The table importer closed with nothing done when the table name was blank. Import now waits for a name.
-  - The "more below" arrow missed a page turned without a redraw. It now looks again when a page turns.
-  - Dragging a row near a shared slot could land it in the wrong place.
-  - A player could mark someone else's requested roll as done from a forged chat card.
-  - A character left at -1 HP (a Knave 1e death after a switch to wounds) took an extra wound from the next hit.
-  - The welcome window, README and listing said "more than 2,900" art assets; 2,679 ship since the icon clean-up,
-    so they now say more than 2,600.
-  - Knave 1e's Sling Stones (20) and Crossbow Bolts (20) carry a one-line notice that they are this system's
-    additions, and LICENSE.txt and the Market 1e Weapons aisle list them, with the Dagger and Spear, among the
-    changes made to the first edition.
-  - Translators: a few more messages take plural forms ("1 coin", "1 row"), and several lines built from pieces
-    (the Party page's abilities, an item's quantity, the attack line) are now whole sentences in the language file.
+- The Party folder: only its actors appear on the Dashboard's Party, Time and XP pages.
+- New characters are Observer for everyone; only the owner rolls from a sheet.
+- Show to all under every sheet's portrait.
+- A lit torch, candle or lantern shows a flame on the sheet's tab rail.
+- One starting level for every new character, set on the Toggles page.
+- Creation ends with Char Gen Mode off; Level Up needs only the XP.
+- Level Up with nothing ticked warns; Random is its own button.
+- Character sheets open tall enough for the whole Knave page.
+- A GM with the world open in two tabs no longer gets each job done twice.
+- Who plays an actor: a star in the Actors sidebar, names in the title bar and on the Party page.
+- Create NPC in two steps; any NPC can be assigned to a party member.
+- Character sheets say "1e sheet" or "2e sheet" in the footer.
+- Shared slots: small gear can share one slot (not in Knave 1e worlds).
+- The Party page shows AC, rations and abilities; wounds wear a broken heart.
+- The GM's Dashboard opens on the Party page; Rescan folder is a button of its own.
+- A "more below" arrow on windows that scroll.
+- Weapons can be melee or ranged; Knave 1e's Dagger and Spear ship as both (a house change).
+- New Homebrew Rules window: DEX to AC without armor, DEX for ranged attacks, weapon to-hit and damage modifiers.
+- Hard-mode wounds and ranged ammo moved to Homebrew Rules, their settings kept.
+- Configure Rules is now Configure Rules as Written.
+- AC up or down for now, with − and + under the shield.
+- The thumb rail hangs on the left; each user can move it in Configure General.
+- Portrait galleries can be hidden in Configure Creation.
+- The Portraits tab is named for its artist, Jon Aspeheim.
+- The Icons gallery gains a Vehicles folder; 288 off-genre icons removed.
+- Ships, boats and the raft have fitting pictures.
+- The Guide explains maneuvers and stunts.
+- Post to chat for any item.
+- Relic blessings, up to CHA active at once.
+- Animals and vehicles that carry gear get their own sheet and Inventory.
+- Create NPC can make an animal or vehicle.
+- Let it go removes an animal or vehicle from the world.
+- An animal or vehicle takes no damage until the GM sets its HP, and never tests morale.
+- A knave's Inventory lists their animals and vehicles ("With you").
+- A rest can eat a ration packed on the knave's mule; treasure on Party NPCs counts for XP.
+- The Marketplace works on NPC sheets; the knave it belongs to pays.
+- Only a GM changes an NPC's employer.
+- Ranged attacks use up ammo (a house rule, on by default).
+- Knave 1e's shop adds Sling Stones (20) and Crossbow Bolts (20).
+- A Knave 2e kit with a sling brings sling stones, not arrows (a house change).
+- Change-log cards go only to the actor's owners and the GMs.
+- Fixed: rebuilding a table from the book could empty it if the write failed.
+- Fixed: changing the spell rule or Coins take slots now applies at once.
+- Fixed: Create NPC posted a change-log card.
+- Fixed: words in icon tags sat off-centre.
+- Fixed: NPC sheet labels wrapped away from their fields; long names were cut off.
+- Fixed: the In character chat mode put item cards in a speech bubble.
+- Fixed: Level Up, Sell, Wear armor and Cast could run twice.
+- Fixed: Enter in Create NPC's second step went Back.
+- Fixed: a hotbar macro could cast from someone else's spellbook.
+- Fixed: the Ammo field showed and stored internal names.
+- Fixed: a mule's owners did not follow its knave's.
+- Fixed: an NPC lost a deleted knave as its employer at the GM's next edit.
+- Fixed: the XP page's Select all skipped the treasure list.
+- Fixed: a player's Rally for their hireling failed.
+- Fixed: counted and uncounted treasure stacked together.
+- Fixed: Roll Character kept a sheet's old edition mark.
+- Fixed: a career could be dropped on an NPC.
+- Fixed: dragging an item from a compendium actor removed it there.
+- Fixed: a typed negative AC was kept.
+- Fixed: quick clicks on HP, wounds, stacks and tracks could be lost.
+- Fixed: the table importer closed when the table name was blank.
+- Fixed: the "more below" arrow missed page turns.
+- Fixed: dragging near a shared slot could misplace a row.
+- Fixed: a forged chat card could mark a requested roll done.
+- Fixed: a knave at -1 HP took an extra wound.
+- The welcome, README and listing say "more than 2,600" art assets.
+- LICENSE.txt lists the changes made to Knave 1e's gear.
+- Translators: more plural forms and whole-sentence strings.
 
 ## 0.4.4
 
