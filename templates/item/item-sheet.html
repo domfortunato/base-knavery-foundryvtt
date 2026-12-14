@@ -39,8 +39,18 @@
     <div class="form-group"><label>{{localize "KNAVERY.AttackType"}}</label>
       <select name="system.attackType">
         <option value="melee" {{#if (eq system.attackType "melee")}}selected{{/if}}>{{localize "KNAVERY.Melee"}} ({{localize "KNAVERY.AbilityShort.STR"}})</option>
-        <option value="ranged" {{#if (eq system.attackType "ranged")}}selected{{/if}}>{{localize "KNAVERY.Ranged"}} ({{localize "KNAVERY.AbilityShort.WIS"}})</option>
+        <option value="ranged" {{#if (eq system.attackType "ranged")}}selected{{/if}}>{{localize "KNAVERY.Ranged"}} ({{rangedShort}})</option>
       </select></div>
+    {{!-- Homebrew Rules (user, 2026-12-13): the GM's To hit and Damage modifiers, relics' weapons too; players read them. --}}
+    {{#if weaponMods}}
+    <div class="form-group kn-weapon-mods" data-tooltip="KNAVERY.WeaponMod.Tip"><label>{{localize "KNAVERY.WeaponMod.Label"}}</label>
+      <div class="form-fields">
+        <label class="kn-mod" for="kn-hitmod-{{idp}}">{{localize "KNAVERY.WeaponMod.Hit"}}</label>
+        <input type="number" id="kn-hitmod-{{idp}}" name="system.hitMod" value="{{system.hitMod}}" step="1" data-dtype="Number" {{#unless weaponMods.gm}}disabled{{/unless}} />
+        <label class="kn-mod" for="kn-dmgmod-{{idp}}">{{localize "KNAVERY.WeaponMod.Damage"}}</label>
+        <input type="number" id="kn-dmgmod-{{idp}}" name="system.damageMod" value="{{system.damageMod}}" step="1" data-dtype="Number" {{#unless weaponMods.gm}}disabled{{/unless}} />
+      </div></div>
+    {{/if}}
     <div class="form-group"><label>{{localize "KNAVERY.Hands"}}</label><input type="number" name="system.hands" value="{{system.hands}}" min="1" max="2" data-dtype="Number" /></div>
     <div class="form-group"><label>{{localize "KNAVERY.Range"}}</label><input type="text" name="system.range" value="{{system.range}}" /></div>
     {{#if ammo}}

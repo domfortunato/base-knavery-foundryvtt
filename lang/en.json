@@ -92,7 +92,7 @@
     },
     "Ammo": {
       "Field": "Ammo",
-      "FieldTip": "What this ranged weapon shoots: pick arrows, sling stones or crossbow bolts, or type the name of your own ammo (Darts) and carry a stack of that name. Blank: it needs none, except a copy of a shipped bow, sling or crossbow, which reads what it shipped with. A house rule of this system, not the books': each shot uses up one while Ranged attacks use up ammo is on (Configure Rules).",
+      "FieldTip": "What this ranged weapon shoots: pick arrows, sling stones or crossbow bolts, or type the name of your own ammo (Darts) and carry a stack of that name. Blank: it needs none, except a copy of a shipped bow, sling or crossbow, which reads what it shipped with. A house rule of this system, not the books': each shot uses up one while Ranged attacks use up ammo is on (Configure Homebrew Rules).",
       "Placeholder": "None: it shoots without ammo",
       "Default": "{ammo}, as shipped",
       "Kind": {
@@ -104,7 +104,7 @@
         "one": "{ammo}: {n}",
         "other": "{ammo}: {n}"
       },
-      "CountTip": "Ammo in this knave's own inventory. A shot uses up one: a house rule of this system, which the GM can switch off in Configure Rules. With none the shot still goes, and the GM rules.",
+      "CountTip": "Ammo in this knave's own inventory. A shot uses up one: a house rule of this system, which the GM can switch off in Configure Homebrew Rules. With none the shot still goes, and the GM rules.",
       "Spent": {
         "one": "{ammo}: one used, {n} left.",
         "other": "{ammo}: one used, {n} left."
@@ -180,6 +180,12 @@
       "WIS": "Ranged attacks, foraging, navigation, spell resistance",
       "CHA": "Initiative, persuasion, companions, blessings"
     },
+    "AbilityHintHomebrew": {
+      "DEXRanged": "Ranged attacks, dodging, sneaking, sleight of hand",
+      "DEXAc": "AC without armor, dodging, sneaking, sleight of hand",
+      "WIS": "Foraging, navigation, spell resistance",
+      "WIS1e": "Foraging, navigation, spotting illusions"
+    },
     "AbilityHint1e": {
       "STR": "Melee attacks, lifting, climbing, breaking free",
       "DEX": "Dodging, sneaking, sleight of hand",
@@ -204,8 +210,12 @@
     "MaxHP": "Max HP",
     "MaxWounds": "Max wounds",
     "AC": "AC",
-    "ACTip": "Armor class: 11 + armor points ({ap}). Type a value to override it.",
+    "ACTip": "Armor class: 11 + armor points ({ap}). Type a value, or use − and +, to change it for now.",
+    "ACTipDex": "Armor class: 11 + DEX ({dex}), with no armor worn (Homebrew Rules). Type a value, or use − and +, to change it for now.",
     "ACAuto": "AC = 11 plus 1 point for each piece of equipped armor.",
+    "ACAutoDex": "AC = 11 plus DEX while no armor, shield or helmet is equipped (Homebrew Rules), at most 18.",
+    "NDexAc": "+{n} DEX",
+    "DexApTip": "No armor worn: DEX adds to AC (Homebrew Rules). Equip any armor, a shield or a helmet, and the armor counts instead.",
     "ACOverrideActive": "Overridden by hand. Use the arrow to go back to the worn armor.",
     "ACReset": "Go back to the armor you wear",
     "AcUp": "AC up 1, for now",
@@ -476,6 +486,14 @@
     "ImprovisedHint": "A fist, a rock, a chair leg: d4, STR, no slot.",
     "NoAttacks": "No equipped weapon. Equip one in the Inventory.",
     "AttackTip": "Attack: d20 + STR (melee) or WIS (ranged) against the target's AC (Knave 1e: it must beat it).",
+    "AttackTipDex": "Attack: d20 + STR (melee) or DEX (ranged, Homebrew Rules) against the target's AC (Knave 1e: it must beat it).",
+    "WeaponMod": {
+      "Label": "Modifiers",
+      "Hit": "To hit",
+      "Damage": "Damage",
+      "Tip": "Homebrew Rules: the GM's + or − to this weapon's attack roll and its damage. Damage never goes below 0.",
+      "HitTag": "{n} to hit"
+    },
     "RollDamage": "Roll damage",
     "Melee": "Melee",
     "Ranged": "Ranged",
@@ -1303,9 +1321,19 @@
       "GroupInventory": "Inventory",
       "GroupInventoryButton": "Configure Inventory",
       "GroupInventoryHint": "The players' marketplace, coin slots, rations and torches.",
-      "GroupHacks": "Rules",
-      "GroupHacksButton": "Configure Rules",
+      "GroupHacks": "Rules as Written",
+      "GroupHacksButton": "Configure Rules as Written",
       "GroupHacksHint": "Knave 1e, Knave 2e or a mix of the two.",
+      "GroupHomebrew": "Homebrew Rules",
+      "GroupHomebrewButton": "Configure Homebrew Rules",
+      "GroupHomebrewHint": "Your table's own rules, off unless you tick them (ammo excepted), whichever edition the world plays.",
+      "DexAc": "DEX adds to AC without armor",
+      "DexAcHint": "Every point of DEX adds 1 to a character's AC while they wear no armor at all, shield and helmet included, up to 7 (AC 18, the best armor's). Cannot be on with DEX for ranged attacks.",
+      "DexRanged": "DEX for ranged attacks",
+      "DexRangedHint": "A character's ranged attacks roll d20 + DEX in place of WIS, and the abilities' lines say so. Cannot be on with DEX adds to AC.",
+      "WeaponMods": "Weapon To hit and Damage modifiers",
+      "WeaponModsHint": "Every weapon's item sheet, relics too, gets a To hit and a Damage box for the GM's + or − numbers, added to its attacks and damage. Off: the boxes hide and nothing is added; the numbers are kept.",
+      "ExclusiveKept": "Only one of the two DEX rules can be on: kept {kept}.",
       "Rules": "Rules",
       "RulesHint": "Sets every rule below to one edition. Change any one to mix.",
       "Rules1e": "Knave 1e",
@@ -1320,9 +1348,13 @@
         "money": "Money",
         "advancement": "Advancement",
         "hacks": "Hacks",
-        "galleries": "Portrait galleries"
+        "galleries": "Portrait galleries",
+        "homebrew2e": "Written for Knave 2e",
+        "house": "This system's house rules"
       },
       "SectionHint": {
+        "homebrew2e": "Not the book's rules. They work in a Knave 1e world too, when ticked.",
+        "house": "Neither book has these. Ranged attacks use up ammo is on unless you untick it.",
         "galleries": "Untick a gallery to hide it from every portrait picker and from random portraits. All of them show by default. The same switches are on the dashboard's Toggles page."
       },
       "CreationAbilities": "Abilities at creation",
@@ -1565,7 +1597,7 @@
       "Rules2eTitle": "Knave 2e relies on your purchased copy of the book.",
       "Rules2eBody": "Upload your Knave 2e PDF and build its tables, and you'll be offered a switch to 2e rules. Characters you already have don't change.",
       "RulesMixTitle": "Mix them.",
-      "RulesMixBody": "Each rule has its own switch in Game Settings, under Configure Rules.",
+      "RulesMixBody": "Each rule has its own switch in Game Settings, under Configure Rules as Written.",
       "ThisWorld": "This world plays {rules}.",
       "ThisWorld1e": "Knave (first edition)",
       "ThisWorld2e": "Knave 2e",

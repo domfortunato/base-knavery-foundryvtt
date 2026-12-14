@@ -125,9 +125,9 @@
         <!-- Armor, hit points and wounds, and what a knave does between fights -->
         <div class="knavery-vitals">
           <div class="knavery-shield ac-counter {{#if system.acOverridden}}armor-overridden{{/if}}">
-            <label for="{{idp}}-ac" data-tooltip="{{localize 'KNAVERY.ACTip' ap=system.ap}}">{{localize "KNAVERY.AC"}}</label>
+            <label for="{{idp}}-ac" data-tooltip="{{#if system.dexAp}}{{localize 'KNAVERY.ACTipDex' dex=system.dexAp}}{{else}}{{localize 'KNAVERY.ACTip' ap=system.ap}}{{/if}}">{{localize "KNAVERY.AC"}}</label>
             <input type="number" min="0" step="1" class="ac-input" id="{{idp}}-ac" value="{{system.ac}}"
-              data-tooltip="{{#if system.acOverridden}}KNAVERY.ACOverrideActive{{else}}KNAVERY.ACAuto{{/if}}" />
+              data-tooltip="{{#if system.acOverridden}}KNAVERY.ACOverrideActive{{else if system.dexAp}}KNAVERY.ACAutoDex{{else}}KNAVERY.ACAuto{{/if}}" />
             {{#if system.acOverridden}}<a class="armor-reset" data-action="acReset" data-tooltip="KNAVERY.ACReset"><i class="fas fa-rotate-left"></i></a>{{/if}}
           </div>
           {{!-- − and + set the AC for now, over the armor (user, 2026-12-13; Pumpkin Coach's steps, the HP bar's look). --}}
@@ -137,7 +137,9 @@
             <button type="button" data-action="acUp" data-tooltip="KNAVERY.AcUp" aria-label="{{localize 'KNAVERY.AcUp'}}"><i class="fas fa-plus" inert></i></button>
           </div>
           {{/if}}
-          <div class="knavery-ap" data-tooltip="KNAVERY.ArmorPoints">{{localize "KNAVERY.NAp" n=system.ap}}</div>
+          {{!-- Homebrew Rules: with no armor on, DEX's points stand where the armor's would. --}}
+          {{#if system.dexAp}}<div class="knavery-ap dex-ap" data-tooltip="KNAVERY.DexApTip">{{localize "KNAVERY.NDexAc" n=system.dexAp}}</div>
+          {{else}}<div class="knavery-ap" data-tooltip="KNAVERY.ArmorPoints">{{localize "KNAVERY.NAp" n=system.ap}}</div>{{/if}}
 
           <div class="knavery-bars{{#unless usesWounds}} single{{/unless}}">
             <div class="knavery-bar-block hp-bar {{#if hpLow}}low{{/if}} {{#if hpPeril}}peril{{/if}}">
@@ -178,7 +180,7 @@
           <div class="knavery-vital-buttons">
             {{!-- Always there: an improvised attack needs no weapon. --}}
             <button id="attack-button" type="button" data-action="attack" data-always-live class="strict-size-button attack-button"
-              data-tooltip="KNAVERY.AttackTip"><i class="fas fa-burst"></i> {{localize "KNAVERY.Attack"}}</button>
+              data-tooltip="{{attackTip}}"><i class="fas fa-burst"></i> {{localize "KNAVERY.Attack"}}</button>
             <button id="rest-button" type="button" data-action="rest" class="strict-size-button" data-tooltip="KNAVERY.RestTip"><i class="fas fa-campfire"></i> {{localize "KNAVERY.Rest"}}</button>
             <button id="die-of-fate-button" type="button" data-action="dieOfFate" data-always-live class="strict-size-button" data-tooltip="KNAVERY.DieOfFateTip"><i class="fas fa-dice-d6"></i> {{localize "KNAVERY.DieOfFate"}}</button>
           </div>

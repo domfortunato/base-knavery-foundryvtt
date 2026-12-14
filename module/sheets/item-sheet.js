@@ -5,7 +5,7 @@
  * transfer to whoever holds the career).
  */
 import { ARMOR_TYPES, FEATURE_TYPES, ITEM_KINDS, SYS_PATH, defaultQualityMax } from "../config.js";
-import { usesQuality } from "../rules.js";
+import { rangedAbility, usesQuality, weaponMods } from "../rules.js";
 import { canRepair, hasQuality, qualityOf, repairAny, repairCost, repairsByQuality } from "../quality.js";
 import { pickArt } from "../art.js";
 import { postItemCard } from "../rolls.js";
@@ -61,6 +61,10 @@ export class KnaveryItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       isRelic: isRelic(item),
       // What a ranged weapon shoots (ammo.js): a kind to pick, or the name of the GM's own ammo.
       ammo: item.type === "weapon" && s.attackType === "ranged" ? ammoField(item) : null,
+      // A ranged attack rolls WIS, or DEX under the Homebrew rule; the GM's To hit and Damage boxes while that rule is
+      // on, which only a GM fills (edit-gates.js drops a player's write).
+      rangedShort: L(`KNAVERY.AbilityShort.${rangedAbility()}`),
+      weaponMods: item.type === "weapon" && weaponMods() ? { gm: game.user.isGM } : null,
       // A transport's Capacity, Crew and Speed are the GM's (user ruling 2026-12-13): disabled for the rest, so a row
       // waiting for its Lead out keeps what it was bought with (edit-gates.js drops them from any other path).
       transportLocked: item.type === "transport" && !mayEditTransport(),

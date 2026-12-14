@@ -50,6 +50,17 @@
   Party folder and its sheet names the knave (Employer, Companion of, Belongs to or Assigned to).
 - **"1e sheet" or "2e sheet"** in a character sheet's footer: the edition whose creation rules made it. Characters
   made before 1.0.0 show neither.
+- **Homebrew Rules**, a new Configure window for the table's own rules, off unless ticked and working in any world:
+  - **DEX adds to AC without armor:** every point of DEX adds 1 to a character's AC while no armor, shield or helmet
+    is worn, up to AC 18;
+  - **DEX for ranged attacks** in place of WIS, with the abilities' lines to match (only one of the two DEX rules can
+    be on);
+  - **Weapon To hit and Damage modifiers:** boxes on every weapon's item sheet, relics' too, that only the Game Master
+    fills, added to the attack and the damage (never below 0) and shown in the weapon's tags.
+
+  This system's two house rules, Hard-mode wounds and Ranged attacks use up ammo, moved there from the Rules window
+  with their settings kept, so ammo stays on.
+- **Configure Rules is now Configure Rules as Written:** the books' rules, Knave 1e, Knave 2e or a mix.
 - **AC up or down for now.** − and + under the shield on every sheet change the AC for a while (a spell, cover, a
   ruling), as typing a number over a character's armor already did; the arrow puts it back. On an NPC the box keeps
   its own AC and the AC for now shows under it in amber.

@@ -4,6 +4,7 @@
  * unequipped (transport.js).
  */
 import { SYS_PATH } from "../config.js";
+import { rangedAbility } from "../rules.js";
 import { hackBundle, INVENTORY_TYPES } from "./actor.js";
 import { stripLockedItemChanges } from "../edit-gates.js";
 
@@ -123,8 +124,8 @@ export class KnaveryItem extends Item {
         || (this.type === "item" && (s.quantity ?? 1) === 0));
   }
 
-  /** The ability an attack with this weapon rolls. */
+  /** The ability an attack with this weapon rolls: STR, or for a ranged one WIS (DEX under the Homebrew rule). */
   get attackAbility() {
-    return this.system.attackType === "ranged" ? "WIS" : "STR";
+    return this.system.attackType === "ranged" ? rangedAbility() : "STR";
   }
 }

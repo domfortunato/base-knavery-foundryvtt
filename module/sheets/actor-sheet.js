@@ -14,7 +14,7 @@ import { slotsForItem } from "../documents/actor.js";
 import { levelLadder } from "../data-models.js";
 import { mayEditAbilities, mayEditCareers, mayEditLevelXp, mayEditTransport, mayUseCharGen } from "../edit-gates.js";
 import { KNAVE_PAGE_TRAITS, traitShown } from "../settings.js";
-import { abilityHint, healingRule, usesCareers, usesWounds } from "../rules.js";
+import { abilityHint, dexRanged, healingRule, usesCareers, usesWounds } from "../rules.js";
 import { canRepair, repairAny, repairCost, repairsByQuality } from "../quality.js";
 import { canSell, sellItem } from "../treasure.js";
 import {
@@ -31,6 +31,7 @@ import { canOfferItem, offerFromDrop, promptOfferTarget } from "../item-offer.js
 import { openMarketplace, playerMarketClosed } from "../marketplace.js";
 import { printActorSheet } from "../print.js";
 import { placeRail, placeRailSoon } from "./tab-rail.js";
+import { weaponMod } from "../homebrew.js";
 import { enrichForSheet } from "../clean-html.js";
 import { isLight } from "../hazard.js";
 import { blessingCount, blessingOn, hasBlessing, setBlessing } from "../relics.js";
@@ -642,6 +643,8 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
       woundsFull: isChar && s.wounds >= s.slotsMax,
       xpPercent: isChar ? (s.nextXp ? percent(s.xp - xpFloor, s.nextXp - xpFloor) : 100) : 0,
       showLevelUp,
+      // The Attack button's line: ranged rolls WIS, or DEX under the Homebrew rule.
+      attackTip: dexRanged() ? "KNAVERY.AttackTipDex" : "KNAVERY.AttackTip",
       hpLow: s.hp.value < s.hp.max,
       // An animal's or vehicle's blank HP (0 of 0, until the GM sets them) is not peril: nothing can hurt it yet.
       hpPeril: s.hp.value <= 0 && !(carrier && !(s.hp.max > 0)),
@@ -1042,7 +1045,7 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
   static async #onRollWeaponDamage(_event, target) {
     if (!this.actor.isOwner) return;
     const item = this.actor.items.get(target.closest("[data-item-id]")?.dataset.itemId);
-    if (item) await rollDamage(this.actor, { formula: item.system.damage, label: item.name });
+    if (item) await rollDamage(this.actor, { formula: item.system.damage, label: item.name, damageMod: weaponMod(item).damage });
   }
 
   static async #onCastSpell(_event, target) {

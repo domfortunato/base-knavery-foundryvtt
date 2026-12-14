@@ -5724,6 +5724,186 @@ await withSettings(gm, async () => {
   });
 
   /* ------------------------------------------------------------------ */
+  await section("41j. Rules as Written and Homebrew Rules (user, 2026-12-13): the Rules window is renamed; a Homebrew Rules window holds three rules off by default and the two house rules moved from Rules; the two DEX rules exclude each other; DEX adds to AC with no armor at all, up to 18; DEX for ranged attacks moves the attack and the taglines; weapons' To hit and Damage boxes are the GM's, added to the attack and the damage (never below 0) and shown in the tags; off, nothing.", async () => {
+    let r = null;
+    let a = null;
+    let shotId = null;
+    let restored = false;
+    try {
+      r = await gm.evaluate(async ([sys, scale]) => {
+        const ns = "base-knavery";
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
+        const Rolls = await import(`${sys}/rolls.js`);
+        const Rules = await import(`${sys}/rules.js`);
+        const keys = ["dex-ac", "dex-ranged", "weapon-mods", "hard-mode-wounds", "ranged-ammo"];
+        const keep = globalThis.knProbeHomebrew = {
+          settings: Object.fromEntries(keys.map((k) => [k, game.settings.get(ns, k)])), actors: [], messages: game.messages.map((m) => m.id),
+        };
+        const out = {};
+        // The windows: names, and what each lists.
+        const menus = game.settings.menus;
+        out.names = { rules: game.i18n.localize(menus.get(`${ns}.hacks`)?.label ?? ""), homebrew: game.i18n.localize(menus.get(`${ns}.homebrew`)?.label ?? "") };
+        const open = async (id) => { const app = new (menus.get(`${ns}.${id}`).type)(); await app.render({ force: true }); await until(() => app.element?.querySelector("input, select"), 5000); return app; };
+        const rules = await open("hacks");
+        out.rulesHasHouse = keys.slice(3).some((k) => rules.element.querySelector(`[name="${ns}.${k}"]`));
+        await rules.close();
+        const hb = await open("homebrew");
+        const box = (k) => hb.element.querySelector(`input[type="checkbox"][name="${ns}.${k}"]`);
+        out.boxes = Object.fromEntries(keys.map((k) => [k, box(k) ? box(k).checked : null]));
+        out.stored = Object.fromEntries(keys.map((k) => [k, game.settings.get(ns, k)]));
+        // Ticking DEX for ranged attacks while DEX adds to AC is ticked unticks the AC one.
+        box("dex-ac").checked = true; box("dex-ac").dispatchEvent(new Event("change", { bubbles: true }));
+        box("dex-ranged").checked = true; box("dex-ranged").dispatchEvent(new Event("change", { bubbles: true }));
+        out.untick = { ac: box("dex-ac").checked, ranged: box("dex-ranged").checked };
+        // A forged form with both ticked: saved, it keeps DEX adds to AC and warns.
+        box("dex-ac").checked = true;
+        const warned = [];
+        const orig = ui.notifications.warn.bind(ui.notifications);
+        ui.notifications.warn = (msg, o) => { warned.push(msg); return orig(msg, o); };
+        try {
+          hb.element.querySelector('button[type="submit"]')?.click();
+          await until(() => game.settings.get(ns, "dex-ac") === true, 4000);
+          await wait(500 * scale);
+        } finally { ui.notifications.warn = orig; }
+        out.forged = { ac: game.settings.get(ns, "dex-ac"), ranged: game.settings.get(ns, "dex-ranged"), warned };
+        await hb.close();
+
+        // Rule 1: DEX 3, no armor: AC 14; a shield: 12; DEX 9: 18.
+        const { OBSERVER, OWNER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
+        const alice = game.users.getName("Alice");
+        const knave = await Actor.create({ name: "Probe HB Knave", type: "character", ownership: { default: OBSERVER, [alice.id]: OWNER },
+          system: { abilities: { DEX: { value: 3 }, STR: { value: 0 } } } });
+        keep.actors.push(knave.id);
+        await game.settings.set(ns, "dex-ac", true);
+        await wait(300 * scale);
+        out.dex = { ac: knave.system.ac, dexAp: knave.system.dexAp };
+        await knave.sheet.render({ force: true });
+        await until(() => knave.sheet.element?.querySelector(".knavery-shield"), 5000);
+        out.dex.line = knave.sheet.element?.querySelector(".dex-ap")?.textContent.trim() ?? null;
+        out.dex.want = game.i18n.format("KNAVERY.NDexAc", { n: 3 });
+        await knave.sheet.close();
+        const [shield] = await knave.createEmbeddedDocuments("Item", [{ name: "Probe HB Shield", type: "armor", system: { armorType: "shield", points: 1, equipped: true } }], { knNoLog: true });
+        out.dex.shield = knave.system.ac;
+        await shield.delete({ knNoLog: true });
+        await knave.update({ "system.abilities.DEX.value": 9 }, { knNoLog: true, knCreation: true });
+        out.dex.capped = knave.system.ac;
+        await knave.update({ "system.abilities.DEX.value": 3 }, { knNoLog: true, knCreation: true });
+
+        // Rule 2: DEX for ranged attacks.
+        await game.settings.set(ns, "dex-ac", false);
+        await game.settings.set(ns, "dex-ranged", true);
+        await wait(300 * scale);
+        const [bow, sword] = await knave.createEmbeddedDocuments("Item", [
+          { name: "Probe HB Bow", type: "weapon", system: { damage: "d6", attackType: "ranged", hands: 2, slots: 2, equipped: true } },
+          { name: "Probe HB Sword", type: "weapon", system: { damage: "d6", attackType: "melee", hands: 1, equipped: true } },
+        ], { knNoLog: true });
+        out.ranged = {
+          ability: Rolls.attackRow(knave, bow).ability, want: game.i18n.localize("KNAVERY.AbilityShort.DEX"),
+          wis: Rules.abilityHint("WIS"), dex: Rules.abilityHint("DEX"), dexAcOff: knave.system.ac,
+        };
+        await bow.sheet.render({ force: true });
+        await until(() => bow.sheet.element?.querySelector('option[value="ranged"]'), 5000);
+        out.ranged.option = bow.sheet.element?.querySelector('option[value="ranged"]')?.textContent.trim() ?? null;
+        await bow.sheet.close();
+        await game.settings.set(ns, "dex-ranged", false);
+
+        // Rule 3: weapon modifiers, the GM's.
+        await game.settings.set(ns, "weapon-mods", true);
+        await sword.update({ "system.hitMod": 2, "system.damageMod": 1 });
+        await sword.sheet.render({ force: true });
+        await until(() => sword.sheet.element?.querySelector(".kn-weapon-mods"), 5000);
+        const inputs = [...(sword.sheet.element?.querySelectorAll(".kn-weapon-mods input") ?? [])];
+        out.mods = { gmBoxes: inputs.map((i) => ({ value: i.value, disabled: i.disabled })), sheetId: sword.sheet.id };
+        out.mods.bonus = Rolls.attackRow(knave, sword).bonus;
+        out.mods.damage = Rolls.attackRow(knave, sword).damage;
+        out.mods.tags = Rolls.itemTags(sword);
+        out.mods.hitTag = game.i18n.format("KNAVERY.WeaponMod.HitTag", { n: "+2" });
+        const [dagger] = await knave.createEmbeddedDocuments("Item", [{ name: "Probe HB Dagger", type: "weapon", system: { damage: "d4", attackType: "melee", hands: 1, damageMod: -5 } }], { knNoLog: true });
+        const rolls = [];
+        for (let i = 0; i < 3; i++) rolls.push((await Rolls.rollDamage(knave, { formula: dagger.system.damage, label: "probe", damageMod: -5 }))?.total ?? null);
+        out.mods.floor = rolls;
+        const plus = await Rolls.rollDamage(knave, { formula: "d4", label: "probe", damageMod: 1 });
+        out.mods.plus = { formula: plus?.formula ?? null, total: plus?.total ?? null };
+        return { ...out, ids: { knave: knave.id, sword: sword.id } };
+      }, [SYS, TIME_SCALE]);
+      shotId = r?.mods?.sheetId ?? null;
+      if (shotId) await gm.locator(`[id="${shotId}"]`).screenshot({ path: `${SHOTS}/weapon-mods.png` }).catch(() => {});
+      // Alice, the knave's owner: the boxes show disabled, and a write to them is dropped with a warning.
+      a = await alice.evaluate(async ([ids, scale]) => {
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
+        const sword = await until(() => game.actors.get(ids.knave)?.items.get(ids.sword), 5000);
+        if (!sword) return { seen: false };
+        await sword.sheet.render({ force: true });
+        await until(() => sword.sheet.element?.querySelector(".kn-weapon-mods"), 5000);
+        const disabled = [...(sword.sheet.element?.querySelectorAll(".kn-weapon-mods input") ?? [])].map((i) => i.disabled);
+        await sword.sheet.close();
+        const warned = [];
+        const orig = ui.notifications.warn.bind(ui.notifications);
+        ui.notifications.warn = (msg, o) => { warned.push(msg); return orig(msg, o); };
+        try { await sword.update({ "system.hitMod": 9 }); await wait(500 * scale); } finally { ui.notifications.warn = orig; }
+        return { seen: true, disabled, hit: sword.system.hitMod, warned };
+      }, [r?.ids ?? {}, TIME_SCALE]);
+      // The rule off: the boxes hide, nothing is added, the numbers are kept.
+      r.off = await gm.evaluate(async ([sys, ids, scale]) => {
+        const ns = "base-knavery";
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
+        const Rolls = await import(`${sys}/rolls.js`);
+        await game.settings.set(ns, "weapon-mods", false);
+        await wait(300 * scale);
+        const knave = game.actors.get(ids.knave);
+        const sword = knave.items.get(ids.sword);
+        await sword.sheet.render({ force: true });
+        await until(() => sword.sheet.element?.querySelector(".item-stats"), 5000);
+        const out = { boxes: !!sword.sheet.element?.querySelector(".kn-weapon-mods"), bonus: Rolls.attackRow(knave, sword).bonus, tags: Rolls.itemTags(sword), kept: [sword.system.hitMod, sword.system.damageMod] };
+        await sword.sheet.close();
+        return out;
+      }, [SYS, r?.ids ?? {}, TIME_SCALE]).catch(() => null);
+    } finally {
+      restored = await gm.evaluate(async () => {
+        const ns = "base-knavery";
+        const keep = globalThis.knProbeHomebrew;
+        if (!keep) return false;
+        for (const [k, v] of Object.entries(keep.settings)) if (game.settings.get(ns, k) !== v) await game.settings.set(ns, k, v);
+        for (const id of keep.actors) await game.actors.get(id)?.delete();
+        const fresh = game.messages.filter((m) => !keep.messages.includes(m.id)).map((m) => m.id);
+        if (fresh.length) await ChatMessage.deleteDocuments(fresh);
+        delete globalThis.knProbeHomebrew;
+        return Object.entries(keep.settings).every(([k, v]) => game.settings.get(ns, k) === v) && keep.actors.every((id) => !game.actors.has(id));
+      }).catch(() => false);
+    }
+    const x = r ?? {};
+    ok(x.names?.rules === "Configure Rules as Written" && x.names.homebrew === "Configure Homebrew Rules" && x.rulesHasHouse === false,
+      "Configure Settings has Configure Rules as Written and Configure Homebrew Rules; the house rules left the Rules window", JSON.stringify({ names: x.names, rulesHasHouse: x.rulesHasHouse }));
+    ok(x.boxes && x.boxes["dex-ac"] === false && x.boxes["dex-ranged"] === false && x.boxes["weapon-mods"] === false
+      && x.boxes["hard-mode-wounds"] === x.stored?.["hard-mode-wounds"] && x.boxes["ranged-ammo"] === x.stored?.["ranged-ammo"],
+      "Homebrew Rules lists five boxes: the three new rules off, and the two house rules as the world has them", JSON.stringify({ boxes: x.boxes, stored: x.stored }));
+    ok(x.untick?.ac === false && x.untick.ranged === true, "ticking DEX for ranged attacks unticks DEX adds to AC", JSON.stringify(x.untick ?? null));
+    ok(x.forged?.ac === true && x.forged.ranged === false && x.forged.warned?.includes("KNAVERY.Settings.ExclusiveKept"),
+      "a form saved with both ticked keeps DEX adds to AC only, and says so", JSON.stringify(x.forged ?? null));
+    ok(x.dex?.ac === 14 && x.dex.dexAp === 3 && x.dex.line === x.dex.want && x.dex.shield === 12 && x.dex.capped === 18,
+      "DEX adds to AC: DEX 3 with no armor is AC 14 (the sheet reads \"+3 DEX\"); a shield equipped, 12; DEX 9, capped at 18", JSON.stringify(x.dex ?? null));
+    ok(x.ranged?.ability === x.ranged?.want && !/ranged/i.test(x.ranged.wis) && /^ranged/i.test(x.ranged.dex) && x.ranged.option?.includes(`(${x.ranged.want})`) && x.ranged.dexAcOff === 11,
+      "DEX for ranged attacks: a bow's attack rolls DEX, WIS's line drops ranged attacks and DEX's begins with them, the item sheet reads \"Ranged (DEX)\"", JSON.stringify(x.ranged ?? null));
+    const m = x.mods ?? {};
+    ok(m.gmBoxes?.length === 2 && m.gmBoxes[0].value === "2" && m.gmBoxes[1].value === "1" && m.gmBoxes.every((b) => !b.disabled),
+      "weapon modifiers on: the GM's sword sheet shows To hit 2 and Damage 1, which the GM can change", JSON.stringify(m.gmBoxes ?? null));
+    const y = a ?? {};
+    ok(y.seen && y.disabled?.length === 2 && y.disabled.every(Boolean) && y.hit === 2 && y.warned?.includes("KNAVERY.Notify.GmOnlyField"),
+      "Alice sees the boxes disabled, and her write to To hit is dropped with a warning", JSON.stringify(y));
+    ok(m.bonus === "+2" && m.damage === "d6+1" && m.tags?.includes("d6+1") && m.tags.includes(m.hitTag),
+      "the sword's attack row adds +2 and reads d6+1, and its tags read \"d6+1\" and \"+2 to hit\"", JSON.stringify({ bonus: m.bonus, damage: m.damage, tags: m.tags }));
+    ok(m.floor?.length === 3 && m.floor.every((t) => t === 0) && /\+ 1$/.test(m.plus?.formula ?? "") && m.plus.total >= 2,
+      "damage with the modifier: a d4 at −5 rolls 0, never below; a d4 at +1 rolls \"d4 + 1\"", JSON.stringify({ floor: m.floor, plus: m.plus }));
+    const o = x.off ?? {};
+    ok(o.boxes === false && o.bonus === "+0" && o.tags?.includes("d6") && !o.tags.includes("d6+1") && o.kept?.[0] === 2 && o.kept[1] === 1,
+      "the rule off: the boxes hide, nothing is added, and the numbers are kept", JSON.stringify(o));
+    ok(restored, "the five settings are put back; the part's knave and chat cards deleted", JSON.stringify({ restored }));
+  });
+
+  /* ------------------------------------------------------------------ */
   await section("42. Ammo (1.0.0, issue #2): shipped ranged weapons name their ammo and the 1e shop sells sling stones and bolts; a character's shot spends one of their own, says how many are left, and still goes at none; melee, Improvised, a mule's load, the switch off and NPCs spend nothing; homebrew ammo by name.", async () => {
     let r = null;
     let restored = false;

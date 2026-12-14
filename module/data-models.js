@@ -9,7 +9,8 @@ import {
   ABILITIES, ABILITY_MAX, AC_BASE, ARMOR_TYPES, FEATURE_TYPES, HIRELING_SLOTS,
   ITEM_KINDS, LEVELS, LEVELS_1E, MAX_ARMOR_POINTS, MAX_LEVEL, NPC_ROLES, SLOT_BASE, defaultQualityMax,
 } from "./config.js";
-import { coinsPerSlot, setting, spellRule, usesWounds } from "./rules.js";
+import { coinsPerSlot, dexAc, setting, spellRule, usesWounds } from "./rules.js";
+import { dexArmorPoints } from "./homebrew.js";
 
 const {
   SchemaField, StringField, HTMLField, BooleanField, NumberField, ArrayField, ObjectField,
@@ -92,7 +93,11 @@ export class CharacterData extends KnaveryActorData {
     super.prepareDerivedData();
     const a = this.abilities;
     this.ap = this.parent?.calcArmorPoints?.() ?? 0;
-    this.acDerived = AC_BASE + this.ap;
+    // Homebrew Rules (user, 2026-12-13): DEX adds to AC while no armor is equipped, a shield or helmet included (a
+    // broken piece still worn too), up to the armor's own top of 7.
+    const armored = this.parent?.items?.some?.((i) => i.type === "armor" && i.system.equipped) ?? false;
+    this.dexAp = dexAc() && !armored ? dexArmorPoints(a.DEX?.value) : 0;
+    this.acDerived = AC_BASE + this.ap + this.dexAp;
     this.ac = this.acOverride ?? this.acDerived;
     this.acOverridden = this.acOverride !== null && this.acOverride !== this.acDerived;
     this.slotsMax = SLOT_BASE + (a.CON?.value ?? 0);
@@ -242,6 +247,12 @@ export class WeaponData extends foundry.abstract.TypeDataModel {
        * Blank needs none, except on a copy of a shipped weapon (one made before 1.0.0, say), which reads its pack's.
        */
       ammoType: str(),
+      /**
+       * Homebrew Rules (user, 2026-12-13): the GM's modifiers to this weapon's attack and damage, + or −, read only
+       * while "Weapon To hit and Damage modifiers" is on (homebrew.js weaponMod). Old weapons read 0 and 0.
+       */
+      hitMod: new NumberField({ required: true, nullable: false, integer: true, initial: 0 }),
+      damageMod: new NumberField({ required: true, nullable: false, integer: true, initial: 0 }),
       ...quality(),
     };
   }

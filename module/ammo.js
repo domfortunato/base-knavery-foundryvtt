@@ -1,7 +1,7 @@
 /**
  * Ranged weapons use up ammo (1.0.0, issue #2; user rulings 2026-12-12). Neither book says a shot spends anything:
  * this is a house rule of this system, behind the world setting "Ranged attacks use up ammo" (`ranged-ammo`, on by
- * default, in Configure Rules under Combat). It sits outside the edition presets, so a world still reads as Knave 1e
+ * default, in Configure Homebrew Rules, under this system's house rules). It sits outside the edition presets, so a world still reads as Knave 1e
  * or Knave 2e whichever way it is set (rules.js currentRules never reads it).
  *
  * A weapon names what it shoots in its Ammo field (`system.ammoType`): an ammo kind's key (config.js AMMO_KINDS:

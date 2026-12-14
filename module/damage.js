@@ -8,6 +8,7 @@ import { FLAG_SCOPE } from "./config.js";
 import { emit } from "./socket.js";
 import { whenDutyGM } from "./duty.js";
 import { rollDamage } from "./rolls.js";
+import { weaponMod } from "./homebrew.js";
 import { openWearDialog, wearTaken } from "./quality.js";
 import { L } from "./i18n.js";
 
@@ -145,6 +146,8 @@ export const bindRollCard = (message, html) => {
     try { targets = JSON.parse(rollBtn.dataset.targets || "[]"); } catch { targets = []; }
     await rollDamage(actor, {
       formula,
+      // The weapon's Damage modifier (Homebrew Rules), read now; Improvised has none.
+      damageMod: weaponMod(weapon).damage,
       label: weapon?.name ?? rollBtn.dataset.label ?? "",
       power: rollBtn.dataset.power === "1",
       crit: rollBtn.dataset.crit === "1",

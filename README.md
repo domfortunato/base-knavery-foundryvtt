@@ -8,7 +8,7 @@
 
 - **Knave is built in.** A new world plays Ben Milton's original Knave as written. Its rules, tables and spells come with the system.
 - **Knave 2e relies on your purchased copy of the book.** Upload your Knave 2e PDF and build its tables, and you'll be offered a switch to 2e rules. Characters you already have don't change.
-- **Mix them.** Each rule has its own switch in Game Settings, under Configure Rules.
+- **Mix them.** Each rule has its own switch in Game Settings, under Configure Rules as Written.
 
 ## Buy the books!
 

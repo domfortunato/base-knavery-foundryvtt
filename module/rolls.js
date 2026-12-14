@@ -19,6 +19,7 @@ import { blessingOn, hasBlessing } from "./relics.js";
 import { cleanDescription } from "./clean-html.js";
 import { isTransport } from "./transport.js";
 import { ammoCount, spendAmmo } from "./ammo.js";
+import { damageText, signed, weaponMod, withDamageMod } from "./homebrew.js";
 import { F, L, P, listOf } from "./i18n.js";
 
 const { DialogV2 } = foundry.applications.api;
@@ -336,9 +337,10 @@ export const rollAttack = async (actor, weapon, { reason = "" } = {}) => {
 /** One equipped weapon as the sheet and the Attack window show it. */
 export const attackRow = (actor, w) => {
   const ability = w.attackAbility;
-  const bonus = actor.abilityBonus(ability);
+  // The weapon's To hit modifier (Homebrew Rules) joins the ability's bonus, and its Damage the damage shown.
+  const bonus = actor.abilityBonus(ability) + weaponMod(w).hit;
   return {
-    id: w.id, name: w.name, damage: w.system.damage, broken: w.system.broken, melee: w.system.attackType !== "ranged",
+    id: w.id, name: w.name, damage: w.uuid ? damageText(w) : w.system.damage, broken: w.system.broken, melee: w.system.attackType !== "ranged",
     kind: L(w.system.attackType === "ranged" ? "KNAVERY.Ranged" : "KNAVERY.Melee"),
     ability: L(`KNAVERY.AbilityShort.${ability}`),
     bonus: bonus >= 0 ? `+${bonus}` : `${bonus}`,
@@ -401,7 +403,9 @@ const canPowerAttack = (actor) => actor.type === "character" && !usesQuality();
 const attackWith = async (actor, weapon, choice, { reason = "" } = {}) => {
   const ability = weapon.attackAbility;
   const title = F("KNAVERY.Roll.AttackTitle", { weapon: weapon.name });
-  const bonus = actor.abilityBonus(ability);
+  // The weapon's To hit and Damage modifiers (Homebrew Rules; 0 and 0 while off, and for Improvised).
+  const mod = weaponMod(weapon);
+  const bonus = actor.abilityBonus(ability) + mod.hit;
   const formula = d20Formula(bonus, choice.edge, choice.modifier);
   const roll = await new Roll(formula).evaluate();
   const natural = naturalOf(roll);
@@ -426,7 +430,7 @@ const attackWith = async (actor, weapon, choice, { reason = "" } = {}) => {
   if (choice.rollDamage && anyHit && rollableDamage) {
     const base = power ? doubleDice(weapon.system.damage) : normalizeDice(weapon.system.damage);
     const dmgFormula = crit && ideal ? addDie(addDie(base)) : (crit || ideal ? addDie(base) : base);
-    const dmgRoll = await new Roll(dmgFormula).evaluate();
+    const dmgRoll = await new Roll(withDamageMod(dmgFormula, mod.damage)).evaluate();
     rolls.push(dmgRoll);
     damage = { total: dmgRoll.total, html: await dmgRoll.render() };
   }
@@ -486,7 +490,7 @@ const attackWith = async (actor, weapon, choice, { reason = "" } = {}) => {
 };
 
 /** Roll a weapon's (or any) damage formula alone and post an apply card. */
-export const rollDamage = async (actor, { formula, label = "", power = false, crit = false, ideal = false, targets = null, direct = false } = {}) => {
+export const rollDamage = async (actor, { formula, label = "", power = false, crit = false, ideal = false, targets = null, direct = false, damageMod = 0 } = {}) => {
   const base = power ? doubleDice(formula) : normalizeDice(formula);
   // Knave 1e: a natural 20 and the ideal weapon each add a die, as when damage rolls with the attack.
   const f = crit && ideal ? addDie(addDie(base)) : (crit || ideal ? addDie(base) : base);
@@ -494,7 +498,8 @@ export const rollDamage = async (actor, { formula, label = "", power = false, cr
     ui.notifications.warn("KNAVERY.Notify.NotADamageFormula", { format: { formula: String(formula ?? "") } });
     return null;
   }
-  const roll = await new Roll(f).evaluate();
+  // A weapon's Damage modifier (Homebrew Rules), once, after the dice; never below 0.
+  const roll = await new Roll(withDamageMod(f, damageMod)).evaluate();
   const tgt = targets ?? currentTargets().map((t) => t.uuid);
   const content = await renderCard({
     kind: "damage",
@@ -580,7 +585,10 @@ export const itemTags = (item) => {
   const s = item.system ?? {};
   const tags = [];
   if (item.type === "weapon") {
-    tags.push(s.damage);
+    // With the Homebrew modifiers on: "d6+1" and "+2 to hit".
+    tags.push(damageText(item));
+    const hit = weaponMod(item).hit;
+    if (hit) tags.push(F("KNAVERY.WeaponMod.HitTag", { n: signed(hit) }));
     tags.push(L(s.attackType === "ranged" ? "KNAVERY.Ranged" : "KNAVERY.Melee"));
     if (s.hands === 2) tags.push(L("KNAVERY.TwoHanded"));
   }

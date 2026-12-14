@@ -18,6 +18,7 @@
  */
 import { ABILITIES, SYS_PATH, TABLES } from "./config.js";
 import { slotsForItem } from "./documents/actor.js";
+import { damageText, signed, weaponMod } from "./homebrew.js";
 import { nextLevelXp } from "./data-models.js";
 import { isLight } from "./hazard.js";
 import { qualityOf } from "./quality.js";
@@ -96,7 +97,9 @@ const itemRow = (item, quality, wounded) => {
   const s = item.system;
   const tags = [];
   if (item.type === "weapon") {
-    const parts = [s.damage, L(s.attackType === "ranged" ? "KNAVERY.Ranged" : "KNAVERY.Melee")];
+    // The Homebrew modifiers, when on: "d6+1 melee", and "+2 to hit".
+    const hit = weaponMod(item).hit;
+    const parts = [damageText(item), hit ? F("KNAVERY.WeaponMod.HitTag", { n: signed(hit) }) : "", L(s.attackType === "ranged" ? "KNAVERY.Ranged" : "KNAVERY.Melee")];
     if (s.hands === 2) parts.push(L("KNAVERY.PrintSheet.TwoHanded"));
     tags.push({ text: parts.filter(Boolean).join(" "), lower: true });
   }
@@ -181,7 +184,7 @@ export const printContext = async (actor) => {
     label: L(`KNAVERY.AbilityShort.${k}`), value: s.abilities[k].value, defense: s.abilities[k].defense,
   })) : [];
   const vitals = [
-    { label: L("KNAVERY.AC"), value: s.ac, sub: F("KNAVERY.NAp", { n: s.ap ?? 0 }) },
+    { label: L("KNAVERY.AC"), value: s.ac, sub: s.dexAp ? F("KNAVERY.NDexAc", { n: s.dexAp }) : F("KNAVERY.NAp", { n: s.ap ?? 0 }) },
     { label: L("KNAVERY.HP"), value: `${s.hp.value} / ${s.hp.max}` },
   ];
   if (isChar) {

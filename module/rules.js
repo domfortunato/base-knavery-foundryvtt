@@ -63,7 +63,29 @@ export const currentRules = () => rulesFor(Object.fromEntries(RULE_KEYS.map((k) 
  * too; user ruling 2026-11-14). 1e (p2): CON heals and resists poison, INT resists magic, WIS
  * spots illusions, CHA employs henchmen; no wounds, spells a day or CHA initiative.
  */
-export const abilityHint = (key) => game.i18n.localize(`KNAVERY.${currentRules() === "1e" ? "AbilityHint1e" : "AbilityHint"}.${key}`);
+export const abilityHint = (key) => {
+  const edition = currentRules() === "1e" ? "1e" : "";
+  // Homebrew Rules (user, 2026-12-13): DEX for ranged attacks moves "Ranged attacks" from WIS to DEX; DEX to AC adds
+  // "AC without armor" to DEX. DEX's line is the same in both sets.
+  if (key === "WIS" && dexRanged()) return game.i18n.localize(`KNAVERY.AbilityHintHomebrew.WIS${edition}`);
+  if (key === "DEX" && dexRanged()) return game.i18n.localize("KNAVERY.AbilityHintHomebrew.DEXRanged");
+  if (key === "DEX" && dexAc()) return game.i18n.localize("KNAVERY.AbilityHintHomebrew.DEXAc");
+  return game.i18n.localize(`KNAVERY.${edition ? "AbilityHint1e" : "AbilityHint"}.${key}`);
+};
+
+/*
+ * The Homebrew Rules window's switches (user, 2026-12-13): the table's own rules, off unless the GM ticks them, in any
+ * world. Outside RULES_PRESETS, so currentRules() never reads them. The two DEX rules exclude each other (the window
+ * unticks one when the other is ticked); if both are ever stored on, DEX to AC wins.
+ */
+/** Every point of DEX adds 1 to a character's AC while no armor is equipped, a shield or helmet included (homebrew.js). */
+export const dexAc = () => setting("dex-ac", false) === true;
+/** A character's ranged attacks roll DEX in place of WIS. */
+export const dexRanged = () => !dexAc() && setting("dex-ranged", false) === true;
+/** Weapons carry the GM's To hit and Damage modifiers (homebrew.js weaponMod). */
+export const weaponMods = () => setting("weapon-mods", false) === true;
+/** The ability a ranged attack rolls: WIS, or DEX under the Homebrew rule. */
+export const rangedAbility = () => (dexRanged() ? "DEX" : "WIS");
 
 /** Write an edition's value for every rule (the GM's own switches are overwritten). */
 export const applyRules = async (edition) => {

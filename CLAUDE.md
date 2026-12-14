@@ -20,7 +20,7 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   `spell-list` can force the 1e spells (`compendium.js` `spellTableName`),
   credited in each table, LICENSE.txt, README.md and the welcome window (user
   ruling 2026-11-14). Its RULES ship too, as automation and the Knave 1e choices
-  under Configure Rules (0.2.0), with the same credit and its list of changes.
+  under Configure Rules as Written (0.2.0; "Configure Rules" before 2026-12-13), with the same credit and its list of changes.
   Anything else from 1e needs the same credit.
 - Shipped tables are **shells**: the right name and dice, plus one placeholder
   row flagged `base-knavery.placeholder`. GMs fill them with the table importer.
@@ -231,7 +231,7 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     (`registerPlayerMarks`: `.kn-own-star` on what the viewing player owns by name; the GM sees `.kn-own-who` names;
     OWNERSHIP ONLY, no employer fallback, the builder's choice so a player's star means "yours")
   - `ammo.js` (1.0.0, issue #2): ranged weapons use up ammo, a house rule behind the world setting `ranged-ammo`
-    ("Ranged attacks use up ammo", Configure Rules under Combat, default on, OUTSIDE `RULES_PRESETS`, so
+    ("Ranged attacks use up ammo", Configure Homebrew Rules since 2026-12-13, Configure Rules under Combat before, default on, OUTSIDE `RULES_PRESETS`, so
     `currentRules` never reads it). A weapon's `system.ammoType` (StringField, default "") holds an ammo kind's key
     (`config.js` `AMMO_KINDS`: arrows, sling-stones, bolts; `keys.js` kinds) or the GM's own ammo's name. `ammoOf`
     reads the field, else (blank, a pre-1.0.0 copy) the default from the weapon's key and its pack's index
@@ -323,6 +323,25 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   then the lowest item. An item in a wounded slot is **Unusable**, not
   "dropped" as the book has it: the table decides later whether it was
   dropped or broken (user ruling 2026-11-14).
+- Rules as Written and Homebrew Rules (user, 2026-12-13): the Rules window (group `hacks`, id kept) is "Rules as
+  Written". A new "Homebrew Rules" window (group `homebrew`), off by default, holds three rules written for Knave 2e,
+  read by `rules.js` `dexAc`, `dexRanged`, `weaponMods`, `rangedAbility`, and by `homebrew.js`:
+  - `dex-ac`: every point of DEX adds 1 to a character's AC while no armor item is equipped, a shield or helmet
+    included (user's answer), at most 7 points (AC 18, user's answer; `dexArmorPoints`, `system.dexAp`).
+  - `dex-ranged`: a character's ranged attacks roll DEX in place of WIS (`KnaveryItem.attackAbility`). The taglines
+    move "Ranged attacks" from WIS to DEX (`KNAVERY.AbilityHintHomebrew`), as do the item sheet's and Create Item's
+    "Ranged (WIS)" and the Attack tooltip.
+  - The two exclude each other (`settings.js` `EXCLUSIVE`): the window unticks one when the other is ticked, a forged
+    save keeps the first, and if both are stored on `dexAc` wins.
+  - `weapon-mods`: a weapon's `system.hitMod` and `system.damageMod`, the GM's (user: "where GM can enter";
+    `edit-gates.js` drops a player's update, a create such as a move keeps them), shown on every weapon's item sheet,
+    relic weapons included, while on. To hit joins the attack bonus (`rolls.js` `attackRow`, `attackWith`); Damage is
+    added once after any doubled or extra dice (`withDamageMod`) in every damage roll, never below 0; tags read "d6+1"
+    and "+2 to hit" (`itemTags`, print).
+  - The system's two house rules, `hard-mode-wounds` and `ranged-ammo`, moved there with their defaults (user's
+    answer), so ammo stays on. All five sit outside `RULES_PRESETS` and apply in any world (user's answer).
+  - The builder's details: rules 1 and 2 are characters' only; rule 3 is any weapon's, NPCs' too; off, the boxes hide
+    and the numbers are kept.
 - AC for now (user, 2026-12-13, "temporarily increase or lower Armor Class", after Air Bladder and Pumpkin Coach):
   − and + under the shield on character and NPC sheets alike (the user's answer), monsters, hirelings and mules
   included. A step writes `system.acOverride` (NPCs gained it), one up or down, never below 0, and null when it lands
@@ -488,7 +507,7 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     selling paragraphs say so too.
   - Ammo (ruling 6): ammo is a stack with a quantity. A ranged shot takes one from the knave's own pack, and the
     card says how many are left. With none, the shot still goes, the card says so, and the GM rules. The switch is on
-    in every world and can be turned off in Configure Rules. NPCs shoot freely. With ruling 4: arrows must be on the
+    in every world and can be turned off in Configure Rules (Configure Homebrew Rules since 2026-12-13). NPCs shoot freely. With ruling 4: arrows must be on the
     knave to be shot (a mule's never count).
   - Knave 1e ammo (ruling 7): the 1e shop adds Sling Stones (20) and Crossbow Bolts (20) beside Arrows (20), priced
     like Arrows (20) at 5 copper (a house price: Knave 1e prices neither); each one's description says it is this

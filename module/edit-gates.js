@@ -92,14 +92,19 @@ export const stripLockedChanges = (actor, changed, options, user) => {
   return hit && "KNAVERY.Notify.FieldLocked";
 };
 
+/** A weapon's To hit and Damage modifiers (Homebrew Rules, user 2026-12-13: "where GM can enter"). */
+const WEAPON_GM_FIELDS = ["system.hitMod", "system.damageMod"];
+
 /**
  * Strip what `user` may not change from an item update: a transport item's Capacity, Crew and Speed are the GM's, so a
  * mule still waiting on a knave's sheet for its Lead out cannot be given more slots before the lead-out copies them
- * (user ruling 2026-12-13). Returns the key of the warning to show if anything was removed, else false.
+ * (user ruling 2026-12-13); and so are a weapon's To hit and Damage modifiers. Moving or copying a weapon (a create)
+ * keeps its numbers. Returns the key of the warning to show if anything was removed, else false.
  */
 export const stripLockedItemChanges = (item, changed, user) => {
-  if (user.isGM || item.type !== "transport") return false;
+  if (user.isGM) return false;
+  const paths = item.type === "transport" ? TRANSPORT_ITEM_GM_FIELDS : item.type === "weapon" ? WEAPON_GM_FIELDS : [];
   let hit = false;
-  for (const path of TRANSPORT_ITEM_GM_FIELDS) hit = drop(changed, path) || hit;
+  for (const path of paths) hit = drop(changed, path) || hit;
   return hit && "KNAVERY.Notify.GmOnlyField";
 };

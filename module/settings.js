@@ -46,6 +46,18 @@ export const rerenderActorSheets = () => {
   }
 };
 
+/** Re-render every open actor and item sheet (the Homebrew Rules reach weapons' sheets too). */
+const rerenderAllSheets = () => {
+  for (const app of foundry.applications.instances.values()) {
+    if (app.document instanceof Actor || app.document instanceof Item) app.render();
+  }
+};
+
+/** Settings of which at most one may be on: ticking one in its window unticks the others (user, 2026-12-13). */
+export const EXCLUSIVE = [["dex-ac", "dex-ranged"]];
+/** The exclusive settings' labels (KNAVERY.Settings.<label>), for the warning. */
+const SETTING_LABELS = { "dex-ac": "DexAc", "dex-ranged": "DexRanged" };
+
 export const SETTING_GROUPS = [
   {
     id: "general",
@@ -89,12 +101,22 @@ export const SETTING_GROUPS = [
     keys: [
       "#creation", "creation-abilities", "starting-kit", "show-alignment", "show-background",
       "#hp", "first-level-hp", "level-hp-rule",
-      "#death", "death-rule", "hard-mode-wounds", "healing-rule",
+      "#death", "death-rule", "healing-rule",
       "#spells", "spell-rule", "spell-list",
-      "#combat", "advantage-mode", "attack-rule", "weapon-breaks-on-1", "ranged-ammo", "initiative-rule",
+      "#combat", "advantage-mode", "attack-rule", "weapon-breaks-on-1", "initiative-rule",
       "#money", "price-list", "coins-per-slot",
       "#advancement", "knave1e-xp", "treasure-xp",
     ],
+  },
+  {
+    // The table's own rules (user, 2026-12-13): off unless ticked, in any world, outside RULES_PRESETS. This system's
+    // two house rules moved here from Rules as Written with their defaults (the user's answer), so ammo stays on.
+    id: "homebrew",
+    title: "KNAVERY.Settings.GroupHomebrew",
+    button: "KNAVERY.Settings.GroupHomebrewButton",
+    hint: "KNAVERY.Settings.GroupHomebrewHint",
+    icon: "fa-solid fa-mortar-pestle",
+    keys: ["#homebrew2e", "dex-ac", "dex-ranged", "weapon-mods", "#house", "hard-mode-wounds", "ranged-ammo"],
   },
   {
     id: "rulebook",
@@ -132,6 +154,13 @@ export const registerSettings = () => {
   // A house rule of this system (1.0.0, ammo.js), on in every world: a character's ranged shot uses up one of their
   // ammo. Outside RULES_PRESETS, so it never changes which edition a world reads as (rules.js currentRules).
   reg("ranged-ammo", { label: "RangedAmmo", type: Boolean, default: true });
+  // Homebrew Rules (user, 2026-12-13), off by default: DEX to AC without armor, DEX for ranged attacks (the two exclude
+  // each other: EXCLUSIVE below), and weapons' To hit and Damage modifiers. Actors are prepared again (AC) and open
+  // sheets redrawn (taglines, the weapon's boxes, the attack rows).
+  const homebrewChanged = () => { reprepareActors(); rerenderAllSheets(); };
+  reg("dex-ac", { label: "DexAc", type: Boolean, default: false, onChange: homebrewChanged });
+  reg("dex-ranged", { label: "DexRanged", type: Boolean, default: false, onChange: homebrewChanged });
+  reg("weapon-mods", { label: "WeaponMods", type: Boolean, default: false, onChange: homebrewChanged });
   reg("show-traits", { label: "ShowTraits", type: Boolean, default: true, onChange: rerenderActorSheets });
   reg("change-log", { label: "ChangeLog", type: Boolean, default: true });
   reg("welcome-on-start", { label: "WelcomeOnStart", type: Boolean, default: true });
@@ -379,6 +408,16 @@ export class SettingsGroupMenu extends HandlebarsApplicationMixin(ApplicationV2)
   /** The Rules window: the edition choice sets the rows; changing a row shows which edition they match. */
   _onRender(context, options) {
     super._onRender?.(context, options);
+    // The Homebrew Rules' DEX pair: ticking one unticks the other.
+    for (const group of EXCLUSIVE) {
+      const boxes = group.map((k) => this.element.querySelector(`input[type="checkbox"][name="${this.constructor.NAMESPACE}.${k}"]`));
+      for (const box of boxes) {
+        box?.addEventListener("change", () => {
+          if (!box.checked) return;
+          for (const other of boxes) if (other && other !== box && other.checked) other.checked = false;
+        });
+      }
+    }
     const select = this.element.querySelector('select[name="knavery-rules"]');
     if (!select) return;
     const ns = this.constructor.NAMESPACE;
@@ -404,7 +443,9 @@ export class SettingsGroupMenu extends HandlebarsApplicationMixin(ApplicationV2)
 
   /** The Guide's page for this window (welcome.js openGuide; the Guide's titles are fixed). */
   static async #onGuide() {
-    const page = { hacks: "Rules: Knave, Knave 2e or a Mix (GM)", rulebook: "Your Rulebook and the Tables (GM)" }[this.constructor.GROUP.id]
+    const page = {
+      hacks: "Rules: Knave, Knave 2e or a Mix (GM)", homebrew: "Rules: Knave, Knave 2e or a Mix (GM)", rulebook: "Your Rulebook and the Tables (GM)",
+    }[this.constructor.GROUP.id]
       ?? "Settings (GM)";
     (await import("./welcome.js")).openGuide(page);
   }
@@ -430,6 +471,16 @@ export class SettingsGroupMenu extends HandlebarsApplicationMixin(ApplicationV2)
 
   static async #onSubmit(_event, _form, formData) {
     let reload = false;
+    // Never two of an exclusive group on at once (the boxes see to it; a forged form keeps the first and warns).
+    const ns = this.constructor.NAMESPACE;
+    for (const group of EXCLUSIVE) {
+      const on = group.filter((k) => formData.object[`${ns}.${k}`] === true);
+      if (on.length < 2) continue;
+      for (const k of on.slice(1)) formData.object[`${ns}.${k}`] = false;
+      ui.notifications.warn("KNAVERY.Settings.ExclusiveKept", {
+        format: { kept: game.i18n.localize(`KNAVERY.Settings.${SETTING_LABELS[on[0]]}`) },
+      });
+    }
     const galleries = Object.fromEntries(Object.entries(formData.object)
       .filter(([id]) => id.startsWith(GALLERY_FIELD)).map(([id, on]) => [id.slice(GALLERY_FIELD.length), !!on]));
     if (Object.keys(galleries).length) await setGalleries(galleries);

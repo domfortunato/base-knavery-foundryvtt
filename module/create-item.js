@@ -14,7 +14,7 @@
 import {
   ARMOR_LINES, ARMOR_TYPES, FLAG_SCOPE, ITEM_KINDS, PRICE_BANDS, SYS_PATH, WEAPON_LINES, defaultQualityMax,
 } from "./config.js";
-import { usesPrices1e, usesQuality } from "./rules.js";
+import { rangedAbility, usesPrices1e, usesQuality } from "./rules.js";
 import { drawFrom, inTableGroup } from "./compendium.js";
 import { FORMULA_TABLE, SLOT_TABLES, missingTables, rollSpell } from "./spell-generator.js";
 import { aisleName, marketPrefix, nextRow, renumberAisle } from "./marketplace.js";
@@ -318,6 +318,8 @@ export class CreateItemWindow extends HandlebarsApplicationMixin(ApplicationV2) 
       bands: BANDS.map((band, i) => ({ value: i, label: F("KNAVERY.ItemMaker.BandLabel", { band: L(band.label), cost: b[i] }), selected: b[i] === Number(d.cost) })),
       bandNone: !b.includes(Number(d.cost)),
       ammo: K.type === "weapon" && d.attackType === "ranged" ? ammoField() : null,
+      // WIS, or DEX under the Homebrew rule.
+      rangedShort: game.i18n.localize(`KNAVERY.AbilityShort.${rangedAbility()}`),
       quality: hasQuality ? { value: d.qualityMax ?? "", fallback: defaultQualityMax(K.type, { armorType: d.armorType, points: d.points }) } : null,
       nameRoll: await rollState(tables.name, K.type === "spellbook" ? "first" : "all"),
       effectRoll: await rollState(tables.effect, "any"),
