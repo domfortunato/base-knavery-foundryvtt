@@ -6974,7 +6974,10 @@ await withSettings(gm, async () => {
           await knave.update({ [`ownership.${bob.id}`]: OWNER });
           await until(() => mule.ownership[bob.id] === OWNER, 5000);
           out.mule = { bobIn: mule.ownership[bob.id] === OWNER, alice: mule.ownership[alice.id] === OWNER };
-          await knave.update({ [`ownership.${bob.id}`]: foundry.data.operators.ForcedDeletion.create() });
+          // The ownership field takes no operator inside it: replace the whole object without Bob, as transport.js does.
+          const without = { ...knave._source.ownership };
+          delete without[bob.id];
+          await knave.update({ ownership: foundry.data.operators.ForcedReplacement.create(without) });
           await until(() => mule.ownership[bob.id] === undefined, 5000);
           out.mule.bobOut = mule.ownership[bob.id] === undefined;
 
