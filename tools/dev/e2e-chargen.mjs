@@ -6916,9 +6916,9 @@ await withSettings(gm, async () => {
           keep.actors.push(knave.id);
           const [bauble, torch, book, gem] = await knave.createEmbeddedDocuments("Item", [
             { name: "Probe R4 Bauble", type: "item", system: { cost: 10, slots: 1 } },
-            { name: "Probe R4 Torch", type: "item", system: { quantity: 1, slots: 1 } },
+            { name: "Probe R4 Torch", type: "item", system: { quantity: 2, slots: 1 } },
             { name: "Probe R4 Book", type: "spellbook", system: {} },
-            { name: "Probe R4 Gem", type: "item", img: "icons/svg/item-bag.svg", system: { cost: 50, treasure: true, treasureCounted: false } },
+            { name: "Probe R4 Gem", type: "item", img: "icons/svg/coins.svg", system: { cost: 50, treasure: true, treasureCounted: false } },
           ], { knNoLog: true });
           out.ids = { knave: knave.id, bauble: bauble.id, torch: torch.id, book: book.id };
 
@@ -6974,7 +6974,7 @@ await withSettings(gm, async () => {
           await knave.update({ [`ownership.${bob.id}`]: OWNER });
           await until(() => mule.ownership[bob.id] === OWNER, 5000);
           out.mule = { bobIn: mule.ownership[bob.id] === OWNER, alice: mule.ownership[alice.id] === OWNER };
-          await knave.update({ [`ownership.-=${bob.id}`]: null });
+          await knave.update({ [`ownership.${bob.id}`]: foundry.data.operators.ForcedDeletion.create() });
           await until(() => mule.ownership[bob.id] === undefined, 5000);
           out.mule.bobOut = mule.ownership[bob.id] === undefined;
 
@@ -7000,8 +7000,8 @@ await withSettings(gm, async () => {
             bob: !!logCard?.whisper.includes(bob.id) };
 
           // Treasure counted for XP never stacks onto uncounted treasure; another uncounted one does.
-          await knave.addItems([{ name: "Probe R4 Gem", type: "item", img: "icons/svg/item-bag.svg", system: { cost: 50, treasure: true, treasureCounted: true } }], { knNoLog: true });
-          await knave.addItems([{ name: "Probe R4 Gem", type: "item", img: "icons/svg/item-bag.svg", system: { cost: 50, treasure: true, treasureCounted: false } }], { knNoLog: true });
+          await knave.addItems([{ name: "Probe R4 Gem", type: "item", img: "icons/svg/coins.svg", system: { cost: 50, treasure: true, treasureCounted: true } }], { knNoLog: true });
+          await knave.addItems([{ name: "Probe R4 Gem", type: "item", img: "icons/svg/coins.svg", system: { cost: 50, treasure: true, treasureCounted: false } }], { knNoLog: true });
           const gems = knave.items.filter((i) => i.name === "Probe R4 Gem");
           out.stack = { rows: gems.length, counted: gems.filter((i) => i.system.treasureCounted).map((i) => i.system.quantity ?? 1),
             uncounted: gems.filter((i) => !i.system.treasureCounted).map((i) => i.system.quantity ?? 1), first: gem.id };
@@ -7077,7 +7077,7 @@ await withSettings(gm, async () => {
         const plus = await until(() => knave.sheet.element?.querySelector(`[data-item-id="${ids.torch}"] [data-action="itemAddQty"]`), 5000);
         const torch = knave.items.get(ids.torch);
         plus?.click(); plus?.click();
-        await until(() => torch.system.quantity === 3, 4000);
+        await until(() => torch.system.quantity === 4, 4000);
         await wait(400 * scale);
         const qty = torch.system.quantity;
         knave.sheet.changeTab("knave", "primary");
@@ -7143,7 +7143,7 @@ await withSettings(gm, async () => {
     ok(x.career?.result === null && !x.career.has && x.career.warned,
       "a career dropped on an NPC is refused with a warning", JSON.stringify(x.career ?? null));
     ok(a?.seen && a.ac?.override === 0 && a.ac.ac === 0, "Alice's typed AC of -3 becomes 0", JSON.stringify(a?.ac ?? null));
-    ok(a?.seen && a.hp?.to === a.hp.from + 2 && a.qty === 3, "two quick clicks on HP + and on a stack's + both count", JSON.stringify({ hp: a?.hp, qty: a?.qty }));
+    ok(a?.seen && a.hp?.to === a.hp.from + 2 && a.qty === 4, "two quick clicks on HP + and on a stack's + both count", JSON.stringify({ hp: a?.hp, qty: a?.qty }));
     ok(x.importer?.blank === true && x.importer.named === true, "the table importer's Import waits for a table name", JSON.stringify(x.importer ?? null));
     ok(x.selectAll?.fired > 0, "the XP page's Select all fires a change, so its treasure list follows", JSON.stringify(x.selectAll ?? null));
     const notice = "<p>Not in Knave 1e: this system's addition, priced like the arrows.</p>";
