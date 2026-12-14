@@ -738,7 +738,7 @@ export const rollDieOfFate = async (actor) => {
 
 /** Morale: 2d6 at or under MRL holds. */
 export const rollMorale = async (actor, { rallied = false } = {}) => {
-  // Companions never break: they stand with their knave until they fall (p59).
+  // Companions fight to the death for their employer (p59).
   if (actor?.type === "npc" && actor.system.role === "companion") {
     ui.notifications.info("KNAVERY.MoraleTest.Companion", { format: { name: actor.name } });
     return null;

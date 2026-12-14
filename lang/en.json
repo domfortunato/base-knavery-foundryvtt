@@ -254,10 +254,10 @@
     "XpTop": "{xp} XP — the top level",
 
     "Rest": "Rest",
-    "RestTip": "Rest for the night: a full night's sleep plus supper restores every HP; a safe haven heals a wound too.",
+    "RestTip": "Rest for the night: HP back to full after two watches of sleep and a meal; a safe haven heals a wound too.",
     "RestTitle": "Rest for the night",
     "RestHelp1e": "A full night's rest after a meal heals d8 + CON. In a safe haven, all HP returns. Spellbooks are ready again either way.",
-    "RestHelp": "By morning HP is full again, but only if the knave ate supper and slept both watches. In a safe haven, one wound heals as well. Spellbooks are ready again either way.",
+    "RestHelp": "HP returns to full in the morning only after two watches of sleep and a meal the night before. In a safe haven, one wound heals as well. Spellbooks are ready again either way.",
     "RestSlept": "Slept two watches",
     "RestAte": "Ate a meal the night before",
     "RestHaven": "In a safe haven",

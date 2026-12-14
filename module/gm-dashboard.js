@@ -856,7 +856,7 @@ export class GmDashboard extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /**
-   * Surprise (p19): within 80', the nearest PC rolls WIS opposed by the nearest creature's WIS;
+   * Surprise (p19): within 80', the closest PC makes a WIS check against the closest creature's WIS;
    * winning by 5 or more surprises. Sets the request up on Requests; the GM ticks that PC and sends.
    */
   static #onSurprise() {

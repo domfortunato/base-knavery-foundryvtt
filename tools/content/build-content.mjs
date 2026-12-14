@@ -824,7 +824,7 @@ journal(GUIDE_NAME, [
 <h2>Death and healing</h2>
 <ul>
 <li><b>Death.</b> Knave 1e: unconscious at 0 HP, dead at −1, no wounds. Knave 2e: damage past 0 HP fills slots with wounds; every slot wounded is death.</li>
-<li><b>Healing.</b> Knave 1e: a night's rest after a meal heals d8 + CON; a safe haven restores all HP. Knave 2e: a full night's sleep plus supper restores all HP; a safe haven heals one wound.</li>
+<li><b>Healing.</b> Knave 1e: a night's rest after a meal heals d8 + CON; a safe haven restores all HP. Knave 2e: full HP after two watches of sleep and a meal; a safe haven heals one wound.</li>
 </ul>
 <h2>Spells</h2>
 <ul>

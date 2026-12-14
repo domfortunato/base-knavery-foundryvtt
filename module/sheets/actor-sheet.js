@@ -1112,9 +1112,9 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
   }
 
   /**
-   * Rest for the night, by Knave 2e p12: max HP needs both watches slept and
-   * supper eaten; a safe haven also heals one wound. Spellbooks are ready again
-   * either way (a new day).
+   * Rest for the night, by Knave 2e p12: HP back to max only after two watches
+   * of sleep and a meal; a safe haven also heals one wound. Spellbooks are
+   * ready again either way (a new day).
    */
   static async #onRest() {
     const idp = foundry.utils.randomID(); // ids unique to this window

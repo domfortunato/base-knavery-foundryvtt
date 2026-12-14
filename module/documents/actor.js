@@ -170,8 +170,8 @@ export class KnaveryActor extends Actor {
 
   /**
    * Lay the inventory out slot by slot, the way the rules read wounds: they
-   * fill slots from the highest down, and the item in a slot a wound takes is
-   * lost to the knave (here: Unusable). Returns a map itemId -> { first, last, wounded }.
+   * fill slots from the highest down, and whatever sits in a wounded slot must
+   * be dropped. Returns a map itemId -> { first, last, wounded }.
    */
   slotLayout() {
     const s = this.system;
