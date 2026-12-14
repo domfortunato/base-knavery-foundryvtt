@@ -6061,11 +6061,11 @@ await withSettings(gm, async () => {
           system: { abilities: { STR: { value: 2 }, DEX: { value: 3 }, WIS: { value: 0 } } } });
         keep.actors.push(knave.id);
         const ids = {};
-        for (const data of [
-          { name: "Probe Sword", type: "weapon", system: { damage: "d6", attackType: "melee", hands: 1, slots: 1, equipped: true } },
-          { name: "Probe Dagger", type: "weapon", system: { damage: "d4", attackType: "both", hands: 1, slots: 1, equipped: true } },
-          { name: "Arrows (20)", type: "item", system: { slots: 1, quantity: 20, bundle: 20 } },
-        ]) { const [made] = await knave.createEmbeddedDocuments("Item", [data], { knNoLog: true }); ids[data.name.split(" ")[1].toLowerCase()] = made?.id; }
+        for (const [key, data] of [
+          ["sword", { name: "Probe Sword", type: "weapon", system: { damage: "d6", attackType: "melee", hands: 1, slots: 1, equipped: true } }],
+          ["dagger", { name: "Probe Dagger", type: "weapon", system: { damage: "d4", attackType: "both", hands: 1, slots: 1, equipped: true } }],
+          ["arrows", { name: "Arrows (20)", type: "item", system: { slots: 1, quantity: 20, bundle: 20 } }],
+        ]) { const [made] = await knave.createEmbeddedDocuments("Item", [data], { knNoLog: true }); ids[key] = made?.id; }
         // The dagger's sheet: three Attack types, and no Ammo field.
         const dagger = knave.items.get(ids.dagger);
         await dagger.sheet.render({ force: true });
