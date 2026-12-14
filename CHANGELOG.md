@@ -76,7 +76,7 @@
   ruling), as typing a number over a character's armor already did; the arrow puts it back. On an NPC the box keeps
   its own AC and the AC for now shows under it in amber.
 - **The thumb rail hangs on the left.** Sheets and the Game Master's Dashboard now hang their page tabs off the
-  window's left edge. Each player and the GM can move theirs to the right in Configure Settings (Thumb rail side), a
+  window's left edge. Each player and the GM can move theirs to the right in Configure General (Thumb rail side), a
   choice of their own. Near the screen's edge the rail still moves over to stay in view.
 - The portrait picker's "Portraits" tab is now named for its artist, Jon Aspeheim, like the others. A tab name that
   does not fit takes two lines in smaller type.

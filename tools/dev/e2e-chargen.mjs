@@ -2755,8 +2755,8 @@ await withSettings(gm, async () => {
     ok(r.hacks.rows >= 18 && r.hacks.hintless >= 4 && r.inventory.rows === 4 && r.homebrew.rows === 5 && r.homebrew.headings.length === 2,
       "Rules as Written lists every rule, some without a hint; Homebrew Rules its five under two headings; Inventory has four rows",
       JSON.stringify({ hacks: r.hacks.rows, hintless: r.hacks.hintless, homebrew: r.homebrew.rows, homebrewHeadings: r.homebrew.headings, inventory: r.inventory.rows }));
-    ok(r.printing.rows === 5 && r.general.rows === 4 && r.general.headings.length === 0,
-      "Printing is its own window with its five rows; General keeps four and no Printing heading (2026-11-15)", JSON.stringify({ printing: r.printing.rows, general: r.general.rows, headings: r.general.headings }));
+    ok(r.printing.rows === 5 && r.general.rows === 5 && r.general.headings.length === 0,
+      "Printing is its own window with its five rows; General has five (the thumb rail side joined it, 2026-12-13) and no Printing heading (2026-11-15)", JSON.stringify({ printing: r.printing.rows, general: r.general.rows, headings: r.general.headings }));
   });
 
   /* ------------------------------------------------------------------ */
@@ -5559,6 +5559,7 @@ await withSettings(gm, async () => {
           const fb = el?.getBoundingClientRect(); const nb = nav?.getBoundingClientRect();
           return { leftClass: !!el?.classList.contains("knavery-rail-left"), leftOfFrame: !!(fb && nb && nb.right <= fb.left + 1), rightOfFrame: !!(fb && nb && nb.left >= fb.right - 1) };
         };
+    let gmSideAfter = null;
         const mid = read();
         await game.settings.set(ns, "rail-side", "right");
         await wait(600 * scale);
@@ -5567,7 +5568,34 @@ await withSettings(gm, async () => {
         actor.sheet.setPosition({ left: 0 });
         await wait(600 * scale);
         const edge = read();
-        return { seen: true, frame: !!frame, before, mid, right, edge, sheetId: actor.sheet.id };
+        // Configure General (user, 2026-12-13): the side is no longer loose in Configure Settings; players open General
+        // too, and Alice's lists only her thumb rail side; choosing Right there and saving moves her open sheet's rail.
+        actor.sheet.setPosition({ left });
+        await wait(600 * scale);
+        const general = { loose: !!game.settings.settings.get(`${ns}.rail-side`)?.config, restricted: game.settings.menus.get(`${ns}.general`)?.restricted ?? null };
+        const cfg = new foundry.applications.settings.SettingsConfig();
+        await cfg.render({ force: true });
+        await wait(800 * scale);
+        general.button = [...(cfg.element?.querySelectorAll("button") ?? [])].some((b) => b.textContent.trim() === "Configure General");
+        await cfg.close();
+        const Menu = game.settings.menus.get(`${ns}.general`)?.type;
+        if (Menu) {
+          const win = new Menu();
+          await win.render({ force: true });
+          await wait(500 * scale);
+          const rows = [...(win.element?.querySelectorAll(".knavery-settings-rows .form-group") ?? [])];
+          general.rows = rows.map((g) => g.querySelector("label")?.textContent.trim());
+          general.hint = win.element?.querySelector(".knavery-settings-player-hint")?.textContent.trim() ?? null;
+          const select = win.element?.querySelector(`select[name="${ns}.rail-side"]`);
+          if (select) select.value = "right";
+          win.element?.querySelector('button[type="submit"]')?.click();
+          await until(() => game.settings.get(ns, "rail-side") === "right", 4000);
+          await wait(600 * scale);
+          general.saved = game.settings.get(ns, "rail-side");
+          general.moved = read();
+          if (win.rendered) await win.close();
+        }
+        return { seen: true, frame: !!frame, before, mid, right, edge, general, sheetId: actor.sheet.id };
       }, [made.id, TIME_SCALE]);
       // The GM's dashboard, opened from the big button, centred by core: its rail on the left too.
       await gm.locator("#knavery-dashboard-hud").click();
@@ -5608,6 +5636,7 @@ await withSettings(gm, async () => {
   });
 
   /* ------------------------------------------------------------------ */
+      gmSideAfter = await gm.evaluate(() => game.settings.get("base-knavery", "rail-side"));
   await section("41i. AC for now (user, 2026-12-13, after Air Bladder and Pumpkin Coach): − and + under the shield on character and NPC sheets; two quick clicks both count; a step back onto the armor's AC goes back to automatic; never below 0; an observer gets no steps; on an NPC the box keeps its own AC and the AC for now shows under it with the arrow back.", async () => {
     let made = null;
     let a = null;
@@ -5630,6 +5659,13 @@ await withSettings(gm, async () => {
         if (!actor) return { seen: false };
         await actor.sheet.render({ force: true, position: { left: Math.round(window.innerWidth / 2 - 220), top: 60 } });
         const up = () => actor.sheet.element?.querySelector('.ac-steps [data-action="acUp"]');
+    const gen = x.general ?? {};
+    ok(gen.loose === false && gen.restricted === false && gen.button,
+      "the thumb rail side is no longer loose in Configure Settings; Alice sees a Configure General button there", JSON.stringify({ loose: gen.loose, restricted: gen.restricted, button: gen.button }));
+    ok(gen.rows?.join() === "Thumb rail side" && gen.hint === "Your own choices: they change only what you see.",
+      "Alice's Configure General lists only Thumb rail side, under a line saying these are her own choices", JSON.stringify({ rows: gen.rows, hint: gen.hint }));
+    ok(gen.saved === "right" && gen.moved && !gen.moved.leftClass && gen.moved.rightOfFrame && gmSideAfter === made?.gmSide,
+      "choosing Right there and saving sets her side and moves her open sheet's rail; the GM's own side is unchanged", JSON.stringify({ saved: gen.saved, moved: gen.moved, gm: [made?.gmSide, gmSideAfter] }));
         const down = () => actor.sheet.element?.querySelector('.ac-steps [data-action="acDown"]');
         await until(up, 5000);
         const start = actor.system.ac;

@@ -65,8 +65,10 @@ export const SETTING_GROUPS = [
     button: "KNAVERY.Settings.GroupGeneralButton",
     hint: "KNAVERY.Settings.GroupGeneralHint",
     icon: "fa-solid fa-gears",
+    // Players open it too (user, 2026-12-13): theirs lists only their own settings (the thumb rail's side).
+    players: true,
     keys: [
-      "roll-damage-default", "show-traits", "change-log", "welcome-on-start",
+      "roll-damage-default", "show-traits", "change-log", "welcome-on-start", "rail-side",
     ],
   },
   {
@@ -164,10 +166,10 @@ export const registerSettings = () => {
   reg("show-traits", { label: "ShowTraits", type: Boolean, default: true, onChange: rerenderActorSheets });
   reg("change-log", { label: "ChangeLog", type: Boolean, default: true });
   reg("welcome-on-start", { label: "WelcomeOnStart", type: Boolean, default: true });
-  // The side the thumb rail hangs on (user, 2026-12-13): each person's own, left unless they pick right. Players cannot
-  // open the restricted menus, so it shows in Configure Settings itself; per user, so it follows them to any browser.
+  // The side the thumb rail hangs on (user, 2026-12-13): each person's own, left unless they pick right; per user, so it
+  // follows them to any browser. In Configure General (user, 2026-12-13), which players open too, seeing only this.
   reg("rail-side", {
-    label: "RailSide", type: String, scope: "user", config: true, default: "left",
+    label: "RailSide", type: String, scope: "user", default: "left",
     choices: { left: "KNAVERY.Settings.RailSideLeft", right: "KNAVERY.Settings.RailSideRight" },
     onChange: placeAllRails,
   });
@@ -322,6 +324,10 @@ export const registerSettings = () => {
 /** The prefix of Configure Creation's gallery boxes (not settings of their own: art.js setGalleries writes them). */
 const GALLERY_FIELD = "knavery-gallery.";
 
+/** Whether a player may see and change `key` in a group window: only a user-scope setting, their own (never a heading,
+ *  the galleries or a world setting). */
+const mayChange = (ns, key) => !key.startsWith("#") && !key.startsWith("@") && game.settings.settings.get(`${ns}.${key}`)?.scope === "user";
+
 export class SettingsGroupMenu extends HandlebarsApplicationMixin(ApplicationV2) {
   static GROUP = null;
   static NAMESPACE = null;
@@ -346,7 +352,9 @@ export class SettingsGroupMenu extends HandlebarsApplicationMixin(ApplicationV2)
     const ns = this.constructor.NAMESPACE;
     const fields = foundry.data.fields;
     const entries = [];
+    // A player (General only, `players`) sees and saves only their own settings, never the world's.
     for (const key of this.constructor.GROUP.keys) {
+      if (!game.user.isGM && !mayChange(ns, key)) continue;
       if (key.startsWith("#")) {
         const hint = `KNAVERY.Settings.SectionHint.${key.slice(1)}`;
         entries.push({ key, heading: game.i18n.localize(`KNAVERY.Settings.Section.${key.slice(1)}`), hint: game.i18n.has(hint) ? game.i18n.localize(hint) : "" });
@@ -396,6 +404,8 @@ export class SettingsGroupMenu extends HandlebarsApplicationMixin(ApplicationV2)
     return {
       entries,
       preset,
+      // A player's General window says it holds their own choices only.
+      playerHint: game.user.isGM || !group.players ? "" : game.i18n.localize("KNAVERY.Settings.GroupGeneralHintPlayer"),
       rootId: this.id,
       buttons: [
         { type: "button", action: "guide", icon: "fa-solid fa-book-open-reader", label: "KNAVERY.Welcome.OpenGuide" },
@@ -487,6 +497,8 @@ export class SettingsGroupMenu extends HandlebarsApplicationMixin(ApplicationV2)
     for (const [id, value] of Object.entries(formData.object)) {
       const setting = game.settings.settings.get(id);
       if (!setting) continue;
+      // A player's form changes only their own settings, whatever it sends.
+      if (!game.user.isGM && setting.scope !== "user") continue;
       const prior = game.settings.get(setting.namespace, setting.key);
       if (prior === value) continue;
       try {
@@ -517,7 +529,7 @@ const registerSettingMenus = (namespace, groups) => {
       hint: group.hint,
       icon: group.icon,
       type: makeGroupMenu(namespace, group),
-      restricted: true,
+      restricted: !group.players,
     });
   }
 };

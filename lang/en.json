@@ -1327,7 +1327,8 @@
     "Settings": {
       "GroupGeneral": "General",
       "GroupGeneralButton": "Configure General",
-      "GroupGeneralHint": "Rolls, traits, the change log and the welcome window.",
+      "GroupGeneralHint": "Rolls, traits, the change log, the welcome window, and each person's thumb rail side.",
+      "GroupGeneralHintPlayer": "Your own choices: they change only what you see.",
       "GroupGeneration": "Character Creation",
       "GroupGenerationButton": "Configure Creation",
       "GroupGenerationHint": "Who may create characters and change level or XP; starting levels; your portraits.",
