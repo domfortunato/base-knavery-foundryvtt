@@ -6980,6 +6980,7 @@ await withSettings(gm, async () => {
           await knave.update({ ownership: foundry.data.operators.ForcedReplacement.create(without) });
           await until(() => mule.ownership[bob.id] === undefined, 5000);
           out.mule.bobOut = mule.ownership[bob.id] === undefined;
+          out.mule.knaveOwners = { ...knave._source.ownership };
 
           // A deleted knave stays an NPC's employer through a GM's edit of its name.
           const gone = foundry.utils.randomID();
@@ -7097,12 +7098,16 @@ await withSettings(gm, async () => {
       b = await bob.evaluate(async ([ids, logId, scale]) => {
         const wait = (ms) => new Promise((res) => setTimeout(res, ms));
         const before = game.messages.size;
+        const knave = game.actors.get(ids.knave);
+        const seen = { knave: !!knave, book: !!knave?.items.get(ids.book), level: knave?.getUserLevel?.(game.user) ?? null };
         const result = await game.knavery.rollItemMacro(ids.knave, ids.book);
         await wait(800 * scale);
         // Core hands every client a whispered message and shows it only to its author and recipients (visible).
         const log = logId ? game.messages.get(logId) : null;
         const shown = logId ? !!document.querySelector(`#chat .message[data-message-id="${logId}"], .chat-log .message[data-message-id="${logId}"]`) : null;
-        return { result: result ?? null, posted: game.messages.size - before, sawLog: logId ? (!!log?.visible || shown) : null };
+        // What came back, by name: a document or a notification is circular and would not print.
+        const what = result == null ? null : (result.constructor?.name ?? typeof result);
+        return { result: what, seen, posted: game.messages.size - before, sawLog: logId ? (!!log?.visible || shown) : null };
       }, [g?.ids ?? {}, g?.log?.id ?? null, TIME_SCALE]);
       after = await gm.evaluate(async (ids) => ({ castToday: game.actors.get(ids.knave)?.items.get(ids.book)?.system.castToday ?? null }), g?.ids ?? {});
     } finally {
@@ -7140,8 +7145,8 @@ await withSettings(gm, async () => {
       "a hireling whose knave was deleted shows \"A deleted character\" as its employer, and the GM's rename keeps the link", JSON.stringify(x.employer ?? null));
     ok(x.log?.id && x.log.alice && x.log.gm && !x.log.bob && b?.sawLog === false,
       "a change-log card for Alice's knave is whispered to Alice and the GM, never to Bob, who only observes it", JSON.stringify({ log: x.log, bob: b?.sawLog }));
-    ok(b && b.result === null && b.posted === 0 && after?.castToday === false,
-      "Bob's hotbar macro casting from Alice's knave's book is refused: no card, the book not marked cast", JSON.stringify({ b, after }));
+    ok(b && b.seen?.knave && b.seen.book && b.result === null && b.posted === 0 && after?.castToday === false,
+      "Bob's hotbar macro casting from Alice's knave's book is refused: no card, the book not marked cast", JSON.stringify({ b, after, owners: x.mule?.knaveOwners ?? null }));
     ok(x.stack?.rows === 2 && x.stack.counted.join() === "1" && x.stack.uncounted.join() === "2",
       "a Gem counted for XP gets its own row; another uncounted Gem stacks onto the uncounted one", JSON.stringify(x.stack ?? null));
     ok(x.soak?.wounding && x.soak.wounds === 2 && x.soak.hp === 0 && x.soak.lost === 0,
