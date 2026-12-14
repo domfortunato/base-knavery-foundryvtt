@@ -592,6 +592,11 @@
     "WoundSlot": "Wound",
     "SlotIndexTip": "The slot or slots this item sits in. Wounds fill slots from the bottom.",
     "ReorderHint": "Drag rows to reorder. The bottom rows are wounded and marked unusable or damaged first.",
+    "ShareSlot": {
+      "Join": "Put this in slot {n} with the item above. Knave 2e (p6): small items that fit in one hand share a slot.",
+      "Leave": "Take this out of slot {n}, to a slot of its own.",
+      "Hint": "Click a slot number to put small gear in the slot above; click it again to take it out."
+    },
     "NQuantity": "×{n}",
     "SlotsUsed": "Slots {used} / {max}",
     "XPAmount": "{n} XP",
@@ -1530,6 +1535,7 @@
     },
 
     "PrintSheet": {
+      "SharedItem": "{name} ×{n}",
       "DefValue": "def {n}",
       "Spells": "Spells",
       "SlotCount": "{used} / {max} slots",

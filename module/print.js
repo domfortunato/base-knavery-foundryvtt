@@ -151,6 +151,16 @@ export const printContext = async (actor) => {
   for (const item of actor.inventory) {
     const pos = layout.get(item.id);
     if (!slotsForItem(item) || !pos?.first) { weightless.push(item.name); continue; }
+    // A shared slot (Knave 2e p6) prints as one row: the names joined, a stack with its count, the chits merged.
+    if (pos.shared) {
+      const named = (item.system.quantity ?? 1) > 1 ? F("KNAVERY.PrintSheet.SharedItem", { name: item.name, n: item.system.quantity }) : item.name;
+      const one = itemRow(item, quality, pos.wounded);
+      const row = rows.get(pos.first);
+      if (pos.shared === "first" || !row) rows.set(pos.first, { ...one, name: named, tags: [], quality: null });
+      else Object.assign(row, { name: `${row.name}, ${named}`, chits: [...new Set([...row.chits, ...one.chits])] });
+      lastSlot = Math.max(lastSlot, pos.last);
+      continue;
+    }
     for (let n = pos.first; n <= pos.last; n++) rows.set(n, n === pos.first ? itemRow(item, quality, pos.wounded) : { continued: true });
     lastSlot = Math.max(lastSlot, pos.last);
   }

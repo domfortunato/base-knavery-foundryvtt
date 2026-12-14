@@ -5904,6 +5904,139 @@ await withSettings(gm, async () => {
   });
 
   /* ------------------------------------------------------------------ */
+  await section("41k. Shared slots (user, 2026-12-13, Knave 2e p6): a gear row's slot number puts it in the slot above, and again takes it out; the rows show one number with a bracket and count as one slot; weapons never share; a wounded shared slot makes all in it Unusable; an item arriving elsewhere takes its own slot; a non-first row dragged out leaves; a Knave 1e world offers no new shared slot, but an old one still counts and splits.", async () => {
+    let r = null;
+    let a = null;
+    let g = null;
+    let restored = false;
+    try {
+      r = await gm.evaluate(async (sys) => {
+        const ns = "base-knavery";
+        const R = await import(`${sys}/rules.js`);
+        const keep = globalThis.knProbeShare = { rules: Object.fromEntries(R.RULE_KEYS.map((k) => [k, game.settings.get(ns, k)])), actors: [] };
+        await R.applyRules("2e");
+        const { OBSERVER, OWNER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
+        const alice = game.users.getName("Alice");
+        const knave = await Actor.create({ name: "Probe Share Knave", type: "character", ownership: { default: OBSERVER, [alice.id]: OWNER } });
+        const other = await Actor.create({ name: "Probe Share Other", type: "character" });
+        keep.actors.push(knave.id, other.id);
+        const made = [];
+        for (const data of [
+          { name: "Probe Sword", type: "weapon", system: { damage: "d6", attackType: "melee", hands: 1, slots: 1 } },
+          { name: "Probe Chalk", type: "item", system: { slots: 1, quantity: 10, bundle: 10 } },
+          { name: "Probe Lockpicks", type: "item", system: { slots: 1 } },
+          { name: "Probe Rope", type: "item", system: { slots: 1 } },
+        ]) made.push((await knave.createEmbeddedDocuments("Item", [data], { knNoLog: true }))[0]);
+        return { knave: knave.id, other: other.id, ids: Object.fromEntries(made.map((i) => [i.name.split(" ")[1].toLowerCase(), i.id])), used: knave.calcSlotsUsed() };
+      }, SYS);
+      a = await alice.evaluate(async ([ctx, scale]) => {
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
+        const actor = await until(() => game.actors.get(ctx.knave), 5000);
+        if (!actor) return { seen: false };
+        await actor.sheet.render({ force: true, position: { left: Math.round(window.innerWidth / 2 - 220), top: 40, height: 760 } });
+        await until(() => actor.sheet.element?.querySelector("nav.knavery-tab-rail"), 5000);
+        actor.sheet.element.querySelector('nav.knavery-tab-rail button[data-tab="inventory"]')?.click();
+        await wait(400 * scale);
+        const row = (k) => actor.sheet.element?.querySelector(`.knavery-items-list-row[data-item-id="${ctx.ids[k]}"]`);
+        const link = (k) => row(k)?.querySelector("a.kn-slot-link");
+        const label = (k) => row(k)?.querySelector(".knavery-slot-index")?.textContent.trim();
+        const read = () => ({ labels: ["sword", "chalk", "lockpicks", "rope"].map(label), shared: ["sword", "chalk", "lockpicks", "rope"].map((k) => !!row(k)?.classList.contains("kn-shared")), used: actor.calcSlotsUsed() });
+        const out = { seen: true, start: read(), swordLink: !!link("sword"), chalkLink: link("chalk")?.dataset.share ?? null, hint: !!actor.sheet.element.querySelector(".kn-share-hint") };
+        link("lockpicks")?.click();
+        await until(() => row("lockpicks")?.classList.contains("kn-shared"), 4000);
+        await wait(300 * scale);
+        out.joined = read();
+        link("rope")?.click();
+        await until(() => row("rope")?.classList.contains("kn-shared"), 4000);
+        await wait(300 * scale);
+        out.three = read();
+        const box = actor.sheet.element.getBoundingClientRect();
+        out.shot = { x: Math.max(0, box.left - 60), y: Math.max(0, box.top), width: Math.round(box.width + 60), height: Math.round(Math.min(box.height, 760)) };
+        return out;
+      }, [r, TIME_SCALE]);
+      if (a?.shot) await alice.screenshot({ path: `${SHOTS}/shared-slot.png`, clip: a.shot }).catch(() => {});
+      a = { ...a, ...(await alice.evaluate(async ([ctx, scale]) => {
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
+        const actor = game.actors.get(ctx.knave);
+        const row = (k) => actor.sheet.element?.querySelector(`.knavery-items-list-row[data-item-id="${ctx.ids[k]}"]`);
+        row("lockpicks")?.querySelector("a.kn-slot-link")?.click();
+        await until(() => !row("lockpicks")?.classList.contains("kn-shared"), 4000);
+        await wait(300 * scale);
+        const out = { left: { lockpicks: !!row("lockpicks")?.classList.contains("kn-shared"), chalk: !!row("chalk")?.classList.contains("kn-shared"), rope: !!row("rope")?.classList.contains("kn-shared"),
+          lockLabel: row("lockpicks")?.querySelector(".knavery-slot-index")?.textContent.trim(), chalkLabel: row("chalk")?.querySelector(".knavery-slot-index")?.textContent.trim(), used: actor.calcSlotsUsed() } };
+        await actor.sheet.close();
+        return out;
+      }, [r, TIME_SCALE])) };
+      // The GM: wounds, an arrival elsewhere, Knave 1e, and a drag out.
+      g = await gm.evaluate(async ([sys, ctx, scale]) => {
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
+        const R = await import(`${sys}/rules.js`);
+        const knave = game.actors.get(ctx.knave);
+        const other = game.actors.get(ctx.other);
+        const item = (k) => knave.items.get(ctx.ids[k]);
+        const out = {};
+        // A copy of the rope (in the shared slot) arriving on another knave: a slot of its own.
+        const [copy] = await other.createEmbeddedDocuments("Item", [item("rope").toObject()], { knNoLog: true });
+        out.arrived = { from: item("rope").system.slotGroup, to: copy?.system.slotGroup ?? null };
+        // Wounds up to the shared slot (slot 2): Chalk and Rope Unusable, the Sword (slot 1) not.
+        await knave.update({ "system.wounds": knave.system.slotsMax - 1 }, { knNoLog: true });
+        await knave.sheet.render({ force: true });
+        const row = (k) => knave.sheet.element?.querySelector(`.knavery-items-list-row[data-item-id="${ctx.ids[k]}"]`);
+        await until(() => row("chalk"), 5000);
+        await wait(300 * scale);
+        out.wounds = { chalk: !!row("chalk")?.classList.contains("wounded-row"), rope: !!row("rope")?.classList.contains("wounded-row"), sword: !!row("sword")?.classList.contains("wounded-row") };
+        await knave.update({ "system.wounds": 0 }, { knNoLog: true });
+        // Knave 1e: no join on an unshared row; the old shared slot still counts and its numbers still split.
+        const usedBefore = knave.calcSlotsUsed();
+        await R.applyRules("1e");
+        await knave.sheet.render({ force: true });
+        await wait(600 * scale);
+        out.k1e = { lockLink: row("lockpicks")?.querySelector("a.kn-slot-link")?.dataset.share ?? null, chalkLink: row("chalk")?.querySelector("a.kn-slot-link")?.dataset.share ?? null,
+          used: knave.calcSlotsUsed(), usedBefore, hint: !!knave.sheet.element?.querySelector(".kn-share-hint") };
+        await R.applyRules("2e");
+        // A drag: Rope, the slot's second row, dropped on the Sword's row leaves it, and Chalk with it (one left).
+        await knave.sheet.render({ force: true });
+        await until(() => row("sword"), 5000);
+        await knave.sheet._onSortItem({ target: row("sword") }, item("rope"));
+        await wait(600 * scale);
+        out.drag = { rope: item("rope").system.slotGroup, chalk: item("chalk").system.slotGroup, used: knave.calcSlotsUsed() };
+        await knave.sheet.close();
+        return out;
+      }, [SYS, r, TIME_SCALE]);
+    } finally {
+      restored = await gm.evaluate(async (sys) => {
+        const ns = "base-knavery";
+        const keep = globalThis.knProbeShare;
+        if (!keep) return false;
+        const R = await import(`${sys}/rules.js`);
+        for (const [k, v] of Object.entries(keep.rules)) if (game.settings.get(ns, k) !== v) await game.settings.set(ns, k, v);
+        for (const id of keep.actors) { const x = game.actors.get(id); await x?.sheet?.close(); await x?.delete(); }
+        delete globalThis.knProbeShare;
+        return R.RULE_KEYS.every((k) => game.settings.get(ns, k) === keep.rules[k]) && keep.actors.every((id) => !game.actors.has(id));
+      }, SYS).catch(() => false);
+    }
+    const x = a ?? {};
+    ok(x.seen && x.start?.labels?.join() === "1,2,3,4" && !x.swordLink && x.chalkLink === null && x.hint,
+      "Alice's knave lists Sword, Chalk, Lockpicks and Rope in slots 1 to 4; the Sword's number is no link, nor Chalk's (the row above is a weapon); the hint says how to share", JSON.stringify(x.start ? { start: x.start, swordLink: x.swordLink, chalkLink: x.chalkLink, hint: x.hint } : x));
+    ok(x.joined?.labels?.[2] === x.joined?.labels?.[1] && x.joined.shared[1] && x.joined.shared[2] && x.joined.used === r?.used - 1,
+      "clicking Lockpicks' number puts it in Chalk's slot: the same number, both bracketed, one slot fewer used", JSON.stringify({ joined: x.joined, before: r?.used }));
+    ok(x.three?.labels?.[3] === x.three?.labels?.[1] && x.three.shared.slice(1).every(Boolean) && x.three.used === r?.used - 2,
+      "clicking Rope's number joins the same slot: three items, one slot", JSON.stringify(x.three ?? null));
+    ok(x.left && !x.left.lockpicks && x.left.chalk && x.left.rope && x.left.lockLabel !== x.left.chalkLabel && x.left.used === r?.used - 1,
+      "clicking Lockpicks' number again takes it out to a slot of its own; Chalk and Rope still share theirs", JSON.stringify(x.left ?? null));
+    const y = g ?? {};
+    ok(y.arrived?.from && y.arrived.to === "", "a copy of the Rope arriving on another knave takes a slot of its own", JSON.stringify(y.arrived ?? null));
+    ok(y.wounds?.chalk && y.wounds.rope && !y.wounds.sword, "wounds reaching the shared slot make both its items Unusable", JSON.stringify(y.wounds ?? null));
+    ok(y.k1e && y.k1e.lockLink === null && y.k1e.chalkLink === "leave" && y.k1e.used === y.k1e.usedBefore && !y.k1e.hint,
+      "a Knave 1e world offers no new shared slot and no hint; the shared slot still counts as one and can be split", JSON.stringify(y.k1e ?? null));
+    ok(y.drag?.rope === "" && y.drag.chalk === "", "dragging Rope, the slot's second row, onto the Sword's row takes it out, and Chalk, left alone, too", JSON.stringify(y.drag ?? null));
+    ok(restored, "the rules are put back and the part's knaves deleted", JSON.stringify({ restored }));
+  });
+
+  /* ------------------------------------------------------------------ */
   await section("42. Ammo (1.0.0, issue #2): shipped ranged weapons name their ammo and the 1e shop sells sling stones and bolts; a character's shot spends one of their own, says how many are left, and still goes at none; melee, Improvised, a mule's load, the switch off and NPCs spend nothing; homebrew ammo by name.", async () => {
     let r = null;
     let restored = false;

@@ -224,6 +224,11 @@ export class ItemData extends foundry.abstract.TypeDataModel {
       weightless: bool(false),
       /** Small items that share one slot, e.g. 10 candles or 20 arrows. */
       bundle: int(1, { min: 1 }),
+      /**
+       * Different small gear in one slot (Knave 2e p6; user, 2026-12-13): a key the items sharing a slot on an actor
+       * have in common, blank for a slot of its own (actor.js slotGroups). A key no other item shares is ignored.
+       */
+      slotGroup: str(),
       /** A torch, candle or lantern burning (hazard.js: a 3 on the dungeon die burns torches out). */
       lit: bool(false),
     };

@@ -84,6 +84,13 @@ export const dexAc = () => setting("dex-ac", false) === true;
 export const dexRanged = () => !dexAc() && setting("dex-ranged", false) === true;
 /** Weapons carry the GM's To hit and Damage modifiers (homebrew.js weaponMod). */
 export const weaponMods = () => setting("weapon-mods", false) === true;
+/**
+ * Whether different small gear may be put in one slot (Knave 2e p6, small items that fit in one hand; user,
+ * 2026-12-13): in a world that does not play Knave 1e, whose p4 bundles only identical items (the Per slot box). A
+ * shared slot made before a switch to 1e still counts as one slot and can still be split.
+ */
+export const sharesSmallItems = () => currentRules() !== "1e";
+
 /** The ability a ranged attack rolls: WIS, or DEX under the Homebrew rule. */
 export const rangedAbility = () => (dexRanged() ? "DEX" : "WIS");
 

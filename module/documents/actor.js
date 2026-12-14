@@ -39,6 +39,41 @@ export const slotsForItem = (item) => {
 /** Types that live in the inventory list (careers do not). */
 export const INVENTORY_TYPES = ["item", "weapon", "armor", "spellbook", "transport"];
 
+/**
+ * Whether an item may share a slot with other small gear (Knave 2e p6, a group of small items that fit in one hand;
+ * user, 2026-12-13): plain gear (type item) that takes one slot or less on its own. Weapons, armor, spellbooks and
+ * transport rows never share.
+ */
+export const canShareSlot = (item) => {
+  if (item?.type !== "item") return false;
+  const n = slotsForItem(item);
+  return n > 0 && n <= 1;
+};
+
+/**
+ * The shared slots among `items`: key -> the items in it, in the order given, for every key two or more items that
+ * may share carry. A key on one item alone is no group.
+ * @param {Item[]} items
+ * @returns {Map<string, Item[]>}
+ */
+export const slotGroups = (items) => {
+  const by = new Map();
+  for (const item of items) {
+    const key = canShareSlot(item) ? String(item.system.slotGroup ?? "") : "";
+    if (!key) continue;
+    if (!by.has(key)) by.set(key, []);
+    by.get(key).push(item);
+  }
+  for (const [key, list] of by) if (list.length < 2) by.delete(key);
+  return by;
+};
+
+/** The shared slot an item is in, as its key, or "" (see slotGroups). */
+export const sharedSlotOf = (item, groups) => {
+  const key = canShareSlot(item) ? String(item.system.slotGroup ?? "") : "";
+  return key && groups.has(key) ? key : "";
+};
+
 export class KnaveryActor extends Actor {
   /* -------------------------------------------- */
   /*  Creation defaults                            */
@@ -82,10 +117,23 @@ export class KnaveryActor extends Actor {
   /*  Derived inventory values                     */
   /* -------------------------------------------- */
 
-  /** Inventory items in sheet order. */
+  /**
+   * Inventory items in sheet order: by sort, with the other items of a shared slot pulled up under its first (Knave 2e
+   * p6), so the sheet, wounds, ammo's first stack and the printed sheet all read one order.
+   */
   get inventory() {
-    return this.items.filter((i) => INVENTORY_TYPES.includes(i.type))
+    const sorted = this.items.filter((i) => INVENTORY_TYPES.includes(i.type))
       .sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
+    const groups = slotGroups(sorted);
+    if (!groups.size) return sorted;
+    const out = [];
+    const placed = new Set();
+    for (const item of sorted) {
+      if (placed.has(item.id)) continue;
+      const key = sharedSlotOf(item, groups);
+      for (const x of key ? groups.get(key) : [item]) { out.push(x); placed.add(x.id); }
+    }
+    return out;
   }
 
   /** Armor points from worn armor: one per equipped, unbroken piece, max seven. An animal or vehicle wears none. */
@@ -99,7 +147,10 @@ export class KnaveryActor extends Actor {
 
   calcSlotsUsed() {
     const s = this.system;
-    const items = this.inventory.reduce((n, i) => n + slotsForItem(i), 0);
+    // A shared slot counts once, as one slot, whatever it holds (Knave 2e p6).
+    const inv = this.inventory;
+    const groups = slotGroups(inv);
+    const items = inv.reduce((n, i) => n + (sharedSlotOf(i, groups) ? 0 : slotsForItem(i)), 0) + groups.size;
     return items + (s.coinSlots ?? 0) + (this.type === "character" ? (s.wounds ?? 0) : 0);
   }
 
@@ -113,10 +164,25 @@ export class KnaveryActor extends Actor {
     const max = s.slotsMax ?? 0;
     const firstWounded = max - (s.wounds ?? 0) + 1;
     const layout = new Map();
+    const inv = this.inventory;
+    const groups = slotGroups(inv);
     let cursor = 1;
-    for (const item of this.inventory) {
+    for (const item of inv) {
       const n = slotsForItem(item);
       if (!n) { layout.set(item.id, { first: null, last: null, wounded: false }); continue; }
+      // A shared slot: one slot at its first item, the same for every item in it, with its place for the bracket.
+      const key = sharedSlotOf(item, groups);
+      if (key) {
+        const list = groups.get(key);
+        const at = list.indexOf(item);
+        const first = at === 0 ? cursor : layout.get(list[0].id).first;
+        if (at === 0) cursor = first + 1;
+        layout.set(item.id, {
+          first, last: first, wounded: (s.wounds ?? 0) > 0 && first >= firstWounded,
+          shared: at === 0 ? "first" : at === list.length - 1 ? "last" : "mid",
+        });
+        continue;
+      }
       const first = cursor;
       const last = cursor + n - 1;
       cursor = last + 1;

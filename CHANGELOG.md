@@ -50,6 +50,10 @@
   Party folder and its sheet names the knave (Employer, Companion of, Belongs to or Assigned to).
 - **"1e sheet" or "2e sheet"** in a character sheet's footer: the edition whose creation rules made it. Characters
   made before 1.0.0 show neither.
+- **Shared slots.** Knave 2e lets a group of small items that fit in one hand share a slot. Click a gear row's slot
+  number to put it in the slot of the row above; the rows show the same number, joined by a bracket, and count as
+  one slot. Click again to give it its own slot back. Plain gear only (never weapons, armor or spellbooks), on every
+  sheet with an Inventory, and not offered in a world playing Knave 1e, which bundles only identical items.
 - **Homebrew Rules**, a new Configure window for the table's own rules, off unless ticked and working in any world:
   - **DEX adds to AC without armor:** every point of DEX adds 1 to a character's AC while no armor, shield or helmet
     is worn, up to AC 18;

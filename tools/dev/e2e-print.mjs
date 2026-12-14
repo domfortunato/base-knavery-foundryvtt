@@ -85,10 +85,14 @@ const FIXTURES = {
       { name: `${PREFIX} Rations`, type: "item", system: {} },
       { name: `${PREFIX} Torch`, type: "item", system: { lit: true } },
       { name: `${PREFIX} Ring`, type: "item", system: { weightless: true } },
+      { name: `${PREFIX} Chalk`, type: "item", system: { quantity: 10, bundle: 10 } },
       // Careers carry a description on purpose: it must NOT print (D12); only the features do.
       { name: "Beggar", type: "career", system: { key: "beggar", description: "<p>ZZDESCRIPTION beggar</p>", features: [{ key: "favor", label: "Favors owed", type: "number", initial: "0" }] } },
       { name: "Gravedigger", type: "career", system: { key: "gravedigger", description: "<p>ZZDESCRIPTION gravedigger</p>", features: [{ key: "graves", label: "Graves dug", type: "number", initial: "0" }, { key: "shovel", label: "Shovel", type: "checkbox", initial: "true" }] } },
     ],
+    // Shared slots (user, 2026-12-13, Knave 2e p6): the chalk shares the torch's slot. An item arrives with a slot of
+    // its own, so the key is written after.
+    share: [`${PREFIX} Torch`, `${PREFIX} Chalk`],
   },
   typical1e: {
     edition: "1e",
@@ -133,9 +137,13 @@ const FIXTURES = {
   },
 };
 
-const create = (fixture) => page.evaluate(async ({ actor, items }) => {
+const create = (fixture) => page.evaluate(async ({ actor, items, share }) => {
   const a = await Actor.create(actor);
   await a.createEmbeddedDocuments("Item", items, { render: false });
+  if (share?.length) {
+    const updates = a.items.filter((i) => share.includes(i.name)).map((i) => ({ _id: i.id, "system.slotGroup": "probeshare" }));
+    await a.updateEmbeddedDocuments("Item", updates, { render: false });
+  }
   return a.id;
 }, fixture);
 
@@ -258,6 +266,9 @@ try {
     ok(d1.rows.filter((r) => r.wounded).map((r) => r.n).join() === "12,13" && d1.rows.filter((r) => r.empty).map((r) => r.n).join() === "12,13"
       && d1.rows.filter((r) => r.unusable).length === 0 && d1.rows[11].chits.join() === "Wound",
       "2e typical: the two wounds mark slots 12 and 13 from the bottom (empty, so nothing is Unusable)", J(d1.rows.slice(11)));
+    const torch = d1.rows.find((r) => /Torch/.test(r.name ?? ""));
+    ok(torch?.name === `${PREFIX} Torch, ${PREFIX} Chalk ×10` && d1.rows.filter((r) => /Chalk/.test(r.name ?? "")).length === 1,
+      "2e typical: the torch and the chalk sharing a slot print as one row, the stack with its count", J(d1.rows.map((r) => [r.n, r.name])));
     ok(d1.rows.some((r) => /Torch/.test(r.name) && r.chits.includes("Lit")) && d1.rows.some((r) => /Scroll/.test(r.name) && r.chits.includes("Treasure") && r.tags.join() === "Scroll"),
       "2e typical: a lit torch and a treasure scroll carry their chits; the scroll its tag", J(d1.rows.map((r) => [r.name, r.tags, r.chits])));
     ok(d1.rows.every((r) => r.qBoxes === 0), "2e typical: no 1e quality boxes under Knave 2e attacks");

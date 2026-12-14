@@ -4062,6 +4062,18 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 }
 .knavery .knavery-item-title { cursor: pointer; }
 .knavery .knavery-items-list-row[data-item-id] { cursor: grab; }
+/* Shared slots (user, 2026-12-13): the slot number is a link, and a bracket beside the numbers joins the rows of one
+   slot, capped at its first and last. */
+.knavery a.kn-slot-link { cursor: pointer; }
+.knavery a.kn-slot-link:hover { color: var(--kn-accent); text-shadow: 0 0 4px var(--kn-accent); }
+.knavery .kn-shared { position: relative; }
+.knavery .kn-shared::before {
+    content: ""; position: absolute; left: 33px; top: 0; bottom: 0; width: 4px;
+    border-left: 2px solid var(--kn-accent); pointer-events: none;
+}
+.knavery .kn-shared-first::before { top: 7px; border-top: 2px solid var(--kn-accent); border-top-left-radius: 3px; }
+.knavery .kn-shared-last::before { bottom: auto; height: 12px; border-bottom: 2px solid var(--kn-accent); border-bottom-left-radius: 3px; }
+.knavery .kn-shared .knavery-slot-index { color: var(--kn-ink); }
 .knavery .knavery-reorder-hint { display: block; }
 .knavery .wounded-row { background: var(--kn-peril-wash); }
 .knavery .wounded-tag, .knavery .broken-tag { border-color: var(--kn-peril); color: var(--kn-peril); }

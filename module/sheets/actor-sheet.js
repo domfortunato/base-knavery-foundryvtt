@@ -10,11 +10,11 @@
 import {
   ABILITIES, BACKSTORY_WORDS, FLAG_SCOPE, LEVEL_UP_ABILITIES, NPC_ROLES, SETTINGS_NS, STARTING_COINS, SYS_PATH, TABLES,
 } from "../config.js";
-import { slotsForItem } from "../documents/actor.js";
+import { canShareSlot, sharedSlotOf, slotGroups, slotsForItem } from "../documents/actor.js";
 import { levelLadder } from "../data-models.js";
 import { mayEditAbilities, mayEditCareers, mayEditLevelXp, mayEditTransport, mayUseCharGen } from "../edit-gates.js";
 import { KNAVE_PAGE_TRAITS, traitShown } from "../settings.js";
-import { abilityHint, dexRanged, healingRule, usesCareers, usesWounds } from "../rules.js";
+import { abilityHint, dexRanged, healingRule, sharesSmallItems, usesCareers, usesWounds } from "../rules.js";
 import { canRepair, repairAny, repairCost, repairsByQuality } from "../quality.js";
 import { canSell, sellItem } from "../treasure.js";
 import {
@@ -108,6 +108,14 @@ const acQueue = (actor, job) => {
   acJobs.set(key, run);
   run.then(clear, clear);
   return run;
+};
+
+/** The writes that take `item` out of its shared slot `list`, and the last item left with it. */
+const leaveSlot = (item, list) => {
+  const rest = list.filter((m) => m !== item);
+  const updates = [{ _id: item.id, "system.slotGroup": "" }];
+  if (rest.length === 1) updates.push({ _id: rest[0].id, "system.slotGroup": "" });
+  return updates;
 };
 
 /** Guard: careers change only while this user may (players: level 1, Char Gen Mode). */
@@ -224,6 +232,7 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
       itemToggleEquipped: owned(KnaveryActorSheet.#onItemToggleEquipped),
       itemToggleLit: owned(KnaveryActorSheet.#onItemToggleLit),
       itemToggleBlessing: owned(KnaveryActorSheet.#onItemToggleBlessing),
+      itemShareSlot: owned(KnaveryActorSheet.#onItemShareSlot),
       itemAddQty: owned(KnaveryActorSheet.#onItemAddQty),
       itemRemoveQty: owned(KnaveryActorSheet.#onItemRemoveQty),
       itemDescription: KnaveryActorSheet.#onItemDescription,
@@ -461,7 +470,16 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
     const coinSlotStart = 1 + Math.max(0, ...[...layout.values()].map((l) => l.last ?? 0));
     const inventory = actor.inventory;
 
-    const items = inventory.map((item) => {
+    // Shared slots (Knave 2e p6; user, 2026-12-13): a row's slot number joins the slot above, or leaves its own.
+    const groups = slotGroups(inventory);
+    const mayShare = this.isEditable && sharesSmallItems();
+    const shareAction = (item, index) => {
+      if (!this.isEditable) return null;
+      if (sharedSlotOf(item, groups)) return "leave";
+      const above = inventory[index - 1];
+      return mayShare && above && canShareSlot(item) && canShareSlot(above) ? "join" : null;
+    };
+    const items = inventory.map((item, index) => {
       const slots = slotsForItem(item);
       const pos = layout.get(item.id);
       // Damage, reach and hands, armor points, Knave 1e quality left (p4), scroll, a stack's count: the chat card's too.
@@ -476,6 +494,14 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
         tags,
         slots,
         slotLabel: slots === 0 ? "—" : (pos?.first === pos?.last ? `${pos.first}` : `${pos.first}–${pos.last}`),
+        shared: pos?.shared ?? null,
+        slotAction: shareAction(item, index),
+        slotTip: (() => {
+          const action = shareAction(item, index);
+          if (action === "leave") return F("KNAVERY.ShareSlot.Leave", { n: pos?.first });
+          if (action === "join") return F("KNAVERY.ShareSlot.Join", { n: layout.get(inventory[index - 1].id)?.first });
+          return null;
+        })(),
         wounded: pos?.wounded ?? false,
         broken: item.system.broken,
         // An animal or vehicle carries gear and never wields, wears or casts it: no d20, no hand, and a fist only to
@@ -620,6 +646,8 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
       abilities,
       attacks,
       items,
+      // The hint under the list says how to share a slot, while a row may join the slot above.
+      shareSlotHint: mayShare && items.some((i) => i.slotAction === "join"),
       // Coin slots follow the items, so a wound with no empty slot reaches them before any item.
       coinRows: Array.from({ length: s.coinSlots ?? 0 }, (_, i) => ({
         wounded: isChar && (s.wounds ?? 0) > 0 && coinSlotStart + i >= (s.slotsMax ?? 0) - (s.wounds ?? 0) + 1,
@@ -1178,6 +1206,50 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
   static async #onItemToggleLit(_event, target) {
     const item = this.#itemFrom(target);
     if (item && isLight(item)) await item.update({ "system.lit": !item.system.lit });
+  }
+
+  /**
+   * A row's slot number (user, 2026-12-13): in a shared slot, take the item out to a slot of its own (and the last one
+   * left with it); otherwise put it in the slot of the row above, small gear only, outside Knave 1e. Every condition is
+   * checked here again; the template's link is not the gate.
+   */
+  static async #onItemShareSlot(_event, target) {
+    const actor = this.actor;
+    const item = actor.items.get(target.closest("[data-item-id]")?.dataset.itemId);
+    if (!item) return null;
+    const inv = actor.inventory;
+    const groups = slotGroups(inv);
+    const key = sharedSlotOf(item, groups);
+    if (key) return actor.updateEmbeddedDocuments("Item", leaveSlot(item, groups.get(key)), { knNoLog: true });
+    if (!sharesSmallItems() || !canShareSlot(item)) return null;
+    const above = inv[inv.indexOf(item) - 1];
+    if (!above || !canShareSlot(above)) return null;
+    const join = sharedSlotOf(above, groups) || foundry.utils.randomID();
+    const updates = [{ _id: item.id, "system.slotGroup": join }];
+    if (above.system.slotGroup !== join) updates.push({ _id: above.id, "system.slotGroup": join });
+    return actor.updateEmbeddedDocuments("Item", updates, { knNoLog: true });
+  }
+
+  /**
+   * A drag inside the sheet: core sorts, then a shared slot follows (user, 2026-12-13, the builder's details). Its
+   * first row dragged moves the whole slot (the others are placed right after it); another of its rows dragged
+   * outside the slot leaves it for a slot of its own.
+   */
+  async _onSortItem(event, item) {
+    const before = slotGroups(this.actor.inventory);
+    const key = sharedSlotOf(item, before);
+    const target = this.actor.items.get(event.target?.closest?.("[data-item-id]")?.dataset.itemId);
+    const result = await super._onSortItem(event, item);
+    if (!key || !result) return result;
+    const list = before.get(key);
+    if (list[0] === item) {
+      const head = this.actor.items.get(item.id);
+      const updates = list.slice(1).map((m, i) => ({ _id: m.id, sort: (head?.sort ?? 0) + i + 1 }));
+      if (updates.length) await this.actor.updateEmbeddedDocuments("Item", updates, { knNoLog: true });
+    } else if (!target || sharedSlotOf(target, before) !== key) {
+      await this.actor.updateEmbeddedDocuments("Item", leaveSlot(item, list), { knNoLog: true });
+    }
+    return result;
   }
 
   /** A relic's blessing switched on (refused past CHA, with a warning) or off (relics.js). */

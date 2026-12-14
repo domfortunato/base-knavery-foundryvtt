@@ -323,6 +323,17 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   then the lowest item. An item in a wounded slot is **Unusable**, not
   "dropped" as the book has it: the table decides later whether it was
   dropped or broken (user ruling 2026-11-14).
+- Shared slots (user, 2026-12-13, "more than one inventory item in a single slot", Knave 2e p6): the user's answers:
+  click a row's slot number to put it in the slot of the row above, again to take it out, the rows showing the same
+  number joined by a bracket; plain gear only (type `item`, one slot or less: `actor.js` `canShareSlot`); offered only
+  outside Knave 1e (`rules.js` `sharesSmallItems`, 1e p4 bundles only identical items); the sheet's owner and the GM.
+  Stored as `system.slotGroup` (gear only), a key the items of one slot share; `slotGroups` ignores a key on one item
+  alone. `actor.inventory` pulls a slot's other items up under its first, so sheet, wounds, ammo and print read one
+  order; `slotLayout` gives them one slot (`shared` first/mid/last) and `calcSlotsUsed` counts it once. The builder's
+  details: after a switch to 1e a shared slot still counts and can be split, never joined; no cap on what shares; NPC
+  and mule sheets too; an item arriving on an actor gets a slot of its own (`KnaveryItem._preCreate`); dragging a
+  slot's first row moves the slot, another row dragged out leaves it (`actor-sheet.js` `_onSortItem`); the printed
+  sheet writes the slot on one line.
 - Rules as Written and Homebrew Rules (user, 2026-12-13): the Rules window (group `hacks`, id kept) is "Rules as
   Written". A new "Homebrew Rules" window (group `homebrew`), off by default, holds three rules written for Knave 2e,
   read by `rules.js` `dexAc`, `dexRanged`, `weaponMods`, `rangedAbility`, and by `homebrew.js`:

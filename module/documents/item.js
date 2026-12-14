@@ -89,6 +89,8 @@ export class KnaveryItem extends Item {
     // away all pass through this, as do offers, the marketplace and compendium drops. A choice of this system's:
     // item-offer.js resets equip and quantity on its own copy, but this one place covers every way in.
     if (this._source.system?.blessingActive === true) update["system.blessingActive"] = false;
+    // Likewise an item arriving on an actor takes a slot of its own (shared slots, user 2026-12-13).
+    if (this.parent && this._source.system?.slotGroup) update["system.slotGroup"] = "";
     // Gear loaded onto an animal or vehicle (transport.js) is carried, not worn or wielded: it arrives unequipped.
     const onCarrier = this.parent?.type === "npc" && this.parent.system?.role === "transport";
     if (onCarrier && this._source.system?.equipped === true) update["system.equipped"] = false;

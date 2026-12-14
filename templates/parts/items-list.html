@@ -20,10 +20,12 @@
 </div>
 <div class="knavery-items-rows">
 {{#each items as |item|}}
-<div class="knavery-items-list-row{{#if item.wounded}} wounded-row{{/if}}{{#if item.broken}} broken-row{{/if}}" data-item-id="{{item.id}}">
+<div class="knavery-items-list-row{{#if item.wounded}} wounded-row{{/if}}{{#if item.broken}} broken-row{{/if}}{{#if item.shared}} kn-shared kn-shared-{{item.shared}}{{/if}}" data-item-id="{{item.id}}">
   <div class="knavery-items-list-row-header">
     <div class="knavery-item-name-and-tags">
-      <span class="knavery-slot-index" data-tooltip="KNAVERY.SlotIndexTip">{{item.slotLabel}}</span>
+      {{!-- Shared slots (Knave 2e p6; user, 2026-12-13): the number joins the slot above or leaves a shared one. --}}
+      {{#if item.slotAction}}<a class="knavery-slot-index kn-slot-link" data-action="itemShareSlot" data-share="{{item.slotAction}}" data-tooltip-text="{{item.slotTip}}">{{item.slotLabel}}</a>
+      {{else}}<span class="knavery-slot-index" data-tooltip="KNAVERY.SlotIndexTip">{{item.slotLabel}}</span>{{/if}}
       {{#if item.badge}}<span class="knavery-item-badge {{item.badge.cls}}" data-tooltip-text="{{item.badge.tip}}"><i class="fa-solid {{item.badge.icon}}" inert></i></span>{{else}}<span class="knavery-item-badge empty"></span>{{/if}}
       <a class="knavery-item-title" data-action="itemDescription">
         {{#if item.system.equipped}}<strong>{{item.name}}</strong>{{else}}{{item.name}}{{/if}}
@@ -108,4 +110,5 @@
 {{/each}}
 {{#if items.length}}
 <div class="knavery-reorder-hint"><i class="fas fa-up-down"></i> {{localize "KNAVERY.ReorderHint"}}</div>
+{{#if shareSlotHint}}<div class="knavery-reorder-hint kn-share-hint"><i class="fas fa-layer-group"></i> {{localize "KNAVERY.ShareSlot.Hint"}}</div>{{/if}}
 {{/if}}
