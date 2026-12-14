@@ -35,6 +35,9 @@
       </select>
     </div>
   </div>
-  <p class="hint dash-yours-folder">{{#if (eq customFolder.count 1)}}{{localize "KNAVERY.Dashboard.YoursFolderOne" folder=customFolder.path}}{{else}}{{localize "KNAVERY.Dashboard.YoursFolder" folder=customFolder.path count=customFolder.count}}{{/if}}
-    <a data-action="rescanPortraits"><i class="fas fa-rotate"></i> {{localize "KNAVERY.Art.Refresh"}}</a></p>
+  <p class="hint dash-yours-folder">{{#if (eq customFolder.count 1)}}{{localize "KNAVERY.Dashboard.YoursFolderOne" folder=customFolder.path}}{{else}}{{localize "KNAVERY.Dashboard.YoursFolder" folder=customFolder.path count=customFolder.count}}{{/if}}</p>
+  {{!-- Rescan folder: a button on a line of its own (user, 2026-12-13). --}}
+  <div class="dash-rescan-line">
+    <button type="button" class="dash-rescan" data-action="rescanPortraits"><i class="fas fa-rotate"></i> {{localize "KNAVERY.Art.Refresh"}}</button>
+  </div>
 </section>

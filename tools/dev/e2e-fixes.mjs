@@ -208,7 +208,7 @@ await withSettings(gm, async () => {
   /* ------------------------------------------------------------------ */
   // 7. Dashboard: a re-render keeps the half-written request; private rolls use messageMode.
   await section("7. Dashboard: a re-render keeps the half-written request; private rolls use messageMode.", async () => {
-  await gm.evaluate(() => game.knavery.openDashboard());
+  await gm.evaluate(() => game.knavery.openDashboard("requests"));
   await gm.waitForSelector('#knavery-gm-dashboard input[name="reason"]', { timeout: T(10000) });
   await gm.locator('#knavery-gm-dashboard input[name="reason"]').fill("Probe half-written");
   await gm.locator(`#knavery-gm-dashboard input[name="pc"][value="${ids.a}"]`).check();

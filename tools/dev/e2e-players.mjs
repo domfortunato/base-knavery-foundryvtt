@@ -90,7 +90,7 @@ await joinAs(alice, "Alice");
 await joinAs(bob, "Bob");
 
 // 1. Roll request with a reason.
-await gm.evaluate(() => game.knavery.openDashboard());
+await gm.evaluate(() => game.knavery.openDashboard("requests"));
 await gm.waitForSelector("#knavery-gm-dashboard .dash-pc", { timeout: 10000 });
 await gm.locator(`#knavery-gm-dashboard input[name="pc"][value="${ids.a}"]`).check();
 await gm.locator('#knavery-gm-dashboard select[name="check"]').selectOption("save:poison");

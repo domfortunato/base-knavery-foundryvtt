@@ -134,7 +134,8 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     `KnaveryActor._preUpdate` drops the rest (client-side only), warning with the
     key `stripLockedChanges` returns
   - `gm-dashboard.js` (its pages on the same thumb-tab rail, frame class `knavery-railed`;
-    opened from the GM's big button atop the left toolbar, `#knavery-dashboard-hud`; pages: Requests, Damage,
+    opened from the GM's big button atop the left toolbar, `#knavery-dashboard-hud`, on the Party page (user,
+    2026-12-13; the rail keeps Requests first); pages: Requests, Damage,
     Time, Party, Dice (Random before 2026-11-15), XP, Marketplace (the aisles; `marketplace.js` `MARKET_ACTIONS`), Toggles (the players'
     switches, the portrait galleries and the random-portrait source; `art.js` `GALLERIES`; the same gallery switches
     are Configure Creation's boxes, pseudo-key `@galleries` in `settings.js`, both writing through `setGalleries`), Tables),
@@ -364,7 +365,8 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     and the numbers are kept.
 - The Party page (user, 2026-12-13): wounds wear a broken heart (`fa-heart-crack`), on the Party page and the sheet's
   strip ("so wounds look the same everywhere"); AC right after HP, flagged while changed for now (amber, tooltip naming
-  its own AC: `acOverridden`, `acDerived`); and, picked from the suggestions, rations left and the abilities. The
+  its own AC: `acOverridden`, `acDerived`); and, picked from the suggestions, rations left (a loaf of bread,
+  `fa-bread-loaf`, the user's pick over the drumstick) and the abilities. The
   builder's details: the Inventory's wounded slots and the Wounded banner take the broken heart too; rations count
   the actor's own items of kind rations (`isKind`), red on a character with none, shown on an NPC only when it carries
   some; the abilities line ("STR +2 · DEX 0") on characters and NPCs but animals and vehicles (`gm-dashboard.js`
@@ -406,7 +408,8 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   also heals one wound; spellbooks reset either way (the sheet's Rest window, `KnaveryActor.rest`).
 - Char Gen Mode holds every sheet's abilities, the GM's too, to the level's points: 3 + 3 per level
   above 1, no score above level + 2 (`level-up.js` `abilityBudget`, enforced in the sheet's
-  `_prepareSubmitData`; user ruling 2026-11-14). With Char Gen Mode off the GM sets any score.
+  `_prepareSubmitData`; user ruling 2026-11-14). With Char Gen Mode off the GM sets any score; players cannot
+  (asked again 2026-12-13 after a GM-login edit looked like a player's: "Keep the GM's free edit").
 - Random creation rolls 3d6 for the abilities unless the player ticks "Place the 3 ability points
   myself" (user, 2026-11-14).
 - The Party and levels (user rulings 2026-12-12, after Pumpkin Coach):

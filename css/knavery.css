@@ -5163,8 +5163,10 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 /* ---- Toggles: the random-portrait source and the Yours folder line (0.3.0) ------------ */
 .knavery-gm-dashboard .dash-random-source { margin: 8px 0 4px; }
 .knavery-gm-dashboard .dash-random-source > label { flex: 0 0 auto; }
-.knavery-gm-dashboard .dash-yours-folder a { color: var(--kn-accent); cursor: pointer; margin-left: 4px; }
-.knavery-gm-dashboard .dash-yours-folder a.disabled { opacity: 0.5; pointer-events: none; }
+/* Rescan folder: a button on a line of its own, its width its words (user, 2026-12-13). */
+.knavery-gm-dashboard .dash-rescan-line { display: flex; margin: 2px 0 8px; }
+.knavery-gm-dashboard .dash-rescan { flex: 0 0 auto; width: auto; padding: 2px 12px; }
+.knavery-gm-dashboard .dash-rescan:disabled { opacity: 0.5; }
 
 /* ---- Combat Tracker by side (module/combat-tracker.js, 0.3.0) --------------------- */
 #combat .combat-tracker .knavery-side { display: flex; align-items: center; justify-content: space-between; padding: 2px 8px;

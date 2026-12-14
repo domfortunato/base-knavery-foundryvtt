@@ -134,6 +134,7 @@ await withSettings(gm, async () => {
     await openAs(alice, ids.a);
     const off = await inputs(alice, ids.a);
     ok(off.str && off.level && off.xp, "Char Gen Mode off: Alice's abilities, level and XP are locked", JSON.stringify(off));
+    await alice.locator(`${sheet}[id$="${ids.a}"]`).screenshot({ path: `${SHOTS}/abilities-locked.png` }).catch(() => {});
     await alice.evaluate((x) => game.actors.get(x).update({ "system.xp": 999, "system.abilities.STR.value": 5, "system.gmNotes": "<p>forged</p>" }), ids.a);
     await settle();
     const forged = await gm.evaluate((x) => { const s = game.actors.get(x)._source.system; return { xp: s.xp, str: s.abilities.STR.value, notes: s.gmNotes }; }, ids.a);
@@ -2354,7 +2355,7 @@ await withSettings(gm, async () => {
         order: ra ? [...ra.querySelectorAll(".dash-party-stat")].slice(0, 3).map((e) => [...e.classList].find((k) => k !== "dash-party-stat")).join() : null,
         woundIcon: !!stat(rb, "wounds")?.querySelector("i.fa-heart-crack"),
         ac: stat(ra, "ac")?.textContent.trim() ?? null, acOwn: String(a.system.ac), acPlain: stat(ra, "ac") ? !stat(ra, "ac").classList.contains("overridden") : null,
-        rations: stat(ra, "rations")?.textContent.trim() ?? null,
+        rations: stat(ra, "rations")?.textContent.trim() ?? null, loaf: !!stat(ra, "rations")?.querySelector("i.fa-bread-loaf"),
         bRations: { text: stat(rb, "rations")?.textContent.trim() ?? null, none: !!stat(rb, "rations")?.classList.contains("none") },
         abilities: ra?.querySelector(".dash-party-abilities")?.textContent.trim() ?? null,
       };
@@ -2389,7 +2390,8 @@ await withSettings(gm, async () => {
     const pm = t.party.more ?? {};
     ok(pm.order === "hp,ac,wounds" && pm.woundIcon && pm.ac === pm.acOwn && pm.acPlain && pm.abilities === "STR +2 · DEX 0 · CON 0 · INT 0 · WIS 0 · CHA 0",
       "a Party row reads HP, then AC (its sheet's), then wounds under a broken heart; a line under the stats lists the abilities' bonuses", JSON.stringify(pm));
-    ok(pm.rations === "2" && pm.bRations?.text === "0" && pm.bRations.none, "rations: A carries 2; B, with none, reads 0 in red", JSON.stringify({ a: pm.rations, b: pm.bRations }));
+    ok(pm.rations === "2" && pm.loaf && pm.bRations?.text === "0" && pm.bRations.none, "rations, under a loaf of bread: A carries 2; B, with none, reads 0 in red",
+      JSON.stringify({ a: pm.rations, loaf: pm.loaf, b: pm.bRations }));
     ok(pm.acNow?.flagged && pm.acNow.text === String(pm.acNow.own + 2) && pm.acNow.tip === `AC for now, changed on the sheet; its own is ${pm.acNow.own}.` && pm.acBack,
       "A's AC changed for now turns its Party AC amber, the tooltip naming its own AC; put back, it is plain again", JSON.stringify({ now: pm.acNow, back: pm.acBack }));
     ok(t.party.sheetIcon?.heart && !t.party.sheetIcon.drop, "the character sheet's wounds wear the broken heart too, and no drop is left", JSON.stringify(t.party.sheetIcon ?? null));
@@ -2665,13 +2667,17 @@ await withSettings(gm, async () => {
     made.tables.push(...made31);
     const d = await gm.evaluate(async (sys) => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+      // Freshly opened, the dashboard shows the Party page (user, 2026-12-13).
+      await foundry.applications.instances.get("knavery-gm-dashboard")?.close();
+      await wait(300);
       game.knavery.openDashboard();
       await wait(1200);
       const app = foundry.applications.instances.get("knavery-gm-dashboard");
+      const title = () => app.element.querySelector(".window-title")?.textContent.trim();
+      const opened = { tab: app.tabGroups.primary, title: title(), shown: !!app.element.querySelector('section[data-tab="party"].active') };
       app.changeTab("requests", "primary");
       await wait(300);
-      const title = () => app.element.querySelector(".window-title")?.textContent.trim();
-      const out = { first: title() };
+      const out = { first: title(), opened };
       app.changeTab("party", "primary");
       await wait(300);
       out.party = title();
@@ -2720,6 +2726,8 @@ await withSettings(gm, async () => {
     await gm.screenshot({ path: `${SHOTS}/dashboard-random.png` });
     ok(d.first === "Game Master's Dashboard: Requests" && d.party === "Game Master's Dashboard: Party",
       "the dashboard's title bar names the open page", JSON.stringify(d));
+    ok(d.opened?.tab === "party" && d.opened.shown && d.opened.title === "Game Master's Dashboard: Party",
+      "the dashboard opens on the Party page", JSON.stringify(d.opened ?? null));
     ok(Object.values(d.buttons).every(Boolean) && d.npc.flag && d.npc.whisper && d.npc.words,
       "Dice has Activity, Surprise, Monster, NPC and Carousing; a quick NPC is one whispered card from the world's tables", JSON.stringify(d));
     ok(d.surprise.tab === "requests" && d.surprise.check === "ability:WIS" && d.surprise.reason && d.surprise.title === "Game Master's Dashboard: Requests",
@@ -2833,6 +2841,14 @@ await withSettings(gm, async () => {
       const app = document.getElementById("knavery-gm-dashboard");
       out.galleryButtons = app.querySelectorAll('section[data-tab="tools"] [data-action="toggleGallery"]').length;
       out.sourceSelect = !!app.querySelector('section[data-tab="tools"] select[name="randomPortraitSource"]');
+      // Rescan folder: a button on a line of its own under the folder hint (user, 2026-12-13).
+      const rescan = app.querySelector('section[data-tab="tools"] [data-action="rescanPortraits"]');
+      const folderHint = app.querySelector('section[data-tab="tools"] .dash-yours-folder');
+      out.rescan = rescan ? {
+        tag: rescan.tagName, inHint: !!rescan.closest(".dash-yours-folder"), alone: rescan.parentElement?.children.length === 1,
+        below: !!folderHint && rescan.getBoundingClientRect().top >= folderHint.getBoundingClientRect().bottom - 1,
+        label: rescan.textContent.trim(), want: game.i18n.localize("KNAVERY.Art.Refresh"),
+      } : null;
       // Lydia off: her tab leaves the picker and no random pick comes from her.
       app.querySelector('[data-action="toggleGallery"][data-id="lydia"]').click();
       await wait(700);
@@ -2921,6 +2937,16 @@ await withSettings(gm, async () => {
       for (const app of globalThis.knProbeShotApps ?? []) await app.close();
       delete globalThis.knProbeShotApps;
     }).catch(() => {});
+    // A picture of the Toggles page, scrolled to its Rescan folder button.
+    await gm.evaluate(async (sys) => {
+      const { openGmDashboard } = await import(`${sys}/gm-dashboard.js`);
+      await openGmDashboard("tools");
+      await new Promise((res) => setTimeout(res, 800));
+      document.querySelector('#knavery-gm-dashboard [data-action="rescanPortraits"]')?.scrollIntoView({ block: "center" });
+      await new Promise((res) => setTimeout(res, 400));
+    }, SYS).catch(() => {});
+    await gm.locator("#knavery-gm-dashboard").screenshot({ path: `${SHOTS}/dashboard-toggles.png` }).catch(() => {});
+    await gm.evaluate(() => foundry.applications.instances.get("knavery-gm-dashboard")?.close()).catch(() => {});
     ok(r.tabNames?.shipped === "Jon Aspeheim" && r.wantShipped === "Jon Aspeheim" && r.tabNames.lydia && r.tabNames.tlomdev,
       "the picker's shipped gallery tab reads \"Jon Aspeheim\", named for its artist like Lydia Comer's and Tlomdev's", JSON.stringify(r.tabNames));
     const at = r.atWidth ?? {};
@@ -2941,6 +2967,8 @@ await withSettings(gm, async () => {
     ok(c.reopened?.tlomdev === false && c.reset && Object.values(c.reset).every(Boolean) && c.resetUnsaved,
       "reopened, the window shows Tlomdev unticked; Reset ticks all five (nothing saved until Save)", JSON.stringify({ reopened: c.reopened, reset: c.reset, unsaved: c.resetUnsaved }));
     ok(r.galleryButtons === 5 && r.sourceSelect, "Toggles lists the five galleries and the random-portrait source", JSON.stringify(r));
+    ok(r.rescan?.tag === "BUTTON" && !r.rescan.inHint && r.rescan.alone && r.rescan.below && r.rescan.label === r.rescan.want,
+      "Toggles: Rescan folder is a button on a line of its own, under the folder hint", JSON.stringify(r.rescan ?? null));
     ok(r.lydiaOff && r.noLydia && !r.tabs.includes("lydia") && r.tabs.includes("shipped"), "a gallery switched off leaves the picker and the random pool", JSON.stringify(r));
     ok(r.allShipped, "a named source gives every random portrait from that gallery", JSON.stringify(r));
     ok(r.fallback, "an empty Yours folder as the source still gives a portrait (from the rest, with a warning)", JSON.stringify(r));

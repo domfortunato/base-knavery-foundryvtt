@@ -204,7 +204,8 @@ export class GmDashboard extends HandlebarsApplicationMixin(ApplicationV2) {
         { id: "tools", icon: "fas fa-sliders", label: "KNAVERY.Dashboard.TabTools" },
         { id: "tables", icon: "fas fa-table-list", label: "KNAVERY.Dashboard.TabTables" },
       ],
-      initial: "requests",
+      // The dashboard opens on the Party page (user, 2026-12-13); the rail keeps Requests first.
+      initial: "party",
     },
   };
 
@@ -906,6 +907,7 @@ export class GmDashboard extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #onRescanPortraits(_e, target) {
     if (!canModifySettings()) return;
     target.classList.add("disabled");
+    target.disabled = true;
     await refreshCustomPortraits();
     this.render({ parts: ["tools"] });
   }
