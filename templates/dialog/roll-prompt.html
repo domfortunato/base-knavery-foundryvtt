@@ -31,16 +31,26 @@
   <fieldset class="kn-attack-weapons">
     <legend>{{localize "KNAVERY.AttackChoose"}}</legend>
     {{#each weapons}}
-    <label class="kn-attack-weapon{{#if this.broken}} broken{{/if}}{{#if this.improvised}} improvised{{/if}}" data-melee="{{#if this.melee}}1{{else}}0{{/if}}"{{#if this.hint}} data-tooltip-text="{{this.hint}}"{{/if}}>
+    <label class="kn-attack-weapon{{#if this.broken}} broken{{/if}}{{#if this.improvised}} improvised{{/if}}" data-melee="{{#if this.melee}}1{{else}}0{{/if}}"{{#if this.both}} data-both="1" data-melee-tag="{{this.both.melee}}" data-ranged-tag="{{this.both.ranged}}" data-mode="{{this.both.mode}}"{{/if}}{{#if this.hint}} data-tooltip-text="{{this.hint}}"{{/if}}>
       <input type="radio" name="weapon" value="{{this.id}}" {{checked this.checked}} />
       <strong>{{this.name}}</strong>
-      <span class="knavery-item-tag">{{this.kind}} {{this.ability}} {{this.bonus}}</span>
+      {{#if this.both}}<span class="knavery-item-tag">{{this.both.melee}} · {{this.both.ranged}}</span>
+      {{else}}<span class="knavery-item-tag">{{this.kind}} {{this.ability}} {{this.bonus}}</span>{{/if}}
       <span class="knavery-item-tag">{{this.damage}}</span>
       {{#if this.range}}<span class="knavery-item-tag">{{this.range}}</span>{{/if}}
       {{#if this.broken}}<span class="knavery-item-tag broken-tag">{{localize "KNAVERY.Broken"}}</span>{{/if}}
       {{#if this.ammo}}<span class="knavery-item-tag kn-ammo-tag{{#if this.ammo.none}} kn-ammo-none{{/if}}" data-tooltip="KNAVERY.Ammo.CountTip">{{this.ammo.tag}}</span>{{/if}}
     </label>
     {{/each}}
+  </fieldset>
+  {{/if}}
+  {{#if modeBox}}
+  {{!-- A "Melee or ranged" weapon (user, 2026-12-13): the player picks the way; rolls.js fills the labels and the start
+        from the chosen row in the Attack window, and shows the pair only while such a weapon is chosen. --}}
+  <fieldset class="kn-attack-mode" data-tooltip="KNAVERY.AttackMode.Tip"{{#unless modeBox.single}} hidden{{/unless}}>
+    <legend>{{localize "KNAVERY.AttackMode.Legend"}}</legend>
+    <label class="kn-attack-way"><input type="radio" name="attackMode" value="melee" {{checked (eq modeBox.mode "melee")}} /> <span class="kn-mode-melee">{{modeBox.melee}}</span></label>
+    <label class="kn-attack-way"><input type="radio" name="attackMode" value="ranged" {{checked (eq modeBox.mode "ranged")}} /> <span class="kn-mode-ranged">{{modeBox.ranged}}</span></label>
   </fieldset>
   {{/if}}
   {{#if difficulty}}
@@ -75,7 +85,7 @@
     <p class="hint">{{localize "KNAVERY.Roll.IdealWeaponHint"}}</p>
   </div>
   {{/if}}
-  {{#if weapons}}
+  {{#if rangedHint}}
   <p class="hint kn-ranged-hint" hidden>{{localize "KNAVERY.Roll.RangedHint"}}</p>
   {{/if}}
   {{#if melee}}

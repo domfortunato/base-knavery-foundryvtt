@@ -47,11 +47,12 @@ const advantageMode = () => rule("advantage-mode");
  * @param {boolean} [o.melee]      offer a power attack (PC melee only)
  * @param {boolean} [o.difficulty] show the difficulty field (checks)
  * @param {number} [o.defaultDifficulty]
- * @returns {Promise<null|{edge:string, modifier:number, difficulty:number, rollDamage:boolean, power:boolean}>}
+ * @param {object} [o.modePick]    one "Melee or ranged" weapon's choice: {mode, melee, ranged} (rollAttack)
+ * @returns {Promise<null|{edge:string, modifier:number, difficulty:number, rollDamage:boolean, power:boolean, mode:string|null}>}
  */
 export const promptEdge = async ({
   title, reason = "", attack = false, melee = false, difficulty = false,
-  defaultDifficulty = DEFAULT_DIFFICULTY, lockDifficulty = false, weapons = null, actor = null, lockEdge = null,
+  defaultDifficulty = DEFAULT_DIFFICULTY, lockDifficulty = false, weapons = null, actor = null, lockEdge = null, modePick = null,
 } = {}) => {
   const mode = advantageMode();
   // The Attack window's Target list: the tokens this user can see on the viewed scene.
@@ -74,6 +75,10 @@ export const promptEdge = async ({
     rollDamage: game.settings.get(SETTINGS_NS, "roll-damage-default"),
     quality: attack && usesQuality(),
     weapons,
+    // A "Melee or ranged" weapon's Melee / Ranged pair (user, 2026-12-13): shown at once for one weapon (modePick), or
+    // in the Attack window only while such a weapon is chosen, its labels and start filled from that row.
+    modeBox: modePick ? { ...modePick, single: true } : (weapons?.some((r) => r.both) ? { mode: "melee", melee: "", ranged: "" } : null),
+    rangedHint: !!weapons || !!modePick,
     targets: targetList,
     targetsCurrent: targetList && current.length > 1 ? listOf(current.map((t) => tokenName(t))) : null,
     hidePcsBox,
@@ -90,6 +95,7 @@ export const promptEdge = async ({
       power: melee ? !!f.power?.checked : false,
       ideal: attack ? !!f.ideal?.checked : false,
       weaponId: weapons ? (f.weapon?.value ?? null) : null,
+      mode: f.attackMode?.value || null,
       targetId: targetList ? (f.target?.value ?? "") : null,
     };
   };
@@ -123,19 +129,34 @@ export const promptEdge = async ({
         hidePcs.addEventListener("change", syncPcs);
         syncPcs();
       }
-      // The Attack window: Power attack shows only while a melee weapon is chosen.
-      if (!weapons) return;
+      // The Attack window: Power attack shows only while a melee attack is chosen; a "Melee or ranged" weapon's pair
+      // shows while it is chosen, starting on the way last used with it.
+      const modeBox = form.querySelector(".kn-attack-mode");
+      if (!weapons && !modeBox) return;
       const power = form.querySelector(".power-group");
       const ranged = form.querySelector(".kn-ranged-hint");
-      const sync = () => {
+      const sync = (weaponChanged) => {
         const chosen = form.querySelector('input[name="weapon"]:checked');
-        const isMelee = chosen?.closest(".kn-attack-weapon")?.dataset.melee === "1";
+        const row = chosen?.closest(".kn-attack-weapon");
+        const both = !!modeBox && (weapons ? row?.dataset.both === "1" : true);
+        if (modeBox) {
+          modeBox.hidden = !both;
+          if (both && weapons && weaponChanged) {
+            modeBox.querySelector(".kn-mode-melee").textContent = row.dataset.meleeTag;
+            modeBox.querySelector(".kn-mode-ranged").textContent = row.dataset.rangedTag;
+            const start = modeBox.querySelector(`input[value="${row.dataset.mode === "ranged" ? "ranged" : "melee"}"]`);
+            if (start) start.checked = true;
+          }
+        }
+        const isMelee = both ? modeBox.querySelector('input[name="attackMode"]:checked')?.value !== "ranged"
+          : (weapons ? row?.dataset.melee === "1" : melee);
         if (power) power.hidden = !isMelee;
         if (!isMelee && power) power.querySelector("input").checked = false;
-        if (ranged) ranged.hidden = isMelee || !chosen;
+        if (ranged) ranged.hidden = isMelee || (!!weapons && !chosen);
       };
-      form.querySelectorAll('input[name="weapon"]').forEach((r) => r.addEventListener("change", sync));
-      sync();
+      form.querySelectorAll('input[name="weapon"]').forEach((r) => r.addEventListener("change", () => sync(true)));
+      form.querySelectorAll('input[name="attackMode"]').forEach((r) => r.addEventListener("change", () => sync(false)));
+      sync(true);
     },
     // Only Normal is a submit button: Enter in the Modifier or Difficulty field
     // submits through the first submit button in the form, so the edges are
@@ -326,24 +347,50 @@ const chosenTargets = (targetId) => {
 export const rollAttack = async (actor, weapon, { reason = "" } = {}) => {
   if (!actor?.isOwner || !weapon?.system) return null;
   if (weapon.parent && weapon.parent.uuid !== actor.uuid) return null;
-  const melee = weapon.system.attackType === "melee";
+  const melee = weapon.system.attackType !== "ranged";
+  // A "Melee or ranged" weapon asks which way, starting on the way last used with it (user, 2026-12-13).
+  const both = weapon.system.attackType === "both" ? attackRow(actor, weapon).both : null;
   const choice = await promptEdge({
     title: F("KNAVERY.Roll.AttackTitle", { weapon: weapon.name }), reason, attack: true, melee: melee && canPowerAttack(actor), actor,
+    modePick: both ? { mode: lastMode.get(weapon.uuid) ?? "melee", melee: both.melee, ranged: both.ranged } : null,
   });
   if (!choice) return null;
   return attackWith(actor, weapon, choice, { reason });
 };
 
+/** The way an attack with `weapon` goes: the player's choice for a "Melee or ranged" weapon (melee unless "ranged"), else
+ *  the weapon's own. */
+export const attackModeOf = (weapon, chosen = null) => {
+  const type = weapon?.system?.attackType;
+  if (type === "both") return chosen === "ranged" ? "ranged" : "melee";
+  return type === "ranged" ? "ranged" : "melee";
+};
+
+/** The ability an attack in `mode` rolls (the improvised attack is a plain object: STR). */
+const abilityFor = (w, mode) => (typeof w.attackAbilityFor === "function" ? w.attackAbilityFor(mode) : w.attackAbility);
+
+/** The way a "Melee or ranged" weapon was last used, per weapon, for this browser session (the pair starts on it). */
+const lastMode = new Map();
+
 /** One equipped weapon as the sheet and the Attack window show it. */
 export const attackRow = (actor, w) => {
-  const ability = w.attackAbility;
   // The weapon's To hit modifier (Homebrew Rules) joins the ability's bonus, and its Damage the damage shown.
-  const bonus = actor.abilityBonus(ability) + weaponMod(w).hit;
+  const hit = weaponMod(w).hit;
+  const way = (mode) => {
+    const ability = abilityFor(w, mode);
+    const bonus = actor.abilityBonus(ability) + hit;
+    return { kind: L(mode === "ranged" ? "KNAVERY.Ranged" : "KNAVERY.Melee"), ability: L(`KNAVERY.AbilityShort.${ability}`), bonus: bonus >= 0 ? `+${bonus}` : `${bonus}` };
+  };
+  const main = way(attackModeOf(w));
+  const text = (x) => `${x.kind} ${x.ability} ${x.bonus}`;
+  // A "Melee or ranged" weapon names both ways: "Melee STR +2", "Ranged WIS +0".
+  const both = w.system.attackType === "both" ? { melee: text(way("melee")), ranged: text(way("ranged")), mode: lastMode.get(w.uuid) ?? "melee" } : null;
   return {
     id: w.id, name: w.name, damage: w.uuid ? damageText(w) : w.system.damage, broken: w.system.broken, melee: w.system.attackType !== "ranged",
-    kind: L(w.system.attackType === "ranged" ? "KNAVERY.Ranged" : "KNAVERY.Melee"),
-    ability: L(`KNAVERY.AbilityShort.${ability}`),
-    bonus: bonus >= 0 ? `+${bonus}` : `${bonus}`,
+    kind: main.kind,
+    ability: main.ability,
+    bonus: main.bonus,
+    both,
     range: w.system.range,
     ammo: attackAmmo(actor, w),
   };
@@ -392,7 +439,7 @@ export const openAttack = async (actor, { reason = "" } = {}) => {
   const weapon = pick(choice.weaponId) ?? pick(selected);
   if (!weapon) return null;
   lastWeapon.set(actor.id, weapon.id);
-  const power = choice.power && canPower && weapon.system.attackType === "melee";
+  const power = choice.power && canPower && attackModeOf(weapon, choice.mode) === "melee";
   return attackWith(actor, weapon, { ...choice, power }, { reason });
 };
 
@@ -401,8 +448,14 @@ const canPowerAttack = (actor) => actor.type === "character" && !usesQuality();
 
 /** Roll an attack whose edge and options are chosen: the card, damage, targets and breakage. */
 const attackWith = async (actor, weapon, choice, { reason = "" } = {}) => {
-  const ability = weapon.attackAbility;
-  const title = F("KNAVERY.Roll.AttackTitle", { weapon: weapon.name });
+  // A "Melee or ranged" weapon goes the way the player chose (user, 2026-12-13); the card's title names it.
+  const both = weapon.system.attackType === "both";
+  const way = attackModeOf(weapon, choice.mode);
+  if (both && weapon.uuid) lastMode.set(weapon.uuid, way);
+  const ability = abilityFor(weapon, way);
+  const title = both
+    ? F("KNAVERY.Roll.AttackTitleMode", { weapon: weapon.name, mode: L(way === "ranged" ? "KNAVERY.Ranged" : "KNAVERY.Melee") })
+    : F("KNAVERY.Roll.AttackTitle", { weapon: weapon.name });
   // The weapon's To hit and Damage modifiers (Homebrew Rules; 0 and 0 while off, and for Improvised).
   const mod = weaponMod(weapon);
   const bonus = actor.abilityBonus(ability) + mod.hit;
@@ -424,7 +477,7 @@ const attackWith = async (actor, weapon, choice, { reason = "" } = {}) => {
 
   const rolls = [roll];
   let damage = null;
-  const power = choice.power && anyHit && !quality;
+  const power = choice.power && anyHit && !quality && way === "melee";
   // A free-text damage entry ("special") posts the attack without a damage roll.
   const rollableDamage = isRollable(normalizeDice(weapon.system.damage));
   if (choice.rollDamage && anyHit && rollableDamage) {
@@ -482,7 +535,7 @@ const attackWith = async (actor, weapon, choice, { reason = "" } = {}) => {
   });
   await postRolls(actor, rolls, content, {
     attack: {
-      weapon: weapon.name, total: roll.total, natural, crit, damage: damage?.total ?? null,
+      weapon: weapon.name, mode: way, total: roll.total, natural, crit, damage: damage?.total ?? null,
       ...(shot ? { ammo: { name: shot.name, left: shot.left, none: shot.none } } : {}),
     },
   });
@@ -577,6 +630,9 @@ export const castSpell = async (actor, book) => {
 /*  Items in chat                                */
 /* -------------------------------------------- */
 
+/** The lang key naming a weapon's Attack type: Melee, Ranged, or Melee or ranged. */
+export const attackTypeLabel = (type) => ({ ranged: "KNAVERY.Ranged", both: "KNAVERY.MeleeOrRanged" })[type] ?? "KNAVERY.Melee";
+
 /**
  * An inventory item's tags, as its Inventory row and its chat card show them: a weapon's damage, melee or ranged and
  * two hands, armor's points, what Knave 1e quality is left (p4), scroll or spellbook, a stack's count.
@@ -589,7 +645,7 @@ export const itemTags = (item) => {
     tags.push(damageText(item));
     const hit = weaponMod(item).hit;
     if (hit) tags.push(F("KNAVERY.WeaponMod.HitTag", { n: signed(hit) }));
-    tags.push(L(s.attackType === "ranged" ? "KNAVERY.Ranged" : "KNAVERY.Melee"));
+    tags.push(L(attackTypeLabel(s.attackType)));
     if (s.hands === 2) tags.push(L("KNAVERY.TwoHanded"));
   }
   if (item.type === "armor") tags.push(F("KNAVERY.NAp", { n: s.points }));

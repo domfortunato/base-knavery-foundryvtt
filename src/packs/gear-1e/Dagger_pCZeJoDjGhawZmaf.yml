@@ -12,7 +12,7 @@ system:
   quantity: 1
   damage: d6
   hands: 1
-  attackType: melee
+  attackType: both
   range: ''
   cost: 5
   qualityMax: 3

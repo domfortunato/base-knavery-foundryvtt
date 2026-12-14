@@ -243,7 +243,8 @@ export class WeaponData extends foundry.abstract.TypeDataModel {
       hands: int(1, { min: 1, max: 2 }),
       range: str(),
       /** Melee attacks roll STR, ranged roll WIS. */
-      attackType: new StringField({ required: true, initial: "melee", choices: ["melee", "ranged"] }),
+      // "both": a "Melee or ranged" weapon (user, 2026-12-13), the player choosing at each attack (rolls.js).
+      attackType: new StringField({ required: true, initial: "melee", choices: ["melee", "ranged", "both"] }),
       /** Unused: nothing reads or writes it. Kept so stored weapons stay valid (ammo is `ammoType`, below). */
       ammo: int(0),
       /**

@@ -4161,6 +4161,15 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-roll-prompt .kn-attack-weapon.broken strong { text-decoration: line-through; }
 .knavery-roll-prompt .power-group[hidden] { display: none; }
 .knavery-roll-prompt .kn-attack-weapon.improvised strong { font-style: italic; }
+/* A "Melee or ranged" weapon's pair (user, 2026-12-13): Melee or Ranged, each with its ability and bonus. */
+.knavery-roll-prompt .kn-attack-mode {
+    display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 6px; padding: 4px 8px 6px;
+    border: 1px solid var(--kn-rule); border-radius: 4px;
+}
+.knavery-roll-prompt .kn-attack-mode[hidden] { display: none; }
+.knavery-roll-prompt .kn-attack-mode legend { padding: 0 4px; font-weight: bold; }
+.knavery-roll-prompt .kn-attack-way { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.knavery-roll-prompt .kn-attack-way input { margin: 0; }
 
 .knavery-roll-card .card-title { display: flex; align-items: baseline; gap: 6px; }
 .knavery-roll-card .card-title h3 { margin: 0; border: none; font-size: 16px; }

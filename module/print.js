@@ -99,7 +99,8 @@ const itemRow = (item, quality, wounded) => {
   if (item.type === "weapon") {
     // The Homebrew modifiers, when on: "d6+1 melee", and "+2 to hit".
     const hit = weaponMod(item).hit;
-    const parts = [damageText(item), hit ? F("KNAVERY.WeaponMod.HitTag", { n: signed(hit) }) : "", L(s.attackType === "ranged" ? "KNAVERY.Ranged" : "KNAVERY.Melee")];
+    const kind = { ranged: "KNAVERY.Ranged", both: "KNAVERY.MeleeOrRanged" }[s.attackType] ?? "KNAVERY.Melee";
+    const parts = [damageText(item), hit ? F("KNAVERY.WeaponMod.HitTag", { n: signed(hit) }) : "", L(kind)];
     if (s.hands === 2) parts.push(L("KNAVERY.PrintSheet.TwoHanded"));
     tags.push({ text: parts.filter(Boolean).join(" "), lower: true });
   }

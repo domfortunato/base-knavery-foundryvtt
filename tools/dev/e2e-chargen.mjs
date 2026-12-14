@@ -6040,6 +6040,175 @@ await withSettings(gm, async () => {
   });
 
   /* ------------------------------------------------------------------ */
+  await section("41l. Melee or ranged weapons (user, 2026-12-13): a weapon's Attack may be both; the Attack window asks Melee or Ranged while it is chosen, each with its ability and bonus, starting on the way last used; Ranged hides Power attack, rolls WIS (DEX under the Homebrew rule) and spends no ammo; the weapon's own d20 asks too; the 1e Dagger and Spear ship as both.", async () => {
+    let r = null;
+    let a = null;
+    let b = null;
+    let restored = false;
+    try {
+      r = await gm.evaluate(async (sys) => {
+        const ns = "base-knavery";
+        const R = await import(`${sys}/rules.js`);
+        const keep = globalThis.knProbeBoth = {
+          rules: Object.fromEntries(R.RULE_KEYS.map((k) => [k, game.settings.get(ns, k)])),
+          home: Object.fromEntries(["dex-ac", "dex-ranged", "weapon-mods"].map((k) => [k, game.settings.get(ns, k)])), actors: [], messages: [],
+        };
+        await R.applyRules("2e");
+        for (const k of Object.keys(keep.home)) if (game.settings.get(ns, k) !== false) await game.settings.set(ns, k, false);
+        const { OBSERVER, OWNER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
+        const alice = game.users.getName("Alice");
+        const knave = await Actor.create({ name: "Probe Both Knave", type: "character", ownership: { default: OBSERVER, [alice.id]: OWNER },
+          system: { abilities: { STR: { value: 2 }, DEX: { value: 3 }, WIS: { value: 0 } } } });
+        keep.actors.push(knave.id);
+        const ids = {};
+        for (const data of [
+          { name: "Probe Sword", type: "weapon", system: { damage: "d6", attackType: "melee", hands: 1, slots: 1, equipped: true } },
+          { name: "Probe Dagger", type: "weapon", system: { damage: "d4", attackType: "both", hands: 1, slots: 1, equipped: true } },
+          { name: "Arrows (20)", type: "item", system: { slots: 1, quantity: 20, bundle: 20 } },
+        ]) { const [made] = await knave.createEmbeddedDocuments("Item", [data], { knNoLog: true }); ids[data.name.split(" ")[1].toLowerCase()] = made?.id; }
+        // The dagger's sheet: three Attack types, and no Ammo field.
+        const dagger = knave.items.get(ids.dagger);
+        await dagger.sheet.render({ force: true });
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        await wait(500);
+        const sel = dagger.sheet.element?.querySelector('select[name="system.attackType"]');
+        const sheet = { options: [...(sel?.options ?? [])].map((o) => o.value), chosen: sel?.value ?? null, label: sel?.selectedOptions[0]?.textContent.trim() ?? null,
+          ammo: !!dagger.sheet.element?.querySelector(".kn-ammo-field") };
+        await dagger.sheet.close();
+        // The 1e shop's Dagger and Spear ship as both; its Sword stays melee.
+        const pack = game.packs.get(`${ns}.gear-1e`);
+        const idx = await pack.getIndex({ fields: ["system.attackType"] });
+        const type = (n) => idx.find((e) => e.name === n)?.system?.attackType ?? null;
+        return { knave: knave.id, ids, sheet, pack: { dagger: type("Dagger"), spear: type("Spear"), sword: type("Sword") } };
+      }, SYS);
+      // Alice: the Attack window, the dagger picked, Ranged chosen; a picture; then Straight.
+      a = await alice.evaluate(async ([sys, ctx, scale]) => {
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
+        const knave = await until(() => game.actors.get(ctx.knave), 5000);
+        if (!knave) return { seen: false };
+        const { openAttack } = await import(`${sys}/rolls.js`);
+        const prompts = () => [...foundry.applications.instances.values()]
+          .filter((x) => x instanceof foundry.applications.api.DialogV2 && x.element?.classList.contains("knavery-roll-prompt"));
+        const old = new Set(prompts());
+        const pr = openAttack(knave);
+        const app = await until(() => prompts().find((x) => !old.has(x) && x.rendered), 10000);
+        await wait(300 * scale);
+        const dlg = app?.element;
+        if (!dlg) return { seen: true, dialog: false };
+        const box = dlg.querySelector(".kn-attack-mode");
+        const power = dlg.querySelector(".power-group");
+        const pick = (n) => { const l = [...dlg.querySelectorAll(".kn-attack-weapon")].find((e) => e.textContent.includes(n)); const i = l?.querySelector("input"); if (i) { i.checked = true; i.dispatchEvent(new Event("change")); } };
+        const read = () => ({ hidden: box?.hidden ?? null, melee: box?.querySelector(".kn-mode-melee")?.textContent.trim() ?? null, ranged: box?.querySelector(".kn-mode-ranged")?.textContent.trim() ?? null,
+          way: box?.querySelector('input[name="attackMode"]:checked')?.value ?? null, power: power ? !power.hidden : null });
+        pick("Probe Sword");
+        const sword = read();
+        pick("Probe Dagger");
+        const dagger = read();
+        const ranged = box?.querySelector('input[value="ranged"]');
+        if (ranged) { ranged.checked = true; ranged.dispatchEvent(new Event("change")); }
+        const asRanged = read();
+        const mod = dlg.querySelector('input[name="modifier"]');
+        if (mod) mod.value = "0";
+        const target = dlg.querySelector('select[name="target"]');
+        if (target) target.value = "";
+        const dmg = dlg.querySelector('input[name="rollDamage"]');
+        if (dmg) dmg.checked = false;
+        const rect = dlg.getBoundingClientRect();
+        globalThis.knProbeBothRoll = { pr, app, seen: new Set(game.messages.map((m) => m.id)) };
+        return { seen: true, dialog: true, tag: [...dlg.querySelectorAll(".kn-attack-weapon")].find((e) => e.textContent.includes("Probe Dagger"))?.querySelector(".knavery-item-tag")?.textContent.trim() ?? null,
+          sword, dagger, asRanged, shot: { x: Math.max(0, rect.left), y: Math.max(0, rect.top), width: Math.round(rect.width), height: Math.round(rect.height) } };
+      }, [SYS, r, TIME_SCALE]);
+      if (a?.shot) await alice.screenshot({ path: `${SHOTS}/attack-mode.png`, clip: a.shot }).catch(() => {});
+      b = await alice.evaluate(async ([sys, ctx, scale]) => {
+        const ns = "base-knavery";
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
+        const held = globalThis.knProbeBothRoll;
+        delete globalThis.knProbeBothRoll;
+        const knave = game.actors.get(ctx.knave);
+        const out = {};
+        if (held?.app?.element) {
+          held.app.element.querySelector('footer button[data-action="normal"]')?.click();
+          await Promise.race([held.pr.then(() => true, () => true), wait(15000 * scale)]);
+          const msg = await until(() => game.messages.contents.findLast((m) => !held.seen.has(m.id) && m.speaker?.actor === knave.id && m.getFlag(ns, "attack")), 10000);
+          const roll = msg?.rolls?.[0];
+          out.card = msg ? { id: msg.id, mode: msg.getFlag(ns, "attack")?.mode ?? null, bonus: roll ? roll.total - roll.dice.reduce((n, d) => n + d.total, 0) : null,
+            title: /Attack: Probe Dagger \(Ranged\)/.test(msg.content) } : null;
+        }
+        out.arrows = knave.items.get(ctx.ids.arrows)?.system.quantity ?? null;
+        const { openAttack, rollAttack } = await import(`${sys}/rolls.js`);
+        const prompts = () => [...foundry.applications.instances.values()]
+          .filter((x) => x instanceof foundry.applications.api.DialogV2 && x.element?.classList.contains("knavery-roll-prompt"));
+        const look = async (open) => {
+          const old = new Set(prompts());
+          const pr = open();
+          const app = await until(() => prompts().find((x) => !old.has(x) && x.rendered), 10000);
+          await wait(300 * scale);
+          const dlg = app?.element;
+          const box = dlg?.querySelector(".kn-attack-mode");
+          const res = { open: !!dlg, hidden: box?.hidden ?? null, way: box?.querySelector('input[name="attackMode"]:checked')?.value ?? null,
+            ranged: box?.querySelector(".kn-mode-ranged")?.textContent.trim() ?? null, chosen: dlg?.querySelector('input[name="weapon"]:checked')?.closest(".kn-attack-weapon")?.querySelector("strong")?.textContent.trim() ?? null };
+          await app?.close();
+          await Promise.race([pr.then(() => true, () => true), wait(5000 * scale)]);
+          return res;
+        };
+        out.again = await look(() => openAttack(knave));
+        out.ownD20 = await look(() => rollAttack(knave, knave.items.get(ctx.ids.dagger)));
+        return out;
+      }, [SYS, r, TIME_SCALE]);
+      // DEX for ranged attacks on: the pair's Ranged reads DEX.
+      b = b ?? {};
+      await gm.evaluate(async (id) => { const keep = globalThis.knProbeBoth; if (keep && id) keep.messages.push(id); await game.settings.set("base-knavery", "dex-ranged", true); }, b.card?.id ?? null);
+      b.dex = await alice.evaluate(async ([sys, ctx, scale]) => {
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
+        await until(() => game.settings.get("base-knavery", "dex-ranged") === true, 5000);
+        const { rollAttack } = await import(`${sys}/rolls.js`);
+        const knave = game.actors.get(ctx.knave);
+        const prompts = () => [...foundry.applications.instances.values()]
+          .filter((x) => x instanceof foundry.applications.api.DialogV2 && x.element?.classList.contains("knavery-roll-prompt"));
+        const old = new Set(prompts());
+        const pr = rollAttack(knave, knave.items.get(ctx.ids.dagger));
+        const app = await until(() => prompts().find((x) => !old.has(x) && x.rendered), 10000);
+        await wait(300 * scale);
+        const ranged = app?.element?.querySelector(".kn-attack-mode .kn-mode-ranged")?.textContent.trim() ?? null;
+        await app?.close();
+        await Promise.race([pr.then(() => true, () => true), wait(5000 * scale)]);
+        return ranged;
+      }, [SYS, r, TIME_SCALE]);
+    } finally {
+      restored = await gm.evaluate(async (sys) => {
+        const ns = "base-knavery";
+        const keep = globalThis.knProbeBoth;
+        if (!keep) return false;
+        const R = await import(`${sys}/rules.js`);
+        for (const [k, v] of Object.entries({ ...keep.rules, ...keep.home })) if (game.settings.get(ns, k) !== v) await game.settings.set(ns, k, v);
+        for (const id of keep.messages) await game.messages.get(id)?.delete();
+        for (const id of keep.actors) { const x = game.actors.get(id); await x?.sheet?.close(); await x?.delete(); }
+        delete globalThis.knProbeBoth;
+        return Object.entries({ ...keep.rules, ...keep.home }).every(([k, v]) => game.settings.get(ns, k) === v) && keep.actors.every((id) => !game.actors.has(id));
+      }, SYS).catch(() => false);
+    }
+    const s = r?.sheet ?? {};
+    ok(s.options?.join() === "melee,ranged,both" && s.chosen === "both" && s.label === "Melee or ranged (STR or WIS)" && !s.ammo,
+      "a weapon's Attack offers Melee, Ranged and \"Melee or ranged (STR or WIS)\"; a melee-or-ranged dagger's sheet has no Ammo field", JSON.stringify(s));
+    ok(r?.pack?.dagger === "both" && r.pack.spear === "both" && r.pack.sword === "melee", "the Knave 1e shop's Dagger and Spear ship as melee or ranged; its Sword stays melee", JSON.stringify(r?.pack ?? null));
+    const x = a ?? {};
+    ok(x.dialog && x.sword?.hidden === true && x.dagger?.hidden === false && x.dagger.melee === "Melee STR +2" && x.dagger.ranged === "Ranged WIS +0" && x.dagger.way === "melee" && x.dagger.power === true
+      && x.tag === "Melee STR +2 · Ranged WIS +0",
+      "the Attack window shows Attack as only while the dagger is chosen: Melee STR +2 or Ranged WIS +0, Melee first, Power attack offered; the row names both", JSON.stringify({ sword: x.sword, dagger: x.dagger, tag: x.tag }));
+    ok(x.asRanged?.way === "ranged" && x.asRanged.power === false, "choosing Ranged hides Power attack", JSON.stringify(x.asRanged ?? null));
+    const y = b ?? {};
+    ok(y.card?.mode === "ranged" && y.card.bonus === 0 && y.card.title && y.arrows === 20,
+      "a ranged attack with it rolls d20 + WIS (0, not STR's 2), its card is titled \"Attack: Probe Dagger (Ranged)\", and the arrows Alice carries stay 20", JSON.stringify({ card: y.card, arrows: y.arrows }));
+    ok(y.again?.chosen === "Probe Dagger" && y.again.hidden === false && y.again.way === "ranged", "reopened, the window starts on the dagger and on Ranged, the way last used", JSON.stringify(y.again ?? null));
+    ok(y.ownD20?.open && y.ownD20.hidden === false && y.ownD20.way === "ranged" && y.ownD20.ranged === "Ranged WIS +0", "the dagger's own d20 asks Attack as too", JSON.stringify(y.ownD20 ?? null));
+    ok(y.dex === "Ranged DEX +3", "with DEX for ranged attacks on, Ranged reads DEX +3", JSON.stringify({ dex: y.dex ?? null }));
+    ok(restored, "the rules and Homebrew Rules are put back, the card and the knave deleted", JSON.stringify({ restored }));
+  });
+
+  /* ------------------------------------------------------------------ */
   await section("42. Ammo (1.0.0, issue #2): shipped ranged weapons name their ammo and the 1e shop sells sling stones and bolts; a character's shot spends one of their own, says how many are left, and still goes at none; melee, Improvised, a mule's load, the switch off and NPCs spend nothing; homebrew ammo by name.", async () => {
     let r = null;
     let restored = false;

@@ -353,6 +353,16 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     answer), so ammo stays on. All five sit outside `RULES_PRESETS` and apply in any world (user's answer).
   - The builder's details: rules 1 and 2 are characters' only; rule 3 is any weapon's, NPCs' too; off, the boxes hide
     and the numbers are kept.
+- Melee or ranged weapons (user, 2026-12-13, "hand axes and daggers"): a weapon's `system.attackType` may be "both",
+  shown as "Melee or ranged" (the user's words, not "thrown"). The user's answers: attacking with one, the player
+  chooses Melee or Ranged in the Attack window (and the weapon's own d20 asks too), starting on the way last used with
+  it, Melee the first time; melee rolls STR, ranged WIS (DEX under the Homebrew rule); a ranged attack with it spends no
+  ammo and its sheet has no Ammo field (the GM rules where it lands); the Knave 1e shop's Dagger and Spear ship as
+  "both", a house change the Guide states (Knave 1e p3 marks no weapon as thrown). The builder's details: `KnaveryItem`
+  `attackModes` and `attackAbilityFor(mode)`; `rolls.js` `attackModeOf`, the row's `both` tags (data attributes for
+  the pair `.kn-attack-mode`, radio `attackMode`), `lastMode` per weapon uuid for the browser session, the card's title
+  "Attack: Dagger (Ranged)" and flag `attack.mode`; a power attack only in melee; world copies of the Dagger and Spear
+  keep "melee" (no migration); priced on the melee line in Create Item.
 - AC for now (user, 2026-12-13, "temporarily increase or lower Armor Class", after Air Bladder and Pumpkin Coach):
   − and + under the shield on character and NPC sheets alike (the user's answer), monsters, hirelings and mules
   included. A step writes `system.acOverride` (NPCs gained it), one up or down, never below 0, and null when it lands

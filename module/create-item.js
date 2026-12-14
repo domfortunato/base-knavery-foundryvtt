@@ -180,7 +180,8 @@ export const itemDataFor = (data) => {
   if (K.type === "weapon") {
     Object.assign(system, {
       damage: String(data.damage || "d6").trim(), hands: Number(data.hands) === 2 ? 2 : 1,
-      attackType: data.attackType === "ranged" ? "ranged" : "melee", range: String(data.range ?? "").trim(),
+      // "both", a "Melee or ranged" weapon (user, 2026-12-13), is priced on the melee line and shoots no ammo.
+      attackType: ["ranged", "both"].includes(data.attackType) ? data.attackType : "melee", range: String(data.range ?? "").trim(),
       // What a ranged weapon shoots (ammo.js): a kind's key or the name of the GM's own ammo; melee shoots nothing.
       ammoType: data.attackType === "ranged" ? String(data.ammoType ?? "").trim().slice(0, 60) : "",
     });

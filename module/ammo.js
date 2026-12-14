@@ -100,6 +100,7 @@ const countOf = (stacks) => stacks.reduce((n, i) => n + Math.max(0, Number(i.sys
 
 /** Whether this attack counts ammo: the switch is on, a character shoots a ranged weapon that names some. */
 export const tracksAmmo = (actor, weapon) => ammoCounted() && actor?.type === "character"
+  // A "Melee or ranged" weapon ("both") never spends ammo: it is the thing thrown, and the GM rules (user, 2026-12-13).
   && weapon?.documentName === "Item" && weapon.type === "weapon" && weapon.system?.attackType === "ranged" && !!ammoOf(weapon);
 
 /** What the Attack window shows on a ranged row: {n, label, none}, or null when the attack counts no ammo. */

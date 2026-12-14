@@ -29,6 +29,7 @@
       <div class="form-fields"><select id="kn-ci-attack-{{idp}}" name="attackType">
         <option value="melee" {{#if (eq data.attackType "melee")}}selected{{/if}}>{{localize "KNAVERY.WithAbility" name=(localize "KNAVERY.Melee") ability=(localize "KNAVERY.AbilityShort.STR")}}</option>
         <option value="ranged" {{#if (eq data.attackType "ranged")}}selected{{/if}}>{{localize "KNAVERY.WithAbility" name=(localize "KNAVERY.Ranged") ability=rangedShort}}</option>
+        <option value="both" {{#if (eq data.attackType "both")}}selected{{/if}}>{{localize "KNAVERY.MeleeOrRangedWith" melee=(localize "KNAVERY.AbilityShort.STR") ranged=rangedShort}}</option>
       </select></div></div>
     <div class="form-group"><label for="kn-ci-hands-{{idp}}">{{localize "KNAVERY.Hands"}}</label>
       <div class="form-fields"><select id="kn-ci-hands-{{idp}}" name="hands" data-dtype="Number">{{#each hands}}<option value="{{this.value}}" {{#if this.selected}}selected{{/if}}>{{this.value}}</option>{{/each}}</select></div></div>

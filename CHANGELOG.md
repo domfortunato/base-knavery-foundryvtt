@@ -54,6 +54,10 @@
   number to put it in the slot of the row above; the rows show the same number, joined by a bracket, and count as
   one slot. Click again to give it its own slot back. Plain gear only (never weapons, armor or spellbooks), on every
   sheet with an Inventory, and not offered in a world playing Knave 1e, which bundles only identical items.
+- **Melee or ranged weapons.** A weapon's Attack can now be melee, ranged, or both (a dagger, a hand axe). Attacking
+  with one, the Attack window asks **Attack as** Melee or Ranged, each with its ability and bonus, starting on the way
+  last used; thrown, it spends no ammo and the Game Master says where it lands. The Knave 1e shop's Dagger and Spear
+  ship as melee or ranged, a house change.
 - **Homebrew Rules**, a new Configure window for the table's own rules, off unless ticked and working in any world:
   - **DEX adds to AC without armor:** every point of DEX adds 1 to a character's AC while no armor, shield or helmet
     is worn, up to AC 18;

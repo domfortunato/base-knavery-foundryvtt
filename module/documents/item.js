@@ -126,8 +126,23 @@ export class KnaveryItem extends Item {
         || (this.type === "item" && (s.quantity ?? 1) === 0));
   }
 
-  /** The ability an attack with this weapon rolls: STR, or for a ranged one WIS (DEX under the Homebrew rule). */
+  /**
+   * The ways this weapon attacks: melee, ranged, or both for a "Melee or ranged" weapon (user, 2026-12-13: a dagger or a
+   * hand axe; the player chooses in the Attack window, rolls.js).
+   */
+  get attackModes() {
+    const type = this.system.attackType;
+    return type === "both" ? ["melee", "ranged"] : [type === "ranged" ? "ranged" : "melee"];
+  }
+
+  /** The ability an attack in `mode` rolls: STR in melee; WIS ranged (DEX under the Homebrew rule). */
+  attackAbilityFor(mode) {
+    return mode === "ranged" ? rangedAbility() : "STR";
+  }
+
+  /** The ability an attack with this weapon rolls: STR, or for a ranged one WIS (DEX under the Homebrew rule). A
+   *  "Melee or ranged" weapon's is its melee one; the Attack window names both. */
   get attackAbility() {
-    return this.system.attackType === "ranged" ? rangedAbility() : "STR";
+    return this.attackAbilityFor(this.system.attackType === "ranged" ? "ranged" : "melee");
   }
 }

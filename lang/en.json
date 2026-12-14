@@ -497,6 +497,12 @@
     "RollDamage": "Roll damage",
     "Melee": "Melee",
     "Ranged": "Ranged",
+    "MeleeOrRanged": "Melee or ranged",
+    "MeleeOrRangedWith": "Melee or ranged ({melee} or {ranged})",
+    "AttackMode": {
+      "Legend": "Attack as",
+      "Tip": "This weapon is melee or ranged: choose how this attack goes. Melee rolls STR; ranged rolls WIS (DEX under the Homebrew rule) and spends no ammo: the GM says where the weapon lands."
+    },
     "TwoHanded": "Two-handed",
     "Broken": "Broken",
     "Treasure": "Treasure",
@@ -704,6 +710,7 @@
       "CheckTitle": "{ability} check",
       "SaveTitle": "Save vs {save} ({ability})",
       "AttackTitle": "Attack: {weapon}",
+      "AttackTitleMode": "Attack: {weapon} ({mode})",
       "AttackTitleAny": "Attack",
       "DamageTitle": "Damage",
       "DamageTitleNamed": "Damage: {name}",
