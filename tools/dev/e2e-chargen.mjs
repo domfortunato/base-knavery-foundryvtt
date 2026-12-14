@@ -5333,6 +5333,197 @@ await withSettings(gm, async () => {
   });
 
   /* ------------------------------------------------------------------ */
+  await section("41g. Let it go (user, 2026-12-13): an animal or vehicle's sheet has Let it go for its owner and the GM, none for another player; the owner is refused while it carries anything and it stays; a forged request from a player who does not own it changes nothing; emptied, after a yes, the duty GM deletes it and its token and whispers the GMs and the owner who let it go, spoken by its knave, whose \"With you\" line drops it; the GM lets a loaded one go, its load with it.", async () => {
+    let r = null;
+    let a1 = null;
+    let b1 = null;
+    let a2 = null;
+    let g = null;
+    let restored = false;
+    try {
+      r = await gm.evaluate(async ([sys, scale]) => {
+        const ns = "base-knavery";
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        const R = await import(`${sys}/rules.js`);
+        const N = await import(`${sys}/npc-generator.js`);
+        const Party = await import(`${sys}/party.js`);
+        const keep = globalThis.knProbeLetGo = {
+          rules: Object.fromEntries(R.RULE_KEYS.map((k) => [k, game.settings.get(ns, k)])),
+          actors: [], scenes: [], messages: game.messages.map((m) => m.id), actorsBefore: game.actors.map((a) => a.id),
+        };
+        await R.applyRules("2e");
+        const { OBSERVER, OWNER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
+        const alice = game.users.getName("Alice");
+        const folder = Party.partyFolder()?.id ?? null;
+        const knave = await Actor.create({ name: "Probe LetGo Knave", type: "character", folder, ownership: { default: OBSERVER, [alice.id]: OWNER } });
+        keep.actors.push(knave.id);
+        const mule = (await N.carrierChoices()).find((c) => c.name === "Mule");
+        const a = mule ? await N.createNpc({ kind: "transport", carrier: mule.uuid, assignedTo: knave.id, name: "Probe LetGo Mule" }) : null;
+        const c = mule ? await N.createNpc({ kind: "transport", carrier: mule.uuid, assignedTo: knave.id, name: "Probe LetGo Cart" }) : null;
+        for (const x of [a, c]) if (x) keep.actors.push(x.id);
+        const pack = (actor, name) => actor?.createEmbeddedDocuments("Item", [{ name, type: "item", system: { slots: 1, quantity: 1 } }], { knNoLog: true });
+        const sack = (await pack(a, "Probe LetGo Sack"))?.[0] ?? null;
+        const crate = (await pack(c, "Probe LetGo Crate"))?.[0] ?? null;
+        // A token of the mule on a scene of the part's own (not viewed).
+        const scene = await Scene.create({ name: "Probe LetGo Scene", width: 1000, height: 1000, grid: { size: 100 } });
+        keep.scenes.push(scene.id);
+        if (a) await scene.createEmbeddedDocuments("Token", [(await a.getTokenDocument({ x: 200, y: 200 })).toObject()]);
+        await wait(800 * scale);
+        return {
+          made: !!(a && c && sack && crate), token: scene.tokens.some((t) => t.actorId === a?.id),
+          ids: { knave: knave.id, mule: a?.id, cart: c?.id, sack: sack?.id, crateUuid: crate?.uuid, scene: scene.id },
+          ask: a ? game.i18n.format("KNAVERY.Transport.LetGoAsk", { name: a.name, knave: knave.name }) : null,
+          load: game.i18n.format("KNAVERY.Transport.LetGoLoadGoes.one", { n: (1).toLocaleString(game.i18n.lang) }),
+          note: a ? game.i18n.format("KNAVERY.Transport.LetGoNote", { user: "Alice", name: a.name }) : null,
+        };
+      }, [SYS, TIME_SCALE]);
+
+      if (r?.made) {
+        // Alice, its owner: the button is there; pressed while the mule carries the sack, a warning, no question, and
+        // it stays.
+        a1 = await alice.evaluate(async ([ids, scale]) => {
+          const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+          const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
+          const mule = await until(() => game.actors.get(ids.mule), 5000);
+          if (!mule) return { seen: false };
+          await mule.sheet.render({ force: true });
+          const btn = await until(() => mule.sheet.element?.querySelector('[data-action="letGo"]'), 5000);
+          const warned = [];
+          const orig = ui.notifications.warn.bind(ui.notifications);
+          ui.notifications.warn = (msg, o) => { warned.push(msg); return orig(msg, o); };
+          try {
+            btn?.click();
+            await wait(1500 * scale);
+          } finally { ui.notifications.warn = orig; }
+          return { seen: true, button: !!btn, warned, asked: !!document.querySelector(".application.knavery-let-go"), stays: !!game.actors.get(ids.mule), sheetId: mule.sheet.id };
+        }, [r.ids, TIME_SCALE]);
+        // A picture for the maintainer: the mule's own sheet on Alice's page, its Knave page with the button.
+        if (a1?.sheetId) await alice.locator(`[id="${a1.sheetId}"]`).screenshot({ path: `${SHOTS}/let-go-sheet.png` }).catch(() => {});
+
+        // Unloaded by the GM; then Bob, who only observes it: no button, and a request he forges changes nothing.
+        await gm.evaluate(async (ids) => { await game.actors.get(ids.mule)?.items.get(ids.sack)?.delete({ knNoLog: true }); }, r.ids);
+        b1 = await bob.evaluate(async ([sys, ids, scale]) => {
+          const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+          const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
+          const mule = await until(() => game.actors.get(ids.mule), 5000);
+          if (!mule) return { seen: false };
+          await mule.sheet.render({ force: true });
+          await until(() => mule.sheet.rendered, 5000);
+          await wait(300 * scale);
+          const button = !!mule.sheet.element?.querySelector('[data-action="letGo"]');
+          await mule.sheet.close();
+          const { emit } = await import(`${sys}/socket.js`);
+          emit("letGoTransport", { actorUuid: mule.uuid });
+          await wait(2500 * scale);
+          return { seen: true, button, stays: !!game.actors.get(ids.mule) };
+        }, [SYS, r.ids, TIME_SCALE]);
+
+        // Alice again, the mule empty: the question names the knave; yes, and it is gone, she is told so, and her
+        // knave's "With you" line drops it (the cart stays on it).
+        a2 = await alice.evaluate(async ([ids, scale]) => {
+          const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+          const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
+          const mule = game.actors.get(ids.mule);
+          await until(() => mule && mule.items.size === 0, 5000);
+          if (!mule.sheet.rendered) await mule.sheet.render({ force: true });
+          const btn = await until(() => mule.sheet.element?.querySelector('[data-action="letGo"]'), 5000);
+          const infos = [];
+          const orig = ui.notifications.info.bind(ui.notifications);
+          ui.notifications.info = (msg, o) => { infos.push(msg); return orig(msg, o); };
+          const out = { button: !!btn };
+          try {
+            btn?.click();
+            const dlg = await until(() => document.querySelector(".application.knavery-let-go"), 5000);
+            out.asked = dlg?.querySelector(".window-content")?.textContent.replace(/\s+/g, " ").trim() ?? null;
+            dlg?.querySelector('button[data-action="yes"]')?.click();
+            out.gone = !!(await until(() => !game.actors.get(ids.mule), 8000 * scale));
+            out.told = !!(await until(() => infos.includes("KNAVERY.Transport.LetGoDone"), 3000));
+          } finally { ui.notifications.info = orig; }
+          const knave = game.actors.get(ids.knave);
+          await knave?.sheet.render({ force: true });
+          await until(() => knave?.sheet.rendered, 5000);
+          knave?.sheet.changeTab("inventory", "primary");
+          await wait(800 * scale);
+          const line = knave?.sheet.element?.querySelector(".kn-with-you")?.textContent.replace(/\s+/g, " ").trim() ?? "";
+          out.withYou = { mule: line.includes("Probe LetGo Mule"), cart: line.includes("Probe LetGo Cart") };
+          await knave?.sheet.close();
+          return out;
+        }, [r.ids, TIME_SCALE]);
+
+        // The GM's page: the token left the scene; the whispered line; then the GM lets the loaded cart go.
+        g = await gm.evaluate(async ([ids, scale]) => {
+          const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+          const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
+          const scene = game.scenes.get(ids.scene);
+          const out = { tokenLeft: scene ? scene.tokens.some((t) => t.actorId === ids.mule) : null, actorGone: !game.actors.get(ids.mule) };
+          const note = await until(() => game.messages.contents.findLast((m) => m.content.includes("Probe LetGo Mule")), 5000);
+          const alice = game.users.getName("Alice");
+          const bob = game.users.getName("Bob");
+          out.note = note ? {
+            text: note.content.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim(), speaker: note.speaker?.alias ?? null,
+            gm: note.whisper.includes(game.user.id), alice: note.whisper.includes(alice.id), bob: note.whisper.includes(bob.id),
+          } : null;
+          const cart = game.actors.get(ids.cart);
+          await cart?.sheet.render({ force: true });
+          const btn = await until(() => cart?.sheet.element?.querySelector('[data-action="letGo"]'), 5000);
+          btn?.click();
+          const dlg = await until(() => document.querySelector(".application.knavery-let-go"), 5000);
+          out.cartAsked = dlg?.querySelector(".window-content")?.textContent.replace(/\s+/g, " ").trim() ?? null;
+          dlg?.querySelector('button[data-action="yes"]')?.click();
+          out.cartGone = !!(await until(() => !game.actors.get(ids.cart), 8000));
+          out.crateGone = !fromUuidSync(ids.crateUuid, { strict: false });
+          return out;
+        }, [r.ids, TIME_SCALE]);
+      }
+    } finally {
+      restored = await gm.evaluate(async ([sys, scale]) => {
+        const ns = "base-knavery";
+        const keep = globalThis.knProbeLetGo;
+        if (!keep) return false;
+        const R = await import(`${sys}/rules.js`);
+        for (const [k, v] of Object.entries(keep.rules)) if (game.settings.get(ns, k) !== v) await game.settings.set(ns, k, v);
+        for (const id of keep.actors) {
+          const a = game.actors.get(id);
+          await a?.sheet?.close();
+          await a?.delete();
+        }
+        for (const id of keep.scenes) await game.scenes.get(id)?.delete();
+        for (let i = 0; i < 2; i++) {
+          const fresh = game.messages.filter((m) => !keep.messages.includes(m.id)).map((m) => m.id);
+          if (fresh.length) await ChatMessage.implementation.deleteDocuments(fresh);
+          await new Promise((res) => setTimeout(res, 500 * scale));
+        }
+        delete globalThis.knProbeLetGo;
+        return R.RULE_KEYS.every((k) => game.settings.get(ns, k) === keep.rules[k]) && keep.actors.every((id) => !game.actors.has(id))
+          && keep.scenes.every((id) => !game.scenes.has(id)) && game.messages.every((m) => keep.messages.includes(m.id));
+      }, [SYS, TIME_SCALE]).catch(() => false);
+    }
+    const s = r ?? {};
+    ok(s.made && s.token, "the part's knave, its mule carrying a sack and its cart carrying a crate are made, the mule with a token on a scene", JSON.stringify({ made: s.made, token: s.token }));
+    const x = a1 ?? {};
+    ok(x.seen && x.button && x.warned?.includes("KNAVERY.Transport.LetGoLoaded") && !x.asked && x.stays,
+      "Alice's mule sheet has Let it go; pressed while the mule carries a sack, she is warned to unload it, nothing is asked, and it stays",
+      JSON.stringify(x));
+    const b = b1 ?? {};
+    ok(b.seen && !b.button && b.stays,
+      "Bob, who only observes the mule, has no Let it go, and a let-go request he forges changes nothing",
+      JSON.stringify(b));
+    const y = a2 ?? {};
+    ok(y.button && y.asked?.includes(s.ask) && y.gone && y.told && !y.withYou?.mule && y.withYou?.cart,
+      "emptied, Alice's Let it go asks first (naming her knave); yes, and the mule is gone, she is told so, and her knave's \"With you\" line drops it but keeps the cart",
+      JSON.stringify({ ...y, want: s.ask }));
+    const z = g ?? {};
+    ok(z.actorGone && z.tokenLeft === false, "the mule's token left its scene with it", JSON.stringify({ actorGone: z.actorGone, tokenLeft: z.tokenLeft }));
+    ok(z.note?.text === s.note && z.note.speaker === "Probe LetGo Knave" && z.note.gm && z.note.alice && !z.note.bob,
+      "a line \"Alice let Probe LetGo Mule go.\" is whispered to the GM and Alice (not Bob), spoken by the knave",
+      JSON.stringify({ ...z.note, want: s.note }));
+    ok(z.cartAsked?.includes(s.load) && z.cartGone && z.crateGone,
+      "the GM's Let it go on the loaded cart says its crate goes with it; yes, and both are gone",
+      JSON.stringify({ asked: z.cartAsked, want: s.load, cartGone: z.cartGone, crateGone: z.crateGone }));
+    ok(restored, "the rules are put back; every actor, scene and chat card the part made is deleted", JSON.stringify({ restored }));
+  });
+
+  /* ------------------------------------------------------------------ */
   await section("42. Ammo (1.0.0, issue #2): shipped ranged weapons name their ammo and the 1e shop sells sling stones and bolts; a character's shot spends one of their own, says how many are left, and still goes at none; melee, Improvised, a mule's load, the switch off and NPCs spend nothing; homebrew ammo by name.", async () => {
     let r = null;
     let restored = false;

@@ -81,6 +81,9 @@
   to, and gets the same sheet with no coins spent. Animals that carry nothing (a dog, a goat) stay rows. Knave 1e's
   price list gives no capacities (p3), so its pack beasts, horses, carts and boats take those of the nearest Knave
   2e entries (p38): this system's own mapping. Only a GM changes any NPC's employer now.
+- **Let it go.** An animal or vehicle that was sold, died or was left behind has a Let it go button on its sheet. After
+  a yes it leaves its knave, the Actors list and every map. Its owners may only once it carries nothing; the GM may at
+  any time, its load going with it. The GM is whispered who let what go, to settle any coins.
 - **A hurt mule.** Until the Game Master sets an animal's or vehicle's Max HP, damage and fatigue change nothing,
   and its damage card says so. After that it loses HP only (no wounds, no tripled direct damage) and dies at 0, its
   load still on its sheet. Animals and vehicles never test morale and do not count toward a side's breaking points;

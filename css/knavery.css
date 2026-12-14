@@ -5210,6 +5210,10 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .marketplace .mkt-slots.mkt-carries { width: auto; min-width: 54px; }
 .knavery .item-lead-out { white-space: nowrap; }
 .knavery .kn-transport-hint .hint { white-space: normal; }
+/* Let it go (transport.js, user 2026-12-13): under the hint, its own width. */
+.knavery .kn-transport-hint { flex-direction: column; align-items: flex-start; justify-content: center; gap: 6px; }
+.knavery .kn-transport-hint .kn-let-go { flex: 0 0 auto; width: auto; font-size: 12px; line-height: 22px; padding: 0 8px; white-space: nowrap; }
+.knavery .kn-transport-hint .kn-let-go i { margin-right: 3px; }
 /* A knave's Inventory: "With you:" on its own row under the strip (two items on the strip's line wrapped at 440px),
    each animal or vehicle a link to its sheet, red as the strip's .peril when it is loaded past what it carries. */
 .knavery .kn-with-you {

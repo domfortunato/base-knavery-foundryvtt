@@ -125,6 +125,10 @@
         {{#if isTransport}}
         <div class="knavery-abilities npc-no-abilities kn-transport-hint">
           <p class="hint">{{knPlural "KNAVERY.Transport.SheetHint" source.capacity}}</p>
+          {{#if canLetGo}}
+          <button type="button" class="kn-let-go" data-action="letGo" data-tooltip="KNAVERY.Transport.LetGoTip">
+            <i class="fa-solid fa-person-walking-arrow-right" inert></i> {{localize "KNAVERY.Transport.LetGo"}}</button>
+          {{/if}}
         </div>
         {{else if system.useAbilities}}
         {{> "systems/base-knavery/templates/parts/ability-list.html"}}

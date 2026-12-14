@@ -214,7 +214,12 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     window (unticked), Carouse and Forage (`gm-dashboard.js`), and the Give window's own group. What packed gear
     counts for (B6): `carriersOf` (the knave's transports, by `employer`), `withYou` (the character sheet's "With
     you:" line, `.kn-with-you`, entries `data-action` `openCarrier`), and each client redraws a knave's open sheet
-    when its transports' loads, names, owners or Belongs to change (`followLoads`)
+    when its transports' loads, names, owners or Belongs to change (`followLoads`). Let it go (2026-12-13): the
+    transport sheet's button (`data-action` `letGo`, `canLetGo` = `mayLetGo`: a world transport, its owners or a GM);
+    `requestLetGo` refuses a player while `actor.items.size` (`KNAVERY.Transport.LetGoLoaded`), asks yes/no, then a
+    GM's own deletes at once and a player's goes over socket action `letGoTransport` (the uuid only) to the duty GM,
+    whose `letGo` checks the SENDER again, deletes its tokens on every scene, the actor (option `knLetGo`, so the
+    asking tab says `LetGoDone`) and whispers `LetGoNote` to the GMs and its owners, spoken by its knave
   - `players.js` (2026-12-13, as Pumpkin Coach's `owned-star.mjs`): who plays an actor. `playerUsersOf`: a
     character's users assigned it (`user.character`), else its players with Owner BY NAME (never the default level);
     an NPC's owners by name, else its `knaveOf` (the `system.employer` character) players (user's answer). Shown in
@@ -408,6 +413,10 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     they are: the lock is client-side, as the other gates are; an Active Effect on an item packed onto it (any owner
     may add one on the item sheet) still changes its prepared capacity; its Max HP and AC stay its owners' (the user
     locked only the four fields).
+    Let it go (user, 2026-12-13): an animal or vehicle that was sold, died or was left behind leaves the world from its
+    sheet, its owners only once it carries nothing ("as long as it can't be let go by a player if it still has
+    inventory"); the GM at any time. The builder's details: a yes/no first; its tokens leave every scene; the GMs and its
+    owners are whispered who let what go, so the GM can settle coins; a GM must be online for a player's.
     Loading past its slots is allowed and the count turns red (`actor.overloaded`,
     the strip's `.peril`). Its sheet hides morale, attacks, wage and checks and shows HP, AC, Slots, Crew, Speed and
     Belongs to. Animals with no capacity (dog, goat) stay rows. Knave 1e's prices give no capacities (1e p3), so its

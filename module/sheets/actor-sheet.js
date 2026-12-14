@@ -34,7 +34,7 @@ import { placeRail, placeRailSoon } from "./tab-rail.js";
 import { enrichForSheet } from "../clean-html.js";
 import { isLight } from "../hazard.js";
 import { blessingCount, blessingOn, hasBlessing, setBlessing } from "../relics.js";
-import { isCarrier, isTransport, requestLeadOut, withYou } from "../transport.js";
+import { isCarrier, isTransport, mayLetGo, requestLeadOut, requestLetGo, withYou } from "../transport.js";
 import { F, L, listOf } from "../i18n.js";
 import { playerNamesOf } from "../players.js";
 
@@ -206,6 +206,8 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
       itemLeadOut: owned(KnaveryActorSheet.#onItemLeadOut),
       // The Inventory's "With you:" line: anyone who can see the animal or vehicle opens its sheet.
       openCarrier: KnaveryActorSheet.#onOpenCarrier,
+      // An animal or vehicle that was sold, died or was left behind leaves the world (transport.js): owners and the GM.
+      letGo: owned(KnaveryActorSheet.#onLetGo),
       itemShop: owned(KnaveryActorSheet.#onItemShop),
       itemSell: owned(KnaveryActorSheet.#onItemSell),
       itemRepair: owned(KnaveryActorSheet.#onItemRepair),
@@ -602,6 +604,8 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
       // An animal's or vehicle's Role, Speed, Slots and Crew are the GM's (user ruling 2026-12-13): disabled for the rest,
       // as Belongs to is, so the form sends none of them (edit-gates.js drops them from any other path).
       transportLocked: carrier && !mayEditTransport(),
+      // Let it go (user, 2026-12-13): its owners and the GM; transport.js refuses a player while it carries anything.
+      canLetGo: carrier && mayLetGo(actor),
       banners,
       careers,
       showCareers: isChar && (usesCareers() || careers.length > 0),
@@ -1181,6 +1185,11 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
     if (!isTransport(carrier) || carrier.system.employer !== this.actor.id || !carrier.visible) return;
     if (!carrier.sheet.rendered) carrier.sheet.tabGroups.primary = "inventory";
     carrier.sheet.render({ force: true });
+  }
+
+  /** Let it go: a player's only once it carries nothing, after a yes; the duty GM deletes it (transport.js). */
+  static async #onLetGo() {
+    if (isTransport(this.actor)) await requestLetGo(this.actor);
   }
 
   static async #onItemShop() {

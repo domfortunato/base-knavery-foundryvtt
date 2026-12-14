@@ -24,12 +24,18 @@
  * packed on an animal or vehicle of the knave's that the resting user owns (KnaveryActor.rest); treasure on any NPC
  * in the Party folder counts when the party brings loot back (gm-dashboard.js, the XP page). Arrows on it are never
  * shot (ammo.js reads the knave's own pack) and a relic loaded onto it arrives switched off (KnaveryItem._preCreate).
+ *
+ * Let it go (user, 2026-12-13): one that was sold, died or was left behind leaves the world from its sheet. Its owners
+ * may, once it carries nothing; the GM may at any time, its load going with it. Players cannot delete actors, so a
+ * player's request goes to the duty GM (socket action `letGoTransport`, the actor's uuid only), who checks the SENDER
+ * again. Its tokens leave every scene with it, and the GMs and its owners are whispered a line spoken by its knave, so
+ * the GM can settle any coins (the builder's detail).
  */
 import { AC_BASE } from "./config.js";
 import { emit, onSocket } from "./socket.js";
 import { isDutyGM, whenDutyGM } from "./duty.js";
 import { partyFolder } from "./party.js";
-import { F, num } from "./i18n.js";
+import { F, P, esc, num } from "./i18n.js";
 
 /** An animal or vehicle that carries slots: a transport item with a capacity above 0. */
 export const isCarrier = (item) => item?.type === "transport" && (Number(item.system?.capacity) || 0) > 0;
@@ -166,6 +172,104 @@ export const requestLeadOut = async (item) => {
   return true;
 };
 
+/**
+ * Who may let an animal or vehicle go: a world one (not a compendium's or a token's own copy), by its owners or a GM.
+ * Whether it still carries anything is checked apart: a player may not then, a GM may.
+ */
+export const mayLetGo = (actor, user = game.user) => isTransport(actor) && !actor.pack && !actor.isToken
+  && !!user && (user.isGM || actor.testUserPermission(user, "OWNER"));
+
+/** Animals and vehicles this tab asked to let go: it says so once one is gone. */
+const lettingGo = new Set();
+/** Ones being let go on this client: a double send deletes once. */
+const goingNow = new Set();
+
+/**
+ * A GM's side of letting go (the duty GM's for a player's request, any GM's own): refuses (false) unless the sender may
+ * and, for a player, it carries nothing. Its tokens go from every scene, then the actor, then the whispered line.
+ * @returns {Promise<boolean>}
+ */
+const letGo = async (actorUuid, senderId) => {
+  if (typeof actorUuid !== "string" || !actorUuid || actorUuid.length > 200 || goingNow.has(actorUuid)) return false;
+  let actor = null;
+  try { actor = fromUuidSync(actorUuid, { strict: false }); } catch { return false; }
+  const sender = game.users.get(senderId);
+  if (!(actor instanceof Actor) || !mayLetGo(actor, sender)) return false;
+  if (!sender.isGM && actor.items.size) return false;
+  goingNow.add(actorUuid);
+  try {
+    const name = actor.name;
+    const knave = game.actors.get(actor.system.employer);
+    // Who hears of it, read before it goes: the GMs and its owners.
+    const whisper = game.users.filter((u) => u.isGM || actor.testUserPermission(u, "OWNER")).map((u) => u.id);
+    for (const scene of game.scenes) {
+      const ids = scene.tokens.filter((t) => t.actorId === actor.id).map((t) => t.id);
+      if (ids.length) await scene.deleteEmbeddedDocuments("Token", ids, { knNoLog: true });
+    }
+    await actor.delete({ knNoLog: true, knLetGo: actorUuid });
+    const said = F("KNAVERY.Transport.LetGoNote", { name, user: sender.name });
+    await ChatMessage.create({
+      speaker: knave?.type === "character" ? ChatMessage.getSpeaker({ actor: knave }) : { alias: sender.name },
+      content: `<p class="knavery-market-note"><i class="fas fa-person-walking-arrow-right"></i> ${esc(said)}</p>`,
+      whisper,
+    });
+    return true;
+  } catch (err) {
+    console.error("Base Knavery | letting an animal or vehicle go failed", err);
+    return false;
+  } finally {
+    goingNow.delete(actorUuid);
+  }
+};
+
+/**
+ * Let an animal or vehicle go, from its sheet: a player's only once it carries nothing (else a warning), after a yes.
+ * A GM's own goes at once; a player's goes to the duty GM. With no GM online nothing happens, and the user is told.
+ * @param {Actor} actor
+ * @returns {Promise<boolean>} whether it went (a GM's) or was asked for (a player's)
+ */
+export const requestLetGo = async (actor) => {
+  if (!mayLetGo(actor)) return false;
+  const loaded = () => !game.user.isGM && actor.items.size > 0;
+  if (loaded()) {
+    ui.notifications.warn("KNAVERY.Transport.LetGoLoaded", { format: { name: actor.name } });
+    return false;
+  }
+  const knave = game.actors.get(actor.system.employer);
+  const ask = [knave?.type === "character"
+    ? F("KNAVERY.Transport.LetGoAsk", { name: actor.name, knave: knave.name })
+    : F("KNAVERY.Transport.LetGoAskNoKnave", { name: actor.name })];
+  if (actor.items.size) ask.push(P("KNAVERY.Transport.LetGoLoadGoes", actor.items.size));
+  const yes = await foundry.applications.api.DialogV2.confirm({
+    window: { title: F("KNAVERY.Transport.LetGoTitle", { name: actor.name }) },
+    classes: ["knavery", "knavery-let-go"],
+    content: ask.map((t) => `<p>${esc(t)}</p>`).join(""),
+    rejectClose: false,
+  });
+  if (!yes) return false;
+  // Loaded while the question was open: still refused.
+  if (loaded()) {
+    ui.notifications.warn("KNAVERY.Transport.LetGoLoaded", { format: { name: actor.name } });
+    return false;
+  }
+  const uuid = actor.uuid;
+  if (game.user.isGM) {
+    const name = actor.name;
+    const gone = await letGo(uuid, game.user.id);
+    if (gone) ui.notifications.info("KNAVERY.Transport.LetGoDone", { format: { name } });
+    return gone;
+  }
+  if (!game.users.activeGM) {
+    ui.notifications.warn("KNAVERY.Transport.NoGmLetGo", { format: { name: actor.name } });
+    return false;
+  }
+  lettingGo.add(uuid);
+  // A request the duty GM refuses (or that is lost) is forgotten after a minute.
+  setTimeout(() => lettingGo.delete(uuid), 60000);
+  emit("letGoTransport", { actorUuid: uuid });
+  return true;
+};
+
 /** The duty GM: a GM changed whom an animal or vehicle belongs to, so its owners follow that knave's players. */
 const followBelongsTo = async (actor) => {
   const knave = game.actors.get(actor.system.employer);
@@ -211,7 +315,7 @@ const followLoads = () => {
 };
 
 /**
- * At init: the request's handler, the owners following Belongs to, the new sheet opened for its asker, and the knaves'
+ * At init: the requests' handlers (lead out, let go), the owners following Belongs to, the new sheet opened for its asker, and the knaves'
  * "With you:" lines kept up.
  */
 export const registerTransport = () => {
@@ -219,6 +323,15 @@ export const registerTransport = () => {
   onSocket("leadOutTransport", async (msg, senderId) => {
     if (!(await whenDutyGM())) return;
     await leadOut(msg?.itemUuid, senderId);
+  });
+  onSocket("letGoTransport", async (msg, senderId) => {
+    if (!(await whenDutyGM())) return;
+    await letGo(msg?.actorUuid, senderId);
+  });
+  // The asking tab hears that it is gone.
+  Hooks.on("deleteActor", (actor, options) => {
+    if (!options?.knLetGo || !lettingGo.delete(options.knLetGo)) return;
+    ui.notifications.info("KNAVERY.Transport.LetGoDone", { format: { name: actor.name } });
   });
   Hooks.on("updateActor", (actor, changed, _options, userId) => {
     if (!foundry.utils.hasProperty(changed, "system.employer") || !isTransport(actor)) return;
