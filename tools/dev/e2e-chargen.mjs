@@ -5797,10 +5797,13 @@ await withSettings(gm, async () => {
         await game.settings.set(ns, "dex-ac", false);
         await game.settings.set(ns, "dex-ranged", true);
         await wait(300 * scale);
-        const [bow, sword] = await knave.createEmbeddedDocuments("Item", [
+        const madeBow = await knave.createEmbeddedDocuments("Item", [
           { name: "Probe HB Bow", type: "weapon", system: { damage: "d6", attackType: "ranged", hands: 2, slots: 2, equipped: true } },
           { name: "Probe HB Sword", type: "weapon", system: { damage: "d6", attackType: "melee", hands: 1, equipped: true } },
         ], { knNoLog: true });
+        // By name, not position: the documents can come back in another order.
+        const bow = madeBow.find((i) => i.name === "Probe HB Bow");
+        const sword = madeBow.find((i) => i.name === "Probe HB Sword");
         out.ranged = {
           ability: Rolls.attackRow(knave, bow).ability, want: game.i18n.localize("KNAVERY.AbilityShort.DEX"),
           wis: Rules.abilityHint("WIS"), dex: Rules.abilityHint("DEX"), dexAcOff: knave.system.ac,

@@ -498,10 +498,13 @@ const relics = await gm.evaluate(async ([a, lampName]) => {
   const actor = game.actors.get(a);
   const cha = actor._source.system.abilities.CHA.value;
   await actor.update({ "system.abilities.CHA.value": 1 }, { knNoLog: true });
-  const [lamp, key] = await actor.createEmbeddedDocuments("Item", [
+  const madeLamp = await actor.createEmbeddedDocuments("Item", [
     { name: lampName, type: "item", system: { kind: "relic", blessing: "Lights itself at dusk" } },
     { name: "Probe Relic Key", type: "item", system: { kind: "relic", blessing: "Opens one lock a day" } },
   ], { knNoLog: true });
+  // By name, not position: the documents can come back in another order.
+  const lamp = madeLamp.find((i) => i.name === lampName);
+  const key = madeLamp.find((i) => i.name === "Probe Relic Key");
   return { cha, lamp: lamp.id, key: key.id };
 }, [ids.a, LAMP]);
 const relicRow = (sel, id) => `${sel} .knavery-items-list-row[data-item-id="${id}"]`;
@@ -576,10 +579,13 @@ const haul = await gm.evaluate(async (a) => {
   const keep = { coins: actor._source.system.coins, shop: game.settings.get(ns, "allow-player-marketplace"), messages: game.messages.map((m) => m.id) };
   await game.settings.set(ns, "allow-player-marketplace", true);
   await actor.update({ "system.coins": 1000 }, { knNoLog: true });
-  const [ration, cart] = await actor.createEmbeddedDocuments("Item", [
+  const madeRation = await actor.createEmbeddedDocuments("Item", [
     { name: "Probe Mule Ration", type: "item", system: { slots: 1, quantity: 1 } },
     { name: "Probe Cart", type: "transport", system: { capacity: 200 } },
   ], { knNoLog: true });
+  // By name, not position: the documents can come back in another order.
+  const ration = madeRation.find((i) => i.name === "Probe Mule Ration");
+  const cart = madeRation.find((i) => i.name === "Probe Cart");
   return { keep, ration: ration.id, cart: cart.id, cartUuid: cart.uuid };
 }, ids.a);
 /** The animals and vehicles that belong to Alice's knave and carry `name`, as the GM's client sees them. */
@@ -865,10 +871,13 @@ const quiver = await gm.evaluate(async (a) => {
   const was = registered ? game.settings.get(ns, "ranged-ammo") : null;
   // The items first, the setting last: a failure in between takes the items back before the step's finally exists.
   const actor = game.actors.get(a);
-  const [bow, arrows] = await actor.createEmbeddedDocuments("Item", [
+  const madeBow = await actor.createEmbeddedDocuments("Item", [
     { name: "Probe Ammo Bow", type: "weapon", system: { damage: "d6", hands: 2, attackType: "ranged", ammoType: "arrows", equipped: true } },
     { name: "Probe Arrows", type: "item", system: { quantity: 3, bundle: 20, cost: 5 } },
   ], { knNoLog: true });
+  // By name, not position: the documents can come back in another order.
+  const bow = madeBow.find((i) => i.name === "Probe Ammo Bow");
+  const arrows = madeBow.find((i) => i.name === "Probe Arrows");
   try {
     if (registered && was !== true) await game.settings.set(ns, "ranged-ammo", true);
   } catch (e) {

@@ -230,10 +230,13 @@ await withSettings(page, async () => {
   // The leg answers only the Attack window it opens, waits a bounded time, and deletes its items and chat cards.
   const ammo = await page.evaluate(async (x) => {
     const messages = game.messages.map((m) => m.id);
-    const [bow, arrows] = await game.actors.get(x).createEmbeddedDocuments("Item", [
+    // By name, not position: the documents can come back in another order.
+    const made = await game.actors.get(x).createEmbeddedDocuments("Item", [
       { name: "Probe Longbow", type: "weapon", system: { damage: "d6", hands: 2, attackType: "ranged", ammoType: "arrows", equipped: true } },
       { name: "Probe Arrows", type: "item", system: { quantity: 3, bundle: 20 } },
     ], { knNoLog: true });
+    const bow = made.find((i) => i.name === "Probe Longbow");
+    const arrows = made.find((i) => i.name === "Probe Arrows");
     bow.sheet.render(true);
     return { bow: bow.id, arrows: arrows.id, messages };
   }, id);
