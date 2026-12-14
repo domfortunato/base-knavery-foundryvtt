@@ -118,6 +118,9 @@ export class GmDashboard extends HandlebarsApplicationMixin(ApplicationV2) {
   /** The aisle open on the Marketplace page (marketplace.js marketPageContext). */
   marketSelected = null;
 
+  /** True while Award XP writes, so a double click awards once (review #4). */
+  #awarding = false;
+
   static DEFAULT_OPTIONS = {
     id: "knavery-gm-dashboard",
     tag: "form",
@@ -457,6 +460,16 @@ export class GmDashboard extends HandlebarsApplicationMixin(ApplicationV2) {
   /* -------------------------------------------- */
 
   static async #onAwardXp() {
+    if (this.#awarding) return;
+    this.#awarding = true;
+    try {
+      await this.#awardXp();
+    } finally {
+      this.#awarding = false;
+    }
+  }
+
+  async #awardXp() {
     const root = this.#form();
     const mode = root.querySelector('[name="xpMode"]')?.value ?? "each";
     const amount = Number(root.querySelector('[name="xpAmount"]')?.value) || 0;
@@ -513,6 +526,8 @@ export class GmDashboard extends HandlebarsApplicationMixin(ApplicationV2) {
     const boxes = [...this.element.querySelectorAll(`input[name="${target.dataset.field}"]`)];
     const all = boxes.every((b) => b.checked);
     boxes.forEach((b) => { b.checked = !all; });
+    // As a click would: the XP page's treasure list follows the ticks (review #4).
+    boxes[0]?.dispatchEvent(new Event("change", { bubbles: true }));
   }
 
   /* -------------------------------------------- */
@@ -549,7 +564,8 @@ export class GmDashboard extends HandlebarsApplicationMixin(ApplicationV2) {
     await ChatMessage.create({
       speaker: { alias: L("KNAVERY.GameMaster") },
       content: `<div class="knavery-roll-card kind-request"><header class="card-title"><h3><i class="fas fa-bullhorn"></i> ${esc(label)}</h3></header>`
-        + `<p>${esc(listOf(entry.entries.map((e) => e.name)))} — ${esc(F("KNAVERY.Roll.VsTarget", { target: entry.target }))}${edgeLabel ? `, ${esc(edgeLabel)}` : ""}</p>`
+        + `<p>${esc(F(edgeLabel ? "KNAVERY.Dashboard.RequestLineEdge" : "KNAVERY.Dashboard.RequestLine",
+          { names: listOf(entry.entries.map((e) => e.name)), target: entry.target, edge: edgeLabel }))}</p>`
         + (reason ? `<p class="roll-reason"><i class="fas fa-bullhorn"></i> ${esc(reason)}</p>` : "") + "</div>",
     });
     this.render({ parts: ["requests"] });
@@ -594,6 +610,11 @@ export class GmDashboard extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** Called from the createChatMessage hook: a requested roll came back. */
   static noteResult(message) {
+    // Only a card its author could make: a GM's, or one spoken by an actor its author owns. Any player can write
+    // flags on a message, so a forged "check" for someone else's character is ignored (review #4).
+    const author = message.author;
+    const speaker = game.actors.get(message.speaker?.actor);
+    if (!author || !(author.isGM || speaker?.testUserPermission(author, "OWNER"))) return;
     const spell = message.getFlag?.(FLAG_SCOPE, "spellGen");
     if (spell) {
       // One spell answers every request the player's window gathered (a re-send before they added the book).
@@ -741,7 +762,7 @@ export class GmDashboard extends HandlebarsApplicationMixin(ApplicationV2) {
     const pcs = party().filter((a) => !isTransport(a));
     if (!pcs.length) return ui.notifications.warn("KNAVERY.Time.NoParty", { localize: true });
     const idp = foundry.utils.randomID();
-    const options = pcs.map((a) => `<option value="${a.id}">${esc(a.name)} (${a.system.coins ?? 0}c)</option>`).join("");
+    const options = pcs.map((a) => `<option value="${a.id}">${esc(F("KNAVERY.Carousing.WhoCoins", { name: a.name, coins: a.system.coins ?? 0 }))}</option>`).join("");
     const where = ["village", "town", "city"].map((w, i) =>
       `<label><input type="radio" name="where" value="${w}"${i === 1 ? " checked" : ""} /> ${esc(L(`KNAVERY.Carousing.${w}`))}</label>`).join(" ");
     const choice = await DialogV2.prompt({
@@ -835,7 +856,7 @@ export class GmDashboard extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /**
-   * Surprise (p19): within 80', the closest PC makes a WIS check against the closest creature's WIS;
+   * Surprise (p19): within 80', the nearest PC rolls WIS opposed by the nearest creature's WIS;
    * winning by 5 or more surprises. Sets the request up on Requests; the GM ticks that PC and sends.
    */
   static #onSurprise() {
@@ -948,7 +969,8 @@ export const partyRows = () => {
     const rations = a.items.filter((i) => isKind(i, "rations")).reduce((n, i) => n + Math.max(0, i.system.quantity ?? 1), 0);
     return {
       id: a.id, name: a.name, img: a.img, level: s.level,
-      players: npc ? [names, L(`KNAVERY.Role.${s.role}`)].filter(Boolean).join(" · ") : names,
+      players: !npc ? names
+        : names ? F("KNAVERY.Party.PlayersRole", { players: names, role: L(`KNAVERY.Role.${s.role}`) }) : L(`KNAVERY.Role.${s.role}`),
       playersTip: viaKnave ? F("KNAVERY.Party.BelongsTo", { name: viaKnave.name }) : "",
       hp: { value: s.hp?.value ?? 0, max: s.hp?.max ?? 0 },
       // AC after HP (user, 2026-12-13), amber while changed for now (the sheets' acOverride), naming its own AC.
@@ -962,8 +984,8 @@ export const partyRows = () => {
       abilities: isTransport(a) || !s.abilities ? ""
         : ABILITIES.map((k) => {
           const v = s.abilities[k]?.value ?? 0;
-          return `${L(`KNAVERY.AbilityShort.${k}`)} ${v > 0 ? `+${v}` : v}`;
-        }).join(" · "),
+          return F("KNAVERY.AbilityValue", { ability: L(`KNAVERY.AbilityShort.${k}`), value: v > 0 ? `+${v}` : v });
+        }).join(L("KNAVERY.Separator")),
       dead: s.dead, unconscious: s.unconscious,
       status: s.dead ? L("KNAVERY.Party.Dead") : (s.unconscious ? L("KNAVERY.Party.Unconscious") : ""),
       wounds: s.wounds ?? 0,
@@ -975,7 +997,7 @@ export const partyRows = () => {
         : F("KNAVERY.Party.Books", { ready, total: books.length }),
       lights: a.items.filter((i) => isLight(i)).map((i) => ({
         lit: i.system.lit,
-        label: (i.system.quantity ?? 1) > 1 ? `${i.name} ×${i.system.quantity}` : i.name,
+        label: (i.system.quantity ?? 1) > 1 ? F("KNAVERY.NameQuantity", { name: i.name, n: i.system.quantity }) : i.name,
       })).sort((x, y) => Number(y.lit) - Number(x.lit)),
     };
   });
@@ -997,7 +1019,7 @@ const treasureContext = () => {
     hint: L(treasureXpRule() === "gold" ? "KNAVERY.Dashboard.TreasureHintGold" : "KNAVERY.Dashboard.TreasureHintCoin"),
     items: treasureCarried(owners).map(({ actor, item, value }) => ({
       actorId: actor.id, uuid: item.uuid, img: item.img, owner: actor.name, value, npc: actor.type !== "character",
-      name: (item.system.quantity ?? 1) > 1 ? `${item.name} ×${item.system.quantity}` : item.name,
+      name: (item.system.quantity ?? 1) > 1 ? F("KNAVERY.NameQuantity", { name: item.name, n: item.system.quantity }) : item.name,
     })),
   };
 };

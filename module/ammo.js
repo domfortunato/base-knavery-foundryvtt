@@ -77,6 +77,12 @@ export const ammoLabel = (spec) => {
   return kind ? L(`KNAVERY.Ammo.Kind.${kind}`) : String(spec ?? "").trim();
 };
 
+/** What the Ammo field stores for what was typed: a kind's key for its name in any form, else the GM's own text. */
+export const ammoStored = (text) => {
+  const typed = String(text ?? "").trim().slice(0, 60);
+  return kindOf(typed) ?? typed;
+};
+
 /**
  * Whether an inventory item feeds a weapon that shoots `spec`: a plain item of that ammo kind (its flag, else its
  * name, keys.js), or, for the GM's own ammo, one whose key or name (with or without a count after it) has that key.
@@ -132,9 +138,12 @@ export const spendAmmo = async (actor, weapon) => {
  * reads instead (a shipped weapon's default, or nothing).
  */
 export const ammoField = (weapon = null) => {
-  const fallback = weapon && !String(weapon.system?.ammoType ?? "").trim() ? shippedDefault(weapon) : "";
+  const stored = String(weapon?.system?.ammoType ?? "").trim();
+  const fallback = weapon && !stored ? shippedDefault(weapon) : "";
   return {
-    kinds: AMMO_KINDS.map((k) => ({ value: k, label: L(`KNAVERY.Ammo.Kind.${k}`) })),
+    // The field shows a kind by its name in the user's language, never its key, and offers the names (review #4).
+    value: stored ? ammoLabel(stored) : "",
+    kinds: AMMO_KINDS.map((k) => ({ value: L(`KNAVERY.Ammo.Kind.${k}`) })),
     placeholder: fallback ? F("KNAVERY.Ammo.Default", { ammo: ammoLabel(fallback) }) : L("KNAVERY.Ammo.Placeholder"),
   };
 };

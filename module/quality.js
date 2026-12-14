@@ -137,9 +137,23 @@ export const wornArmor = (actor) => (actor?.items ?? []).filter((i) => i.type ==
  * The target's owner picks which worn piece the critical hit wears (user, 2026-11-14).
  * Records the card on the actor, so the card's button reads "Armor worn" afterwards.
  */
+/** Cards whose Wear armor window is open, by actor: one at a time, so one hit wears one piece (review #4). */
+const wearing = new Set();
+
 export const openWearDialog = async (actor, messageId) => {
   if (!actor?.isOwner) return null;
   if (wearTaken(actor, messageId)) return null;
+  const key = `${actor.uuid}|${messageId}`;
+  if (wearing.has(key)) return null;
+  wearing.add(key);
+  try {
+    return await wearWindow(actor, messageId);
+  } finally {
+    wearing.delete(key);
+  }
+};
+
+const wearWindow = async (actor, messageId) => {
   const pieces = wornArmor(actor);
   const mark = async () => {
     const list = [...(actor.getFlag(FLAG_SCOPE, WORN_BY) ?? []), messageId].slice(-WORN_KEEP);
@@ -165,7 +179,8 @@ export const openWearDialog = async (actor, messageId) => {
     rejectClose: false,
   });
   const piece = id ? actor.items.get(id) : null;
-  if (!piece) return null;
+  // Another tab of this user may have worn a piece for this card meanwhile.
+  if (!piece || wearTaken(actor, messageId)) return null;
   await mark();
   return wearItem(piece);
 };

@@ -20,7 +20,7 @@
       <a class="dash-party-name" data-action="openSheet" data-id="{{this.id}}" data-tooltip="KNAVERY.Party.OpenSheet">
         <img src="{{this.img}}" alt="" /><span>{{this.name}}</span>
       </a>
-      <span class="dash-party-players"{{#if this.playersTip}} data-tooltip-text="{{this.playersTip}}"{{/if}}>{{this.players}}{{#if this.level}} · {{localize "KNAVERY.Party.Level" level=this.level}}{{/if}}</span>
+      <span class="dash-party-players"{{#if this.playersTip}} data-tooltip-text="{{this.playersTip}}"{{/if}}>{{this.players}}{{#if this.level}}{{#if this.players}}{{localize "KNAVERY.Separator"}}{{/if}}{{localize "KNAVERY.Party.Level" level=this.level}}{{/if}}</span>
       <div class="dash-party-stats">
         <span class="dash-party-stat hp" data-tooltip="KNAVERY.HP"><i class="fas fa-heart"></i> {{this.hp.value}}/{{this.hp.max}}{{#if this.status}} <em>{{this.status}}</em>{{/if}}</span>
         <span class="dash-party-stat ac{{#if this.acOverridden}} overridden{{/if}}" data-tooltip-text="{{this.acTip}}"><i class="fas fa-shield-halved"></i> {{this.ac}}</span>

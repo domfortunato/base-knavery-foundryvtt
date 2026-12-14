@@ -14,6 +14,20 @@ import { fileInParty } from "../party.js";
 import { carriersOf, isTransport } from "../transport.js";
 import { esc, F, P } from "../i18n.js";
 
+/**
+ * Whether a plain item can take `data` onto its stack: same name, picture and bundle, and the same worth (price,
+ * treasure, counted for XP), badge and Blessing, so a stack never mixes counted loot with uncounted or a priced
+ * thing with a free one (review #4). `item` may be a document or data; the caller checks equipped and career marks.
+ */
+export const stacksWith = (item, data) => {
+  if (item?.type !== "item" || data?.type !== "item" || item.name !== data.name || item.img !== data.img) return false;
+  const a = item.system ?? {};
+  const b = data.system ?? {};
+  return (a.bundle ?? 1) === (b.bundle ?? 1) && (Number(a.cost) || 0) === (Number(b.cost) || 0)
+    && !!a.treasure === !!b.treasure && !!a.treasureCounted === !!b.treasureCounted
+    && (a.kind || "ordinary") === (b.kind || "ordinary") && (a.blessing ?? "") === (b.blessing ?? "");
+};
+
 /** Food: an item of kind "rations" (keys.js: its flag, else its name). */
 export const isRations = (item) => isKind(item, "rations");
 /** Torches (kind "torch"): hazard.js burns them, the Inventory Hacks bundle them. */
@@ -156,8 +170,8 @@ export class KnaveryActor extends Actor {
 
   /**
    * Lay the inventory out slot by slot, the way the rules read wounds: they
-   * fill slots from the highest down, and whatever sits in a wounded slot must
-   * be dropped. Returns a map itemId -> { first, last, wounded }.
+   * fill slots from the highest down, and the item in a slot a wound takes is
+   * lost to the knave (here: Unusable). Returns a map itemId -> { first, last, wounded }.
    */
   slotLayout() {
     const s = this.system;
@@ -192,8 +206,7 @@ export class KnaveryActor extends Actor {
   }
 
   /**
-   * Add items, stacking plain items onto an identical unequipped row (same
-   * name, image and bundle) instead of adding a second row.
+   * Add items, stacking plain items onto an identical unequipped row (`stacksWith`) instead of adding a second row.
    */
   async addItems(dataList, options = {}) {
     const create = [];
@@ -201,12 +214,10 @@ export class KnaveryActor extends Actor {
     for (const data of dataList) {
       const qty = Number(data.system?.quantity ?? 1) || 1;
       // Never onto a career's own item: that mark belongs to that one row.
-      const same = data.type === "item" && this.items.find((i) => i.type === "item" && i.name === data.name
-        && i.img === data.img && !i.system.equipped && (i.system.bundle ?? 1) === (data.system?.bundle ?? 1)
-        && !i.getFlag(FLAG_SCOPE, "fromCareer"));
+      const same = this.items.find((i) => !i.system.equipped && !i.getFlag(FLAG_SCOPE, "fromCareer") && stacksWith(i, data));
       if (same) bump.set(same.id, (bump.get(same.id) ?? same.system.quantity ?? 1) + qty);
       else {
-        const pending = create.find((c) => c.type === "item" && data.type === "item" && c.name === data.name && c.img === data.img);
+        const pending = create.find((c) => stacksWith(c, data));
         if (pending) pending.system.quantity = (pending.system.quantity ?? 1) + qty;
         else create.push(foundry.utils.deepClone(data));
       }
@@ -285,7 +296,8 @@ export class KnaveryActor extends Actor {
       await this.update({ "system.hp.value": hp }, { knNoLog: true });
     } else {
       let remaining = amount;
-      let hp = s.hp.value;
+      // A Knave 1e -1 left over after a switch to wounds soaks nothing, and never adds a wound (review #4).
+      let hp = Math.max(0, s.hp.value);
       if (!direct) {
         const soak = Math.min(hp, remaining);
         hp -= soak;

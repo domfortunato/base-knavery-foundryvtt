@@ -20,7 +20,7 @@
  */
 import { FLAG_SCOPE, RULEBOOK, SETTINGS_NS, SYS_PATH } from "./config.js";
 import { keyOf, worldTable } from "./keys.js";
-import { F, L, listOf } from "./i18n.js";
+import { F, L, listOf, P } from "./i18n.js";
 import { COMBINED_TABLES, RULEBOOK_TABLES } from "./rulebook-catalogue.js";
 import { bookPageReader, capitalise, parseTable, readLayout, splitNamed } from "./rulebook-tables.js";
 import { loadPdfjs, rulebookPath, hasRulebook } from "./rulebook.js";
@@ -320,7 +320,7 @@ export class RulebookTablesReview extends HandlebarsApplicationMixin(Application
         count: t.rows.length,
         expected,
         complete: t.rows.length === expected && !t.duplicates.length,
-        missing: t.missing.join(", "),
+        missing: listOf(t.missing),
         status,
         statusLabel: L(`KNAVERY.RulebookTables.Status.${status}`),
         checked: ["new", "replace"].includes(status) && t.rows.length > 0,
@@ -372,7 +372,13 @@ export class RulebookTablesReview extends HandlebarsApplicationMixin(Application
     ui.notifications.info("KNAVERY.RulebookTables.Done", { format: {
       created: report.created.length, replaced: report.replaced.length, kept: report.kept.length,
     } });
-    if (report.spells) ui.notifications.info("KNAVERY.RulebookSpells.Done", { format: report.spells });
+    if (report.spells) {
+      const { books, scrolls, kept } = report.spells;
+      ui.notifications.info("KNAVERY.RulebookSpells.Done", { format: {
+        books: P("KNAVERY.RulebookSpells.BooksMade", books), scrolls: P("KNAVERY.RulebookSpells.ScrollsMade", scrolls),
+        kept: P("KNAVERY.RulebookSpells.KeptCount", kept),
+      } });
+    }
     if (report.kept.length) {
       ui.notifications.warn("KNAVERY.RulebookTables.KeptList", { format: { names: listOf(report.kept) } });
     }

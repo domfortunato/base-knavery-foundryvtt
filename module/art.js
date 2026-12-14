@@ -18,6 +18,11 @@ import { L } from "./i18n.js";
 const attr = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 const titleCase = (key) => String(key).replace(/[-_]+/g, " ").trim().split(/\s+/)
   .map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+/** A gallery folder's caption: the language file's for a shipped folder (review #4), else its name in title case. */
+const folderLabel = (key) => {
+  const id = `KNAVERY.Art.Folder.${key}`;
+  return game.i18n.has(id) ? game.i18n.localize(id) : titleCase(key);
+};
 const IMAGE_RE = /\.(?:webp|png|jpe?g|gif|svg|avif)$/i;
 
 /* -------------------------------------------- */
@@ -220,8 +225,8 @@ export async function pickArt({ current, title, kind = "person", onPick, onRoll 
     return `<img class="knavery-portrait-choice${sel}" src="${attr(src)}" data-src="${attr(src)}" title="${t}" alt="${t}" loading="lazy" />`;
   };
   const folderTile = (dir, key, names) =>
-    `<button type="button" class="knavery-icon-folder" data-category="${attr(key)}" title="${attr(titleCase(key))}">
-      <img src="${attr(`${dir}/${key}/${names[0]}`)}" alt="" loading="lazy" /><span>${attr(titleCase(key))}</span></button>`;
+    `<button type="button" class="knavery-icon-folder" data-category="${attr(key)}" title="${attr(folderLabel(key))}">
+      <img src="${attr(`${dir}/${key}/${names[0]}`)}" alt="" loading="lazy" /><span>${attr(folderLabel(key))}</span></button>`;
   const folderPane = (dir, cats, credit) => `<div class="knavery-icon-folders">${cats.map(({ key, names }) => folderTile(dir, key, names)).join("")}</div>
     <div class="knavery-icon-category" hidden>
       <button type="button" class="knavery-icon-back"><i class="fas fa-chevron-left"></i> ${L("KNAVERY.Art.Back")}</button>

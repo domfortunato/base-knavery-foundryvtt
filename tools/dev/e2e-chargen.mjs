@@ -1117,6 +1117,8 @@ await withSettings(gm, async () => {
         assign: root?.querySelector(".kn-npc-assign label")?.textContent.trim() ?? null, wantAssign: game.i18n.localize("KNAVERY.Npc.AssignedTo"),
         noOne: root?.querySelector('select[name="assignedTo"] option')?.textContent.trim() ?? null,
         buttons: [...(root?.querySelectorAll(".form-footer button") ?? [])].map((b) => b.dataset.action),
+        // Enter in a field creates: Back is a plain button, so Create is the form's first submit (review #4).
+        backType: root?.querySelector('.form-footer button[data-action="back"]')?.getAttribute("type") ?? null,
       };
     });
     await gm.screenshot({ path: `${SHOTS}/chargen-create-npc-step2.png` });
@@ -1133,6 +1135,7 @@ await withSettings(gm, async () => {
       && s2.assign === s2.wantAssign && s2.buttons?.join() === "back,create",
     "pressing Monster opens \"Create NPC: Monster\": the name first, the bestiary listed, no hireling or animal fields, Assigned to, Back and Create", JSON.stringify(s2));
     ok(npcWin.back?.tiles?.length === 5 && npcWin.back.stepTwoGone, "Back returns to the five kinds", JSON.stringify(npcWin.back));
+    ok(s2.backType === "button", "step 2's Back is a plain button, so Enter in its fields creates the NPC instead of going back", JSON.stringify({ backType: s2.backType }));
     const npc = await gm.evaluate(async () => {
       // With the change log on, Create NPC still posts no change-log card (generation passes knNoLog).
       const keepLog = game.settings.get("base-knavery", "change-log");
@@ -4898,7 +4901,7 @@ await withSettings(gm, async () => {
             payer, wantPayer: game.i18n.format("KNAVERY.Market.PaidBy", { name: knave.name }),
             knavePaid: k0 - knave._source.system.coins, hirePaid: h0 - hire._source.system.coins, torches: count(hire, "Torch") - t0,
             card: card ? new DOMParser().parseFromString(card.content, "text/html").body.textContent.trim() : null,
-            wantCard: game.i18n.format("KNAVERY.Market.BoughtFor", { name: "Torch", npc: hire.name, cost }), speaker: card?.speaker?.actor === knave.id,
+            wantCard: game.i18n.format(`KNAVERY.Market.BoughtFor.${game.i18n.pluralRules.select(cost) === "one" ? "one" : "other"}`, { name: "Torch", npc: hire.name, n: cost.toLocaleString(game.i18n.lang) }), speaker: card?.speaker?.actor === knave.id,
           };
           await shop?.close();
         }
@@ -6873,6 +6876,281 @@ await withSettings(gm, async () => {
       "under the Knave 1e kit, a knave with a Sling and a Bow gets no ammo", JSON.stringify({ careers1e: a.careers1e, knave1e: k1 }));
     ok(a.guide === true, "the Guide's Rules page, under Creation, says a sling brings sling stones, a house change", JSON.stringify({ guide: a.guide }));
     ok(restored, "the rules are put back; every actor and chat card the part made is deleted", JSON.stringify({ restored }));
+  });
+
+  /* ------------------------------------------------------------------ */
+  await section("43. Review #4 fixes (1.0.0): an in-character chat mode posts cards public; one Level Up window a knave, none ticked warns; one Sell window an item, paid once; the Ammo field shows a kind's name and stores its key; a mule's owners follow its knave's; a deleted knave stays an NPC's employer through a GM's edit; change-log cards reach owners and GMs, not observers; a player's cast from a hotbar macro on another's knave is refused; counted and uncounted treasure never stack; -1 HP adds no wound; a career dropped on an NPC is refused; a typed negative AC is 0; quick + clicks on HP and a stack all count; Import waits for a table name; Select all fires the XP page's change; the 1e ammo's bare notice; plurals.", async () => {
+    let g = null;
+    let a = null;
+    let b = null;
+    let after = null;
+    let restored = false;
+    try {
+      g = await gm.evaluate(async ([sys, scale]) => {
+        const ns = "base-knavery";
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
+        const { OBSERVER, OWNER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
+        const alice = game.users.getName("Alice");
+        const bob = game.users.getName("Bob");
+        const R = await import(`${sys}/rules.js`);
+        const C = await import(`${sys}/config.js`);
+        const Rolls = await import(`${sys}/rolls.js`);
+        const Lv = await import(`${sys}/level-up.js`);
+        const T = await import(`${sys}/treasure.js`);
+        const Tr = await import(`${sys}/transport.js`);
+        const I = await import(`${sys}/i18n.js`);
+        const keep = globalThis.knProbeR4 = {
+          actors: [], items: [], messages: game.messages.map((m) => m.id),
+          rules: Object.fromEntries(R.RULE_KEYS.map((k) => [k, game.settings.get(ns, k)])),
+          log: game.settings.get(ns, "change-log"), mode: game.settings.get("core", "messageMode"),
+        };
+        const warns = [];
+        const warn = ui.notifications.warn;
+        ui.notifications.warn = function (m, o) { warns.push(String(m)); return warn.call(this, m, o); };
+        const out = {};
+        try {
+          await game.settings.set(ns, "change-log", true);
+          const knave = await Actor.create({ name: "Probe R4 Knave", type: "character", ownership: { default: OBSERVER, [alice.id]: OWNER },
+            system: { level: 1, xp: 5000, coins: 0, hp: { value: 2, max: 6 } } });
+          keep.actors.push(knave.id);
+          const [bauble, torch, book, gem] = await knave.createEmbeddedDocuments("Item", [
+            { name: "Probe R4 Bauble", type: "item", system: { cost: 10, slots: 1 } },
+            { name: "Probe R4 Torch", type: "item", system: { quantity: 1, slots: 1 } },
+            { name: "Probe R4 Book", type: "spellbook", system: {} },
+            { name: "Probe R4 Gem", type: "item", img: "icons/svg/item-bag.svg", system: { cost: 50, treasure: true, treasureCounted: false } },
+          ], { knNoLog: true });
+          out.ids = { knave: knave.id, bauble: bauble.id, torch: torch.id, book: book.id };
+
+          // In character: a card goes out public, never styled IC (whose bubble shows the whole card).
+          await game.settings.set("core", "messageMode", "ic");
+          const before = game.messages.size;
+          await Rolls.postItemCard(bauble);
+          const card = game.messages.contents.at(-1);
+          out.ic = { mode: Rolls.currentMessageMode(), posted: game.messages.size === before + 1, ic: card?.style === CONST.CHAT_MESSAGE_STYLES.IC,
+            whisper: card?.whisper?.length ?? null };
+          await game.settings.set("core", "messageMode", keep.mode);
+
+          // Level Up twice: one window. Its Level Up with nothing ticked warns and levels nothing.
+          const p1 = Lv.openLevelUp(knave);
+          const p2 = Lv.openLevelUp(knave);
+          await until(() => document.querySelector(".kn-levelup"), 5000);
+          await wait(400 * scale);
+          out.levelUp = { windows: document.querySelectorAll(".kn-levelup").length };
+          const lvDialog = document.querySelector(".kn-levelup")?.closest(".application");
+          lvDialog?.querySelector('button[data-action="ok"]')?.click();
+          await Promise.all([p1, p2]);
+          await wait(300 * scale);
+          out.levelUp.level = knave.system.level;
+          out.levelUp.warned = warns.includes("KNAVERY.Notify.PickThree");
+
+          // Sell twice: one window; sold once, paid once (half of 10).
+          const s1 = T.sellItem(bauble);
+          const s2 = T.sellItem(bauble);
+          await until(() => document.querySelector(".knavery-sell"), 5000);
+          await wait(300 * scale);
+          out.sell = { windows: document.querySelectorAll(".knavery-sell").length };
+          document.querySelector(".knavery-sell button[data-action='ok']")?.click();
+          const sold = await Promise.all([s1, s2]);
+          await wait(300 * scale);
+          out.sell = { ...out.sell, sold, coins: knave._source.system.coins, gone: !knave.items.has(bauble.id) };
+
+          // The Ammo field: "Arrows", not its key; typing "Sling Stones" stores the kind's key.
+          const [bow] = await Item.createDocuments([{ name: "Probe R4 Bow", type: "weapon", system: { attackType: "ranged", damage: "d6", ammoType: "arrows" } }]);
+          keep.items.push(bow.id);
+          await bow.sheet.render({ force: true });
+          const field = await until(() => bow.sheet.element?.querySelector('input[name="system.ammoType"]'), 5000);
+          out.ammo = { shown: field?.value ?? null, want: game.i18n.localize("KNAVERY.Ammo.Kind.arrows"),
+            options: [...(bow.sheet.element?.querySelectorAll("datalist option") ?? [])].map((o) => o.value) };
+          if (field) { field.value = game.i18n.localize("KNAVERY.Ammo.Kind.sling-stones"); field.dispatchEvent(new Event("change", { bubbles: true })); }
+          await until(() => bow._source.system.ammoType !== "arrows", 4000);
+          out.ammo.stored = bow._source.system.ammoType;
+          await bow.sheet.close();
+
+          // A mule's owners follow its knave's: Bob made an owner of the knave owns the mule too, and leaves with it.
+          const mule = await Actor.create({ name: "Probe R4 Mule", type: "npc", ownership: Tr.ownershipFor(knave),
+            system: { role: "transport", level: 0, hp: { value: 0, max: 0 }, capacity: 50, employer: knave.id } });
+          keep.actors.push(mule.id);
+          await knave.update({ [`ownership.${bob.id}`]: OWNER });
+          await until(() => mule.ownership[bob.id] === OWNER, 5000);
+          out.mule = { bobIn: mule.ownership[bob.id] === OWNER, alice: mule.ownership[alice.id] === OWNER };
+          await knave.update({ [`ownership.-=${bob.id}`]: null });
+          await until(() => mule.ownership[bob.id] === undefined, 5000);
+          out.mule.bobOut = mule.ownership[bob.id] === undefined;
+
+          // A deleted knave stays an NPC's employer through a GM's edit of its name.
+          const gone = foundry.utils.randomID();
+          const hire = await Actor.create({ name: "Probe R4 Hireling", type: "npc", system: { role: "hireling", employer: gone } });
+          keep.actors.push(hire.id);
+          await hire.sheet.render({ force: true });
+          const sel = await until(() => hire.sheet.element?.querySelector('select[name="system.employer"]'), 5000);
+          out.employer = { selected: sel?.value ?? null, label: sel?.selectedOptions?.[0]?.textContent.trim() ?? null,
+            want: game.i18n.localize("KNAVERY.Npc.GoneKnave"), gone };
+          const nameIn = hire.sheet.element?.querySelector('input[name="name"]');
+          if (nameIn) { nameIn.value = "Probe R4 Hireling Renamed"; nameIn.dispatchEvent(new Event("change", { bubbles: true })); }
+          await until(() => hire.name.endsWith("Renamed"), 4000);
+          out.employer.renamed = hire.name.endsWith("Renamed");
+          out.employer.kept = hire._source.system.employer;
+          await hire.sheet.close();
+
+          // A change-log card for Alice's knave: to her and the GMs, never to Bob, who only observes it.
+          await knave.update({ "system.coins": knave._source.system.coins + 7 });
+          const logCard = await until(() => game.messages.contents.findLast((m) => m.getFlag(ns, "changeLog") && m.speaker?.actor === knave.id), 4000);
+          out.log = { id: logCard?.id ?? null, alice: !!logCard?.whisper.includes(alice.id), gm: !!logCard?.whisper.includes(game.user.id),
+            bob: !!logCard?.whisper.includes(bob.id) };
+
+          // Treasure counted for XP never stacks onto uncounted treasure; another uncounted one does.
+          await knave.addItems([{ name: "Probe R4 Gem", type: "item", img: "icons/svg/item-bag.svg", system: { cost: 50, treasure: true, treasureCounted: true } }], { knNoLog: true });
+          await knave.addItems([{ name: "Probe R4 Gem", type: "item", img: "icons/svg/item-bag.svg", system: { cost: 50, treasure: true, treasureCounted: false } }], { knNoLog: true });
+          const gems = knave.items.filter((i) => i.name === "Probe R4 Gem");
+          out.stack = { rows: gems.length, counted: gems.filter((i) => i.system.treasureCounted).map((i) => i.system.quantity ?? 1),
+            uncounted: gems.filter((i) => !i.system.treasureCounted).map((i) => i.system.quantity ?? 1), first: gem.id };
+
+          // -1 HP under wounds: 2 damage makes 2 wounds, HP stays 0.
+          if (!R.usesWounds()) await game.settings.set(ns, "death-rule", C.RULES_PRESETS["2e"]["death-rule"]);
+          const soak = await Actor.create({ name: "Probe R4 Soak", type: "character", system: { hp: { value: -1, max: 4 }, wounds: 0 } });
+          keep.actors.push(soak.id);
+          const dmg = await soak.applyDamage(2);
+          out.soak = { wounds: soak.system.wounds, hp: soak.system.hp.value, lost: dmg?.hpLost ?? null, wounding: R.usesWounds() };
+          await game.settings.set(ns, "death-rule", keep.rules["death-rule"]);
+
+          // A career dropped on an NPC is refused.
+          const [career] = await Item.createDocuments([{ name: "Probe R4 Career", type: "career", system: {} }]);
+          keep.items.push(career.id);
+          warns.length = 0;
+          const dropped = await mule.sheet._onDropItem(new DragEvent("drop"), career);
+          out.career = { result: dropped ?? null, has: mule.items.some((i) => i.type === "career"),
+            warned: warns.includes("KNAVERY.Notify.CareersCharactersOnly") };
+
+          // Import waits for a table name.
+          const { openTableImporter } = await import(`${sys}/table-importer.js`);
+          openTableImporter();
+          const go = await until(() => document.querySelector('.knavery-importer-dialog button[data-action="import"]'), 5000);
+          const tableIn = document.querySelector('.knavery-importer-dialog input[name="table"]');
+          out.importer = { blank: !!go?.disabled };
+          if (tableIn) { tableIn.value = "Probe R4 Table"; tableIn.dispatchEvent(new Event("input", { bubbles: true })); }
+          out.importer.named = go ? !go.disabled : null;
+          [...foundry.applications.instances.values()].find((x) => x.element?.classList.contains("knavery-importer-dialog"))?.close();
+
+          // The XP page's Select all fires change, so the treasure list follows the ticks.
+          const { openGmDashboard } = await import(`${sys}/gm-dashboard.js`);
+          const dash = await openGmDashboard("xp");
+          const allBtn = await until(() => document.querySelector("#knavery-gm-dashboard .dash-xp-all"), 5000);
+          let fired = 0;
+          const onChange = () => { fired++; };
+          document.querySelector("#knavery-gm-dashboard")?.addEventListener("change", onChange, true);
+          allBtn?.click();
+          await wait(200 * scale);
+          document.querySelector("#knavery-gm-dashboard")?.removeEventListener("change", onChange, true);
+          out.selectAll = { fired };
+          allBtn?.click();
+          await (dash ?? foundry.applications.instances.get("knavery-gm-dashboard"))?.close();
+
+          // Knave 1e's two added ammo: the bare notice.
+          const pack = game.packs.get(`${ns}.gear-1e`);
+          const index = await pack.getIndex({ fields: ["system.description"] });
+          out.notice = ["Sling Stones (20)", "Crossbow Bolts (20)"].map((n) => index.find((e) => e.name === n)?.system?.description ?? null);
+
+          // Plurals.
+          out.plural = { one: I.P("KNAVERY.Market.Bought", 1, { name: "Torch" }), many: I.P("KNAVERY.Market.Bought", 5, { name: "Torch" }),
+            importOne: game.i18n.format(I.pluralKey("KNAVERY.Import.Done", 1), { n: 1, name: "T" }) };
+        } finally {
+          ui.notifications.warn = warn;
+        }
+        return out;
+      }, [SYS, TIME_SCALE]);
+
+      // Alice: quick clicks on her knave's HP + and a stack's + all count; a typed AC of -3 is 0.
+      a = await alice.evaluate(async ([ids, scale]) => {
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
+        const knave = await until(() => game.actors.get(ids.knave), 5000);
+        if (!knave) return { seen: false };
+        await knave.sheet.render({ force: true });
+        const hpUp = await until(() => knave.sheet.element?.querySelector('[data-action="hpUp"]'), 5000);
+        const hp0 = knave.system.hp.value;
+        hpUp?.click(); hpUp?.click();
+        await until(() => knave.system.hp.value === hp0 + 2, 4000);
+        await wait(400 * scale);
+        const hp = { from: hp0, to: knave.system.hp.value };
+        knave.sheet.changeTab("inventory", "primary");
+        const plus = await until(() => knave.sheet.element?.querySelector(`[data-item-id="${ids.torch}"] [data-action="itemAddQty"]`), 5000);
+        const torch = knave.items.get(ids.torch);
+        plus?.click(); plus?.click();
+        await until(() => torch.system.quantity === 3, 4000);
+        await wait(400 * scale);
+        const qty = torch.system.quantity;
+        knave.sheet.changeTab("knave", "primary");
+        const acIn = await until(() => knave.sheet.element?.querySelector(".ac-input:not([name])"), 4000);
+        if (acIn) { acIn.value = "-3"; acIn.dispatchEvent(new Event("change", { bubbles: true })); }
+        await until(() => knave.system.acOverride !== null, 4000);
+        await wait(300 * scale);
+        const ac = { override: knave.system.acOverride, ac: knave.system.ac };
+        await knave.sheet.close();
+        return { seen: true, hp, qty, ac };
+      }, [g?.ids ?? {}, TIME_SCALE]);
+
+      // Bob: a hotbar macro's cast from Alice's knave's book is refused; the change-log card never reached him.
+      b = await bob.evaluate(async ([ids, logId, scale]) => {
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        const before = game.messages.size;
+        const result = await game.knavery.rollItemMacro(ids.knave, ids.book);
+        await wait(800 * scale);
+        return { result: result ?? null, posted: game.messages.size - before, sawLog: logId ? game.messages.has(logId) : null };
+      }, [g?.ids ?? {}, g?.log?.id ?? null, TIME_SCALE]);
+      after = await gm.evaluate(async (ids) => ({ castToday: game.actors.get(ids.knave)?.items.get(ids.book)?.system.castToday ?? null }), g?.ids ?? {});
+    } finally {
+      restored = await gm.evaluate(async () => {
+        const ns = "base-knavery";
+        const keep = globalThis.knProbeR4;
+        if (!keep) return true;
+        for (const app of [...foundry.applications.instances.values()]) {
+          if (app.element?.querySelector?.(".kn-levelup, .kn-sell-price") || app.element?.classList.contains("knavery-importer-dialog")) await app.close();
+        }
+        for (const [k, v] of Object.entries(keep.rules)) if (game.settings.get(ns, k) !== v) await game.settings.set(ns, k, v);
+        await game.settings.set(ns, "change-log", keep.log);
+        await game.settings.set("core", "messageMode", keep.mode);
+        for (const id of keep.actors) { const x = game.actors.get(id); await x?.sheet?.close(); await x?.delete(); }
+        for (const id of keep.items) { const x = game.items.get(id); await x?.sheet?.close(); await x?.delete(); }
+        const old = new Set(keep.messages);
+        const fresh = game.messages.filter((m) => !old.has(m.id)).map((m) => m.id);
+        if (fresh.length) await ChatMessage.deleteDocuments(fresh);
+        delete globalThis.knProbeR4;
+        return keep.actors.every((id) => !game.actors.has(id)) && keep.items.every((id) => !game.items.has(id));
+      }).catch(() => false);
+    }
+    const x = g ?? {};
+    ok(x.ic?.mode === "public" && x.ic.posted && x.ic.ic === false && x.ic.whisper === 0,
+      "with the chat set to In character, an item's card goes out public, not styled in character (no bubble with the whole card)", JSON.stringify(x.ic ?? null));
+    ok(x.levelUp?.windows === 1 && x.levelUp.level === 1 && x.levelUp.warned,
+      "Level Up pressed twice opens one window; its Level Up with nothing ticked warns and levels nothing (Random is its own button)", JSON.stringify(x.levelUp ?? null));
+    ok(x.sell?.windows === 1 && x.sell.coins === 5 && x.sell.gone && x.sell.sold.filter((v) => v !== null).length === 1,
+      "Sell pressed twice opens one window: the item goes once and pays once (5c)", JSON.stringify(x.sell ?? null));
+    ok(x.ammo?.shown === x.ammo?.want && x.ammo.options.includes(x.ammo.want) && !x.ammo.options.includes("arrows") && x.ammo.stored === "sling-stones",
+      "a bow's Ammo field shows \"Arrows\" and offers names, not keys; typing \"Sling Stones\" stores the kind's key", JSON.stringify(x.ammo ?? null));
+    ok(x.mule?.bobIn && x.mule.alice && x.mule.bobOut,
+      "Bob made an owner of the knave owns its mule too, and loses it when taken off the knave; Alice keeps it", JSON.stringify(x.mule ?? null));
+    ok(x.employer?.selected === x.employer?.gone && x.employer.label === x.employer.want && x.employer.renamed && x.employer.kept === x.employer.gone,
+      "a hireling whose knave was deleted shows \"A deleted character\" as its employer, and the GM's rename keeps the link", JSON.stringify(x.employer ?? null));
+    ok(x.log?.id && x.log.alice && x.log.gm && !x.log.bob && b?.sawLog === false,
+      "a change-log card for Alice's knave is whispered to Alice and the GM, never to Bob, who only observes it", JSON.stringify({ log: x.log, bob: b?.sawLog }));
+    ok(b && b.result === null && b.posted === 0 && after?.castToday === false,
+      "Bob's hotbar macro casting from Alice's knave's book is refused: no card, the book not marked cast", JSON.stringify({ b, after }));
+    ok(x.stack?.rows === 2 && x.stack.counted.join() === "1" && x.stack.uncounted.join() === "2",
+      "a Gem counted for XP gets its own row; another uncounted Gem stacks onto the uncounted one", JSON.stringify(x.stack ?? null));
+    ok(x.soak?.wounding && x.soak.wounds === 2 && x.soak.hp === 0 && x.soak.lost === 0,
+      "a character left at -1 HP takes 2 damage as 2 wounds, HP 0: the -1 adds no wound", JSON.stringify(x.soak ?? null));
+    ok(x.career?.result === null && !x.career.has && x.career.warned,
+      "a career dropped on an NPC is refused with a warning", JSON.stringify(x.career ?? null));
+    ok(a?.seen && a.ac?.override === 0 && a.ac.ac === 0, "Alice's typed AC of -3 becomes 0", JSON.stringify(a?.ac ?? null));
+    ok(a?.seen && a.hp?.to === a.hp.from + 2 && a.qty === 3, "two quick clicks on HP + and on a stack's + both count", JSON.stringify({ hp: a?.hp, qty: a?.qty }));
+    ok(x.importer?.blank === true && x.importer.named === true, "the table importer's Import waits for a table name", JSON.stringify(x.importer ?? null));
+    ok(x.selectAll?.fired > 0, "the XP page's Select all fires a change, so its treasure list follows", JSON.stringify(x.selectAll ?? null));
+    const notice = "<p>Not in Knave 1e: this system's addition, priced like the arrows.</p>";
+    ok(x.notice?.every((d) => d === notice), "Knave 1e's Sling Stones (20) and Crossbow Bolts (20) carry only the bare notice", JSON.stringify(x.notice ?? null));
+    ok(x.plural?.one === "Bought Torch for 1 coin." && x.plural.many === "Bought Torch for 5 coins." && x.plural.importOne === "Imported 1 row into T.",
+      "a purchase and an import say \"1 coin\" and \"1 row\", \"5 coins\"", JSON.stringify(x.plural ?? null));
+    ok(restored, "the part's actors, items, cards and settings are put back", JSON.stringify({ restored }));
   });
 
   // Cleanup.

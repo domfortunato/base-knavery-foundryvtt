@@ -171,7 +171,7 @@ This is the part most likely to confuse, so in full.
 - `currentRules()` ([rules.js](../module/rules.js)) reads every rule and returns `"1e"` if all match
   the 1e preset, `"2e"` if all match 2e, otherwise `"custom"`. `RULES_ALSO` lists extra values that
   still count as an edition (1e with treasure XP `gold`; 2e with `individual` initiative).
-- `applyRules(edition)` writes a whole preset. The Configure Rules window's edition select does the same
+- `applyRules(edition)` writes a whole preset. The Configure Rules as Written window's edition select does the same
   in the form, and shows which edition the rows currently match (`SettingsGroupMenu._onRender`).
 - Feature code never asks for the edition. It asks about one rule through the helpers in `rules.js`:
   `usesWounds()`, `usesCareers()`, `usesQuality()`, `usesPrices1e()`, `coinsPerSlot()`, `spellRule()`…
@@ -371,7 +371,7 @@ game.settings.storage.get("world").filter((s) => s.key.startsWith("base-knavery.
 ```
 
 `"custom"` only means at least one rule differs from both presets. Configure Settings, Base Knavery,
-**Configure Rules** shows the same answer in its edition select; choosing an edition there and saving
+**Configure Rules as Written** shows the same answer in its edition select; choosing an edition there and saving
 puts every rule back.
 
 ### 2.3 The welcome window, the rulebook reader and the tables

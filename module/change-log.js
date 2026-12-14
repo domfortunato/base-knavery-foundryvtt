@@ -104,7 +104,9 @@ const post = (actor, entries, userId, action = null) => {
   const speaker = actor.token
     ? ChatMessage.getSpeaker({ token: actor.token })
     : ChatMessage.getSpeaker({ actor });
-  const whisper = game.users.filter((u) => actor.testUserPermission(u, "OBSERVER")).map((u) => u.id);
+  // To the actor's owners and the GMs, never its observers (user, 2026-12-13, review #4): every new character is
+  // Observer for everyone, and its gear and coins are not the table's business.
+  const whisper = game.users.filter((u) => u.isGM || actor.testUserPermission(u, "OWNER")).map((u) => u.id);
   const data = { user: userId, action, entries };
   return ChatMessage.create({
     speaker, content: changeLogBody(data), whisper,

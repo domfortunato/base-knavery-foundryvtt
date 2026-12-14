@@ -20,7 +20,8 @@ import { FLAG_SCOPE } from "./config.js";
 import { usesQuality } from "./rules.js";
 import { onPcSide } from "./initiative.js";
 import { esc, F, L, P, listOf } from "./i18n.js";
-import { isDutyGM } from "./duty.js";
+import { isDutyGM, whenDutyGM } from "./duty.js";
+import { emit, onSocket } from "./socket.js";
 import { isTransport } from "./transport.js";
 
 const { DialogV2 } = foundry.applications.api;
@@ -141,6 +142,32 @@ const combatSide = (actor) => {
 };
 
 /**
+ * Mark a side's rally used. A Combat is the GM's to write (a player may change only its turn), so a player's rally
+ * asks the duty GM over the socket (review #4); the GM's own writes at once.
+ */
+const markRallied = async (combat, side) => {
+  if (game.user.isGM) {
+    const used = combat.getFlag(FLAG_SCOPE, "rallied") ?? [];
+    if (!used.includes(side)) await combat.setFlag(FLAG_SCOPE, "rallied", [...used, side]);
+    return;
+  }
+  emit("markRallied", { combatId: combat.id, side });
+};
+
+/** At init: the duty GM marks a player's rally, once it checks the sender owns a fighter on that side. */
+export const registerRally = () => {
+  onSocket("markRallied", async (msg, senderId) => {
+    if (!(await whenDutyGM())) return;
+    const combat = game.combats.get(String(msg?.combatId ?? ""));
+    const side = ["pcs", "foes"].includes(msg?.side) ? msg.side : null;
+    const sender = game.users.get(senderId);
+    if (!combat?.started || !side || !sender) return;
+    const owns = combat.combatants.some((c) => sideKey(c) === side && c.actor?.testUserPermission(sender, "OWNER"));
+    if (owns) await markRallied(combat, side);
+  });
+};
+
+/**
  * A failed morale test: the leader's CHA check, and on a pass a reroll. In a battle each
  * side may try once. The leader is chosen from the side (outside a battle: the NPC
  * itself or a player character).
@@ -169,7 +196,7 @@ export const rally = async (actor) => {
   if (!uuid) return null;
   const leader = await fromUuid(uuid);
   if (!leader) return null;
-  if (where) await where.combat.setFlag(FLAG_SCOPE, "rallied", [...(where.combat.getFlag(FLAG_SCOPE, "rallied") ?? []), where.side]);
+  if (where) await markRallied(where.combat, where.side);
   const { rollCheck, rollMorale } = await import("./rolls.js");
   const check = await rollCheck(leader, "CHA", { reason: F("KNAVERY.MoraleTest.RallyReason", { name: actor.name }) });
   if (check?.success) return rollMorale(actor, { rallied: true });

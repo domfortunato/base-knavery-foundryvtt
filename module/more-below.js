@@ -7,7 +7,8 @@
  * The builder's details: the scrolling boxes are the window's content and any box inside it whose overflow-y scrolls;
  * among those shown with more below, the arrow goes to the tallest. The box's foot fades too, except a railed window's
  * content (a mask there would hide the thumb rail hanging off the window's edge, tab-rail.js). Watched on every
- * render, a scroll, a fold opened and a resize (a page turned on the rail resizes the content's children).
+ * render, a scroll, a fold opened, a tab turned (its "active" class) and a resize (a page turned on the rail resizes the
+ * content's children).
  */
 
 /** How near the bottom counts as the bottom, in px. */
@@ -88,11 +89,19 @@ export const watchMore = (app) => {
   const onToggle = () => update(true);
   content.addEventListener("scroll", onScroll, true);
   content.addEventListener("toggle", onToggle, true);
+  // A tab turned without a render (core's changeTab moves "active"): its boxes were hidden at the last scan, so scan
+  // again (review #4). Only a change of "active" counts: the arrow's own kn-more-below class must not loop.
+  const isActive = (cls) => /(^|\s)active(\s|$)/.test(cls ?? "");
+  const tabs = new MutationObserver((records) => {
+    if (records.some((r) => isActive(r.oldValue) !== isActive(r.target.getAttribute("class")))) update(true);
+  });
+  tabs.observe(content, { subtree: true, attributes: true, attributeFilter: ["class"], attributeOldValue: true });
   update(true);
   return {
     update,
     disconnect: () => {
       sizes.disconnect();
+      tabs.disconnect();
       content.removeEventListener("scroll", onScroll, true);
       content.removeEventListener("toggle", onToggle, true);
     },

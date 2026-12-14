@@ -18,6 +18,7 @@ import {
   ABILITIES, ABILITY_MAX, CREATION_POINTS, FLAG_SCOPE, LEVEL_UP_ABILITIES, LOWEST_DIE_MAX, MAX_LEVEL, SYS_PATH,
 } from "./config.js";
 import { creationAbilities, rule } from "./rules.js";
+import { currentMessageMode } from "./rolls.js";
 import { F, L, listOf } from "./i18n.js";
 
 /**
@@ -135,12 +136,25 @@ export const applyLevelUp = async (actor, picks = null) => {
   await ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ actor }), content, rolls: [hp.roll],
     flags: { [FLAG_SCOPE]: { levelUp: level } },
-  }, { messageMode: game.settings.get("core", "messageMode") });
+  }, { messageMode: currentMessageMode() });
   return level;
 };
 
+/** Actors whose Level Up window is open: one at a time, so one level's XP gives one level (review #4). */
+const levelling = new Set();
+
 /** The Level Up dialog: pick three abilities or let the dice choose. */
 export const openLevelUp = async (actor) => {
+  if (levelling.has(actor.uuid)) return undefined;
+  levelling.add(actor.uuid);
+  try {
+    return await levelUpWindow(actor);
+  } finally {
+    levelling.delete(actor.uuid);
+  }
+};
+
+const levelUpWindow = async (actor) => {
   const s = actor.system;
   if (!s.canLevelUp) return ui.notifications.warn("KNAVERY.Notify.NotEnoughXp", { localize: true });
   const rows = ABILITIES.map((k) => {
@@ -167,7 +181,7 @@ export const openLevelUp = async (actor) => {
     buttons: [
       // A plain button: Enter on a ticked box submits through the first submit
       // button, which must be Level Up, not Random.
-      { action: "random", type: "button", label: "KNAVERY.LevelUpRandom", icon: "fas fa-dice", callback: () => [] },
+      { action: "random", type: "button", label: "KNAVERY.LevelUpRandom", icon: "fas fa-dice", callback: () => "random" },
       {
         action: "ok", label: "KNAVERY.LevelUp", icon: "fas fa-angles-up", default: true,
         callback: (_e, button) => [...button.form.querySelectorAll('input[name="pick"]:checked')].map((b) => b.value),
@@ -176,9 +190,13 @@ export const openLevelUp = async (actor) => {
     rejectClose: false,
   });
   if (!picks) return;
+  // Nothing ticked is not Random: Random is its own button (user, 2026-12-13, review #4).
+  const random = picks === "random";
   const openCount = ABILITIES.filter((k) => s.abilities[k].value < ABILITY_MAX).length;
-  if (picks.length && picks.length < Math.min(LEVEL_UP_ABILITIES, openCount)) {
+  if (!random && picks.length < Math.min(LEVEL_UP_ABILITIES, openCount)) {
     return ui.notifications.warn("KNAVERY.Notify.PickThree", { format: { n: LEVEL_UP_ABILITIES } });
   }
-  await applyLevelUp(actor, picks);
+  // The XP may have been spent while the window was open.
+  if (!actor.system.canLevelUp) return ui.notifications.warn("KNAVERY.Notify.NotEnoughXp", { localize: true });
+  await applyLevelUp(actor, random ? null : picks);
 };

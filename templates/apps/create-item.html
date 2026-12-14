@@ -38,7 +38,7 @@
     {{#if ammo}}
     <div class="form-group kn-ammo-field" data-tooltip="KNAVERY.Ammo.FieldTip"><label for="kn-ci-ammo-{{idp}}">{{localize "KNAVERY.Ammo.Field"}}</label>
       <div class="form-fields"><input type="text" id="kn-ci-ammo-{{idp}}" name="ammoType" value="{{data.ammoType}}" list="kn-ci-ammo-kinds-{{idp}}" maxlength="60" placeholder="{{ammo.placeholder}}" />
-        <datalist id="kn-ci-ammo-kinds-{{idp}}">{{#each ammo.kinds}}<option value="{{this.value}}" label="{{this.label}}"></option>{{/each}}</datalist></div></div>
+        <datalist id="kn-ci-ammo-kinds-{{idp}}">{{#each ammo.kinds}}<option value="{{this.value}}"></option>{{/each}}</datalist></div></div>
     {{/if}}
     {{/if}}
     {{#if is.armor}}

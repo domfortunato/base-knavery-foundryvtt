@@ -11,6 +11,7 @@ import { FLAG_SCOPE } from "./config.js";
 import { emit, onSocket } from "./socket.js";
 import { whenDutyTab } from "./duty.js";
 import { isTransport } from "./transport.js";
+import { stacksWith } from "./documents/actor.js";
 import { esc, L, listOf } from "./i18n.js";
 
 const FLAG = "itemOffer";
@@ -241,9 +242,9 @@ const onCancel = async (message) => {
 /*  The transaction                              */
 /* -------------------------------------------- */
 
-const findStack = (actor, data) => actor.items.find((i) => i.type === data.type && i.name === data.name
-  && i.img === data.img && !i.system.equipped && (data.system?.bundle ?? 1) === (i.system.bundle ?? 1)
-  && ["item"].includes(i.type));
+// The same test as the Actor's addItems (stacksWith): an offered item joins only a stack it is worth the same as.
+const findStack = (actor, data) => actor.items.find((i) => !i.system.equipped && !i.getFlag(FLAG_SCOPE, "fromCareer")
+  && stacksWith(i, data));
 
 const deliver = async (target, raw) => {
   const data = sanitize(raw);

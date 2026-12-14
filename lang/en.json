@@ -153,7 +153,6 @@
     "PopOut": "Pop Out",
     "Print": "Print",
 
-    "Abilities": "Abilities",
     "Ability": {
       "STR": "Strength",
       "DEX": "Dexterity",
@@ -244,7 +243,6 @@
     },
     "Slots": "Slots",
     "SlotsTip": "Item slots: 10 + CON. Coins and wounds take slots too.",
-    "CoinSlots": "Coin slots: {n}",
     "CoinsCount": {
       "one": "{n} coin",
       "other": "{n} coins"
@@ -256,10 +254,10 @@
     "XpTop": "{xp} XP — the top level",
 
     "Rest": "Rest",
-    "RestTip": "Rest for the night: HP back to full after two watches of sleep and a meal; a safe haven heals a wound too.",
+    "RestTip": "Rest for the night: a full night's sleep plus supper restores every HP; a safe haven heals a wound too.",
     "RestTitle": "Rest for the night",
     "RestHelp1e": "A full night's rest after a meal heals d8 + CON. In a safe haven, all HP returns. Spellbooks are ready again either way.",
-    "RestHelp": "HP returns to full in the morning only after two watches of sleep and a meal the night before. In a safe haven, one wound heals as well. Spellbooks are ready again either way.",
+    "RestHelp": "By morning HP is full again, but only if the knave ate supper and slept both watches. In a safe haven, one wound heals as well. Spellbooks are ready again either way.",
     "RestSlept": "Slept two watches",
     "RestAte": "Ate a meal the night before",
     "RestHaven": "In a safe haven",
@@ -293,7 +291,6 @@
       "Done": "This world now plays Knave 2e rules."
     },
     "HealWound": "Heal Wound",
-    "HealWoundTip": "Rest in a safe haven to heal one wound.",
     "HpUp": "Gain 1 HP",
     "HpDown": "Lose 1 HP",
     "WoundUp": "Add a wound",
@@ -444,6 +441,7 @@
       "Back": "Back",
       "Create": "Create",
       "NoOne": "No one yet",
+      "GoneKnave": "A deleted character",
       "FromBestiary": "From the bestiary",
       "Random": "Random",
       "Hp": "Hit points",
@@ -522,6 +520,7 @@
       "OwnedByYou": "You own this"
     },
     "Party": {
+      "PlayersRole": "{players} · {role}",
       "AcTip": "AC",
       "AcNowTip": "AC for now, changed on the sheet; its own is {n}.",
       "RationsTip": "Rations: the meals carried. A rest eats one.",
@@ -610,10 +609,15 @@
       "Hint": "Click a slot number to put small gear in the slot above; click it again to take it out."
     },
     "NQuantity": "×{n}",
+    "NameQuantity": "{name} ×{n}",
     "SlotsUsed": "Slots {used} / {max}",
     "XPAmount": "{n} XP",
     "ACValue": "AC {ac}",
     "WithAbility": "{name} ({ability})",
+    "AbilityValue": "{ability} {value}",
+    "Separator": " · ",
+    "LevelWithTitle": "{level} — {title}",
+    "AttackWay": "{kind} {ability} {bonus}",
     "NAp": "{n} AP",
     "NSlots": {
       "one": "{n} slot",
@@ -780,6 +784,7 @@
     "Carousing": {
       "Title": "Carousing",
       "Help": "The night costs d10 × 50c (village), × 100c (town) or × 200c (city) and earns as many XP as it cost. Next morning: a CON check, with a mishap on a failure.",
+      "WhoCoins": "{name} ({coins}c)",
       "Who": "Who",
       "Where": "Where",
       "village": "Village (d10 × 50c)",
@@ -965,8 +970,14 @@
       "Buy": "Buy",
       "Take": "Take",
       "TakeHint": "Take it without paying (the GM, or Char Gen Mode).",
-      "Bought": "Bought {name} for {cost} coins.",
-    "BoughtFor": "Bought {name} for {npc}, {cost} coins.",
+      "Bought": {
+        "one": "Bought {name} for {n} coin.",
+        "other": "Bought {name} for {n} coins."
+      },
+      "BoughtFor": {
+        "one": "Bought {name} for {npc}, {n} coin.",
+        "other": "Bought {name} for {npc}, {n} coins."
+      },
     "PaidBy": "({name} pays)",
     "NoPayer": "No knave pays: Buy needs the knave this NPC belongs to.",
       "Service": "service",
@@ -1056,8 +1067,10 @@
       "StartLevel": "New characters start at level",
       "StartLevelHint": "Every character made from now on starts here: Create Character (players' too), a Blank Sheet and Roll Character.",
       "AnyGallery": "Any gallery that is on",
-      "YoursFolder": "Yours is the folder {folder} in your user data ({count} images).",
-      "YoursFolderOne": "Yours is the folder {folder} in your user data (one image).",
+      "YoursFolder": {
+        "one": "Yours is the folder {folder} in your user data ({n} image).",
+        "other": "Yours is the folder {folder} in your user data ({n} images)."
+      },
       "Other": "Other",
       "XpHint": "Award XP to the characters in the Party folder: the same to each, a different amount to each, a total split evenly, or (when the Rules give XP for treasure) the treasure they brought back.",
       "XpMode": "How",
@@ -1086,6 +1099,8 @@
       "XpNothing": "Nothing to award: choose characters and an amount.",
       "XpCardTitle": "XP awarded",
       "XpCardLine": "{name}: +{xp} XP",
+      "RequestLine": "{names} — vs {target}",
+      "RequestLineEdge": "{names} — vs {target}, {edge}",
       "Who": "Who",
       "AllPcs": "All",
       "Edge": "Edge",
@@ -1201,7 +1216,10 @@
       "Formats": "One row per line. Ranges like \"01-05\" or \"7.\" are kept; plain lines are numbered in order. Careers: \"Name: item, item, item\" gives starting items. Link a document with @UUID[…]{Name}.",
       "Go": "Import",
       "NoRows": "Nothing to import.",
-      "Done": "Imported {n} rows into {name}.",
+      "Done": {
+        "one": "Imported {n} row into {name}.",
+        "other": "Imported {n} rows into {name}."
+      },
       "Failed": "Importing into {name} failed, and the table was left as it was. See the browser console.",
       "Unlinked": "Rows whose @UUID link named no document were imported as plain text: {n}."
     },
@@ -1271,6 +1289,67 @@
     },
 
     "Art": {
+      "Folder": {
+        "animals": "Animals",
+        "aqua": "Aqua",
+        "armor": "Armor",
+        "bags": "Bags",
+        "beast": "Beast",
+        "birds": "Birds",
+        "blade": "Blade",
+        "boards": "Boards",
+        "body": "Body",
+        "book": "Book",
+        "bottles": "Bottles",
+        "brute": "Brute",
+        "celtic": "Celtic",
+        "clothing": "Clothing",
+        "coldblooded": "Cold-blooded",
+        "creatures": "Creatures",
+        "demonic": "Demonic",
+        "eye": "Eye",
+        "fairy": "Fairy",
+        "fire": "Fire",
+        "fish": "Fish",
+        "flag": "Flag",
+        "food": "Food",
+        "glass": "Glass",
+        "greek-roman": "Greek and Roman",
+        "green": "Green",
+        "heads": "Heads",
+        "horn": "Horn",
+        "human-npcs-for-itmod": "Human NPCs",
+        "humanoid": "Humanoid",
+        "insect": "Insect",
+        "insects": "Insects",
+        "kettlewright-portraits": "Kettlewright Portraits",
+        "large": "Large",
+        "lock": "Lock",
+        "mammals": "Mammals",
+        "masks": "Masks",
+        "metal": "Metal",
+        "monster": "Monster",
+        "mouth": "Mouth",
+        "other": "Other",
+        "pirate": "Pirate",
+        "portraits": "Portraits",
+        "portraits-monsters": "Monster Portraits",
+        "reptiles": "Reptiles",
+        "shields": "Shields",
+        "skull": "Skull",
+        "smoke": "Smoke",
+        "sounds": "Sounds",
+        "spike": "Spike",
+        "statues": "Statues",
+        "stone": "Stone",
+        "tokens": "Tokens",
+        "tokens-monsters": "Monster Tokens",
+        "tools": "Tools",
+        "undead": "Undead",
+        "vehicles": "Vehicles",
+        "weapons": "Weapons",
+        "wings": "Wings"
+      },
       "Roll": "Roll a random portrait",
       "ChooseFor": "Portrait: {name}",
       "Back": "Back",
@@ -1299,6 +1378,7 @@
       "AbilityBudget": "At level {level} a knave has {max} ability points in all; {n} were left to place.",
       "AbilityCap": "At level {level} no ability can be above {cap}.",
       "CareersLocked": "Careers change only at level 1, in Char Gen Mode (the Game Master can always change them).",
+      "CareersCharactersOnly": "Only a character takes a career. An NPC's abilities and gear are set on its sheet.",
       "FieldLocked": "That needs Char Gen Mode on (and, for level and XP, the Game Master's permission).",
       "GmOnlyField": "Only the Game Master changes that: whom an NPC belongs to, and an animal's or vehicle's slots, crew, speed and role.",
       "CreationClosed": "The Game Master has turned off character creation.",
@@ -1312,7 +1392,10 @@
       "MarketplaceClosed": "The marketplace is closed.",
       "NoPayer": "No knave of yours pays for {name}: Buy needs the knave it belongs to.",
       "MarketplaceEmpty": "The marketplace has nothing for sale.",
-      "NotEnoughCoins": "{name} costs {cost} coins.",
+      "NotEnoughCoins": {
+        "one": "{name} costs {n} coin.",
+        "other": "{name} costs {n} coins."
+      },
       "Overburdened": "{name} is carrying more than they have slots for.",
       "NoCareers": "No careers found. Import the Careers table or create career items.",
       "NotEnoughXp": "Not enough XP for the next level yet.",
@@ -1572,7 +1655,19 @@
       "Spellbooks": "Spellbooks",
       "Scrolls": "Spell Scrolls",
       "ScrollName": "Scroll of {name}",
-      "Done": "Spell items: {books} spellbooks and {scrolls} scrolls in Spells (from your rulebook); {kept} kept as you left them."
+      "Done": "Spell items in Spells (from your rulebook): {books} and {scrolls}; {kept}.",
+      "BooksMade": {
+        "one": "{n} spellbook",
+        "other": "{n} spellbooks"
+      },
+      "ScrollsMade": {
+        "one": "{n} scroll",
+        "other": "{n} scrolls"
+      },
+      "KeptCount": {
+        "one": "{n} kept as you left it",
+        "other": "{n} kept as you left them"
+      }
     },
     "RulebookTables": {
       "Title": "Tables from your rulebook",
@@ -1636,7 +1731,7 @@
       "Knave2eHeading": "Knave: Second Edition Third Party License",
       "AiHeading": "AI disclosure",
       "NoAiArt": "No AI art.",
-      "NoAiArtBody": "Base Knavery ships with more than 2,900 human-made art assets (portraits, tokens and icons) and will never use AI-generated art.",
+      "NoAiArtBody": "Base Knavery ships with more than 2,600 human-made art assets (portraits, tokens and icons) and will never use AI-generated art.",
       "NoAiText": "No AI game text.",
       "NoAiTextBody": "No spell, item or monster description was written by AI.",
       "AiCode": "Base Knavery's code is written with the help of an AI coding assistant.",

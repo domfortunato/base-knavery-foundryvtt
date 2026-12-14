@@ -79,6 +79,9 @@ export const rollSpell = async () => {
 /* -------------------------------------------- */
 
 export class SpellGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
+  /** True while Add spellbook writes, so a double click adds one book (review #4). */
+  #adding = false;
+
   static DEFAULT_OPTIONS = {
     tag: "form",
     classes: ["knavery", "knavery-spell-gen"],
@@ -147,6 +150,16 @@ export class SpellGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** Put the spell in the character's inventory as a spellbook and say so in chat. */
   static async #onAddBook() {
+    if (this.#adding) return;
+    this.#adding = true;
+    try {
+      await this.#addBook();
+    } finally {
+      this.#adding = false;
+    }
+  }
+
+  async #addBook() {
     const name = String(this.element.querySelector('input[name="spellName"]')?.value ?? "").trim().slice(0, 120);
     if (!name || !this.actor?.isOwner) return;
     await this.actor.createEmbeddedDocuments("Item", [{

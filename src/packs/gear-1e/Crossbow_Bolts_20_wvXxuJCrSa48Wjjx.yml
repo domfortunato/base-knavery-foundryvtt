@@ -12,7 +12,7 @@ system:
   quantity: 20
   bundle: 20
   cost: 5
-  description: '<p>Twenty bolts for a crossbow, a slot''s worth. This system''s addition to the shop, not part of Knave 1e, whose price list sells arrows only: priced like the arrows, a house price.</p>'
+  description: '<p>Not in Knave 1e: this system''s addition, priced like the arrows.</p>'
 effects: []
 flags:
   base-knavery:

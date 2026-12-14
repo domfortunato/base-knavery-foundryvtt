@@ -222,7 +222,7 @@ const npcOptions = async (kind) => {
     position: { width: 480 },
     content,
     buttons: [
-      { action: "back", label: "KNAVERY.Npc.Back", icon: "fas fa-arrow-left", callback: () => "back" },
+      { action: "back", label: "KNAVERY.Npc.Back", icon: "fas fa-arrow-left", type: "button", callback: () => "back" },
       { action: "create", label: "KNAVERY.Npc.Create", icon: "fas fa-check", default: true, callback: read },
     ],
     rejectClose: false,

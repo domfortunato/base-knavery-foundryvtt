@@ -433,12 +433,12 @@ export const buildCharacter = async ({ level = 1, abilities = null, rolled = nul
   } else if (placed) {
     values = { ...placed };
     notes.push(F("KNAVERY.Gen.AbilityPoints", {
-      list: listOf(ABILITIES.filter((k) => placed[k]).map((k) => `${L(`KNAVERY.AbilityShort.${k}`)} ${placed[k]}`)),
+      list: listOf(ABILITIES.filter((k) => placed[k]).map((k) => F("KNAVERY.AbilityValue", { ability: L(`KNAVERY.AbilityShort.${k}`), value: placed[k] }))),
     }));
   } else {
     const rolled = await rollAbilities();
     values = rolled.values;
-    notes.push(F("KNAVERY.Gen.AbilityRoll", { faces: rolled.faces.join(", ") }));
+    notes.push(F("KNAVERY.Gen.AbilityRoll", { faces: listOf(rolled.faces) }));
   }
   // One spellbook per point of INT the character STARTS with: a point of INT
   // gained at a later level brings no book. Knave 1e starts without one (p1).
@@ -568,6 +568,8 @@ const applyBuilt = async (actor, built) => {
       acOverride: null,
       features: foundry.data.operators.ForcedReplacement.create({}),
     },
+    // Rolled again, it is built for the edition the world plays now: the footer's "1e sheet" / "2e sheet" (review #4).
+    [`flags.${FLAG_SCOPE}.builtFor`]: buildEdition(),
   }, { knNoLog: true, knCreation: true });
   for (const c of built.careers) await addCareer(actor, c, { grantItems: true, knNoLog: true });
   if (built.items.length) await actor.addItems(built.items, { knNoLog: true });

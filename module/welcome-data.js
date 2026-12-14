@@ -11,8 +11,8 @@
 export const CC_BY_URL = "https://creativecommons.org/licenses/by/4.0/";
 
 /**
- * The art that ships, for the folded Art licensing: every piece is human-made (2,949 image files in
- * art/ and icons/ at 0.2.0, so "more than 2,900"), and the system will never use AI-generated art.
+ * The art that ships, for the folded Art licensing: every piece is human-made (2,679 image files in
+ * art/ and icons/ at 1.0.0, after 288 off-genre icons left on 2026-12-13, so "more than 2,600"), and the system will never use AI-generated art.
  */
 export const ART_CREDITS = [
   { name: "Lemurs Portraits", by: "Jon Aspeheim", url: "https://jonaspeheim.itch.io/lemurs-portraits", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/" },

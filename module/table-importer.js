@@ -15,7 +15,7 @@
 import { FLAG_SCOPE, MARKET_PREFIX, SYSTEM_TABLE_NAMES } from "./config.js";
 import { keyOf, tableLabel } from "./keys.js";
 import { canReadRulebook, hasRulebook, openRulebook, tablePage } from "./rulebook.js";
-import { esc, F, L } from "./i18n.js";
+import { esc, F, L, num, pluralKey } from "./i18n.js";
 
 const knownNames = () => [
   ...SYSTEM_TABLE_NAMES,
@@ -164,7 +164,15 @@ export const openTableImporter = async (name = "") => {
       },
     }],
     rejectClose: false,
-    render: (_event, dialog) => bindBookHint(dialog.element),
+    render: (_event, dialog) => {
+      bindBookHint(dialog.element);
+      // Import waits for a table name: a blank one used to close the window with nothing done (review #4).
+      const input = dialog.element.querySelector('input[name="table"]');
+      const go = dialog.element.querySelector('button[data-action="import"]');
+      const gate = () => { if (go) go.disabled = !input?.value.trim(); };
+      input?.addEventListener("input", gate);
+      gate();
+    },
   });
   if (!data?.name) return;
   const rows = parseRows(data.rows);
@@ -177,7 +185,7 @@ export const openTableImporter = async (name = "") => {
     console.error("Base Knavery | table import failed", err);
     return ui.notifications.error("KNAVERY.Import.Failed", { format: { name: data.name } });
   }
-  ui.notifications.info("KNAVERY.Import.Done", { format: { n: rows.length, name: table.name } });
+  ui.notifications.info(pluralKey("KNAVERY.Import.Done", rows.length), { format: { n: num(rows.length), name: table.name } });
   if (report.unlinked) ui.notifications.warn("KNAVERY.Import.Unlinked", { format: { n: report.unlinked } });
   foundry.applications.instances.get("knavery-gm-dashboard")?.render();
   return table;

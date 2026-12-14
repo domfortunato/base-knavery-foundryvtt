@@ -7,7 +7,7 @@
  *   fatigue    1 damage to each party member who isn't resting (the GM unticks the
  *              ones who will rest); ignored while the party rests
  *   burn       every lit torch burns out: one torch of the stack is used up
- *   depletion  a d6 for each ration; on a 1 it has gone bad
+ *   depletion  a d6 for each ration; a 1 spoils it
  *   travel     each watch of travel after the third in a day: 1 direct damage
  *              unless a CON check is passed (a note on the card; the GM asks)
  *

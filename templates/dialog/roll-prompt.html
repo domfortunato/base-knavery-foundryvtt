@@ -35,7 +35,7 @@
       <input type="radio" name="weapon" value="{{this.id}}" {{checked this.checked}} />
       <strong>{{this.name}}</strong>
       {{#if this.both}}<span class="knavery-item-tag">{{this.both.melee}} · {{this.both.ranged}}</span>
-      {{else}}<span class="knavery-item-tag">{{this.kind}} {{this.ability}} {{this.bonus}}</span>{{/if}}
+      {{else}}<span class="knavery-item-tag">{{localize "KNAVERY.AttackWay" kind=this.kind ability=this.ability bonus=this.bonus}}</span>{{/if}}
       <span class="knavery-item-tag">{{this.damage}}</span>
       {{#if this.range}}<span class="knavery-item-tag">{{this.range}}</span>{{/if}}
       {{#if this.broken}}<span class="knavery-item-tag broken-tag">{{localize "KNAVERY.Broken"}}</span>{{/if}}

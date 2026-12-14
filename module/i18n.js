@@ -29,6 +29,15 @@ export const P = (key, count, data = {}) => {
   return game.i18n.format(id, { n: typeof count === "number" ? num(count) : count, ...data });
 };
 
+/**
+ * The plural form's key for `count`, for a notification that passes `{format}` so core escapes the values: pass
+ * `n` in the format yourself (`num(count)`).
+ */
+export const pluralKey = (key, count) => {
+  const form = game.i18n.pluralRules.select(Math.abs(Number(count) || 0));
+  return game.i18n.has(`${key}.${form}`) ? `${key}.${form}` : `${key}.other`;
+};
+
 /** A list in the user's language: "a, b and c" (or "a, b or c" with type "disjunction"). */
 export const listOf = (items, type = "conjunction") => game.i18n.getListFormatter({ type }).format([...items].map(String));
 

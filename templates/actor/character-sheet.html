@@ -196,7 +196,7 @@
         <span class="summary-item {{#if overburdened}}peril{{/if}}" data-tooltip="KNAVERY.SlotsTip"><i class="fas fa-weight-hanging"></i>{{localize "KNAVERY.SlotsUsed" used=slotsUsed max=slotsMax}}</span>
         {{#if system.spellCap}}<span class="summary-item" data-tooltip="KNAVERY.SpellsLeftTip"><i class="fas fa-book"></i>{{localize "KNAVERY.SpellsLeft" n=spellsLeft max=system.spellsPerDay}}</span>{{/if}}
         {{#if blessings}}<span class="summary-item summary-blessings {{#if blessings.over}}peril{{/if}}" data-tooltip="KNAVERY.Blessing.CountTip"><i class="fas fa-ankh"></i>{{localize "KNAVERY.Blessing.Count" n=(knNum blessings.n) max=(knNum blessings.max)}}</span>{{/if}}
-        <span class="summary-item summary-coins" data-tooltip="KNAVERY.CoinsTip"><i class="fas fa-coins"></i>{{knPlural "KNAVERY.CoinsCount" system.coins}}{{#if coinsTakeSlots}} · {{knPlural "KNAVERY.NSlots" system.coinSlots}}{{/if}}</span>
+        <span class="summary-item summary-coins" data-tooltip="KNAVERY.CoinsTip"><i class="fas fa-coins"></i>{{knPlural "KNAVERY.CoinsCount" system.coins}}{{#if coinsTakeSlots}}{{localize "KNAVERY.Separator"}}{{knPlural "KNAVERY.NSlots" system.coinSlots}}{{/if}}</span>
         {{#if usesWounds}}<span class="summary-item {{#if woundPeril}}peril{{/if}}" data-tooltip="KNAVERY.WoundsTip"><i class="fas fa-heart-crack"></i>{{localize "KNAVERY.WoundSlots" n=system.wounds}}</span>{{/if}}
       </div>
       {{#if withYou.length}}

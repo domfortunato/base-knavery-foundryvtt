@@ -23,7 +23,7 @@ import { usesPrices1e } from "./rules.js";
 import { findTablesByPrefix, isPlaceholder, plainText, resultText } from "./compendium.js";
 import { slotsForItem } from "./documents/actor.js";
 import { isCarrier, requestLeadOut } from "./transport.js";
-import { esc, F, L, P } from "./i18n.js";
+import { esc, F, L, num, P, pluralKey } from "./i18n.js";
 
 const { DialogV2 } = foundry.applications.api;
 const AISLE_ORDER = ["Weapons", "Armor", "Gear", "Food", "Animals & Transport", "Clothing", "Lodging & Meals", "Buildings"];
@@ -162,7 +162,7 @@ const acquire = async (actor, data, pay, { service = false } = {}) => {
   const cost = Math.max(0, Math.ceil(Number(data.system.cost) || 0));
   const coins = payer?._source.system.coins ?? 0;
   if (pay && coins < cost) {
-    ui.notifications.warn("KNAVERY.Notify.NotEnoughCoins", { format: { name: data.name, cost } });
+    ui.notifications.warn(pluralKey("KNAVERY.Notify.NotEnoughCoins", cost), { format: { name: data.name, n: num(cost) } });
     return false;
   }
   // The coins go first: an item handed over before a payment that then failed
@@ -176,8 +176,8 @@ const acquire = async (actor, data, pay, { service = false } = {}) => {
     throw err;
   }
   if (pay) {
-    const said = payer === actor ? F("KNAVERY.Market.Bought", { name: data.name, cost })
-      : F("KNAVERY.Market.BoughtFor", { name: data.name, npc: actor.name, cost });
+    const said = payer === actor ? P("KNAVERY.Market.Bought", cost, { name: data.name })
+      : P("KNAVERY.Market.BoughtFor", cost, { name: data.name, npc: actor.name });
     await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: payer }),
       content: `<p class="knavery-market-note"><i class="fas fa-store"></i> ${esc(said)}</p>`,

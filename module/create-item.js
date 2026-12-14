@@ -18,7 +18,7 @@ import { rangedAbility, usesPrices1e, usesQuality } from "./rules.js";
 import { drawFrom, inTableGroup } from "./compendium.js";
 import { FORMULA_TABLE, SLOT_TABLES, missingTables, rollSpell } from "./spell-generator.js";
 import { aisleName, marketPrefix, nextRow, renumberAisle } from "./marketplace.js";
-import { ammoField } from "./ammo.js";
+import { ammoField, ammoStored } from "./ammo.js";
 import { esc, F, L, listOf } from "./i18n.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -183,7 +183,7 @@ export const itemDataFor = (data) => {
       // "both", a "Melee or ranged" weapon (user, 2026-12-13), is priced on the melee line and shoots no ammo.
       attackType: ["ranged", "both"].includes(data.attackType) ? data.attackType : "melee", range: String(data.range ?? "").trim(),
       // What a ranged weapon shoots (ammo.js): a kind's key or the name of the GM's own ammo; melee shoots nothing.
-      ammoType: data.attackType === "ranged" ? String(data.ammoType ?? "").trim().slice(0, 60) : "",
+      ammoType: data.attackType === "ranged" ? ammoStored(data.ammoType) : "",
     });
   }
   if (K.type === "armor") {

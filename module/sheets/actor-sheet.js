@@ -99,16 +99,20 @@ export const acOverrideFor = (next, { acDerived = 0, acOverride = null } = {}) =
   return write === (acOverride ?? null) ? undefined : write;
 };
 
-/** One AC change at a time for each actor, each reading the actor in its own turn (Pumpkin Coach's armorQueue). */
-const acJobs = new Map();
-const acQueue = (actor, job) => {
-  const key = actor.uuid;
-  const run = (acJobs.get(key) ?? Promise.resolve()).then(job, job);
-  const clear = () => { if (acJobs.get(key) === run) acJobs.delete(key); };
-  acJobs.set(key, run);
+/**
+ * One step at a time for each document, each reading the document in its own turn (Pumpkin Coach's armorQueue), so
+ * quick clicks on a stepper all count: AC, HP, wounds, a stack's + and −, a feature's track (review #4).
+ */
+const stepJobs = new Map();
+const stepQueue = (doc, job) => {
+  const key = doc.uuid;
+  const run = (stepJobs.get(key) ?? Promise.resolve()).then(job, job);
+  const clear = () => { if (stepJobs.get(key) === run) stepJobs.delete(key); };
+  stepJobs.set(key, run);
   run.then(clear, clear);
   return run;
 };
+const acQueue = stepQueue;
 
 /** The writes that take `item` out of its shared slot `list`, and the last item left with it. */
 const leaveSlot = (item, list) => {
@@ -173,6 +177,18 @@ const mayRandomize = (fn) => function (event, target) {
     return undefined;
   }
   return fn.call(this, event, target);
+};
+
+/**
+ * An NPC's Employer / Belongs to choices: the player characters and the one already chosen. A chosen knave since
+ * deleted stays a choice, so a GM's edit elsewhere on the sheet does not clear the link (review #4).
+ */
+const employerChoices = (actor) => {
+  const chosen = actor._source.system.employer;
+  const list = game.actors.filter((a) => a.type === "character" && (a.hasPlayerOwner || a.id === chosen))
+    .map((a) => ({ id: a.id, name: a.name, selected: a.id === chosen }));
+  if (chosen && !game.actors.has(chosen)) list.push({ id: chosen, name: L("KNAVERY.Npc.GoneKnave"), selected: true });
+  return list;
 };
 
 /** A character sheet's width. NPCs keep DEFAULT_OPTIONS' 640. */
@@ -696,9 +712,7 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
         .map((r) => ({ value: r, label: L(`KNAVERY.Role.${r}`) })),
       // A hireling's employer (hirelings.js pays the wage from them), an animal's or vehicle's knave: the player
       // characters, and the one already chosen. Only the GM changes it (edit-gates.js); players see it disabled.
-      employers: isChar ? [] : game.actors.filter((a) => a.type === "character"
-        && (a.hasPlayerOwner || a.id === actor._source.system.employer))
-        .map((a) => ({ id: a.id, name: a.name, selected: a.id === actor._source.system.employer })),
+      employers: isChar ? [] : employerChoices(actor),
       // Every NPC that is not an animal or vehicle shows its link to a knave, named for its role (Create NPC assigns
       // any kind, user 2026-12-13): a hireling's Employer, a companion's Companion of, anyone else's Assigned to.
       employerLabel: ({ hireling: "KNAVERY.Employer", companion: "KNAVERY.Npc.CompanionOf" })[s.role] ?? "KNAVERY.Npc.AssignedTo",
@@ -786,8 +800,10 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
     root.querySelector(".ac-input:not([name])")?.addEventListener("change", async (ev) => {
       const v = ev.currentTarget.value.trim();
       const n = Number(v);
+      // Never below 0, as the steps (review #4).
+      const ac = Number.isFinite(n) ? Math.max(0, Math.floor(n)) : null;
       await acQueue(this.actor, () => this.actor.update({
-        "system.acOverride": v === "" || !Number.isFinite(n) || n === this.actor.system.acDerived ? null : Math.floor(n),
+        "system.acOverride": v === "" || ac === null || ac === this.actor.system.acDerived ? null : ac,
       }));
     });
     this.#countBackstory(root);
@@ -877,6 +893,11 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
     if (item.parent === this.actor) return super._onDropItem(event, item);
     // A dropped career passes the same gates as the sheet's career buttons (review #2).
     if (item.type === "career") {
+      // Only a character takes a career: an NPC's sheet has no careers block to show or remove it (review #4).
+      if (this.actor.type !== "character") {
+        ui.notifications.warn("KNAVERY.Notify.CareersCharactersOnly", { localize: true });
+        return null;
+      }
       if (!mayEditCareers(this.actor)) {
         ui.notifications.warn("KNAVERY.Notify.CareersLocked", { localize: true });
         return null;
@@ -885,9 +906,10 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
       await addCareer(this.actor, item);
       return null;
     }
-    // A move between two sheets this user owns: create here, delete there.
+    // A move between two sheets this user owns: create here, delete there. A compendium's actor is a source, never
+    // emptied by a drag (review #4).
     const result = await super._onDropItem(event, item);
-    if (result && item.parent instanceof Actor && item.parent !== this.actor && item.parent.isOwner) {
+    if (result && item.parent instanceof Actor && item.parent !== this.actor && item.parent.isOwner && !item.parent.pack) {
       await item.delete();
     }
     return result;
@@ -1034,10 +1056,13 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
   static async #onFeatureTrack(_event, target) {
     const path = target.dataset.path;
     const i = Number(target.dataset.i);
-    // The same fallback the pips are drawn with: an unclicked track reads its initial value.
-    const stored = foundry.utils.getProperty(this.actor, path);
-    const now = Number(stored ?? target.dataset.initial) || 0;
-    await this.actor.update({ [path]: now === i ? i - 1 : i });
+    const initial = target.dataset.initial;
+    await stepQueue(this.actor, () => {
+      // The same fallback the pips are drawn with: an unclicked track reads its initial value.
+      const stored = foundry.utils.getProperty(this.actor, path);
+      const now = Number(stored ?? initial) || 0;
+      return this.actor.update({ [path]: now === i ? i - 1 : i });
+    });
   }
 
   static async #onRollFeatureDie(_event, target) {
@@ -1087,9 +1112,9 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
   }
 
   /**
-   * Rest for the night, by Knave 2e p12: HP back to max only after two watches
-   * of sleep and a meal; a safe haven also heals one wound. Spellbooks are
-   * ready again either way (a new day).
+   * Rest for the night, by Knave 2e p12: max HP needs both watches slept and
+   * supper eaten; a safe haven also heals one wound. Spellbooks are ready again
+   * either way (a new day).
    */
   static async #onRest() {
     const idp = foundry.utils.randomID(); // ids unique to this window
@@ -1127,19 +1152,24 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
   }
 
   static async #onHealWound() {
-    await this.actor.healWound();
+    await stepQueue(this.actor, () => this.actor.healWound());
   }
 
   /** The HP bar's + and −: one point, between 0 (Knave 1e: -1, dead) and max. A manual step never spills into wounds. */
   static async #onHpStep(_event, target) {
-    const { value, max } = this.actor.system.hp;
-    const floor = this.actor.type === "character" && !usesWounds() ? -1 : 0;
-    const next = Math.max(floor, Math.min(max, value + (target.dataset.action === "hpUp" ? 1 : -1)));
-    if (next !== value) await this.actor.update({ "system.hp.value": next });
+    const step = target.dataset.action === "hpUp" ? 1 : -1;
+    await stepQueue(this.actor, () => {
+      const { value, max } = this.actor.system.hp;
+      const floor = this.actor.type === "character" && !usesWounds() ? -1 : 0;
+      const next = Math.max(floor, Math.min(max, value + step));
+      return next === value ? null : this.actor.update({ "system.hp.value": next });
+    });
   }
 
   static async #onAddWound() {
-    await this.actor.update({ "system.wounds": Math.min(this.actor.system.slotsMax, this.actor.system.wounds + 1) });
+    await stepQueue(this.actor, () => this.actor.update({
+      "system.wounds": Math.min(this.actor.system.slotsMax, this.actor.system.wounds + 1),
+    }));
   }
 
   static async #onLevelUp() {
@@ -1192,7 +1222,8 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
       window: { title: L("KNAVERY.DeleteItem") },
       content: `<p>${F("KNAVERY.DeleteItemConfirm", { name: foundry.utils.escapeHTML(item.name) })}</p>`,
     });
-    if (ok) await item.delete();
+    // Two confirms open on one row: the second finds it gone.
+    if (ok && this.actor.items.has(item.id)) await item.delete();
   }
 
   static async #onItemToggleEquipped(_event, target) {
@@ -1236,6 +1267,13 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
    * outside the slot leaves it for a slot of its own.
    */
   async _onSortItem(event, item) {
+    // Core sorts by the stored sort, but the sheet draws a shared slot's items together under its first: when the two
+    // orders differ, number the rows as drawn first, so the drop lands where the user let go (review #4).
+    const drawn = this.actor.inventory;
+    if (drawn.some((it, i) => i > 0 && (it.sort ?? 0) <= (drawn[i - 1].sort ?? 0))) {
+      await this.actor.updateEmbeddedDocuments("Item",
+        drawn.map((it, i) => ({ _id: it.id, sort: (i + 1) * CONST.SORT_INTEGER_DENSITY })), { knNoLog: true });
+    }
     const before = slotGroups(this.actor.inventory);
     const key = sharedSlotOf(item, before);
     const target = this.actor.items.get(event.target?.closest?.("[data-item-id]")?.dataset.itemId);
@@ -1260,15 +1298,21 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
 
   static async #onItemAddQty(_event, target) {
     const item = this.#itemFrom(target);
-    if (item) await item.update({ "system.quantity": (item.system.quantity ?? 1) + 1 });
+    if (item) await stepQueue(item, () => item.update({ "system.quantity": (item.system.quantity ?? 1) + 1 }));
   }
 
   static async #onItemRemoveQty(_event, target) {
     const item = this.#itemFrom(target);
     if (!item) return;
-    const q = (item.system.quantity ?? 1) - 1;
-    if (q <= 0) return KnaveryActorSheet.#onItemDelete.call(this, _event, target);
-    await item.update({ "system.quantity": q });
+    let last = false;
+    await stepQueue(item, () => {
+      // Gone already (an earlier click deleted it), or the last one: the delete asks first.
+      if (!item.parent?.items.has(item.id)) return null;
+      const q = (item.system.quantity ?? 1) - 1;
+      if (q <= 0) { last = true; return null; }
+      return item.update({ "system.quantity": q });
+    });
+    if (last) return KnaveryActorSheet.#onItemDelete.call(this, _event, target);
   }
 
   static #onItemDescription(_event, target) {

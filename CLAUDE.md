@@ -255,7 +255,9 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   - `duty.js` (2026-12-12): one tab of each user does the once-only jobs. GM jobs check `isDutyGM()` (in socket
     handlers `await whenDutyGM()`), never `game.user.isActiveGM`; a user's own socket jobs (an item offer's giver
     side) `whenDutyTab()`. A Web Lock on a secure page, else a localStorage lease with a BroadcastChannel ping.
-    Change-log cards come from the tab that made the change (`knaveryTab` in the operation, `change-log.js`).
+    Change-log cards come from the tab that made the change (`knaveryTab` in the operation, `change-log.js`), and
+    are whispered to the actor's owners and the GMs, never its observers (user, 2026-12-13, review #4: every new
+    character is Observer for everyone).
     Probe `e2e-tabs.mjs`
 - `css/knavery.css`: Air Bladder's stylesheet renamed (`cairn`→`knavery`,
   `--ab-`→`--kn-`), plus a Base Knavery section at the end. Colours only
@@ -418,7 +420,8 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   - A new character is Friendly and Observer for everyone (other players read its sheet; its rolls are
     the owner's only, `ROLL_ACTIONS`); a world's Limited characters were raised to Observer once.
   - Creation ends with Char Gen Mode off (Blank Sheet too; Roll Character leaves it as it is).
-  - Level Up needs only the XP, not Char Gen Mode.
+  - Level Up needs only the XP, not Char Gen Mode. Its Level Up with nothing ticked warns ("Choose 3 different
+    abilities, or press Random"); only the Random button picks at random (user, 2026-12-13, review #4).
   - One starting level for every new character, on the dashboard's Toggles page (setting key
     `min-creation-level`, kept for old worlds; the highest-level setting is gone).
   - A character carrying a lit light shows a flame on its thumb-tab rail, to the Inventory page.
@@ -550,8 +553,10 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     in every world and can be turned off in Configure Rules (Configure Homebrew Rules since 2026-12-13). NPCs shoot freely. With ruling 4: arrows must be on the
     knave to be shot (a mule's never count).
   - Knave 1e ammo (ruling 7): the 1e shop adds Sling Stones (20) and Crossbow Bolts (20) beside Arrows (20), priced
-    like Arrows (20) at 5 copper (a house price: Knave 1e prices neither); each one's description says it is this
-    project's addition, not Knave 1e's.
+    like Arrows (20) at 5 copper (a house price: Knave 1e prices neither); each one's description is a bare notice,
+    a credit line and nothing more: "Not in Knave 1e: this system's addition, priced like the arrows." (user,
+    2026-12-13, review #4, "Bare notice only"; the AI disclosure stays as it is). LICENSE.txt and the Market 1e
+    Weapons aisle's description list them, with the Dagger and Spear, among the changes (CC BY).
   - From the approved B5 plan (2026-12-12), around rulings 6 and 7: a weapon's Ammo field (`system.ammoType`) names
     what it shoots; shipped, both Bows arrows, both Slings sling stones, the 1e Crossbow bolts, and shipped Arrows,
     Sling Stones and bolts carry a kind (so the 2e Sling Stones gained one). A stack matches by its kind, else by its

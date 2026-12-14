@@ -204,8 +204,15 @@ const speakerFor = (actor) => (actor?.token
   ? ChatMessage.getSpeaker({ token: actor.token })
   : ChatMessage.getSpeaker({ actor }));
 
-/** The chat visibility the user picked in the chat controls. */
-export const currentMessageMode = () => game.settings.get("core", "messageMode");
+/**
+ * The chat visibility the user picked in the chat controls, for a card. "In character" is a way of speaking: core
+ * styles such a message IC and shows its whole content in a speech bubble over the token (review #4), so a card goes
+ * out public instead.
+ */
+export const currentMessageMode = () => {
+  const mode = game.settings.get("core", "messageMode");
+  return mode === "ic" ? "public" : mode;
+};
 
 /** Is `formula` a dice formula Foundry can roll? */
 export const isRollable = (formula) => !!formula && foundry.dice.Roll.validate(String(formula));
@@ -382,7 +389,7 @@ export const attackRow = (actor, w) => {
     return { kind: L(mode === "ranged" ? "KNAVERY.Ranged" : "KNAVERY.Melee"), ability: L(`KNAVERY.AbilityShort.${ability}`), bonus: bonus >= 0 ? `+${bonus}` : `${bonus}` };
   };
   const main = way(attackModeOf(w));
-  const text = (x) => `${x.kind} ${x.ability} ${x.bonus}`;
+  const text = (x) => F("KNAVERY.AttackWay", x);
   // A "Melee or ranged" weapon names both ways: "Melee STR +2", "Ranged WIS +0".
   const both = w.system.attackType === "both" ? { melee: text(way("melee")), ranged: text(way("ranged")), mode: lastMode.get(w.uuid) ?? "melee" } : null;
   return {
@@ -576,6 +583,8 @@ export const rollDamage = async (actor, { formula, label = "", power = false, cr
  * and a level-less spell's L is the caster's level.
  */
 export const castSpell = async (actor, book) => {
+  // Only the caster's owner casts, from the caster's own book (review #4: the hotbar's game.knavery.rollItemMacro).
+  if (!actor?.isOwner || book?.parent !== actor) return null;
   const s = book.system;
   // A character's INT; a monster's level, when its stat block uses no abilities.
   const int = actor.abilityBonus("INT");
@@ -599,6 +608,8 @@ export const castSpell = async (actor, book) => {
     });
     if (chosen === null || chosen === undefined) return false;
     level = Math.min(int, Math.max(1, chosen || int));
+    // Cast from another window meanwhile, or gone (review #4).
+    if (!actor.items.has(book.id) || book.system.castToday) return false;
   }
   // The save: Knave 2e p21 (a check against 11 + level; halved, or ended by 10 over); Knave 1e p6 (INT vs the level).
   const saveLine = spellRule() === "book-per-day" ? F("KNAVERY.Spell.Save1e", { level }) : F("KNAVERY.Spell.Save2e", { target: 11 + level });
@@ -727,7 +738,7 @@ export const rollDieOfFate = async (actor) => {
 
 /** Morale: 2d6 at or under MRL holds. */
 export const rollMorale = async (actor, { rallied = false } = {}) => {
-  // Companions fight to the death for their employer (p59).
+  // Companions never break: they stand with their knave until they fall (p59).
   if (actor?.type === "npc" && actor.system.role === "companion") {
     ui.notifications.info("KNAVERY.MoraleTest.Companion", { format: { name: actor.name } });
     return null;

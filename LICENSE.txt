@@ -43,7 +43,7 @@ Creative Commons Attribution 4.0 International License
 (https://creativecommons.org/licenses/by/4.0/).
 
 Its rules are set out in this system as Foundry automation and settings (the
-Knave 1e choices under Configure Rules): ability scores as the lowest of 3d6,
+Knave 1e choices under Configure Rules as Written): ability scores as the lowest of 3d6,
 the starting kit, death at below 0 HP, healing, spellbooks once a day,
 advancement and group initiative, item quality and critical hits, 100 coins to a
 slot, henchmen's daily wages, and XP for gold (a designer's note). Changes: they are adapted as automation and
@@ -55,8 +55,10 @@ Its price list (Item Costs) is in the Gear & Prices (Knave 1e) compendium and th
 slots, hands, damage, armor and quality; the henchmen and their wages are in Create
 NPC. Changes: each line of weapons ("Dagger, Cudgel, Sickle, Staff, etc.") is one item
 per weapon, defense is expressed as armor points, travel rations are named Rations,
-some names are reordered ("Rope (50 ft)", "Clothing (poor)"), and the beasts, carts
-and boats carry Knave 2e's capacities.
+some names are reordered ("Rope (50 ft)", "Clothing (poor)"), the beasts, carts
+and boats carry Knave 2e's capacities, the Dagger and the Spear are Melee or ranged,
+and Sling Stones (20) and Crossbow Bolts (20) are this system's additions, priced like
+the arrows.
 
 These tables in the tables compendium are from the same work:
   - the ten character traits (Physique, Face, Skin, Hair, Clothing, Virtue,

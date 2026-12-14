@@ -6,7 +6,7 @@ _id: 17D4mCCDd3utL7ds
 _key: '!tables!17D4mCCDd3utL7ds'
 name: 'Market 1e: Weapons'
 img: icons/svg/coins.svg
-description: <p>From <i>Knave</i> (first edition) by Ben Milton, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).</p>
+description: '<p>From <i>Knave</i> (first edition) by Ben Milton, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).</p><p>Changes: the Dagger and the Spear are Melee or ranged, and Sling Stones (20) and Crossbow Bolts (20) are this system''s additions, priced like the arrows.</p>'
 formula: 1d20
 replacement: true
 displayRoll: true

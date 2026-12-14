@@ -7,8 +7,8 @@
  *     arrays they are built from, imported from module/config.js rather than
  *     copied, so a new armor type or role without its key fails here.
  *   - TYPES.<Doc>.<type> exists for every sub-type in system.json documentTypes.
- *   - game.i18n.format("KEY", { … }) and {{localize "KEY" a=…}} pass every
- *     {placeholder} the string has (a missing one prints "undefined").
+ *   - game.i18n.format("KEY", { … }), ui.notifications.*("KEY", { format: { … } }) and {{localize "KEY" a=…}}
+ *     pass every {placeholder} the string has (a missing one prints "undefined").
  *   - The disclaimer is the same sentence in en.json, README.md and LICENSE.txt.
  *   - Plural keys (module/i18n.js P) are sections of plural forms with an `other`; one is used
  *     only through P("KEY", n …) or {{knPlural "KEY" n}} (localize would print the key).
@@ -52,12 +52,24 @@ for (const f of files) {
     if (m[0].endsWith(".")) continue;
     if (isPlural(key)) {
       const before = text.slice(Math.max(0, m.index - 12), m.index);
-      if (!/(\bP\(\s*"|knPlural\s+"|\? "|: ")$/.test(before)) problems.push(`${path.relative(root, f)}: ${key} is a plural; use P("${key}", n) or knPlural`);
+      if (!/(\bP\(\s*"|\bpluralKey\(\s*"|knPlural\s+"|\? "|: ")$/.test(before)) problems.push(`${path.relative(root, f)}: ${key} is a plural; use P("${key}", n) or knPlural`);
       continue;
     }
     if (!has(key)) missing.set(key, path.relative(root, f));
   }
 }
+
+/*
+ * Keys a module builds from its own list, read from its source (those modules need Foundry to import): the strings
+ * `item` matches inside the block `block` captures (review #4: these families went unchecked).
+ */
+const codeKeys = (file, block, item = /"(\w+)"/g) => {
+  const m = fs.readFileSync(path.join(root, file), "utf8").match(block);
+  if (!m) { problems.push(`${file}: the list i18n-check reads keys from is gone; update codeKeys`); return []; }
+  return [...m[1].matchAll(item)].map((x) => x[1]);
+};
+const NPC_KINDS = codeKeys("module/npc-generator.js", /const NPC_KINDS = \[([\s\S]*?)\];/, /kind: "(\w+)"/g);
+const HAZARD_IDS = codeKeys("module/gm-dashboard.js", /const hazardPresets = [\s\S]*?return \[([\s\S]*?)\]\.map/, /id: "(\w+)"/g);
 
 /* Dynamic keys, from the arrays the code builds them from */
 const { ABILITIES, ARMOR_TYPES, NPC_ROLES, FEATURE_TYPES, HAZARD_DICE, SAVE_CATEGORIES, LEVELS, TABLES, HIRELINGS, HENCHMEN_1E } = config;
@@ -79,7 +91,16 @@ const DYNAMIC = {
   "KNAVERY.Trait": Object.keys(TABLES.traits),
   "KNAVERY.Npc.Hireling": Object.keys(HIRELINGS),
   "KNAVERY.Npc.Henchman": Object.keys(HENCHMEN_1E),
-  "KNAVERY.Npc.Hint": ["monster", "person", "hireling", "companion"],
+  "KNAVERY.Npc.Hint": NPC_KINDS,
+  "KNAVERY.Npc.Kind": NPC_KINDS,
+  "KNAVERY.Carousing": ["village", "town", "city"],
+  "KNAVERY.SheetEdition": ["1e", "2e"],
+  "KNAVERY.SheetEditionTip": ["1e", "2e"],
+  "KNAVERY.RulesSwitch": codeKeys("module/rules.js", /\[((?:"\w+",?\s*)+)\]\s*\n\s*\.map\(\(k\) => `<li>/),
+  "KNAVERY.Dashboard.Hazards": HAZARD_IDS,
+  "KNAVERY.Dashboard.HazardNames": HAZARD_IDS,
+  "KNAVERY.Dashboard.Npc": codeKeys("module/gm-dashboard.js", /const QUICK_NPC = \[([\s\S]*?)\];/, /key: "(\w+)"/g),
+  "KNAVERY.Dashboard.Event": codeKeys("module/gm-dashboard.js", /const RANDOM_TABLES = \[([\s\S]*?)\];/, /key: "(\w+)"/g),
   "KNAVERY.RulebookSpells": ["Spellbooks", "Scrolls"],
   "KNAVERY.Roll": ["Advantage", "Disadvantage"],
   "KNAVERY.ItemKind": config.ITEM_KINDS,
@@ -119,6 +140,11 @@ for (const f of files) {
     if (!isPlural(m[1])) { problems.push(`${rel}: P() on ${m[1]}, which is not a plural section`); continue; }
     const given = new Set(["n", ...objectKeys(m[2] ?? "")]);
     for (const p of placeholders(m[1])) if (!given.has(p)) problems.push(`${rel}: ${m[1]} needs {${p}}`);
+  }
+  // ui.notifications.warn("KEY", { format: { a, b: … } }) and pluralKey("KEY", n) there (review #4): core formats it.
+  for (const m of text.matchAll(/notifications\.\w+\(\s*(?:pluralKey\(\s*)?"(KNAVERY\.[\w.]+)"[^"]*?\{\s*format:\s*\{([^{}]*)\}/g)) {
+    const given = new Set(objectKeys(m[2]));
+    for (const p of placeholders(m[1])) if (!given.has(p)) problems.push(`${rel}: ${m[1]} needs {${p}} in its format`);
   }
   // {{localize "KEY" a=…}} in templates
   for (const m of text.matchAll(/\{\{\s*localize\s+["'](KNAVERY\.[\w.]+)["']([^}]*)\}\}/g)) {

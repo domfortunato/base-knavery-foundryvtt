@@ -10,7 +10,7 @@ import { canRepair, hasQuality, qualityOf, repairAny, repairCost, repairsByQuali
 import { pickArt } from "../art.js";
 import { postItemCard } from "../rolls.js";
 import { isRelic } from "../relics.js";
-import { ammoField } from "../ammo.js";
+import { ammoField, ammoStored } from "../ammo.js";
 import { mayEditTransport } from "../edit-gates.js";
 import { enrichForSheet } from "../clean-html.js";
 import { L } from "../i18n.js";
@@ -138,6 +138,8 @@ export class KnaveryItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       const value = Math.max(0, Math.min(max, Math.floor(Number(left) || 0)));
       foundry.utils.setProperty(data, "system.wear", max - value);
     }
+    // The Ammo field shows a kind's name; it stores the kind's key (review #4), or the GM's own ammo as typed.
+    if (typeof data.system?.ammoType === "string") data.system.ammoType = ammoStored(data.system.ammoType);
     const f = data.system?.features;
     if (f && !Array.isArray(f)) data.system.features = Object.keys(f).sort((a, b) => a - b).map((k) => f[k]);
     return data;

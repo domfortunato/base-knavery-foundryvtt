@@ -23,7 +23,7 @@
   character, relayed damage, combat rounds, morale prompts, change-log cards). One tab of each user does them.
 - Fixed: rebuilding a table from your book could empty it if the write failed partway. The new rows are now written
   before the old ones are removed.
-- Fixed: changing only the spell rule in Configure Rules left each knave's daily spell limit as it was until the
+- Fixed: changing only the spell rule in Configure Rules as Written left each knave's daily spell limit as it was until the
   sheet was recomputed for another reason. It now updates at once.
 - Fixed: switching "Coins take slots" in Configure Inventory only redrew open sheets; every character and NPC kept
   counting its coins the old way. It now recomputes them at once.
@@ -128,7 +128,7 @@
   hireling's employer); an NPC that belongs to no one can only be given gear with the GM's free Take. An animal or
   vehicle bought onto an NPC stays a row there.
 - **Ranged attacks use up ammo**, a house rule of this system (neither book counts shots), on in every world and
-  switched off in Configure Rules. A bow shoots arrows, a sling sling stones, a crossbow bolts: the Attack window
+  switched off in Configure Homebrew Rules. A bow shoots arrows, a sling sling stones, a crossbow bolts: the Attack window
   shows how many the knave carries, each shot takes one from their own Inventory (never a mule's), and the card
   says how many are left. With none at hand the shot still goes, the card says so, and the GM rules. An emptied
   stack stays at ×0 so its + can bring arrows back. NPCs shoot freely. A ranged weapon's item sheet and Create Item
@@ -144,6 +144,44 @@
   mule or cart, if the resting player owns it, and the rest card names it. Treasure carried by any NPC in the Party
   folder (a mule, a porter) shows on the XP page's Treasure brought back once a knave who helped is ticked, and is
   shared out as the knaves' own. Arrows on a mule are never shot, and a relic loaded onto one is switched off.
+- Fixed, from a review of the whole system before 1.0.0:
+  - With the chat set to In character, every roll and item card floated over the token in a speech bubble holding
+    the whole card. Cards now go out public in that mode.
+  - Level Up, Sell, Wear armor and a spellbook's Cast could each be opened twice and done twice (two levels, paid
+    twice, two pieces worn). One window at a time now, and each checks again before it acts. Level Up with nothing
+    ticked warns instead of picking at random: Random is its own button.
+  - Create NPC: Enter in the second step's fields went Back instead of creating the NPC.
+  - A hotbar macro could cast from a spellbook on someone else's character. Casting, like attacking, is now the
+    owner's and the GM's only.
+  - A weapon's Ammo field showed a kind's internal name ("sling-stones") and stored a typed "Sling Stones" as your own
+    ammo. It now shows and offers the names, and stores the kind.
+  - A mule's owners did not follow when the GM changed who owns its knave. They do now.
+  - An NPC whose knave had been deleted lost its Employer or Belongs to at the GM's next edit of its sheet. It now
+    reads "A deleted character" until the GM chooses another.
+  - Change-log cards reached everyone who could read the actor's sheet, so with 1.0.0's Observer default every
+    player saw every other knave's coins and gear change. They now go to the actor's owners and the GMs.
+  - The XP page's Select all ticked the knaves without showing their treasure in Treasure brought back.
+  - A player's Rally for their hireling in a running fight failed after its window. It now works.
+  - Treasure already counted for XP stacked onto the same treasure not yet counted (and items of different prices
+    or kinds onto each other). They now keep their own rows.
+  - Roll Character on an existing sheet kept its old "1e sheet" or "2e sheet" mark. It now takes the world's current
+    edition.
+  - A career dropped on an NPC's sheet was added to it. It is now refused.
+  - Dragging an item from an actor in a compendium onto a sheet removed it from the compendium's actor.
+  - A negative AC typed on a sheet was kept. It is now 0, as with the − button.
+  - Quick clicks on the HP, wound and stack buttons, or a feature's track, could lose a click. Each now counts.
+  - The table importer closed with nothing done when the table name was blank. Import now waits for a name.
+  - The "more below" arrow missed a page turned without a redraw. It now looks again when a page turns.
+  - Dragging a row near a shared slot could land it in the wrong place.
+  - A player could mark someone else's requested roll as done from a forged chat card.
+  - A character left at -1 HP (a Knave 1e death after a switch to wounds) took an extra wound from the next hit.
+  - The welcome window, README and listing said "more than 2,900" art assets; 2,679 ship since the icon clean-up,
+    so they now say more than 2,600.
+  - Knave 1e's Sling Stones (20) and Crossbow Bolts (20) carry a one-line notice that they are this system's
+    additions, and LICENSE.txt and the Market 1e Weapons aisle list them, with the Dagger and Spear, among the
+    changes made to the first edition.
+  - Translators: a few more messages take plural forms ("1 coin", "1 row"), and several lines built from pieces
+    (the Party page's abilities, an item's quantity, the attack line) are now whole sentences in the language file.
 
 ## 0.4.4
 

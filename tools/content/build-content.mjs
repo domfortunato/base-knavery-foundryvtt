@@ -190,15 +190,13 @@ g1(gear1e.weapons, "Arrows (20)", 5, { img: GI("weapons", "heavy-arrow"), quanti
 g1(gear1e.weapons, "Quiver", 10, { icon: "sack" });
 // Ammo for the sling and the crossbow (user ruling 2026-12-12): this system's addition, not Knave 1e's, whose list
 // sells arrows only. The arrows' price and bundle, a house price. Last in the aisle, so its other rows keep their ids.
-const AMMO_1E_NOTE = "This system's addition to the shop, not part of Knave 1e, whose price list sells arrows only: "
-  + "priced like the arrows, a house price.";
+// The description is a bare notice, a credit line and nothing more (user, 2026-12-13, review #4).
+const AMMO_1E_NOTE = "<p>Not in Knave 1e: this system's addition, priced like the arrows.</p>";
 g1(gear1e.weapons, "Sling Stones (20)", 5, {
-  img: GI("stone", "stone-pile"), quantity: 20, bundle: 20,
-  description: `<p>Twenty stones for a sling, a slot's worth. ${AMMO_1E_NOTE}</p>`,
+  img: GI("stone", "stone-pile"), quantity: 20, bundle: 20, description: AMMO_1E_NOTE,
 });
 g1(gear1e.weapons, "Crossbow Bolts (20)", 5, {
-  img: GI("weapons", "arrowhead"), quantity: 20, bundle: 20,
-  description: `<p>Twenty bolts for a crossbow, a slot's worth. ${AMMO_1E_NOTE}</p>`,
+  img: GI("weapons", "arrowhead"), quantity: 20, bundle: 20, description: AMMO_1E_NOTE,
 });
 for (const [name, cost, extra] of [
   ["Air Bladder", 5], ["Bear Trap", 20], ["Bedroll", 10], ["Bellows", 10], ["Black Grease", 1], ["Block and Tackle", 30],
@@ -254,7 +252,7 @@ t1("Caravel", 25000, 40000, { icon: "ship", crew: 50 });
 t1("Galleon", 125000, 200000, { icon: "ship", crew: 200 });
 
 /** A 1e aisle: linked items, then plain rows. A `service` row only takes the coins (marketplace.js). */
-const aisle1e = (name, docs, rows = []) => tableDoc("marketplace", `Market 1e: ${name}`, `1d${docs.length + rows.length}`, [
+const aisle1e = (name, docs, rows = [], changes = "") => tableDoc("marketplace", `Market 1e: ${name}`, `1d${docs.length + rows.length}`, [
   ...docs.map((d, i) => ({
     type: "document", name: d.name, img: d.img, documentUuid: `Compendium.base-knavery.${PACK_1E}.Item.${d._id}`, range: [i + 1, i + 1],
   })),
@@ -262,7 +260,7 @@ const aisle1e = (name, docs, rows = []) => tableDoc("marketplace", `Market 1e: $
     name: text, img: "icons/svg/coins.svg", range: [docs.length + i + 1, docs.length + i + 1],
     flags: { "base-knavery": { price, service: true } },
   })),
-], { img: "icons/svg/coins.svg", description: KNAVE_1E_CREDIT, flags: { "base-knavery": { market: "1e", aisle: name } } });
+], { img: "icons/svg/coins.svg", description: KNAVE_1E_CREDIT + changes, flags: { "base-knavery": { market: "1e", aisle: name } } });
 
 /* -------------------------------------------- */
 /*  Careers: one worked example of a custom one  */
@@ -398,7 +396,9 @@ knave1e("General Gear 2 (Knave 1e)", "1d20", listRows(["Incense", "Sponge", "Len
 
 // Knave 1e's shop (p3), in copper: the aisles a world on the 1e price list sees. Lodging & Meals and
 // Buildings are services (buying one takes the coins only) and ship hidden (user, 2026-11-14).
-aisle1e("Weapons", gear1e.weapons);
+// CC BY asks that changes be indicated (review #4): the Weapons aisle carries this system's own changes.
+aisle1e("Weapons", gear1e.weapons, [], "<p>Changes: the Dagger and the Spear are Melee or ranged, and Sling Stones (20) "
+  + "and Crossbow Bolts (20) are this system's additions, priced like the arrows.</p>");
 aisle1e("Armor", gear1e.armor);
 aisle1e("Gear", gear1e.gear);
 aisle1e("Food", gear1e.food);
@@ -739,7 +739,7 @@ journal(GUIDE_NAME, [
 <h2>What players see</h2>
 <p>Create Character while you allow it, their own sheet with its Attack window, Rest and the marketplace, your roll requests, other players' item offers, your rulebook while <b>Players may read it</b> is on, and two pages of this Guide: ${gref(PAGE.knave, "Your Knave")} and ${gref(PAGE.rolling, "Rolling and Fighting")}. Never the welcome window unasked, the dashboard, Create NPC or the Bestiary. Four switches on the dashboard's <b>Toggles</b> page set what else they may do: the marketplace, character creation, Char Gen Mode, and changing level and XP.</p>
 <h2>Shortcuts</h2>
-<p>The <b>GM Macros</b> compendium holds eight macros to drag to the hotbar: the four player switches and the change log, the dashboard, the Marketplace Manager and Import a Table. Anyone can drag a weapon or a spellbook from a sheet to the hotbar to attack or cast with it.</p>
+<p>The <b>GM Macros</b> compendium holds eight macros to drag to the hotbar: the four player switches and the change log, the dashboard, the Marketplace Manager and Import a Table. Anyone can drag a weapon or a spellbook from a sheet they own to the hotbar to attack or cast with it.</p>
 
 <p>The Marketplace Manager macro opens the dashboard's <b>Marketplace</b> page; the manager has no window of its own any more.</p>
 `],
@@ -824,7 +824,7 @@ journal(GUIDE_NAME, [
 <h2>Death and healing</h2>
 <ul>
 <li><b>Death.</b> Knave 1e: unconscious at 0 HP, dead at −1, no wounds. Knave 2e: damage past 0 HP fills slots with wounds; every slot wounded is death.</li>
-<li><b>Healing.</b> Knave 1e: a night's rest after a meal heals d8 + CON; a safe haven restores all HP. Knave 2e: full HP after two watches of sleep and a meal; a safe haven heals one wound.</li>
+<li><b>Healing.</b> Knave 1e: a night's rest after a meal heals d8 + CON; a safe haven restores all HP. Knave 2e: a full night's sleep plus supper restores all HP; a safe haven heals one wound.</li>
 </ul>
 <h2>Spells</h2>
 <ul>
@@ -869,7 +869,7 @@ journal(GUIDE_NAME, [
 <ul>
 <li><b>Roll damage with every attack:</b> pre-ticks <i>Roll damage at the same time</i> in the Attack window.</li>
 <li><b>Show traits:</b> the traits block on the Description page.</li>
-<li><b>Change log:</b> whispers you, and whoever else may observe the sheet, a card when someone edits it by hand: name, HP, coins, XP, level, wounds, AC, pronouns and abilities, items added, removed, counted or equipped. The system's own actions stay silent; Rest, Level Up and Heal Wound name themselves.</li>
+<li><b>Change log:</b> whispers you and the sheet's owners (never those who only observe it) a card when someone edits it by hand: name, HP, coins, XP, level, wounds, AC, pronouns and abilities, items added, removed, counted or equipped. The system's own actions stay silent; Rest, Level Up and Heal Wound name themselves.</li>
 <li><b>Welcome window on start:</b> opens for the Game Master at every login and refresh. Players never see it unasked.</li>
 </ul>
 

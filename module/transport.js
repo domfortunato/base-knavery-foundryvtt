@@ -315,7 +315,7 @@ const followLoads = () => {
 };
 
 /**
- * At init: the requests' handlers (lead out, let go), the owners following Belongs to, the new sheet opened for its asker, and the knaves'
+ * At init: the requests' handlers (lead out, let go), the owners following Belongs to and the knave's owners, the new sheet opened for its asker, and the knaves'
  * "With you:" lines kept up.
  */
 export const registerTransport = () => {
@@ -337,6 +337,13 @@ export const registerTransport = () => {
     if (!foundry.utils.hasProperty(changed, "system.employer") || !isTransport(actor)) return;
     if (!game.users.get(userId)?.isGM || !isDutyGM()) return;
     followBelongsTo(actor).catch((err) => console.error("Base Knavery | updating an animal's owners failed", err));
+  });
+  // A knave's owners change: its animals' owners follow (review #4), on the duty GM's tab, which sees every actor.
+  Hooks.on("updateActor", (actor, changed) => {
+    if (actor.type !== "character" || !("ownership" in changed) || !isDutyGM()) return;
+    for (const carrier of carriersOf(actor)) {
+      followBelongsTo(carrier).catch((err) => console.error("Base Knavery | updating an animal's owners failed", err));
+    }
   });
   Hooks.on("createActor", (actor, options) => {
     if (!options?.knLeadOut || !requested.delete(options.knLeadOut)) return;

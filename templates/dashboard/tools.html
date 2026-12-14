@@ -14,7 +14,7 @@
     <label for="kn-start-level">{{localize "KNAVERY.Dashboard.StartLevel"}}</label>
     <div class="form-fields">
       <select name="startLevel" id="kn-start-level">
-        {{#each startLevels}}<option value="{{this.level}}"{{#if this.selected}} selected{{/if}}>{{this.level}} — {{this.title}}</option>{{/each}}
+        {{#each startLevels}}<option value="{{this.level}}"{{#if this.selected}} selected{{/if}}>{{localize "KNAVERY.LevelWithTitle" level=this.level title=this.title}}</option>{{/each}}
       </select>
     </div>
     <p class="hint">{{localize "KNAVERY.Dashboard.StartLevelHint"}}</p>
@@ -35,7 +35,7 @@
       </select>
     </div>
   </div>
-  <p class="hint dash-yours-folder">{{#if (eq customFolder.count 1)}}{{localize "KNAVERY.Dashboard.YoursFolderOne" folder=customFolder.path}}{{else}}{{localize "KNAVERY.Dashboard.YoursFolder" folder=customFolder.path count=customFolder.count}}{{/if}}</p>
+  <p class="hint dash-yours-folder">{{knPlural "KNAVERY.Dashboard.YoursFolder" customFolder.count folder=customFolder.path}}</p>
   {{!-- Rescan folder: a button on a line of its own (user, 2026-12-13). --}}
   <div class="dash-rescan-line">
     <button type="button" class="dash-rescan" data-action="rescanPortraits"><i class="fas fa-rotate"></i> {{localize "KNAVERY.Art.Refresh"}}</button>

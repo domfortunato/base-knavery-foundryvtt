@@ -78,9 +78,21 @@ const whisperOwners = (actor) => [
  * Sell an item (or some of a stack) for coins: asks how many and shows the price first.
  * Returns the coins received, or null.
  */
+/** Items whose Sell window is open: one window an item, so two cannot both pay (review #4). */
+const selling = new Set();
+
 export const sellItem = async (item) => {
   const actor = item?.actor;
-  if (!actor?.isOwner || !canSell(item)) return null;
+  if (!actor?.isOwner || !canSell(item) || selling.has(item.uuid)) return null;
+  selling.add(item.uuid);
+  try {
+    return await sellWindow(actor, item);
+  } finally {
+    selling.delete(item.uuid);
+  }
+};
+
+const sellWindow = async (actor, item) => {
   const have = Math.max(1, item.system.quantity ?? 1);
   const idp = foundry.utils.randomID();
   const priceLine = (n) => F(item.system.treasure ? "KNAVERY.Sell.PriceTreasure" : "KNAVERY.Sell.PriceHalf",
@@ -108,7 +120,8 @@ export const sellItem = async (item) => {
     rejectClose: false,
   });
   if (!n) return null;
-  // Re-read: the stack may have changed while the window was open.
+  // Re-read: the stack may have changed, or gone, while the window was open.
+  if (!actor.items.has(item.id)) return null;
   const left = Math.max(1, item.system.quantity ?? 1);
   const sold = Math.min(n, left);
   const price = sellPrice(item, sold);
