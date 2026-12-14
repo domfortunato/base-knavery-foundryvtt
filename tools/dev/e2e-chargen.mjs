@@ -2707,7 +2707,7 @@ await withSettings(gm, async () => {
     const r = await gm.evaluate(async () => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
       const out = {};
-      for (const id of ["general", "generation", "inventory", "hacks", "rulebook", "printing"]) {
+      for (const id of ["general", "generation", "inventory", "hacks", "homebrew", "rulebook", "printing"]) {
         const Menu = game.settings.menus.get(`base-knavery.${id}`)?.type;
         const app = new Menu();
         await app.render({ force: true });
@@ -2751,7 +2751,10 @@ await withSettings(gm, async () => {
     ok(r.hacks.headings.length === 7 && r.hacks.headings[0] === "Creation" && r.inventory.headings.join() === "Hacks",
       "Rules has its seven section headings and Inventory its Hacks heading", JSON.stringify({ hacks: r.hacks.headings, inventory: r.inventory.headings }));
     ok(all.every((m) => m.knavery), "the Configure windows carry the knavery class, so the shared window rules apply", each("knavery"));
-    ok(r.hacks.rows >= 20 && r.hacks.hintless >= 4 && r.inventory.rows === 4, "the Rules window lists every rule, some without a hint; Inventory has four rows", JSON.stringify({ hacks: r.hacks.rows, hintless: r.hacks.hintless, inventory: r.inventory.rows }));
+    // Hard-mode wounds and ranged ammo moved to Homebrew Rules (user, 2026-12-13): Rules as Written lost two rows.
+    ok(r.hacks.rows >= 18 && r.hacks.hintless >= 4 && r.inventory.rows === 4 && r.homebrew.rows === 5 && r.homebrew.headings.length === 2,
+      "Rules as Written lists every rule, some without a hint; Homebrew Rules its five under two headings; Inventory has four rows",
+      JSON.stringify({ hacks: r.hacks.rows, hintless: r.hacks.hintless, homebrew: r.homebrew.rows, homebrewHeadings: r.homebrew.headings, inventory: r.inventory.rows }));
     ok(r.printing.rows === 5 && r.general.rows === 4 && r.general.headings.length === 0,
       "Printing is its own window with its five rows; General keeps four and no Printing heading (2026-11-15)", JSON.stringify({ printing: r.printing.rows, general: r.general.rows, headings: r.general.headings }));
   });
@@ -6093,10 +6096,11 @@ await withSettings(gm, async () => {
         const stocked = new Set(aisle?.results.map((x) => x.documentUuid).filter(Boolean) ?? []);
         out.aisle = [out.packs.stones1e, out.packs.bolts1e].every((x) => x && stocked.has(`Compendium.${ns}.gear-1e.Item.${x.id}`));
 
-        // The switch: registered, on by default, in Configure Rules, outside the editions (the world's reading stays).
+        // The switch: registered, on by default, in Configure Homebrew Rules (Configure Rules before 2026-12-13), outside
+        // the editions (the world's reading stays).
         out.setting = { registered: has("ranged-ammo"), def: has("ranged-ammo") ? game.settings.settings.get(`${ns}.ranged-ammo`).default : null,
           inRules: R.RULE_KEYS.includes("ranged-ammo") };
-        const menuType = game.settings.menus.get(`${ns}.hacks`)?.type;
+        const menuType = game.settings.menus.get(`${ns}.homebrew`)?.type;
         if (menuType) {
           const menu = new menuType();
           await menu.render({ force: true });
@@ -6326,7 +6330,7 @@ await withSettings(gm, async () => {
     JSON.stringify({ packs: p, aisle: a.aisle }));
     const st = a.setting ?? {};
     ok(st.registered && st.def === true && !st.inRules && st.menu && st.reading,
-      "Ranged attacks use up ammo: a world setting, on by default, in Configure Rules, outside the editions (switching it leaves the world's edition as it was)",
+      "Ranged attacks use up ammo: a world setting, on by default, in Configure Homebrew Rules, outside the editions (switching it leaves the world's edition as it was)",
       JSON.stringify(st));
     const c = a.copy ?? {};
     ok(c.reads === "sling-stones" && c.stored === "" && c.field && c.value === "" && c.placeholder === c.want && c.byName === "",
