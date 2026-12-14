@@ -143,7 +143,16 @@
             <label data-tooltip="KNAVERY.NpcACTip">{{localize "KNAVERY.AC"}}</label>
             <input type="number" min="0" step="1" class="ac-input" name="system.armorClass" value="{{source.armorClass}}" data-dtype="Number" />
           </div>
-          {{#if (ne system.ac source.armorClass)}}<div class="knavery-ap" data-tooltip="KNAVERY.NpcACTip">{{localize "KNAVERY.ACValue" ac=system.ac}}</div>{{/if}}
+          {{!-- − and + set the AC for now, over the armor (user, 2026-12-13; Pumpkin Coach's steps, the HP bar's look). --}}
+          {{#if editable}}
+          <div class="bar-steps ac-steps">
+            <button type="button" data-action="acDown" data-tooltip="KNAVERY.AcDown" aria-label="{{localize 'KNAVERY.AcDown'}}"{{#if (lte system.ac 0)}} disabled{{/if}}><i class="fas fa-minus" inert></i></button>
+            <button type="button" data-action="acUp" data-tooltip="KNAVERY.AcUp" aria-label="{{localize 'KNAVERY.AcUp'}}"><i class="fas fa-plus" inert></i></button>
+          </div>
+          {{/if}}
+          {{!-- Its own AC stays in the box; the AC for now shows below in the override's amber, with the arrow back. --}}
+          {{#if system.acOverridden}}<div class="knavery-ap armor-overridden ac-now" data-tooltip="KNAVERY.NpcACOverrideTip">{{localize "KNAVERY.ACValue" ac=system.ac}}{{#if editable}}<a class="armor-reset" data-action="acReset" data-tooltip="KNAVERY.NpcACReset" aria-label="{{localize 'KNAVERY.NpcACReset'}}"><i class="fas fa-rotate-left" inert></i></a>{{/if}}</div>
+          {{else if (ne system.ac source.armorClass)}}<div class="knavery-ap" data-tooltip="KNAVERY.NpcACTip">{{localize "KNAVERY.ACValue" ac=system.ac}}</div>{{/if}}
 
           <div class="knavery-bars">
             <div class="knavery-bar-block hp-bar {{#if hpLow}}low{{/if}} {{#if hpPeril}}peril{{/if}}">

@@ -84,6 +84,31 @@ const owned = (fn) => function (event, target) {
   return fn.call(this, event, target);
 };
 
+/**
+ * The `acOverride` to write when the AC is set to `next` by the shield's − and + (Pumpkin Coach's armorOverrideFor):
+ * the number, never below 0, or null when it lands on what the armor gives (`acDerived`), so the AC goes back to
+ * automatic; undefined when the write would change nothing.
+ * @param {number} next
+ * @param {{acDerived?: number, acOverride?: number|null}} system
+ * @returns {number|null|undefined}
+ */
+export const acOverrideFor = (next, { acDerived = 0, acOverride = null } = {}) => {
+  const n = Math.max(0, Math.trunc(Number(next)) || 0);
+  const write = n === (Number(acDerived) || 0) ? null : n;
+  return write === (acOverride ?? null) ? undefined : write;
+};
+
+/** One AC change at a time for each actor, each reading the actor in its own turn (Pumpkin Coach's armorQueue). */
+const acJobs = new Map();
+const acQueue = (actor, job) => {
+  const key = actor.uuid;
+  const run = (acJobs.get(key) ?? Promise.resolve()).then(job, job);
+  const clear = () => { if (acJobs.get(key) === run) acJobs.delete(key); };
+  acJobs.set(key, run);
+  run.then(clear, clear);
+  return run;
+};
+
 /** Guard: careers change only while this user may (players: level 1, Char Gen Mode). */
 const careerGate = (fn) => function (event, target) {
   if (!mayEditCareers(this.actor)) {
@@ -190,6 +215,8 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
       hpDown: owned(KnaveryActorSheet.#onHpStep),
       levelUp: owned(KnaveryActorSheet.#onLevelUp),
       acReset: owned(KnaveryActorSheet.#onAcReset),
+      acUp: owned(KnaveryActorSheet.#onAcStep),
+      acDown: owned(KnaveryActorSheet.#onAcStep),
       itemCreate: owned(KnaveryActorSheet.#onItemCreate),
       itemEdit: KnaveryActorSheet.#onItemEdit,
       itemDelete: owned(KnaveryActorSheet.#onItemDelete),
@@ -728,7 +755,9 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
     root.querySelector(".ac-input:not([name])")?.addEventListener("change", async (ev) => {
       const v = ev.currentTarget.value.trim();
       const n = Number(v);
-      await this.actor.update({ "system.acOverride": v === "" || !Number.isFinite(n) || n === this.actor.system.acDerived ? null : Math.floor(n) });
+      await acQueue(this.actor, () => this.actor.update({
+        "system.acOverride": v === "" || !Number.isFinite(n) || n === this.actor.system.acDerived ? null : Math.floor(n),
+      }));
     });
     this.#countBackstory(root);
     placeRailSoon(this);
@@ -1087,7 +1116,21 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
   }
 
   static async #onAcReset() {
-    await this.actor.update({ "system.acOverride": null });
+    await acQueue(this.actor, () => this.actor.update({ "system.acOverride": null }));
+  }
+
+  /**
+   * The shield's − and + (user, 2026-12-13; Pumpkin Coach's steps): the AC one down or up for now, never below 0, set
+   * over what the armor gives; a step that lands back on that gives it back to it (no arrow). Queued per actor and
+   * read inside the job, so quick clicks all count.
+   */
+  static async #onAcStep(_event, target) {
+    const actor = this.actor;
+    const step = target.dataset.action === "acUp" ? 1 : -1;
+    await acQueue(actor, () => {
+      const write = acOverrideFor((Number(actor.system.ac) || 0) + step, actor.system);
+      return write === undefined ? null : actor.update({ "system.acOverride": write });
+    });
   }
 
   /* -------------------------------------------- */

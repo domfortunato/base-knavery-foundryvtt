@@ -4519,6 +4519,9 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 }
 .knavery .knavery-shield .armor-reset { position: absolute; right: -18px; top: 4px; }
 .knavery-ap { font-size: 12px; font-variant: small-caps; color: var(--kn-muted); margin-top: -2px; }
+/* The AC's − and + under the shield (user, 2026-12-13); an NPC's AC for now, in the override's amber. */
+.knavery .ac-steps { margin-top: -2px; }
+.knavery .knavery-ap.armor-overridden { color: var(--kn-amber); font-weight: bold; }
 .knavery-bars { display: flex; gap: 10px; align-items: flex-end; margin-top: 4px; }
 .knavery-bar-block { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 62px; }
 .knavery-bar-block > label { font-size: 10px; font-weight: bold; font-variant: small-caps; white-space: nowrap; }

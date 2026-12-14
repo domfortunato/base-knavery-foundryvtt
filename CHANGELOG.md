@@ -50,6 +50,9 @@
   Party folder and its sheet names the knave (Employer, Companion of, Belongs to or Assigned to).
 - **"1e sheet" or "2e sheet"** in a character sheet's footer: the edition whose creation rules made it. Characters
   made before 1.0.0 show neither.
+- **AC up or down for now.** − and + under the shield on every sheet change the AC for a while (a spell, cover, a
+  ruling), as typing a number over a character's armor already did; the arrow puts it back. On an NPC the box keeps
+  its own AC and the AC for now shows under it in amber.
 - **The thumb rail hangs on the left.** Sheets and the Game Master's Dashboard now hang their page tabs off the
   window's left edge. Each player and the GM can move theirs to the right in Configure Settings (Thumb rail side), a
   choice of their own. Near the screen's edge the rail still moves over to stay in view.

@@ -130,6 +130,13 @@
               data-tooltip="{{#if system.acOverridden}}KNAVERY.ACOverrideActive{{else}}KNAVERY.ACAuto{{/if}}" />
             {{#if system.acOverridden}}<a class="armor-reset" data-action="acReset" data-tooltip="KNAVERY.ACReset"><i class="fas fa-rotate-left"></i></a>{{/if}}
           </div>
+          {{!-- − and + set the AC for now, over the armor (user, 2026-12-13; Pumpkin Coach's steps, the HP bar's look). --}}
+          {{#if editable}}
+          <div class="bar-steps ac-steps">
+            <button type="button" data-action="acDown" data-tooltip="KNAVERY.AcDown" aria-label="{{localize 'KNAVERY.AcDown'}}"{{#if (lte system.ac 0)}} disabled{{/if}}><i class="fas fa-minus" inert></i></button>
+            <button type="button" data-action="acUp" data-tooltip="KNAVERY.AcUp" aria-label="{{localize 'KNAVERY.AcUp'}}"><i class="fas fa-plus" inert></i></button>
+          </div>
+          {{/if}}
           <div class="knavery-ap" data-tooltip="KNAVERY.ArmorPoints">{{localize "KNAVERY.NAp" n=system.ap}}</div>
 
           <div class="knavery-bars{{#unless usesWounds}} single{{/unless}}">

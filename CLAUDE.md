@@ -323,6 +323,12 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   then the lowest item. An item in a wounded slot is **Unusable**, not
   "dropped" as the book has it: the table decides later whether it was
   dropped or broken (user ruling 2026-11-14).
+- AC for now (user, 2026-12-13, "temporarily increase or lower Armor Class", after Air Bladder and Pumpkin Coach):
+  − and + under the shield on character and NPC sheets alike (the user's answer), monsters, hirelings and mules
+  included. A step writes `system.acOverride` (NPCs gained it), one up or down, never below 0, and null when it lands
+  on the armor's AC (`acDerived`; `actor-sheet.js` `acOverrideFor`), queued per actor so quick clicks all count. The
+  builder's details: the steps sit under the shield in the HP bar's `.bar-steps` look; an NPC's box stays its own
+  `armorClass`, and the AC for now shows on the line under it in amber with the arrow (`acReset`).
 - Every character has an **improvised attack**: d4 with STR, no item, no
   slot, in the Attack window (`rolls.js` `IMPROVISED_ID`; user ruling
   2026-11-14).

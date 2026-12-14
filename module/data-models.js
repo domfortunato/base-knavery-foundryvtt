@@ -116,6 +116,11 @@ export class NpcData extends KnaveryActorData {
       hp: pool(4),
       /** Base AC before worn armor. Monsters carry their AC here directly. */
       armorClass: int(AC_BASE),
+      /**
+       * The AC for now, set by the sheet's − and + (user, 2026-12-13, as the character's): null is its own AC
+       * (armorClass and worn armor); the arrow on the sheet puts it back.
+       */
+      acOverride: new NumberField({ required: true, nullable: true, integer: true, initial: null, min: 0 }),
       morale: int(7, { max: 12 }),
       movement: str("40'"),
       numberAppearing: str(),
@@ -153,7 +158,9 @@ export class NpcData extends KnaveryActorData {
     super.prepareDerivedData();
     const worn = this.parent?.calcArmorPoints?.() ?? 0;
     this.ap = Math.max(0, this.armorClass - AC_BASE) + worn;
-    this.ac = this.armorClass + worn;
+    this.acDerived = this.armorClass + worn;
+    this.ac = this.acOverride ?? this.acDerived;
+    this.acOverridden = this.acOverride !== null && this.acOverride !== this.acDerived;
     // An animal or vehicle carries its capacity; a monster has no slots; the rest carry a hireling's 10.
     this.slotsMax = this.role === "transport" ? this.capacity : this.role === "monster" ? 0 : HIRELING_SLOTS;
     this.dead = this.hp.value <= 0 && this.hp.max > 0;

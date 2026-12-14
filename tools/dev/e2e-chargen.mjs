@@ -5605,6 +5605,125 @@ await withSettings(gm, async () => {
   });
 
   /* ------------------------------------------------------------------ */
+  await section("41i. AC for now (user, 2026-12-13, after Air Bladder and Pumpkin Coach): − and + under the shield on character and NPC sheets; two quick clicks both count; a step back onto the armor's AC goes back to automatic; never below 0; an observer gets no steps; on an NPC the box keeps its own AC and the AC for now shows under it with the arrow back.", async () => {
+    let made = null;
+    let a = null;
+    let b = null;
+    let g = null;
+    let restored = false;
+    try {
+      made = await gm.evaluate(async () => {
+        const { OBSERVER, OWNER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
+        const alice = game.users.getName("Alice");
+        const knave = await Actor.create({ name: "Probe AC Knave", type: "character", ownership: { default: OBSERVER, [alice.id]: OWNER } });
+        const foe = await Actor.create({ name: "Probe AC Foe", type: "npc", system: { role: "monster", armorClass: 12 } });
+        globalThis.knProbeAc = { actors: [knave.id, foe.id] };
+        return { knave: knave.id, foe: foe.id, ac: knave.system.ac };
+      });
+      a = await alice.evaluate(async ([id, scale]) => {
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
+        const actor = await until(() => game.actors.get(id), 5000);
+        if (!actor) return { seen: false };
+        await actor.sheet.render({ force: true, position: { left: Math.round(window.innerWidth / 2 - 220), top: 60 } });
+        const up = () => actor.sheet.element?.querySelector('.ac-steps [data-action="acUp"]');
+        const down = () => actor.sheet.element?.querySelector('.ac-steps [data-action="acDown"]');
+        await until(up, 5000);
+        const start = actor.system.ac;
+        // Two clicks in a row, before the first write lands: both count.
+        up()?.click(); up()?.click();
+        await until(() => actor.system.ac === start + 2, 4000);
+        await wait(400 * scale);
+        const raised = { ac: actor.system.ac, override: actor.system.acOverride, amber: !!actor.sheet.element?.querySelector(".ac-counter.armor-overridden"),
+          shown: actor.sheet.element?.querySelector(".ac-input")?.value };
+        const box = actor.sheet.element?.getBoundingClientRect();
+        const shot = box ? { x: Math.max(0, box.left - 60), y: Math.max(0, box.top), width: Math.round(box.width + 60), height: Math.round(Math.min(box.height, 700)) } : null;
+        return { seen: true, start, raised, shot };
+      }, [made.knave, TIME_SCALE]);
+      // A picture for the maintainer: the sheet with its rail on the left and the AC raised for now.
+      if (a?.shot) await alice.screenshot({ path: `${SHOTS}/ac-steps.png`, clip: a.shot }).catch(() => {});
+      a = { ...a, ...(await alice.evaluate(async ([id, scale]) => {
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
+        const actor = game.actors.get(id);
+        const down = () => actor.sheet.element?.querySelector('.ac-steps [data-action="acDown"]');
+        down()?.click(); down()?.click();
+        await until(() => actor.system.acOverride === null, 4000);
+        await wait(400 * scale);
+        const back = { ac: actor.system.ac, override: actor.system.acOverride, amber: !!actor.sheet.element?.querySelector(".ac-counter.armor-overridden") };
+        await actor.update({ "system.acOverride": 0 });
+        await wait(500 * scale);
+        const disabled = !!down()?.disabled;
+        down()?.click();
+        await wait(600 * scale);
+        const floor = { ac: actor.system.ac, override: actor.system.acOverride, disabled };
+        await actor.update({ "system.acOverride": null });
+        await actor.sheet.close();
+        return { back, floor };
+      }, [made.knave, TIME_SCALE])) };
+      // Bob only observes Alice's knave: no steps.
+      b = await bob.evaluate(async ([id, scale]) => {
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        const actor = game.actors.get(id);
+        if (!actor) return { seen: false };
+        await actor.sheet.render({ force: true });
+        await wait(1000 * scale);
+        const steps = actor.sheet.element?.querySelectorAll(".ac-steps button").length ?? null;
+        await actor.sheet.close();
+        return { seen: true, steps };
+      }, [made.knave, TIME_SCALE]);
+      // The GM on the NPC: + makes 13 for now, the box keeps 12, the line under it shows 13 with the arrow; the arrow
+      // brings back 12.
+      g = await gm.evaluate(async ([id, scale]) => {
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
+        const foe = game.actors.get(id);
+        await foe.sheet.render({ force: true });
+        const up = await until(() => foe.sheet.element?.querySelector('.ac-steps [data-action="acUp"]'), 5000);
+        up?.click();
+        await until(() => foe.system.ac === 13, 4000);
+        await wait(500 * scale);
+        const el = foe.sheet.element;
+        const now = el?.querySelector(".ac-now");
+        const raised = { ac: foe.system.ac, own: foe.system.armorClass, override: foe.system.acOverride, box: el?.querySelector("input.ac-input")?.value,
+          line: now?.textContent.trim() ?? null, arrow: !!now?.querySelector('[data-action="acReset"]'), sheetId: foe.sheet.id };
+        return { raised, want: game.i18n.format("KNAVERY.ACValue", { ac: 13 }) };
+      }, [made.foe, TIME_SCALE]);
+      // A picture for the maintainer: the monster's sheet with its AC for now.
+      if (g?.raised?.sheetId) await gm.locator(`[id="${g.raised.sheetId}"]`).screenshot({ path: `${SHOTS}/npc-ac-now.png` }).catch(() => {});
+      g = { ...g, back: await gm.evaluate(async ([id, scale]) => {
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
+        const foe = game.actors.get(id);
+        foe.sheet.element?.querySelector('.ac-now [data-action="acReset"]')?.click();
+        await until(() => foe.system.acOverride === null, 4000);
+        await wait(500 * scale);
+        return { ac: foe.system.ac, override: foe.system.acOverride, line: !!foe.sheet.element?.querySelector(".ac-now") };
+      }, [made.foe, TIME_SCALE]) };
+    } finally {
+      restored = await gm.evaluate(async () => {
+        const keep = globalThis.knProbeAc ?? { actors: [] };
+        for (const id of keep.actors) { const x = game.actors.get(id); await x?.sheet?.close(); await x?.delete(); }
+        delete globalThis.knProbeAc;
+        return keep.actors.every((id) => !game.actors.has(id));
+      }).catch(() => false);
+    }
+    const x = a ?? {};
+    ok(made?.ac === 11 && x.seen && x.raised?.ac === 13 && x.raised.override === 13 && x.raised.amber && x.raised.shown === "13",
+      "Alice's knave at AC 11 with no armor: two quick clicks on + give AC 13 for now, amber in the shield", JSON.stringify({ made, raised: x.raised }));
+    ok(x.back?.ac === 11 && x.back.override === null && !x.back.amber,
+      "two clicks on − step back onto the armor's 11, which goes back to automatic (no override, no amber)", JSON.stringify(x.back ?? null));
+    ok(x.floor?.disabled && x.floor.ac === 0 && x.floor.override === 0,
+      "at AC 0 the − is disabled and the AC stays 0", JSON.stringify(x.floor ?? null));
+    ok(b?.seen && b.steps === 0, "Bob, who only observes Alice's knave, gets no − or +", JSON.stringify(b));
+    const y = g ?? {};
+    ok(y.raised?.ac === 13 && y.raised.own === 12 && y.raised.override === 13 && y.raised.box === "12" && y.raised.line?.startsWith(y.want) && y.raised.arrow,
+      "the GM's + on a monster at AC 12 makes AC 13 for now: the box keeps 12, and the line under it reads \"AC 13\" with the arrow", JSON.stringify(y));
+    ok(y.back?.ac === 12 && y.back.override === null && !y.back.line, "its arrow brings back its own AC 12", JSON.stringify(y.back ?? null));
+    ok(restored, "the part's knave and monster are deleted", JSON.stringify({ restored }));
+  });
+
+  /* ------------------------------------------------------------------ */
   await section("42. Ammo (1.0.0, issue #2): shipped ranged weapons name their ammo and the 1e shop sells sling stones and bolts; a character's shot spends one of their own, says how many are left, and still goes at none; melee, Improvised, a mule's load, the switch off and NPCs spend nothing; homebrew ammo by name.", async () => {
     let r = null;
     let restored = false;
