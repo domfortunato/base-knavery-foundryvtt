@@ -7,6 +7,7 @@ import { ADVANTAGE_MODES, FIRST_LEVEL_HP, LEVEL_HP_RULES, MAX_LEVEL, RULEBOOK, R
 import { currentRules, RULE_KEYS, rulesFor, setting as worldSetting, usesCareers } from "./rules.js";
 import { worldTable } from "./keys.js";
 import { GALLERIES, galleryOn, setGalleries } from "./art.js";
+import { placeAllRails } from "./sheets/tab-rail.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -134,6 +135,13 @@ export const registerSettings = () => {
   reg("show-traits", { label: "ShowTraits", type: Boolean, default: true, onChange: rerenderActorSheets });
   reg("change-log", { label: "ChangeLog", type: Boolean, default: true });
   reg("welcome-on-start", { label: "WelcomeOnStart", type: Boolean, default: true });
+  // The side the thumb rail hangs on (user, 2026-12-13): each person's own, left unless they pick right. Players cannot
+  // open the restricted menus, so it shows in Configure Settings itself; per user, so it follows them to any browser.
+  reg("rail-side", {
+    label: "RailSide", type: String, scope: "user", config: true, default: "left",
+    choices: { left: "KNAVERY.Settings.RailSideLeft", right: "KNAVERY.Settings.RailSideRight" },
+    onChange: placeAllRails,
+  });
   // Printing (user decision D12, 2026-11-14): the paper, the type size and what the printed sheet carries
   // (print.js). The sheet is one page at every choice here; these never change that.
   reg("print-paper", {

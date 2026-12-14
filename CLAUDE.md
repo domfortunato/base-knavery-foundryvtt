@@ -100,6 +100,8 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
 - `module/sheets/`: one actor sheet for character and npc, and one item sheet.
   `tab-rail.js` hangs the pages' thumb-tab rail off the window's edge (DB
   Mythic's mechanism; the rail is a render PART, `templates/parts/tab-rail.html`).
+  Its side is each user's setting `rail-side` (scope "user", shown in Configure Settings, left by default: user,
+  2026-12-13); near that edge of the screen it moves to the other side (`railHangsLeft`, the builder's choice).
   The Knave page carries the head; Inventory, Growth and Description follow.
   A character's sheet is narrow (440px: abilities | vitals; user
   ruling 2026-11-14); its Attack button opens one window to choose an equipped

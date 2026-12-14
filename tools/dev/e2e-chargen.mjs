@@ -5524,6 +5524,87 @@ await withSettings(gm, async () => {
   });
 
   /* ------------------------------------------------------------------ */
+  await section("41h. Thumb rail side (user, 2026-12-13): each user's own setting, left by default; Alice's sheet and the GM's dashboard hang their rails on the left; Alice's choice of the right moves her open sheet's rail at once; at the screen's left edge a left rail moves over to the right.", async () => {
+    let made = null;
+    let a = null;
+    let dash = null;
+    let restored = false;
+    try {
+      made = await gm.evaluate(async () => {
+        const { OBSERVER, OWNER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
+        const alice = game.users.getName("Alice");
+        const knave = await Actor.create({ name: "Probe Rail Knave", type: "character", ownership: { default: OBSERVER, [alice.id]: OWNER } });
+        globalThis.knProbeRail = { actors: [knave.id] };
+        return { id: knave.id, gmSide: game.settings.get("base-knavery", "rail-side") };
+      });
+      a = await alice.evaluate(async ([id, scale]) => {
+        const ns = "base-knavery";
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
+        const before = game.settings.get(ns, "rail-side");
+        globalThis.knProbeRailSide = before;
+        const actor = await until(() => game.actors.get(id), 5000);
+        if (!actor) return { seen: false };
+        if (before !== "left") await game.settings.set(ns, "rail-side", "left");
+        const left = Math.round(window.innerWidth / 2 - 220);
+        await actor.sheet.render({ force: true, position: { left, top: 80 } });
+        const frame = await until(() => actor.sheet.element?.querySelector("nav.knavery-tab-rail") && actor.sheet.element, 5000);
+        await wait(600 * scale);
+        const read = () => {
+          const el = actor.sheet.element;
+          const nav = el?.querySelector("nav.knavery-tab-rail");
+          const fb = el?.getBoundingClientRect(); const nb = nav?.getBoundingClientRect();
+          return { leftClass: !!el?.classList.contains("knavery-rail-left"), leftOfFrame: !!(fb && nb && nb.right <= fb.left + 1), rightOfFrame: !!(fb && nb && nb.left >= fb.right - 1) };
+        };
+        const mid = read();
+        await game.settings.set(ns, "rail-side", "right");
+        await wait(600 * scale);
+        const right = read();
+        await game.settings.set(ns, "rail-side", "left");
+        actor.sheet.setPosition({ left: 0 });
+        await wait(600 * scale);
+        const edge = read();
+        return { seen: true, frame: !!frame, before, mid, right, edge, sheetId: actor.sheet.id };
+      }, [made.id, TIME_SCALE]);
+      // The GM's dashboard, opened from the big button, centred by core: its rail on the left too.
+      await gm.locator("#knavery-dashboard-hud").click();
+      await gm.waitForSelector("#knavery-gm-dashboard nav.knavery-tab-rail button", { timeout: T(10000) });
+      await gm.waitForTimeout(T(600));
+      dash = await gm.evaluate(() => {
+        const app = document.getElementById("knavery-gm-dashboard");
+        const nav = app?.querySelector("nav.knavery-tab-rail");
+        const fb = app?.getBoundingClientRect(); const nb = nav?.getBoundingClientRect();
+        return { leftClass: !!app?.classList.contains("knavery-rail-left"), leftOfFrame: !!(fb && nb && nb.right <= fb.left + 1), roomLeft: !!(fb && nb && fb.left >= nb.width) };
+      });
+      await gm.evaluate(() => foundry.applications.instances.get("knavery-gm-dashboard")?.close());
+    } finally {
+      await alice.evaluate(async (scale) => {
+        const before = globalThis.knProbeRailSide;
+        if (before && game.settings.get("base-knavery", "rail-side") !== before) await game.settings.set("base-knavery", "rail-side", before);
+        delete globalThis.knProbeRailSide;
+        for (const app of [...foundry.applications.instances.values()]) if (app.document?.name === "Probe Rail Knave") await app.close();
+        await new Promise((res) => setTimeout(res, 300 * scale));
+      }, TIME_SCALE).catch(() => {});
+      restored = await gm.evaluate(async () => {
+        const keep = globalThis.knProbeRail ?? { actors: [] };
+        for (const id of keep.actors) await game.actors.get(id)?.delete();
+        delete globalThis.knProbeRail;
+        return keep.actors.every((id) => !game.actors.has(id));
+      }).catch(() => false);
+    }
+    const x = a ?? {};
+    ok(x.seen && x.frame && x.mid?.leftClass && x.mid?.leftOfFrame,
+      "Alice's sheet, opened mid-screen with the default side, hangs its thumb rail on the window's left", JSON.stringify({ gmSide: made?.gmSide, ...x }));
+    ok(x.right && !x.right.leftClass && x.right.rightOfFrame,
+      "Alice picks the right in her own setting and her open sheet's rail moves to the right at once, without a reopen", JSON.stringify(x.right ?? null));
+    ok(x.edge && !x.edge.leftClass && x.edge.rightOfFrame,
+      "with the left picked, a sheet moved to the screen's left edge hangs its rail on the right, where it stays in view", JSON.stringify(x.edge ?? null));
+    ok(dash?.roomLeft && dash.leftClass && dash.leftOfFrame,
+      "the GM's dashboard, centred, hangs its rail on the left as well", JSON.stringify(dash));
+    ok(restored, "Alice's side is put back and the part's knave deleted", JSON.stringify({ restored }));
+  });
+
+  /* ------------------------------------------------------------------ */
   await section("42. Ammo (1.0.0, issue #2): shipped ranged weapons name their ammo and the 1e shop sells sling stones and bolts; a character's shot spends one of their own, says how many are left, and still goes at none; melee, Improvised, a mule's load, the switch off and NPCs spend nothing; homebrew ammo by name.", async () => {
     let r = null;
     let restored = false;
