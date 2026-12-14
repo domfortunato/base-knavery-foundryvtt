@@ -522,6 +522,11 @@
       "OwnedByYou": "You own this"
     },
     "Party": {
+      "AcTip": "AC",
+      "AcNowTip": "AC for now, changed on the sheet; its own is {n}.",
+      "RationsTip": "Rations: the meals carried. A rest eats one.",
+      "NoRations": "No rations carried. A rest eats from their own animal or vehicle, if it has some.",
+      "AbilitiesTip": "The abilities' bonuses: a check rolls d20 + the bonus.",
       "OpenSheet": "Open the sheet",
       "BelongsTo": "Belongs to {name}",
       "FolderName": "Party",

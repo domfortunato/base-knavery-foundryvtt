@@ -5072,6 +5072,11 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-gm-dashboard .dash-party-stat em { color: var(--kn-peril); font-style: normal; font-weight: bold; }
 .knavery-gm-dashboard .dash-party-stat.wounds.hurt, .knavery-gm-dashboard .dash-party-stat.slots.over { color: var(--kn-peril); font-weight: bold; }
 .knavery-gm-dashboard .dash-party-stat.coins i { color: var(--kn-gold); }
+/* AC after HP, amber and bold while changed for now, as the sheets flag it; rations red at none; the abilities line
+   (user, 2026-12-13). */
+.knavery-gm-dashboard .dash-party-stat.ac.overridden, .knavery-gm-dashboard .dash-party-stat.ac.overridden i { color: var(--kn-amber); font-weight: bold; }
+.knavery-gm-dashboard .dash-party-stat.rations.none, .knavery-gm-dashboard .dash-party-stat.rations.none i { color: var(--kn-peril); font-weight: bold; }
+.knavery-gm-dashboard .dash-party-abilities { grid-column: 1 / -1; padding-left: 36px; font-size: 0.9em; color: var(--kn-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .knavery-gm-dashboard .dash-party-row.dead .dash-party-name { color: var(--kn-peril); text-decoration: line-through; }
 .knavery-gm-dashboard .dash-party-lights { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 10px; padding-left: 36px; font-size: 12px; color: var(--kn-faint); }
 .knavery-gm-dashboard .dash-party-light.lit { color: inherit; }

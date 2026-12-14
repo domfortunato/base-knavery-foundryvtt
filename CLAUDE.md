@@ -362,6 +362,13 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     answer), so ammo stays on. All five sit outside `RULES_PRESETS` and apply in any world (user's answer).
   - The builder's details: rules 1 and 2 are characters' only; rule 3 is any weapon's, NPCs' too; off, the boxes hide
     and the numbers are kept.
+- The Party page (user, 2026-12-13): wounds wear a broken heart (`fa-heart-crack`), on the Party page and the sheet's
+  strip ("so wounds look the same everywhere"); AC right after HP, flagged while changed for now (amber, tooltip naming
+  its own AC: `acOverridden`, `acDerived`); and, picked from the suggestions, rations left and the abilities. The
+  builder's details: the Inventory's wounded slots and the Wounded banner take the broken heart too; rations count
+  the actor's own items of kind rations (`isKind`), red on a character with none, shown on an NPC only when it carries
+  some; the abilities line ("STR +2 · DEX 0") on characters and NPCs but animals and vehicles (`gm-dashboard.js`
+  `partyRows`).
 - Melee or ranged weapons (user, 2026-12-13, "hand axes and daggers"): a weapon's `system.attackType` may be "both",
   shown as "Melee or ranged" (the user's words, not "thrown"). The user's answers: attacking with one, the player
   chooses Melee or Ranged in the Attack window (and the weapon's own d20 asks too), starting on the way last used with

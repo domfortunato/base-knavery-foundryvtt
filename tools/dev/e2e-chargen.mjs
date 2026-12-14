@@ -2314,7 +2314,7 @@ await withSettings(gm, async () => {
       };
       const alice = game.users.getName("Alice");
       const own = { default: 0, [alice.id]: 3 };
-      const a = await Actor.create({ name: "Probe Party A", type: "character", ownership: own, system: { coins: 0, hp: { value: 0, max: 6 } } });
+      const a = await Actor.create({ name: "Probe Party A", type: "character", ownership: own, system: { coins: 0, hp: { value: 0, max: 6 }, abilities: { STR: { value: 2 } } } });
       const b = await Actor.create({ name: "Probe Party B", type: "character", ownership: own, system: { coins: 0, hp: { value: 5, max: 5 }, wounds: 1 } });
       const c = await Actor.create({ name: "Probe Companion", type: "npc", system: { role: "companion", employer: a.id } });
       await a.createEmbeddedDocuments("Item", [
@@ -2323,6 +2323,7 @@ await withSettings(gm, async () => {
         { name: "Probe Rope", type: "item", system: { cost: 10, quantity: 3 } },
         { name: "Probe Book", type: "spellbook", system: { castToday: true } },
         { name: "Probe Book 2", type: "spellbook" },
+        { name: "Probe Rations", type: "item", system: { cost: 1, quantity: 2 }, flags: { [ns]: { kind: "rations" } } },
       ]);
       await b.createEmbeddedDocuments("Item", [{ name: "Probe Idol", type: "item", system: { cost: 40, treasure: true } }]);
       const split = T.treasureSplit(150, [a, b], [c]);
@@ -2347,6 +2348,24 @@ await withSettings(gm, async () => {
         b: rb ? { wounds: rb.querySelector(".dash-party-stat.wounds")?.textContent.trim() } : null,
         npc: !app.element.querySelector(`.dash-party-row[data-actor-id="${c.id}"]`),
       };
+      // AC after HP, wounds' broken heart, rations (red at none), the abilities line (user, 2026-12-13).
+      const stat = (r, k) => r?.querySelector(`.dash-party-stat.${k}`);
+      out.party.more = {
+        order: ra ? [...ra.querySelectorAll(".dash-party-stat")].slice(0, 3).map((e) => [...e.classList].find((k) => k !== "dash-party-stat")).join() : null,
+        woundIcon: !!stat(rb, "wounds")?.querySelector("i.fa-heart-crack"),
+        ac: stat(ra, "ac")?.textContent.trim() ?? null, acOwn: String(a.system.ac), acPlain: stat(ra, "ac") ? !stat(ra, "ac").classList.contains("overridden") : null,
+        rations: stat(ra, "rations")?.textContent.trim() ?? null,
+        bRations: { text: stat(rb, "rations")?.textContent.trim() ?? null, none: !!stat(rb, "rations")?.classList.contains("none") },
+        abilities: ra?.querySelector(".dash-party-abilities")?.textContent.trim() ?? null,
+      };
+      const own0 = a.system.acDerived;
+      await a.update({ "system.acOverride": own0 + 2 });
+      await wait(900);
+      out.party.more.acNow = { text: stat(row(a), "ac")?.textContent.trim() ?? null, flagged: !!stat(row(a), "ac")?.classList.contains("overridden"),
+        tip: stat(row(a), "ac")?.dataset.tooltipText ?? null, own: own0 };
+      await a.update({ "system.acOverride": null });
+      await wait(900);
+      out.party.more.acBack = stat(row(a), "ac") ? !stat(row(a), "ac").classList.contains("overridden") : null;
       // It keeps up: B heals, and the row follows.
       await b.update({ "system.hp.value": 2 });
       await wait(900);
@@ -2354,6 +2373,8 @@ await withSettings(gm, async () => {
       row(a)?.querySelector('[data-action="openSheet"]')?.click();
       await wait(900);
       out.party.sheet = !!a.sheet.rendered;
+      // The sheet's wounds wear the broken heart too, the drop nowhere.
+      out.party.sheetIcon = { heart: !!a.sheet.element?.querySelector(".knavery-summary-strip i.fa-heart-crack"), drop: !!a.sheet.element?.querySelector(".fa-droplet") };
       await a.sheet.close();
       return out;
     }, SYS);
@@ -2365,6 +2386,13 @@ await withSettings(gm, async () => {
     ok(t.party.tab && t.party.a?.hp === "0/6" && t.party.a.unconscious === false && t.party.a.books === "1/2 ready, 0 spells left today"
       && t.party.a.lit === "Torch ×3" && /^\d+\/\d+$/.test(t.party.a.slots ?? "") && t.party.b?.wounds === "1" && t.party.npc,
       "the Party tab shows each player character's HP, wounds, slots, lit lights and spellbooks", JSON.stringify(t.party));
+    const pm = t.party.more ?? {};
+    ok(pm.order === "hp,ac,wounds" && pm.woundIcon && pm.ac === pm.acOwn && pm.acPlain && pm.abilities === "STR +2 · DEX 0 · CON 0 · INT 0 · WIS 0 · CHA 0",
+      "a Party row reads HP, then AC (its sheet's), then wounds under a broken heart; a line under the stats lists the abilities' bonuses", JSON.stringify(pm));
+    ok(pm.rations === "2" && pm.bRations?.text === "0" && pm.bRations.none, "rations: A carries 2; B, with none, reads 0 in red", JSON.stringify({ a: pm.rations, b: pm.bRations }));
+    ok(pm.acNow?.flagged && pm.acNow.text === String(pm.acNow.own + 2) && pm.acNow.tip === `AC for now, changed on the sheet; its own is ${pm.acNow.own}.` && pm.acBack,
+      "A's AC changed for now turns its Party AC amber, the tooltip naming its own AC; put back, it is plain again", JSON.stringify({ now: pm.acNow, back: pm.acBack }));
+    ok(t.party.sheetIcon?.heart && !t.party.sheetIcon.drop, "the character sheet's wounds wear the broken heart too, and no drop is left", JSON.stringify(t.party.sheetIcon ?? null));
     ok(t.party.follows === "2/5" && t.party.sheet, "the Party tab keeps up with a change, and a name opens the sheet", JSON.stringify(t.party));
 
     // Treasure brought back, from the XP tab: A and B, with 50 coins typed in.
@@ -5531,6 +5559,7 @@ await withSettings(gm, async () => {
     let made = null;
     let a = null;
     let dash = null;
+    let gmSideAfter = null;
     let restored = false;
     try {
       made = await gm.evaluate(async () => {
@@ -5559,7 +5588,6 @@ await withSettings(gm, async () => {
           const fb = el?.getBoundingClientRect(); const nb = nav?.getBoundingClientRect();
           return { leftClass: !!el?.classList.contains("knavery-rail-left"), leftOfFrame: !!(fb && nb && nb.right <= fb.left + 1), rightOfFrame: !!(fb && nb && nb.left >= fb.right - 1) };
         };
-    let gmSideAfter = null;
         const mid = read();
         await game.settings.set(ns, "rail-side", "right");
         await wait(600 * scale);
@@ -5608,6 +5636,7 @@ await withSettings(gm, async () => {
         return { leftClass: !!app?.classList.contains("knavery-rail-left"), leftOfFrame: !!(fb && nb && nb.right <= fb.left + 1), roomLeft: !!(fb && nb && fb.left >= nb.width) };
       });
       await gm.evaluate(() => foundry.applications.instances.get("knavery-gm-dashboard")?.close());
+      gmSideAfter = await gm.evaluate(() => game.settings.get("base-knavery", "rail-side"));
     } finally {
       await alice.evaluate(async (scale) => {
         const before = globalThis.knProbeRailSide;
@@ -5630,13 +5659,19 @@ await withSettings(gm, async () => {
       "Alice picks the right in her own setting and her open sheet's rail moves to the right at once, without a reopen", JSON.stringify(x.right ?? null));
     ok(x.edge && !x.edge.leftClass && x.edge.rightOfFrame,
       "with the left picked, a sheet moved to the screen's left edge hangs its rail on the right, where it stays in view", JSON.stringify(x.edge ?? null));
+    const gen = x.general ?? {};
+    ok(gen.loose === false && gen.restricted === false && gen.button,
+      "the thumb rail side is no longer loose in Configure Settings; Alice sees a Configure General button there", JSON.stringify({ loose: gen.loose, restricted: gen.restricted, button: gen.button }));
+    ok(gen.rows?.join() === "Thumb rail side" && gen.hint === "Your own choices: they change only what you see.",
+      "Alice's Configure General lists only Thumb rail side, under a line saying these are her own choices", JSON.stringify({ rows: gen.rows, hint: gen.hint }));
+    ok(gen.saved === "right" && gen.moved && !gen.moved.leftClass && gen.moved.rightOfFrame && gmSideAfter === made?.gmSide,
+      "choosing Right there and saving sets her side and moves her open sheet's rail; the GM's own side is unchanged", JSON.stringify({ saved: gen.saved, moved: gen.moved, gm: [made?.gmSide, gmSideAfter] }));
     ok(dash?.roomLeft && dash.leftClass && dash.leftOfFrame,
       "the GM's dashboard, centred, hangs its rail on the left as well", JSON.stringify(dash));
     ok(restored, "Alice's side is put back and the part's knave deleted", JSON.stringify({ restored }));
   });
 
   /* ------------------------------------------------------------------ */
-      gmSideAfter = await gm.evaluate(() => game.settings.get("base-knavery", "rail-side"));
   await section("41i. AC for now (user, 2026-12-13, after Air Bladder and Pumpkin Coach): − and + under the shield on character and NPC sheets; two quick clicks both count; a step back onto the armor's AC goes back to automatic; never below 0; an observer gets no steps; on an NPC the box keeps its own AC and the AC for now shows under it with the arrow back.", async () => {
     let made = null;
     let a = null;
@@ -5659,13 +5694,6 @@ await withSettings(gm, async () => {
         if (!actor) return { seen: false };
         await actor.sheet.render({ force: true, position: { left: Math.round(window.innerWidth / 2 - 220), top: 60 } });
         const up = () => actor.sheet.element?.querySelector('.ac-steps [data-action="acUp"]');
-    const gen = x.general ?? {};
-    ok(gen.loose === false && gen.restricted === false && gen.button,
-      "the thumb rail side is no longer loose in Configure Settings; Alice sees a Configure General button there", JSON.stringify({ loose: gen.loose, restricted: gen.restricted, button: gen.button }));
-    ok(gen.rows?.join() === "Thumb rail side" && gen.hint === "Your own choices: they change only what you see.",
-      "Alice's Configure General lists only Thumb rail side, under a line saying these are her own choices", JSON.stringify({ rows: gen.rows, hint: gen.hint }));
-    ok(gen.saved === "right" && gen.moved && !gen.moved.leftClass && gen.moved.rightOfFrame && gmSideAfter === made?.gmSide,
-      "choosing Right there and saving sets her side and moves her open sheet's rail; the GM's own side is unchanged", JSON.stringify({ saved: gen.saved, moved: gen.moved, gm: [made?.gmSide, gmSideAfter] }));
         const down = () => actor.sheet.element?.querySelector('.ac-steps [data-action="acDown"]');
         await until(up, 5000);
         const start = actor.system.ac;

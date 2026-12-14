@@ -28,7 +28,7 @@ import { emit, onSocket } from "./socket.js";
 import { isRollable, rollCheck, rollHazard, rollMorale, rollSave } from "./rolls.js";
 import { actorFromUuid } from "./damage.js";
 import { drawFrom, findTable } from "./compendium.js";
-import { findByKey, tableLabel, worldTable } from "./keys.js";
+import { findByKey, isKind, tableLabel, worldTable } from "./keys.js";
 import { openGuide } from "./welcome.js";
 import { openTableImporter } from "./table-importer.js";
 import { bindMarketPage, MARKET_ACTIONS, marketPageContext } from "./marketplace.js";
@@ -942,11 +942,26 @@ export const partyRows = () => {
     const ready = books.filter((i) => !i.system.castToday).length;
     const spellsLeft = Math.max(0, (s.spellsPerDay ?? 0) - (s.spellsCastToday ?? 0));
     const slotsUsed = a.calcSlotsUsed();
+    // Rations (user, 2026-12-13): the meals this actor carries itself; an NPC shows them only when it has some (a mule).
+    const rations = a.items.filter((i) => isKind(i, "rations")).reduce((n, i) => n + Math.max(0, i.system.quantity ?? 1), 0);
     return {
       id: a.id, name: a.name, img: a.img, level: s.level,
       players: npc ? [names, L(`KNAVERY.Role.${s.role}`)].filter(Boolean).join(" · ") : names,
       playersTip: viaKnave ? F("KNAVERY.Party.BelongsTo", { name: viaKnave.name }) : "",
       hp: { value: s.hp?.value ?? 0, max: s.hp?.max ?? 0 },
+      // AC after HP (user, 2026-12-13), amber while changed for now (the sheets' acOverride), naming its own AC.
+      ac: s.ac ?? 0,
+      acTip: s.acOverridden ? F("KNAVERY.Party.AcNowTip", { n: s.acDerived }) : L("KNAVERY.Party.AcTip"),
+      acOverridden: !!s.acOverridden,
+      showRations: !npc || rations > 0,
+      rations,
+      noRations: !npc && rations === 0,
+      // The abilities in one line, "STR +2 · DEX 0" (user, 2026-12-13); an animal or vehicle has none on its sheet.
+      abilities: isTransport(a) || !s.abilities ? ""
+        : ABILITIES.map((k) => {
+          const v = s.abilities[k]?.value ?? 0;
+          return `${L(`KNAVERY.AbilityShort.${k}`)} ${v > 0 ? `+${v}` : v}`;
+        }).join(" · "),
       dead: s.dead, unconscious: s.unconscious,
       status: s.dead ? L("KNAVERY.Party.Dead") : (s.unconscious ? L("KNAVERY.Party.Unconscious") : ""),
       wounds: s.wounds ?? 0,

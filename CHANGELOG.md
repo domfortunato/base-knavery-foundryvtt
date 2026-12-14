@@ -54,6 +54,9 @@
   number to put it in the slot of the row above; the rows show the same number, joined by a bracket, and count as
   one slot. Click again to give it its own slot back. Plain gear only (never weapons, armor or spellbooks), on every
   sheet with an Inventory, and not offered in a world playing Knave 1e, which bundles only identical items.
+- **The Party page shows more:** AC right after HP (amber while changed for now, its own AC in the tooltip),
+  rations carried (red when a knave has none) and a line of the abilities' bonuses. Wounds wear a broken heart, there
+  and on the sheets.
 - **"More below."** When a window's text runs past its bottom (a sheet, the Attack window, any of the system's
   windows), a round arrow bounces over its foot; click it to scroll down. Windows that used to cut their last rows
   now scroll.

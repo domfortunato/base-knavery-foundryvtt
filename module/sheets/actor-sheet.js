@@ -558,7 +558,7 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
     if (s.dead) banners.push({ key: "dead", icon: "fa-skull", label: L("KNAVERY.Status.Dead"), text: L(isChar && !wounds ? "KNAVERY.Status.DeadText1e" : "KNAVERY.Status.DeadText") });
     else if (isChar && s.unconscious) banners.push({ key: "critical", icon: "fa-bed", label: L("KNAVERY.Status.Unconscious"), text: L("KNAVERY.Status.UnconsciousText") });
     else if (isChar && s.hp.value <= 0) banners.push({ key: "critical", icon: "fa-heart-crack", label: L("KNAVERY.Status.NoHp"), text: L("KNAVERY.Status.NoHpText") });
-    if (isChar && items.some((i) => i.wounded)) banners.push({ key: "wounded", icon: "fa-droplet", label: L("KNAVERY.Status.Wounded"), text: L("KNAVERY.Status.WoundedText") });
+    if (isChar && items.some((i) => i.wounded)) banners.push({ key: "wounded", icon: "fa-heart-crack", label: L("KNAVERY.Status.Wounded"), text: L("KNAVERY.Status.WoundedText") });
     // An animal or vehicle loaded past its capacity is allowed and shown the same way (user ruling 2026-12-12).
     const overburdened = actor.overburdened || actor.overloaded;
     if (overburdened) banners.push({ key: "overburdened", icon: "fa-weight-hanging", label: L("KNAVERY.Status.Overburdened"), text: L("KNAVERY.Status.OverburdenedText") });
