@@ -27,6 +27,7 @@ import { GmDashboard, openGmDashboard, openMarketplaceManager, registerCombatRef
 import { openCreateItem } from "./create-item.js";
 import { openMarketplace } from "./marketplace.js";
 import { registerPlayerMarks } from "./players.js";
+import { registerMoreBelow } from "./more-below.js";
 import { openTableImporter, importRows, parseRows } from "./table-importer.js";
 import { rollAttack, rollCheck, rollDieOfFate, rollSave } from "./rolls.js";
 import {
@@ -82,6 +83,8 @@ Hooks.once("init", () => {
   registerRequestSocket();
   registerPartyRefresh();
   registerPlayerMarks();
+  // "More below" on every Base Knavery window whose text runs past its bottom (user, 2026-12-13).
+  registerMoreBelow();
   registerCombatRefresh();
   registerRulebook();
 

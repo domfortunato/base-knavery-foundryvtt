@@ -237,6 +237,13 @@
    3. `.window-content > * { flex: 1 }` (foundry2.css:13150), which is what lets
       the grid take the full height and then exceed it. Without it the grid is
       `flex: 0 1 auto` and gets shrunk to the window instead. */
+/* Every Base Knavery window scrolls its content when it runs past the bottom (the "more below" arrow, user 2026-12-13):
+   core's AppV2 gives .window-content a flat overflow: hidden, so a dialog taller than the screen cut its rows. Placed
+   before the rules below, which keep their own (the rulebook's reader stays hidden). */
+.knavery > .window-content {
+    overflow: hidden auto;
+}
+
 .knavery.sheet .window-content {
     padding: 8px;
     overflow: hidden auto;
@@ -5255,3 +5262,42 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-roll-prompt .kn-ammo-tag.kn-ammo-none { border-color: var(--kn-peril); color: var(--kn-peril); }
 .knavery-roll-card .card-note.kn-ammo-none { color: var(--kn-save-fail-chat); }
 .knavery-item-sheet .item-stats .kn-ammo-field { grid-column: 1 / -1; }
+
+/* "More below" (module/more-below.js, user 2026-12-13, after Pumpkin Coach): a round arrow over the foot of the box
+   that scrolls, bouncing gently, while there is more below; the box's foot fades (never a railed window's content,
+   whose mask would hide the thumb rail). */
+.knavery > .kn-more {
+    position: absolute;
+    z-index: 3;
+    width: 36px;
+    height: 36px;
+    min-height: 36px;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border: 2px solid var(--kn-surface);
+    border-radius: 50%;
+    background: var(--kn-accent);
+    color: var(--kn-on-bar);
+    font-size: 16px;
+    line-height: 1;
+    box-shadow: 0 2px 6px var(--kn-shadow);
+    cursor: pointer;
+    transform: translateX(-50%);
+    animation: kn-more-bob 1.6s ease-in-out infinite;
+}
+.knavery > .kn-more[hidden] { display: none; }
+.knavery > .kn-more:hover, .knavery > .kn-more:focus-visible { outline: none; filter: brightness(1.08); box-shadow: 0 0 8px var(--kn-accent), 0 2px 6px var(--kn-shadow); }
+.knavery > .kn-more i { margin: 0; pointer-events: none; }
+.knavery .kn-more-below {
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), rgba(0, 0, 0, 0.15));
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), rgba(0, 0, 0, 0.15));
+}
+@keyframes kn-more-bob {
+    0%, 100% { transform: translate(-50%, 0); }
+    50% { transform: translate(-50%, 5px); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .knavery > .kn-more { animation: none; }
+}

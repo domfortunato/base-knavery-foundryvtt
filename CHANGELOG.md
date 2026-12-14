@@ -54,6 +54,9 @@
   number to put it in the slot of the row above; the rows show the same number, joined by a bracket, and count as
   one slot. Click again to give it its own slot back. Plain gear only (never weapons, armor or spellbooks), on every
   sheet with an Inventory, and not offered in a world playing Knave 1e, which bundles only identical items.
+- **"More below."** When a window's text runs past its bottom (a sheet, the Attack window, any of the system's
+  windows), a round arrow bounces over its foot; click it to scroll down. Windows that used to cut their last rows
+  now scroll.
 - **Melee or ranged weapons.** A weapon's Attack can now be melee, ranged, or both (a dagger, a hand axe). Attacking
   with one, the Attack window asks **Attack as** Melee or Ranged, each with its ability and bonus, starting on the way
   last used; thrown, it spends no ammo and the Game Master says where it lands. The Knave 1e shop's Dagger and Spear

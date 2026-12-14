@@ -497,6 +497,7 @@
     "RollDamage": "Roll damage",
     "Melee": "Melee",
     "Ranged": "Ranged",
+    "MoreBelow": "More below: click to scroll down",
     "MeleeOrRanged": "Melee or ranged",
     "MeleeOrRangedWith": "Melee or ranged ({melee} or {ranged})",
     "AttackMode": {

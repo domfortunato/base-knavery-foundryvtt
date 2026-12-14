@@ -242,6 +242,14 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     stack left at 0 stays; with none the shot goes and the card's `.kn-ammo-note.kn-ammo-none` says so; flag
     `attack.ammo`). `rollAttack` and `openAttack` (so `game.knavery.rollAttack`) refuse a non-owner before any
     window opens. `ammoField` is the weapon sheet's and Create Item's Ammo field (ranged only, a datalist of kinds)
+  - `more-below.js` (2026-12-13, after Pumpkin Coach's `more-below.mjs`): the "more below" arrow, on every window wearing
+    `knavery` (the user's answer: every Base Knavery window, not only what derives from a PC or NPC). `registerMoreBelow`
+    (`renderApplicationV2`, `closeApplicationV2`) runs `watchMore`: the scrolling boxes are `.window-content` and any box
+    inside it 48px or taller whose overflow-y is auto or scroll; the tallest shown box with more below (`moreBelow`,
+    24px gap) gets the arrow (`.kn-more`, a button on the frame) and its foot fades (`.kn-more-below`), except a railed
+    window's content, whose mask would hide the thumb rail. A resize only measures again (a rescan re-observes, which
+    would loop). The builder's details: `.knavery > .window-content` scrolls (core's AppV2 clipped it), placed before
+    the rules that keep their own.
   - `duty.js` (2026-12-12): one tab of each user does the once-only jobs. GM jobs check `isDutyGM()` (in socket
     handlers `await whenDutyGM()`), never `game.user.isActiveGM`; a user's own socket jobs (an item offer's giver
     side) `whenDutyTab()`. A Web Lock on a secure page, else a localStorage lease with a BroadcastChannel ping.

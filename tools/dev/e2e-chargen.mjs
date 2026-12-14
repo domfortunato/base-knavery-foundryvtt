@@ -6209,6 +6209,125 @@ await withSettings(gm, async () => {
   });
 
   /* ------------------------------------------------------------------ */
+  await section("41m. More below (user, 2026-12-13, after Pumpkin Coach): while a Base Knavery window's text runs past its bottom, a bouncing arrow sits over the foot of the box that scrolls and a click scrolls down; at the bottom, or in a window that fits, there is none; a railed sheet keeps its rail (no fade there), an item sheet's foot fades, and a dialog cut short now scrolls.", async () => {
+    let r = null;
+    let a = null;
+    let g = null;
+    let restored = false;
+    try {
+      r = await gm.evaluate(async () => {
+        const { OBSERVER, OWNER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
+        const alice = game.users.getName("Alice");
+        const knave = await Actor.create({ name: "Probe More Knave", type: "character", ownership: { default: OBSERVER, [alice.id]: OWNER } });
+        globalThis.knProbeMore = { actors: [knave.id] };
+        const items = Array.from({ length: 10 }, (_, i) => ({ name: `Probe Thing ${i + 1}`, type: "item", system: { slots: 1, description: "<p>Something to carry.</p>" } }));
+        const made = await knave.createEmbeddedDocuments("Item", items, { knNoLog: true });
+        return { knave: knave.id, item: made[0]?.id ?? null };
+      });
+      a = await alice.evaluate(async ([ctx, scale]) => {
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
+        const actor = await until(() => game.actors.get(ctx.knave), 5000);
+        if (!actor) return { seen: false };
+        await actor.sheet.render({ force: true, position: { left: Math.round(window.innerWidth / 2 - 220), top: 60, height: 360 } });
+        await until(() => actor.sheet.element?.querySelector("nav.knavery-tab-rail"), 5000);
+        actor.sheet.element.querySelector('nav.knavery-tab-rail button[data-tab="inventory"]')?.click();
+        await wait(300 * scale);
+        actor.sheet.setPosition({ height: 360 });
+        await wait(500 * scale);
+        const root = actor.sheet.element;
+        const content = root.querySelector(":scope > .window-content");
+        const cue = () => root.querySelector(":scope > .kn-more");
+        const showing = () => { const c = cue(); return !!c && !c.hidden && c.getBoundingClientRect().width > 0; };
+        const rail = root.querySelector("nav.knavery-tab-rail")?.getBoundingClientRect();
+        const out = { seen: true, start: showing(), faded: content.classList.contains("kn-more-below"), rail: !!rail && rail.width > 0,
+          over: (() => { const c = cue()?.getBoundingClientRect(); const b = content.getBoundingClientRect(); return !!c && c.bottom <= b.bottom + 1 && c.top >= b.top && Math.abs((c.left + c.right) / 2 - (b.left + b.right) / 2) <= 2; })() };
+        const box = root.getBoundingClientRect();
+        out.shot = { x: Math.max(0, box.left - 60), y: Math.max(0, box.top), width: Math.round(box.width + 60), height: Math.round(box.height) };
+        return out;
+      }, [r, TIME_SCALE]);
+      if (a?.shot) await alice.screenshot({ path: `${SHOTS}/more-below.png`, clip: a.shot }).catch(() => {});
+      a = { ...a, ...(await alice.evaluate(async ([ctx, scale]) => {
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
+        const actor = game.actors.get(ctx.knave);
+        const root = actor.sheet.element;
+        const content = root.querySelector(":scope > .window-content");
+        const cue = () => root.querySelector(":scope > .kn-more");
+        const showing = () => { const c = cue(); return !!c && !c.hidden && c.getBoundingClientRect().width > 0; };
+        const out = {};
+        const top0 = content.scrollTop;
+        cue()?.click();
+        await until(() => content.scrollTop > top0 + 40, 3000);
+        out.clicked = content.scrollTop > top0 + 40;
+        content.scrollTop = content.scrollHeight;
+        content.dispatchEvent(new Event("scroll"));
+        await until(() => !showing(), 3000);
+        out.atBottom = showing();
+        content.scrollTop = 0;
+        content.dispatchEvent(new Event("scroll"));
+        await until(() => showing(), 3000);
+        out.backUp = showing();
+        // Tall enough to show it all: no arrow.
+        const need = root.offsetHeight + (content.scrollHeight - content.clientHeight) + 20;
+        out.roomy = need <= window.innerHeight - 20;
+        if (out.roomy) {
+          actor.sheet.setPosition({ top: 10, height: need });
+          await until(() => !showing(), 3000);
+          out.tall = showing();
+        }
+        await actor.sheet.close();
+        return out;
+      }, [r, TIME_SCALE])) };
+      // The GM: an item sheet made short (its foot fades), an Attack window cut short (it scrolls now), a window that fits.
+      g = await gm.evaluate(async ([ctx, scale]) => {
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
+        const showing = (root) => { const c = root?.querySelector(":scope > .kn-more"); return !!c && !c.hidden && c.getBoundingClientRect().width > 0; };
+        const out = {};
+        const item = game.actors.get(ctx.knave)?.items.get(ctx.item);
+        await item.sheet.render({ force: true, position: { height: 220 } });
+        await until(() => showing(item.sheet.element), 4000);
+        const content = item.sheet.element?.querySelector(":scope > .window-content");
+        out.item = { arrow: showing(item.sheet.element), faded: !!item.sheet.element?.querySelector(".kn-more-below") };
+        await item.sheet.close();
+        const DialogV2 = foundry.applications.api.DialogV2;
+        const rows = Array.from({ length: 30 }, (_, i) => `<p>Row ${i + 1}</p>`).join("");
+        const long = new DialogV2({ classes: ["knavery"], window: { title: "Probe More Long" }, position: { width: 360, height: 260 }, content: rows, buttons: [{ action: "ok", label: "OK", default: true }] });
+        await long.render({ force: true });
+        await until(() => showing(long.element), 4000);
+        const lc = long.element?.querySelector(":scope > .window-content");
+        out.dialog = { arrow: showing(long.element), scrolls: !!lc && /(auto|scroll)/.test(getComputedStyle(lc).overflowY) && lc.scrollHeight > lc.clientHeight };
+        await long.close();
+        const short = new DialogV2({ classes: ["knavery"], window: { title: "Probe More Short" }, position: { width: 360 }, content: "<p>One line.</p>", buttons: [{ action: "ok", label: "OK", default: true }] });
+        await short.render({ force: true });
+        await wait(600 * scale);
+        out.short = showing(short.element);
+        await short.close();
+        return out;
+      }, [r, TIME_SCALE]);
+    } finally {
+      restored = await gm.evaluate(async () => {
+        const keep = globalThis.knProbeMore;
+        if (!keep) return false;
+        for (const id of keep.actors) { const x = game.actors.get(id); await x?.sheet?.close(); await x?.delete(); }
+        delete globalThis.knProbeMore;
+        return keep.actors.every((id) => !game.actors.has(id));
+      }).catch(() => false);
+    }
+    const x = a ?? {};
+    ok(x.seen && x.start && x.over && x.rail && !x.faded,
+      "Alice's sheet, 360px tall on Inventory: the arrow shows over the foot of its content, centred; the thumb rail still shows, unfaded", JSON.stringify({ start: x.start, over: x.over, rail: x.rail, faded: x.faded }));
+    ok(x.clicked && x.atBottom === false && x.backUp, "a click scrolls down; at the bottom the arrow goes, and comes back at the top", JSON.stringify({ clicked: x.clicked, atBottom: x.atBottom, backUp: x.backUp }));
+    ok(!x.roomy || x.tall === false, "made tall enough to show it all, the sheet has no arrow", JSON.stringify({ roomy: x.roomy, tall: x.tall }));
+    const y = g ?? {};
+    ok(y.item?.arrow && y.item.faded, "an item sheet made short shows the arrow and fades its foot", JSON.stringify(y.item ?? null));
+    ok(y.dialog?.arrow && y.dialog.scrolls, "a Base Knavery dialog cut short scrolls now, with the arrow", JSON.stringify(y.dialog ?? null));
+    ok(y.short === false, "a dialog that fits has no arrow", JSON.stringify({ short: y.short ?? null }));
+    ok(restored, "the part's knave is deleted", JSON.stringify({ restored }));
+  });
+
+  /* ------------------------------------------------------------------ */
   await section("42. Ammo (1.0.0, issue #2): shipped ranged weapons name their ammo and the 1e shop sells sling stones and bolts; a character's shot spends one of their own, says how many are left, and still goes at none; melee, Improvised, a mule's load, the switch off and NPCs spend nothing; homebrew ammo by name.", async () => {
     let r = null;
     let restored = false;
