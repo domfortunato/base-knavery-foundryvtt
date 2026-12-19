@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Actors of a module's own types (a Penny Dreadful mini-game, say) no longer log "Failed data preparation".
+
 ## 1.0.0
 
 - The Party folder: only its actors appear on the Dashboard's Party, Time and XP pages.

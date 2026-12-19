@@ -239,6 +239,11 @@ export class KnaveryActor extends Actor {
 
   getRollData() {
     const data = super.getRollData();
+    // A module's own actor type (a Penny Dreadful PC, say) has none of Knave's
+    // abilities, and core asks every actor for its roll data while applying
+    // effects (client/documents/actor.mjs:238), so reading them threw "Failed
+    // data preparation" for each such actor. Leave its roll data as core made it.
+    if (this.type !== "character" && this.type !== "npc") return data;
     for (const k of ABILITIES) data[k] = this.type === "npc" ? this.system.bonusFor(k) : this.system.abilities[k].value;
     data.LVL = this.system.level ?? 0;
     return data;

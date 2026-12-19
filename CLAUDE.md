@@ -622,3 +622,8 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   page whose HTML opened with a newline came back without it, and the pack build
   guard (and the probe fleet, whose setup starts the app before the deploy) reported
   drift on every server. The generator trims the guide HTML (2026-11-13).
+- A module may add its own Actor types to a Knavery world (Penny Dreadful's mini-game does), and Foundry
+  builds every actor with the system's Actor class. Core calls `getRollData()` for every actor while applying
+  effects (`client/documents/actor.mjs:238`), so code that reads `system.abilities` and the like must check
+  for `character` or `npc` first: `getRollData` threw "Failed data preparation" for each foreign actor
+  until 2026-12-19.
