@@ -626,4 +626,5 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   builds every actor with the system's Actor class. Core calls `getRollData()` for every actor while applying
   effects (`client/documents/actor.mjs:238`), so code that reads `system.abilities` and the like must check
   for `character` or `npc` first: `getRollData` threw "Failed data preparation" for each foreign actor
-  until 2026-12-19, and `_preCreate` gave one Knave's NPC defaults (a hostile token, the monster icon).
+  until 2026-12-19, and `_preCreate` gave one Knave's NPC defaults (the monster icon, an "hp" bar; a hostile token too, but
+  that is also core's default).

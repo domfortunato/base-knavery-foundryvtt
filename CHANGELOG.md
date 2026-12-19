@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Actors of a module's own types (a Penny Dreadful mini-game, say) no longer log "Failed data preparation", and no longer get Knave's NPC defaults (a hostile token, the monster icon).
+- Actors of a module's own types (a Penny Dreadful mini-game, say) no longer log "Failed data preparation", and no longer get Knave's NPC defaults (the monster icon, an HP bar).
 
 ## 1.0.0
 
