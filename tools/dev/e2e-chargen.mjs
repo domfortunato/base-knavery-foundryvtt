@@ -6914,12 +6914,16 @@ await withSettings(gm, async () => {
           const knave = await Actor.create({ name: "Probe R4 Knave", type: "character", ownership: { default: OBSERVER, [alice.id]: OWNER },
             system: { level: 1, xp: 5000, coins: 0, hp: { value: 2, max: 6 } } });
           keep.actors.push(knave.id);
-          const [bauble, torch, book, gem] = await knave.createEmbeddedDocuments("Item", [
+          const made = await knave.createEmbeddedDocuments("Item", [
             { name: "Probe R4 Bauble", type: "item", system: { cost: 10, slots: 1 } },
             { name: "Probe R4 Torch", type: "item", system: { quantity: 2, slots: 1 } },
             { name: "Probe R4 Book", type: "spellbook", system: {} },
             { name: "Probe R4 Gem", type: "item", img: "icons/svg/coins.svg", system: { cost: 50, treasure: true, treasureCounted: false } },
           ], { knNoLog: true });
+          // By name, never by position: the documents can come back in another order (a1bca6e), and "the book" was then
+          // a plain item, whose macro opened its sheet (the 14.368 and 14.371 failures of this section's cast check).
+          const named = (n) => made.find((d) => d.name === `Probe R4 ${n}`);
+          const [bauble, torch, book, gem] = ["Bauble", "Torch", "Book", "Gem"].map(named);
           out.ids = { knave: knave.id, bauble: bauble.id, torch: torch.id, book: book.id };
 
           // In character: a card goes out public, never styled IC (whose bubble shows the whole card).

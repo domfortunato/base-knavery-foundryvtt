@@ -73,7 +73,9 @@ const gear = await page.evaluate(async (id) => {
   const pack = game.packs.get("base-knavery.gear");
   const docs = await pack.getDocuments();
   const pick = (n) => docs.find((d) => d.name === n).toObject();
-  const [helm, mail, sword] = await a.createEmbeddedDocuments("Item", [pick("Helmet"), pick("Mail Shirt"), pick("One-Handed Weapon")]);
+  const made = await a.createEmbeddedDocuments("Item", [pick("Helmet"), pick("Mail Shirt"), pick("One-Handed Weapon")]);
+  // By name, never by position: the documents can come back in another order.
+  const [helm, mail, sword] = ["Helmet", "Mail Shirt", "One-Handed Weapon"].map((n) => made.find((d) => d.name === n));
   await helm.update({ "system.equipped": true });
   await mail.update({ "system.equipped": true });
   await sword.update({ "system.equipped": true });
