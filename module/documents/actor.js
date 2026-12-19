@@ -95,6 +95,10 @@ export class KnaveryActor extends Actor {
 
   async _preCreate(data, options, user) {
     if ((await super._preCreate(data, options, user)) === false) return false;
+    // Knave's defaults are for Knave's own types. A module's actor type (a
+    // Penny Dreadful PC, say) is built with this class too, and fell into the
+    // NPC branch below: a hostile token, the monster icon, an "hp" bar.
+    if (this.type !== "character" && this.type !== "npc") return true;
     // Defaults only: what the creation data says wins, so a duplicate or an
     // import keeps the token the GM set up (Air Bladder's rule).
     const updates = {};
