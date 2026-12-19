@@ -86,11 +86,13 @@ export const changeLogBody = ({ user, action, entries }) => {
     + `<ul>${lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul></div>`;
 };
 
-const enabled = () => setting("change-log", false);
+// Knave's own actors only. A module's actor type (a Penny Dreadful PC, say) is built with KnaveryActor too, and a
+// rename of one posted a card here, one the module's own chat clean-up never removes.
+const logged = (actor) => setting("change-log", false) && (actor?.type === "character" || actor?.type === "npc");
 
 /** Snapshot the audited fields that an update is about to touch. */
 export const stashAudit = (actor, changed) => {
-  if (!enabled()) return null;
+  if (!logged(actor)) return null;
   const flat = foundry.utils.flattenObject(changed);
   const src = actor.toObject();
   const audit = {};
@@ -116,7 +118,7 @@ const post = (actor, entries, userId, action = null) => {
 
 /** After an actor update: diff against the stash and post. */
 export const postActorChanges = (actor, before, options, userId) => {
-  if (!before || !fromThisTab(options, userId) || options.knNoLog || !enabled()) return;
+  if (!before || !fromThisTab(options, userId) || options.knNoLog || !logged(actor)) return;
   const src = actor.toObject();
   const entries = [];
   for (const p of Object.keys(before)) {
@@ -128,14 +130,14 @@ export const postActorChanges = (actor, before, options, userId) => {
 
 /** After items were created or deleted on an actor. */
 export const postItemChanges = (actor, added, documents, options, userId) => {
-  if (!fromThisTab(options, userId) || options.knNoLog || !enabled()) return;
+  if (!fromThisTab(options, userId) || options.knNoLog || !logged(actor)) return;
   const entries = documents.map((d) => ({ k: "item", added, name: d.name }));
   if (entries.length) post(actor, entries, userId);
 };
 
 /** Before embedded item updates: remember quantity, equip and blessing state. */
 export const stashItemAudit = (actor, changes, options) => {
-  if (!enabled()) return;
+  if (!logged(actor)) return;
   for (const change of changes) {
     const item = actor.items.get(change._id);
     if (!item) continue;
@@ -150,7 +152,7 @@ export const stashItemAudit = (actor, changes, options) => {
 
 /** After embedded item updates. */
 export const postItemUpdates = (actor, documents, options, userId) => {
-  if (!fromThisTab(options, userId) || options.knNoLog || !enabled()) return;
+  if (!fromThisTab(options, userId) || options.knNoLog || !logged(actor)) return;
   const entries = [];
   for (const d of documents) {
     const before = options.knavery?.[d.id]?.itemAudit;

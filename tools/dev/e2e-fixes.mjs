@@ -475,6 +475,32 @@ await withSettings(gm, async () => {
   });
 
   });
+  /* ------------------------------------------------------------------ */
+  // 19. Another package's actor types (2026-12-19). A module may add Actor types to a Knavery world (the Penny
+  // Dreadful mini-game does); every actor is a KnaveryActor. This world holds none, so the guarded code is called
+  // with a stand-in: roll data must not read Knave's abilities, and the change log must not snapshot it.
+  await section("19. Another package's actor types.", async () => {
+  const foreign = await gm.evaluate(async (sys) => {
+    const { stashAudit } = await import(`${sys}/change-log.js`);
+    const stand = (type) => ({ type, id: "probeStandIn0001", system: {}, toObject: () => ({ name: "Probe Old", system: {} }) });
+    const before = game.settings.get("base-knavery", "change-log");
+    await game.settings.set("base-knavery", "change-log", true);
+    const out = {};
+    try {
+      const data = CONFIG.Actor.documentClass.prototype.getRollData.call(stand("penny-dreadful-module.character"));
+      out.roll = { threw: false, str: "STR" in (data ?? {}) };
+    } catch (err) { out.roll = { threw: true, error: err.message }; }
+    out.foreignAudit = stashAudit(stand("penny-dreadful-module.character"), { name: "Probe New" });
+    out.knaveAudit = stashAudit(stand("character"), { name: "Probe New" });
+    await game.settings.set("base-knavery", "change-log", before);
+    return out;
+  }, SYS);
+  ok(foreign.roll.threw === false && foreign.roll.str === false,
+    "another package's actor: roll data is core's, no Knave abilities read", JSON.stringify(foreign.roll));
+  ok(foreign.foreignAudit === null && foreign.knaveAudit?.name === "Probe Old",
+    "the change log snapshots a Knave's rename, never another package's actor's",
+    JSON.stringify({ foreign: foreign.foreignAudit, knave: foreign.knaveAudit }));
+  });
   // Cleanup.
   await gm.evaluate(async () => {
     for (const app of [...foundry.applications.instances.values()]) if (app.id !== "sidebar") app.close?.();
