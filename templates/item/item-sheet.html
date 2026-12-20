@@ -44,6 +44,7 @@
         <option value="ranged" {{#if (eq system.attackType "ranged")}}selected{{/if}}>{{localize "KNAVERY.WithAbility" name=(localize "KNAVERY.Ranged") ability=rangedShort}}</option>
         <option value="both" {{#if (eq system.attackType "both")}}selected{{/if}}>{{localize "KNAVERY.MeleeOrRangedWith" melee=(localize "KNAVERY.AbilityShort.STR") ranged=rangedShort}}</option>
       </select></div>
+    <div class="form-group" data-tooltip="KNAVERY.NaturalAttackTip"><label for="kn-natural-{{idp}}">{{localize "KNAVERY.NaturalAttack"}}</label><input type="checkbox" id="kn-natural-{{idp}}" name="system.natural" {{checked natural}} /></div>
     {{!-- Homebrew Rules (user, 2026-12-13): the GM's To hit and Damage modifiers, relics' weapons too; players read them. --}}
     {{#if weaponMods}}
     <div class="form-group kn-weapon-mods" data-tooltip="KNAVERY.WeaponMod.Tip"><label>{{localize "KNAVERY.WeaponMod.Label"}}</label>

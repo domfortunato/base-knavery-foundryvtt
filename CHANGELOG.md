@@ -15,6 +15,7 @@
 - Defend rolls' natural 1s and 20s follow the edition: Knave 1e's crits and weapon wear; under Knave 2e, by a house rule, a natural 20 breaks the attacker's weapon.
 - Under Knave 2e, a defend total low enough that the attacker's own roll would be 21 or more gives it the free maneuver (a house rule).
 - Bundles sell for half their share of the price: 10 candles bought for 5c sell for 2c, not 25c (an item's new Price for).
+- A monster's claw, bite or touch no longer breaks or wears on a natural 1: a weapon's new Natural attack box.
 
 ## 1.0.0
 

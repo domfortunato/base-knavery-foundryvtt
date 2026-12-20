@@ -17,7 +17,7 @@
  * The window comes in two steps (user, 2026-12-13): the five kinds first, then that kind's options with the party
  * member it is assigned to (every kind, user's answer); an assigned NPC is filed in the Party folder (user's answer).
  */
-import { GEAR_1E_PACK, HENCHMEN_1E, HIRELINGS, NPC_PERSON, SYS_PATH } from "./config.js";
+import { GEAR_1E_PACK, HENCHMEN_1E, HIRELINGS, MONSTER_PACK, NPC_PERSON, SYS_PATH } from "./config.js";
 import { usesPrices1e } from "./rules.js";
 import { randomPortraitPair, setActorArt } from "./art.js";
 import { rollFullName, rollTraits } from "./character-generator.js";
@@ -25,7 +25,7 @@ import { isCarrier, transportActorData } from "./transport.js";
 import { partyCharacters, partyFolder } from "./party.js";
 import { esc, F, L, P } from "./i18n.js";
 
-export const MONSTER_PACK = "base-knavery.monsters";
+export { MONSTER_PACK };
 const GEAR_2E_PACK = "base-knavery.gear";
 
 /**

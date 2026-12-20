@@ -19,6 +19,7 @@ import { blessingOn, hasBlessing } from "./relics.js";
 import { cleanDescription } from "./clean-html.js";
 import { isTransport } from "./transport.js";
 import { ammoCount, spendAmmo } from "./ammo.js";
+import { isNatural, loadNaturalAttacks } from "./natural.js";
 import { damageText, signed, weaponMod, withDamageMod } from "./homebrew.js";
 import { F, L, P, listOf } from "./i18n.js";
 
@@ -514,12 +515,15 @@ const attackWith = async (actor, weapon, choice, { reason = "" } = {}) => {
   }
 
   // An improvised attack has no item to break. Knave 2e: a natural 1 or a power attack breaks the weapon;
-  // Knave 1e: a natural 1 costs it a point of quality, and 0 is destroyed (quality.js).
-  const breaks = !quality && !!weapon.uuid && ((fumble && game.settings.get(SETTINGS_NS, "weapon-breaks-on-1")) || power);
+  // Knave 1e: a natural 1 costs it a point of quality, and 0 is destroyed (quality.js). A natural 1 leaves a natural
+  // attack whole, a monster's claw or bite (natural.js; user, 2026-12-20); a power attack, a character's choice, does not.
+  await loadNaturalAttacks();
+  const fumbleBreaks = fumble && !isNatural(weapon);
+  const breaks = !quality && !!weapon.uuid && ((fumbleBreaks && game.settings.get(SETTINGS_NS, "weapon-breaks-on-1")) || power);
   if (breaks && weapon.isOwner && !weapon.system.broken) {
     await weapon.update({ "system.broken": true }, { knNoLog: true });
   }
-  const worn = quality && fumble && !!weapon.uuid ? await wearItem(weapon, { post: false }) : null;
+  const worn = quality && fumbleBreaks && !!weapon.uuid ? await wearItem(weapon, { post: false }) : null;
   // A character's ranged shot uses up one of their own ammo, after the roll (a house rule, ammo.js); with none at
   // hand the shot still goes and the card says so, for the GM to rule.
   const shot = await spendAmmo(actor, weapon);

@@ -23,6 +23,7 @@
 import { AC_BASE, CHECK_BASE, FLAG_SCOPE, MANEUVER_THRESHOLD, SETTINGS_NS, SYS_PATH } from "./config.js";
 import { defendRolls, rangedAbility, usesQuality } from "./rules.js";
 import { markWorn, qualityOf, wearItem, wearTaken } from "./quality.js";
+import { isNatural, loadNaturalAttacks } from "./natural.js";
 import { isTransport } from "./transport.js";
 import { onPcSide } from "./initiative.js";
 import { signed, weaponMod, withDamageMod } from "./homebrew.js";
@@ -367,12 +368,15 @@ const defendWith = async (actor, picked, choice) => {
   const out = defendOutcome(roll.total, { ac, attackerBonus: picked.bonus, quality });
   const hit = !out.success;
   const weapon = picked.item;
+  // A natural attack, a claw or a bite, has nothing to wear or break (natural.js; user, 2026-12-20).
+  await loadNaturalAttacks();
+  const breakable = !!weapon && !isNatural(weapon);
   // Knave 1e (p5): the defender's natural 1 is the attacker's critical hit; its natural 20 wears the attacker's weapon.
   const crit = quality && natural === 1 && hit;
   const ideal = quality && !!choice.ideal;
-  const wear = quality && natural === 20 && !!weapon;
+  const wear = quality && natural === 20 && breakable;
   // Knave 2e, the user's house ruling: a natural 20 is the attacker's unmodified 1, so its weapon breaks.
-  const breaks = !quality && natural === 20 && !!weapon && game.settings.get(SETTINGS_NS, "weapon-breaks-on-1") === true;
+  const breaks = !quality && natural === 20 && breakable && game.settings.get(SETTINGS_NS, "weapon-breaks-on-1") === true;
   const natural20 = natural === 20 && !wear && !breaks;
   // The flags keep the base formula: the dice a critical hit or the ideal weapon add, and a weapon's Damage, are added
   // once, here or by rollDamage (Roll its damage).
@@ -437,14 +441,15 @@ const working = new Set();
 
 /**
  * The weapon a defend card's button names, when this user may wear or break it from that card: a weapon they own (the
- * GM for a monster), carried by the card's attacker, on a card whose author owns its defender and whose kept d20 is a
- * natural 20 of the kind the button says. A forged card names nothing.
+ * GM for a monster), carried by the card's attacker and no natural attack, on a card whose author owns its defender and
+ * whose kept d20 is a natural 20 of the kind the button says. A forged card names nothing.
  */
 const cardWeapon = (message, uuid, breaks) => {
   const f = message.getFlag(FLAG_SCOPE, "defend");
   if (!f || (breaks ? f.breaks !== true : f.wear !== true) || !uuid || uuid !== f.weaponUuid) return null;
   const weapon = fromUuidSync(uuid, { strict: false });
   if (weapon?.type !== "weapon" || !weapon.isOwner || !f.attackerUuid || weapon.parent?.uuid !== f.attackerUuid) return null;
+  if (isNatural(weapon)) return null;
   const roll = message.rolls?.[0];
   if (!roll || naturalOf(roll) !== 20) return null;
   const defender = actorFromUuid(f.defenderUuid);

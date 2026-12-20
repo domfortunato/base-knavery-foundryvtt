@@ -265,6 +265,11 @@ export class WeaponData extends foundry.abstract.TypeDataModel {
        */
       hitMod: new NumberField({ required: true, nullable: false, integer: true, initial: 0 }),
       damageMod: new NumberField({ required: true, nullable: false, integer: true, initial: 0 }),
+      /**
+       * A natural attack, a claw, a bite or a touch (user, 2026-12-20; natural.js): a natural 1 never breaks or wears it.
+       * Null (blank, a monster brought in before it) reads the bestiary's mark for a copy of one of its attacks.
+       */
+      natural: new BooleanField({ required: false, nullable: true, initial: null }),
       ...quality(),
     };
   }

@@ -44,6 +44,7 @@ import { bindHazardCard, endTurn, registerClockSetting } from "./hazard.js";
 import { bindMoraleCard, checkBreakingPoints, payWage, rally, registerRally } from "./hirelings.js";
 import { registerTransport } from "./transport.js";
 import { checkTokenClass, registerTokenLight } from "./token-light.js";
+import { loadNaturalAttacks } from "./natural.js";
 import { bindDefendCard, openDefend } from "./defend.js";
 
 Hooks.once("init", () => {
@@ -323,6 +324,8 @@ Hooks.once("ready", async () => {
   console.log("Base Knavery | ready");
   // The packs' indexes with the key flags (keys.js), before anything looks a table or item up.
   await loadKeyIndexes();
+  // The bestiary's natural attacks, which a natural 1 never breaks: read for monsters brought in before the mark.
+  await loadNaturalAttacks();
   // The login jobs below run in one tab only (duty.js): know which first.
   await dutySettled();
   // A module that replaced the token class leaves lit lights off the tokens: said once (token-light.js).

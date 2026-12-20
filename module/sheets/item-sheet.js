@@ -12,6 +12,7 @@ import { postItemCard } from "../rolls.js";
 import { isRelic } from "../relics.js";
 import { ammoField, ammoStored } from "../ammo.js";
 import { shippedPriceFor } from "../treasure.js";
+import { isNatural } from "../natural.js";
 import { mayEditTransport } from "../edit-gates.js";
 import { enrichForSheet } from "../clean-html.js";
 import { L } from "../i18n.js";
@@ -65,6 +66,8 @@ export class KnaveryItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       priceFor: { value: s.priceFor ?? "", placeholder: shippedPriceFor(item) },
       // What a ranged weapon shoots (ammo.js): a kind to pick, or the name of the GM's own ammo.
       ammo: item.type === "weapon" && s.attackType === "ranged" ? ammoField(item) : null,
+      // A claw, bite or touch (natural.js): ticked as it reads, the bestiary's mark for a blank copy of its attacks.
+      natural: item.type === "weapon" && isNatural(item),
       // A ranged attack rolls WIS, or DEX under the Homebrew rule; the GM's To hit and Damage boxes while that rule is
       // on, which only a GM fills (edit-gates.js drops a player's write).
       rangedShort: L(`KNAVERY.AbilityShort.${rangedAbility()}`),

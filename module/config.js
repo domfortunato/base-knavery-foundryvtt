@@ -187,6 +187,8 @@ export const MARKET_PREFIX = "Market: ";
 export const MARKET_1E_PREFIX = "Market 1e: ";
 /** The Knave 1e price list's pack (rule `price-list`). */
 export const GEAR_1E_PACK = "base-knavery.gear-1e";
+/** The bestiary's pack (Create NPC; natural.js reads its natural attacks). */
+export const MONSTER_PACK = "base-knavery.monsters";
 
 /**
  * The GM's own rulebook PDF (module/rulebook.js). Nothing of the book ships:
