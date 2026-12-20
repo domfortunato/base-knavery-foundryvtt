@@ -431,8 +431,9 @@ export class GmDashboard extends HandlebarsApplicationMixin(ApplicationV2) {
     const chosen = new Set([...root.querySelectorAll('input[name="xpPc"]:checked')].map((b) => b.value));
     const items = [...root.querySelectorAll('.dash-xp-treasure-item input[name="xpTreasure"]:checked')]
       .filter((b) => treasureRowCounts(b.closest(".dash-xp-treasure-item"), chosen));
-    const coins = Math.max(0, Math.floor(Number(root.querySelector('[name="xpCoins"]')?.value) || 0))
-      + items.reduce((sum, b) => sum + (Number(b.dataset.value) || 0), 0);
+    // To the hundredth of a coin: a bundle's share can be a fraction (treasure.js treasureValue), and sums of them drift.
+    const coins = Math.round((Math.max(0, Math.floor(Number(root.querySelector('[name="xpCoins"]')?.value) || 0))
+      + items.reduce((sum, b) => sum + (Number(b.dataset.value) || 0), 0)) * 100) / 100;
     return { coins, xp: xpForTreasure(coins), uuids: items.map((b) => b.value) };
   }
 

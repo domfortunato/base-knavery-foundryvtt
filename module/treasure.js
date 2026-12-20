@@ -21,7 +21,7 @@
  */
 import { COMPANION_SHARE, SELL_RATE, TREASURE_COINS_PER_XP } from "./config.js";
 import { rule } from "./rules.js";
-import { shippedValue } from "./keys.js";
+import { docKey, GEAR_PACKS, sourceGearPack } from "./keys.js";
 import { esc, F, L, P } from "./i18n.js";
 
 /** "coin", "gold" or "off". */
@@ -37,8 +37,29 @@ export const xpForTreasure = (coins, mode = treasureXpRule()) => {
 /** A Price for as stored: a whole number of at least 1, else null (not set). */
 const countOrNull = (v) => (Number.isInteger(v) && v >= 1 ? v : null);
 
-/** How many a shipped item's price buys, for a copy of it (its gear pack's Price for), else 1. */
-export const shippedPriceFor = (item) => shippedValue(item, "system.priceFor", { read: (v) => countOrNull(v) ?? 1 }) ?? 1;
+/**
+ * How many a shipped bundle's price buys, for a copy of it whose own Price for is blank (bought or made before the
+ * field): its gear pack's, found as keys.js shippedValue finds a default (the pack its compendium source names, else
+ * both gear packs, by key), or by its exact name for a marketplace copy from before 0.4.0, which carries neither key nor
+ * source; and only while the copy still costs what the shipped item costs, so a copy a GM re-priced one at a time reads
+ * 1. Else 1. Read from the pack indexes (`system.priceFor` and `system.cost` are Item index fields), never written.
+ */
+export const shippedPriceFor = (item) => {
+  const key = docKey(item);
+  const name = String(item?.name ?? "").trim();
+  const cost = Number(item?.system?.cost) || 0;
+  const pack = sourceGearPack(item);
+  const found = new Set();
+  for (const id of pack ? [pack] : GEAR_PACKS) {
+    const entries = game.packs?.get(id)?.index?.filter((e) => (!e.type || !item?.type || e.type === item.type)
+      && (key ? docKey(e) === key : e.name === name)) ?? [];
+    for (const e of entries) {
+      const n = countOrNull(foundry.utils.getProperty(e, "system.priceFor"));
+      if (n && (Number(foundry.utils.getProperty(e, "system.cost")) || 0) === cost) found.add(n);
+    }
+  }
+  return found.size === 1 ? [...found][0] : 1;
+};
 
 /**
  * How many an item's price buys: its own Price for when set; else, for a copy of a shipped item, its gear pack's (the
@@ -60,9 +81,12 @@ export const canSell = (item) => Boolean(item?.actor) && item.type !== "career"
   && !(item.type === "item" && item.system.quantity === 0)
   && sellPrice(item, Math.max(1, item.system.quantity ?? 1)) > 0;
 
-/** The treasure an item still counts for XP: its full value, every one of the stack (each its share of a bundle's price). */
+/**
+ * The treasure an item still counts for XP: its full value, every one of the stack (each its share of a bundle's price),
+ * to the hundredth of a coin, so the XP page and its card never show a long fraction.
+ */
 export const treasureValue = (item) => (item?.system?.treasure && !item.system.treasureCounted
-  ? Math.round(unitPrice(item) * Math.max(1, item.system.quantity ?? 1) * 1e6) / 1e6 : 0);
+  ? Math.round(unitPrice(item) * Math.max(1, item.system.quantity ?? 1) * 100) / 100 : 0);
 
 /** Treasure not yet counted, carried by these actors: [{actor, item, value}]. */
 export const treasureCarried = (actors) => actors.flatMap((actor) => actor.items

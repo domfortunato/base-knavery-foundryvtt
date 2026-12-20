@@ -8919,6 +8919,11 @@ await withSettings(gm, async () => {
         }
         const old = byName(o, "Candles");
         out.old = old ? { ...sum(old), key: keys.docKey(old), src: old._stats?.compendiumSource ?? null } : null;
+        // Two more blank copies, read as data: one a GM re-priced one at a time (1c, its key kept) reads 1; one bought in
+        // the marketplace before 0.4.0, with neither key nor source, is found by its name and price and reads 10.
+        out.repriced = helpers ? T.priceForOf({ type: "item", name: "Candles", system: { cost: 1, priceFor: null }, flags: { [ns]: { key: "candles" } } }) : null;
+        out.keyless = helpers ? T.priceForOf({ type: "item", name: "Candles", system: { cost: 5, priceFor: null }, flags: {} }) : null;
+        out.keylessOther = helpers ? T.priceForOf({ type: "item", name: "Probe Candles", system: { cost: 5, priceFor: null }, flags: {} }) : null;
         const fresh = candles ? copyOf(candles) : null;
         out.stacks = old && fresh ? {
           same: AD.stacksWith(old, fresh),
@@ -9107,6 +9112,9 @@ await withSettings(gm, async () => {
     ok(h && has(x.old, { qty: 10, stored: null, priceFor: 10, sells: 2, canSell: true, key: "candles", src: null }),
       "an older copy of the shop's Candles, Price for blank and only its key to go by, reads its pack's 10 (never written) and sells ×10 for 2c",
       JSON.stringify(x.old ?? null));
+    ok(h && x.repriced === 1 && x.keyless === 10 && x.keylessOther === 1,
+      "a blank copy takes the pack's Price for only while it costs what the shop's item costs: re-priced to 1c each it reads 1; one with neither key nor source (a marketplace copy from before 0.4.0) is found by its name, Candles at 5c reading 10, and another name reads 1",
+      JSON.stringify({ repriced: x.repriced, keyless: x.keyless, keylessOther: x.keylessOther }));
     ok(h && x.stacks?.same === true && x.stacks.other === false && x.merged?.length === 1 && has(x.merged[0], { qty: 20, stored: null, sells: 5 }),
       "a new copy (Price for 10) joins the older one's stack: one row of Candles ×20 selling for 5c; one priced for 5 at a time would not join",
       JSON.stringify({ stacks: x.stacks, merged: x.merged }));
@@ -9137,7 +9145,7 @@ await withSettings(gm, async () => {
     ok(h && x.guide?.sheet && x.guide.selling && x.guide.players,
       "the Guide's item sheet part has Price for, its Treasure and selling says a bundle's price is for the lot, and the players' Inventory has Selling",
       JSON.stringify(x.guide ?? null));
-    ok(restored, "the rules and the player marketplace switch are put back; every actor and chat card the part made is deleted", JSON.stringify({ restored }));
+    ok(h && restored === true, "the rules and the player marketplace switch are put back; every actor and chat card the part made is deleted", JSON.stringify({ restored }));
   });
 
   // Cleanup.

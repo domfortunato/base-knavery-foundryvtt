@@ -72,8 +72,8 @@ export const sourceGearPack = (doc) => {
  * field must be one of the Item index fields, registerKeyIndexFields): the pack its compendium source names, else
  * every gear pack that ships that key, when they all agree. `read` turns each value into what is compared, so absent
  * and null can agree; `type` limits the entries to one item type (the document's own by default). Undefined when no
- * pack ships the key or they disagree. Never written back: a weapon's ammo (ammo.js) and an item's Price for
- * (treasure.js) read it while their own field is blank. `doc` may be a document or its data.
+ * pack ships the key or they disagree. Never written back: a weapon's ammo (ammo.js) reads it while its own field is
+ * blank; an item's Price for (treasure.js shippedPriceFor) is found the same way, with a cost test of its own. `doc` may be a document or its data.
  */
 export const shippedValue = (doc, path, { read = (v) => v, type = doc?.type } = {}) => {
   const key = docKey(doc);
@@ -155,7 +155,7 @@ export const registerKeyIndexFields = () => {
   add("RollTable", `flags.${FLAG_SCOPE}.key`, `flags.${FLAG_SCOPE}.market`, `flags.${FLAG_SCOPE}.aisle`);
   // A weapon's ammo too: a world copy of a shipped bow with its Ammo blank reads its pack's (ammo.js). And how many
   // an item's price buys: a copy of the shop's Candles with its Price for blank reads its pack's 10 (treasure.js).
-  add("Item", `flags.${FLAG_SCOPE}.key`, `flags.${FLAG_SCOPE}.kind`, "system.ammoType", "system.priceFor");
+  add("Item", `flags.${FLAG_SCOPE}.key`, `flags.${FLAG_SCOPE}.kind`, "system.ammoType", "system.priceFor", "system.cost");
   add("JournalEntry", `flags.${FLAG_SCOPE}.key`);
 };
 
