@@ -23,7 +23,7 @@
 import { AC_BASE, CHECK_BASE, FLAG_SCOPE, MANEUVER_THRESHOLD, SETTINGS_NS, SYS_PATH } from "./config.js";
 import { defendRolls, rangedAbility, usesQuality } from "./rules.js";
 import { markWorn, qualityOf, wearItem, wearTaken } from "./quality.js";
-import { isNatural, loadNaturalAttacks } from "./natural.js";
+import { isNatural } from "./natural.js";
 import { isTransport } from "./transport.js";
 import { onPcSide } from "./initiative.js";
 import { signed, weaponMod, withDamageMod } from "./homebrew.js";
@@ -369,7 +369,6 @@ const defendWith = async (actor, picked, choice) => {
   const hit = !out.success;
   const weapon = picked.item;
   // A natural attack, a claw or a bite, has nothing to wear or break (natural.js; user, 2026-12-20).
-  await loadNaturalAttacks();
   const breakable = !!weapon && !isNatural(weapon);
   // Knave 1e (p5): the defender's natural 1 is the attacker's critical hit; its natural 20 wears the attacker's weapon.
   const crit = quality && natural === 1 && hit;

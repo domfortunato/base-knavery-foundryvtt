@@ -19,7 +19,7 @@ import { blessingOn, hasBlessing } from "./relics.js";
 import { cleanDescription } from "./clean-html.js";
 import { isTransport } from "./transport.js";
 import { ammoCount, spendAmmo } from "./ammo.js";
-import { isNatural, loadNaturalAttacks } from "./natural.js";
+import { isNatural } from "./natural.js";
 import { damageText, signed, weaponMod, withDamageMod } from "./homebrew.js";
 import { F, L, P, listOf } from "./i18n.js";
 
@@ -517,7 +517,6 @@ const attackWith = async (actor, weapon, choice, { reason = "" } = {}) => {
   // An improvised attack has no item to break. Knave 2e: a natural 1 or a power attack breaks the weapon;
   // Knave 1e: a natural 1 costs it a point of quality, and 0 is destroyed (quality.js). A natural 1 leaves a natural
   // attack whole, a monster's claw or bite (natural.js; user, 2026-12-20); a power attack, a character's choice, does not.
-  await loadNaturalAttacks();
   const fumbleBreaks = fumble && !isNatural(weapon);
   const breaks = !quality && !!weapon.uuid && ((fumbleBreaks && game.settings.get(SETTINGS_NS, "weapon-breaks-on-1")) || power);
   if (breaks && weapon.isOwner && !weapon.system.broken) {

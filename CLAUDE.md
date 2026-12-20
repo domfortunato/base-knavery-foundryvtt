@@ -280,11 +280,14 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     `attack.ammo`). `rollAttack` and `openAttack` (so `game.knavery.rollAttack`) refuse a non-owner before any
     window opens. `ammoField` is the weapon sheet's and Create Item's Ammo field (ranged only, a datalist of kinds)
   - `natural.js` (user, 2026-12-20): natural attacks. `isNatural`: a weapon's `system.natural` (nullable boolean, the
-    item sheet's Natural attack box, ticked as it reads); null reads the bestiary's mark by the item's id
-    (`loadNaturalAttacks` at ready, the monsters pack index's `items.system.natural`, which the server expands, only where
-    the pack is `visible`: players have none, so on a player's client a blank box reads no; never the name). `rolls.js` `attackWith` skips a natural 1's break (2e) and wear (1e) for one; `defend.js`
-    gives it no Wear or Break its weapon, and `cardWeapon` refuses one. The generator's `NATURAL_ATTACKS` marks the
-    bestiary's. `MONSTER_PACK` moved to `config.js` (`npc-generator.js` re-exports it)
+    item sheet's Natural attack box, ticked as it reads); null reads the bestiary's mark by the item's id, never the name,
+    from the hidden world setting `natural-attacks` (rules.js `AUTOMATIC_KEYS`), which the duty GM's
+    `stampNaturalAttacks` writes at login from the monsters pack index's `items.system.natural` (the server expands an
+    embedded field) whenever it differs. A setting, not the index, because players may not open the bestiary and a chat
+    card renders before the ready hook (review of 3877318). `rolls.js` `attackWith` skips a natural 1's break (2e) and
+    wear (1e) for one; `defend.js` gives it no Wear or Break its weapon, and `cardWeapon` refuses one. The generator's
+    `NATURAL_ATTACKS` marks the bestiary's, Create NPC's `WEAPONS.punch` its own. `MONSTER_PACK` moved to `config.js`
+    (`npc-generator.js` re-exports it)
   - `more-below.js` (2026-12-13, after Pumpkin Coach's `more-below.mjs`): the "more below" arrow, on every window wearing
     `knavery` (the user's answer: every Base Knavery window, not only what derives from a PC or NPC). `registerMoreBelow`
     (`renderApplicationV2`, `closeApplicationV2`) runs `watchMore`: the scrolling boxes are `.window-content` and any box
@@ -696,11 +699,12 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     the defender) and work once (marked first, `quality.js` `markWorn`).
 - Natural attacks (user, 2026-12-20, "fix the monster natural 1 claw breakage", flagged while building Defend): a
   monster's claw or bite never breaks (Knave 2e) or wears (Knave 1e) on its natural 1, nor on a defender's natural 20.
-  Neither book speaks of claws (2e p20, 1e p4): this system's reading, which the Guide states.
+  Neither book speaks of claws (2e p20, 1e p5): this system's reading, which the Guide states.
   - The builder's details, not the user's: a weapon's Natural attack box (`system.natural`), on any weapon, characters'
-    too, its owner's to change like its damage; the bestiary's Bite, Claw, Touch, Sting, Pseudopod, Life drain and Fist
-    ship ticked, a monster's Weapon and the giant's Boulder not; a world copy made before reads the bestiary's by its item
-    id; a power attack, a character's choice, still breaks one.
+    too, its owner's to change like its damage; the bestiary's Bite, Claw, Touch, Sting, Pseudopod, Life drain, Fist and
+    the Hireling's and Expert's Punch ship ticked, and Create NPC's punch; a monster's or mercenary's Weapon and the
+    giant's Boulder not; a world copy of a bestiary actor made before reads the bestiary's by its item id, on every client
+    (a Create NPC person made before keeps its blank box); a power attack, a character's choice, still breaks one.
 
 
 ## Foundry v14 gotchas met so far

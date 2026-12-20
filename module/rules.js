@@ -18,7 +18,7 @@ export const RULE_KEYS = Object.keys(RULES_PRESETS["1e"]);
  * Settings a fresh world writes by itself, which do not make it an old world
  * (welcome-shown-version: written by earlier versions, retired since).
  */
-const AUTOMATIC_KEYS = new Set(["rules-stamp", "rules-keys", "welcome-shown-version"]);
+const AUTOMATIC_KEYS = new Set(["rules-stamp", "rules-keys", "welcome-shown-version", "natural-attacks"]);
 
 /**
  * A world setting of this system; before settings exist, `fallback` (a data model can be prepared

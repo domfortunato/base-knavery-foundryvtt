@@ -316,6 +316,8 @@ export const registerSettings = () => {
   hidden("rules-stamp", String, "");
   // The rule keys this world has been given a value for (rules.js topUpRules).
   hidden("rules-keys", Array, []);
+  // The bestiary's natural attacks' item ids, stored by the duty GM at login (natural.js stampNaturalAttacks).
+  hidden("natural-attacks", Array, []);
   // Retired: the system version the welcome window last opened for. Nothing writes or reads it
   // since the welcome opens at every GM login (welcome.js); it stays registered because old
   // worlds have it stored, and rules.js AUTOMATIC_KEYS ignores it in isExistingWorld.

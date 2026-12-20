@@ -52,7 +52,8 @@ export const hirelingChoices = () => (usesPrices1e()
   : Object.fromEntries(Object.entries(HIRELINGS).map(([key, h]) => [key, { ...h, period: "month", label: `KNAVERY.Npc.Hireling.${key}` }])));
 
 const WEAPONS = {
-  punch: () => ({ name: L("KNAVERY.Npc.Punch"), type: "weapon", img: `${SYS_PATH}/icons/weapons.svg`, system: { damage: "d2", attackType: "melee", slots: 0, equipped: true } }),
+  // A punch is a natural attack: a natural 1 never breaks it (natural.js).
+  punch: () => ({ name: L("KNAVERY.Npc.Punch"), type: "weapon", img: `${SYS_PATH}/icons/weapons.svg`, system: { damage: "d2", attackType: "melee", slots: 0, equipped: true, natural: true } }),
   weapon: () => ({ name: L("KNAVERY.Npc.Weapon"), type: "weapon", img: `${SYS_PATH}/icons/weapons.svg`, system: { damage: "d6", attackType: "melee", slots: 1, equipped: true } }),
 };
 

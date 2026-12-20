@@ -9148,7 +9148,7 @@ await withSettings(gm, async () => {
     ok(h && restored === true, "the rules and the player marketplace switch are put back; every actor and chat card the part made is deleted", JSON.stringify({ restored }));
   });
 
-  await section("48. A monster's claw or bite never breaks or wears on a natural 1 (user, 2026-12-20, \"fix the monster natural 1 claw breakage\"): the bestiary's Ghoul has its Claw and Bite marked Natural attack and the Goblin's Weapon not; under Knave 2e with A natural 1 breaks the weapon on, the Ghoul's natural 1 with its Claw leaves it whole while the Goblin's breaks its Weapon; under Knave 1e the Claw keeps its quality and the Weapon loses a point; a player's natural 20 on a defend roll offers Break its weapon (2e) or Wear its weapon (1e) for the Goblin's Weapon and neither for the Ghoul's Claw; a Ghoul brought in before the mark (its Claw's box blank) reads the bestiary's by the item's id; a GM's own Probe Beast's Claw is no natural attack by its name, breaks, and once its sheet's box is ticked does not; the item sheet shows the box as it reads; the Guide says so.", async () => {
+  await section("48. A monster's claw or bite never breaks or wears on a natural 1 (user, 2026-12-20, \"fix the monster natural 1 claw breakage\"): the bestiary's Ghoul has its Claw and Bite marked Natural attack, the Hireling its Punch, and the Goblin's Weapon not; Create NPC's person punches with a marked Punch; the world stores the bestiary's marked ids, so a player's client reads them too; under Knave 2e with A natural 1 breaks the weapon on, the Ghoul's natural 1 with its Claw leaves it whole while the Goblin's breaks its Weapon; under Knave 1e the Claw keeps its quality and the Weapon loses a point; a player's natural 20 on a defend roll offers Break its weapon (2e) or Wear its weapon (1e) for the Goblin's Weapon and neither for the Ghoul's Claw; a Ghoul brought in before the mark (its Claw's box blank) reads the bestiary's by the item's id; a GM's own Probe Beast's Claw is no natural attack by its name, breaks, and once its sheet's box is ticked does not; the item sheet shows the box as it reads; the Guide says so.", async () => {
     let r = null;
     let restored = false;
     try {
@@ -9186,6 +9186,7 @@ await withSettings(gm, async () => {
         out.pack = {
           claw: packClaw?.system.natural ?? null, bite: ghoulPack?.items.find((i) => i.name === "Bite")?.system.natural ?? null,
           weapon: goblinPack?.items.find((i) => i.name === "Weapon")?.system.natural ?? null,
+          punch: (await pack.getDocument(idOf("Hireling")))?.items.find((i) => i.name === "Punch")?.system.natural ?? null,
         };
         // Into the world as a GM drags them in (the items keep their ids), and a Ghoul whose Claw's box is blank, as one
         // brought in before the mark.
@@ -9205,10 +9206,17 @@ await withSettings(gm, async () => {
         keep.actors.push(beast.id);
         const [beastClaw] = await beast.createEmbeddedDocuments("Item", [{ name: "Claw", type: "weapon", system: { damage: "d4", attackType: "melee", slots: 0, equipped: true } }], { knNoLog: true });
         out.reads = helpers ? {
-          claw: N.isNatural(claw), weapon: N.isNatural(weapon), old: N.isNatural(oldClaw), oldStored: oldClaw.system.natural ?? "missing",
+          claw: N.isNatural(claw), weapon: N.isNatural(weapon), old: N.isNatural(oldClaw), oldStored: oldClaw.system.natural === undefined ? "missing" : oldClaw.system.natural,
           sameId: oldClaw.id === packClaw?.id, beast: N.isNatural(beastClaw),
+          stored: (game.settings.settings.has(`${ns}.natural-attacks`) ? game.settings.get(ns, "natural-attacks") : []).includes(packClaw?.id ?? "-"),
         } : null;
+        out.ids = { oldClaw: oldClaw.id };
         if (!helpers) return out;
+        // Create NPC's person, with the punch every person, companion and hireling it makes carries.
+        const person = await game.knavery.createNpc({ kind: "person", name: "Probe Natural Person" });
+        if (person) keep.actors.push(person.id);
+        const punch = person?.items.find((i) => i.type === "weapon" && i.system.damage === "d2");
+        out.person = { has: !!punch, stored: punch ? (punch.system.natural ?? "blank") : null, reads: punch ? N.isNatural(punch) : null };
 
         // An attack from the monster's own d20 (the Attack window's Normal pressed), its die forced to `face`.
         const attack = async (actor, itemId, face) => {
@@ -9286,7 +9294,8 @@ await withSettings(gm, async () => {
         const tGhoul = await place(ghoul, 200);
         const tGoblin = await place(goblin, 400);
         await place(knave, 600);
-        await until(() => canvas.tokens.get(tGhoul.id) && canvas.tokens.get(tGoblin.id), 8000);
+        const tOld = await place(old, 800);
+        await until(() => canvas.tokens.get(tGhoul.id) && canvas.tokens.get(tGoblin.id) && canvas.tokens.get(tOld.id), 8000);
         const defend = async (tok, attackId) => {
           const before = new Set(game.messages.map((m) => m.id));
           const real = CONFIG.Dice.randomUniform;
@@ -9300,12 +9309,12 @@ await withSettings(gm, async () => {
           return {
             natural: f?.natural ?? null, breaks: f?.breaks ?? null, wear: f?.wear ?? null,
             breakBtn: !!card?.querySelector("[data-kn-break-weapon]"), wearBtn: !!card?.querySelector("[data-kn-wear-weapon]"),
-            natural20: !!card?.querySelector(".kn-defend-natural"),
+            natural20: !!card?.querySelector(".kn-defend-natural"), note: !!card?.querySelector(".kn-defend-weapon-note"),
           };
         };
         out.d1 = { claw: await defend(tGhoul, claw.id), weapon: await defend(tGoblin, weapon.id) };
         await R.applyRules("2e");
-        out.d2 = { claw: await defend(tGhoul, claw.id), weapon: await defend(tGoblin, weapon.id) };
+        out.d2 = { claw: await defend(tGhoul, claw.id), weapon: await defend(tGoblin, weapon.id), old: await defend(tOld, oldClaw.id) };
 
         // The Guide: Quality and breakage on the Combat page, and the item sheet's part.
         const guide = await game.packs.get(`${ns}.guide`).getDocuments();
@@ -9321,6 +9330,19 @@ await withSettings(gm, async () => {
         out.guide = { breakage: /Natural attack/.test(breakage) && /this system's reading/.test(breakage), sheet: /Natural attack/.test(sheet) };
         return out;
       }, [SYS, TIME_SCALE]);
+      // A player's client, which may not open the bestiary: a blank box on a copy of its Claw reads natural all the same.
+      if (r?.ids?.oldClaw) {
+        r.alice = await alice.evaluate(async ([sys, id]) => {
+          const N = await import(`${sys}/natural.js`).catch(() => null);
+          if (typeof N?.isNatural !== "function") return null;
+          return {
+            visible: game.packs.get("base-knavery.monsters")?.visible ?? null,
+            old: N.isNatural({ type: "weapon", id, system: { natural: null } }),
+            unticked: N.isNatural({ type: "weapon", id, system: { natural: false } }),
+            other: N.isNatural({ type: "weapon", id: "zzzzzzzzzzzzzzzz", system: { natural: null } }),
+          };
+        }, [SYS, r.ids.oldClaw]);
+      }
     } finally {
       // The rules and switches put back, the GM's canvas on its scene again; every actor, the scene and chat card gone.
       restored = await gm.evaluate(async ([scale]) => {
@@ -9352,11 +9374,15 @@ await withSettings(gm, async () => {
     const x = r ?? {};
     const h = x.helpers === true;
     const has = (o, want) => !!o && Object.entries(want).every(([k, v]) => o[k] === v);
-    ok(h && x.pack?.claw === true && x.pack.bite === true && x.pack.weapon !== true,
-      "the bestiary's Ghoul has its Claw and Bite marked Natural attack; the Goblin's Weapon is not", JSON.stringify(x.pack ?? null));
-    ok(h && has(x.reads, { claw: true, weapon: false, old: true, oldStored: null, sameId: true, beast: false }),
-      "brought into the world, the Claw reads natural and the Weapon not; a Ghoul's Claw with the box blank (from before the mark) reads the bestiary's by its item id; a GM's own Probe Beast's Claw is no natural attack by its name",
+    ok(h && x.pack?.claw === true && x.pack.bite === true && x.pack.punch === true && x.pack.weapon !== true,
+      "the bestiary's Ghoul has its Claw and Bite marked Natural attack, its Hireling its Punch; the Goblin's Weapon is not", JSON.stringify(x.pack ?? null));
+    ok(h && has(x.reads, { claw: true, weapon: false, old: true, oldStored: null, sameId: true, beast: false, stored: true }),
+      "brought into the world, the Claw reads natural and the Weapon not; the world stores the bestiary's marked ids, so a Ghoul's Claw with the box blank (from before the mark) reads natural by its item id; a GM's own Probe Beast's Claw is no natural attack by its name",
       JSON.stringify(x.reads ?? null));
+    ok(h && has(x.person, { has: true, stored: true, reads: true }), "Create NPC's person carries a Punch marked Natural attack", JSON.stringify(x.person ?? null));
+    ok(h && has(x.alice, { visible: false, old: true, unticked: false, other: false }),
+      "on Alice's client, which may not open the bestiary, a blank box on a copy of its Claw reads natural; unticked it reads no, and so does any other weapon",
+      JSON.stringify(x.alice ?? null));
     ok(h && has(x.e2?.claw, { natural: 1, broken: false, fumble: true, broke: false }) && has(x.e2?.old, { natural: 1, broken: false, broke: false }),
       "Knave 2e, A natural 1 breaks the weapon on: the Ghoul's natural 1 with its Claw says A natural 1 and leaves it whole, the older Ghoul's too",
       JSON.stringify({ claw: x.e2?.claw, old: x.e2?.old }));
@@ -9367,11 +9393,12 @@ await withSettings(gm, async () => {
       JSON.stringify({ boxes: x.boxes, after: x.e2?.beastTicked }));
     ok(h && has(x.e1?.claw, { natural: 1, wear: 0, broken: false }) && has(x.e1?.weapon, { natural: 1, wear: 1, broken: false }),
       "Knave 1e: the Ghoul's natural 1 costs its Claw nothing; the Goblin's costs its Weapon a point of quality", JSON.stringify(x.e1 ?? null));
-    ok(h && has(x.d1?.weapon, { natural: 20, wear: true, wearBtn: true }) && has(x.d1?.claw, { natural: 20, wear: false, wearBtn: false, breakBtn: false, natural20: true }),
+    ok(h && has(x.d1?.weapon, { natural: 20, wear: true, wearBtn: true }) && has(x.d1?.claw, { natural: 20, wear: false, wearBtn: false, breakBtn: false, natural20: true, note: false }),
       "Knave 1e defend roll, natural 20: Wear its weapon for the Goblin's Weapon; against the Ghoul's Claw no button, only A natural 20",
       JSON.stringify(x.d1 ?? null));
-    ok(h && has(x.d2?.weapon, { natural: 20, breaks: true, breakBtn: true }) && has(x.d2?.claw, { natural: 20, breaks: false, breakBtn: false, wearBtn: false, natural20: true }),
-      "Knave 2e defend roll, natural 20: Break its weapon for the Goblin's Weapon; against the Ghoul's Claw no button, only A natural 20",
+    ok(h && has(x.d2?.weapon, { natural: 20, breaks: true, breakBtn: true }) && has(x.d2?.claw, { natural: 20, breaks: false, breakBtn: false, wearBtn: false, natural20: true, note: false })
+      && has(x.d2?.old, { natural: 20, breaks: false, breakBtn: false, natural20: true, note: false }),
+      "Knave 2e defend roll, natural 20: Break its weapon for the Goblin's Weapon; against the Ghoul's Claw, and the older Ghoul's with its box blank, no button and no note that it breaks, only A natural 20",
       JSON.stringify(x.d2 ?? null));
     ok(h && x.guide?.breakage && x.guide.sheet, "the Guide's Quality and breakage names the Natural attack box as this system's reading, and its item sheet part lists it",
       JSON.stringify(x.guide ?? null));

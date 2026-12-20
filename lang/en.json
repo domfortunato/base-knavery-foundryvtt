@@ -641,7 +641,7 @@
     "DamageDie": "Damage",
     "AttackType": "Attack",
     "NaturalAttack": "Natural attack",
-    "NaturalAttackTip": "A claw, a bite, a touch: no weapon to break. A natural 1 never breaks or wears it, nor does a player's natural 20 when they defend.",
+    "NaturalAttackTip": "A claw, a bite, a punch: a natural 1 never breaks or wears it, nor does a player's natural 20 when they defend. A knave's power attack still breaks it.",
     "Hands": "Hands",
     "Range": "Range",
     "Equipped": "Equipped",
