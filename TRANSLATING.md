@@ -38,6 +38,9 @@ Copy `lang/en.json` and translate the values, never the keys. Anything you leave
   "ItemWords": { "rations": "ration|rations", "torch": "torche|torches", "candle": "bougie|bougies", "lantern": "lanterne", "arrows": "flèche|flèches", "sling-stones": "pierre de fronde|pierres de fronde", "bolts": "carreau|carreaux" }
   ```
 
+  The same words let a career's counted item find the shop's: with the words above, a career giving `10 bougies`
+  gives the Candles, ten to a slot.
+
 - **Table names.** A world table in your language can stand for one of the system's: add `TableName.<key>` (the English
   name in lower case with dashes: `careers`, `spells-knave-1e`, `market-weapons`), or use **Use as** in the table
   importer.

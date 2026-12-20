@@ -7168,6 +7168,366 @@ await withSettings(gm, async () => {
     ok(restored, "the part's actors, items, cards and settings are put back", JSON.stringify({ restored }));
   });
 
+  /* ------------------------------------------------------------------ */
+  await section("44. Career items become the shop's items (user, 2026-12-20): a career's count before or after a name (10 candles, Candles x10, Candles (10), Candles, 10) gives a stack of the matching plain gear, by name, by a singular form, through a world item first, or through a kind's word in the language file, but only an item that holds more than one to a slot; 20 arrows a stack to shoot, the kit's quiver still skipped; 30 candles in 3 slots; two careers' candles on two rows, each taken back with its career; a length (50’ rope, 10 ft pole, 10’ chain, 300’ twine) gives the price list's own item on both price lists; Alice's tab in Char Gen Mode the same; Knave 1e's gear table on the 2e price list too, its torches by Torches per slot and merged with the kit's; whole names, one-per-slot items, weapons and made-up counts stay as before; the Guide says so.", async () => {
+    let r = null;
+    let prep = null;
+    let p = null;
+    let pAfter = null;
+    let restored = false;
+    try {
+      r = await gm.evaluate(async ([sys, scale]) => {
+        const ns = "base-knavery";
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        const R = await import(`${sys}/rules.js`);
+        const G = await import(`${sys}/character-generator.js`);
+        const keys = await import(`${sys}/keys.js`);
+        const AD = await import(`${sys}/documents/actor.js`);
+        const ammo = await import(`${sys}/ammo.js`);
+        const words = foundry.utils.getProperty(game.i18n.translations, "KNAVERY.ItemWords");
+        // Kept for the cleanup, which runs even when the part throws: the rules, the Hacks and the switches the part
+        // sets, the language file's item words, the actors, world items, table and chat cards it makes.
+        const keep = globalThis.knProbeShopItems = {
+          rules: Object.fromEntries(R.RULE_KEYS.map((k) => [k, game.settings.get(ns, k)])),
+          other: Object.fromEntries(["ranged-ammo", "torches-per-slot", "rations-per-slot", "allow-player-randomization"]
+            .map((k) => [k, game.settings.get(ns, k)])),
+          hadWords: words !== undefined, words: words === undefined ? null : foundry.utils.deepClone(words),
+          actors: [], items: [], tables: [], messages: game.messages.map((m) => m.id),
+        };
+        // Before this change a starting item was its whole text or a plain row, with no parser to call: the checks
+        // fail, the part does not throw.
+        const helpers = typeof G.countedName === "function" && typeof G.measuredName === "function" && typeof keys.kindOfWords === "function";
+        const out = { helpers };
+        await R.applyRules("2e");
+        await game.settings.set(ns, "ranged-ammo", true);
+        await game.settings.set(ns, "torches-per-slot", 1);
+        await game.settings.set(ns, "rations-per-slot", 1);
+        const fields = [`flags.${ns}.key`, `flags.${ns}.kind`];
+        const index = { gear: await game.packs.get(`${ns}.gear`).getIndex({ fields }), "gear-1e": await game.packs.get(`${ns}.gear-1e`).getIndex({ fields }) };
+        const entryOf = (pack, name, type = "item") => index[pack].find((e) => e.name === name && e.type === type) ?? null;
+        const uuidOf = (pack, name) => { const e = entryOf(pack, name); return e ? `Compendium.${ns}.${pack}.Item.${e._id}` : null; };
+        out.uuids = { candles: uuidOf("gear", "Candles"), arrows: uuidOf("gear", "Arrows") };
+        // A world item that would stand in for the shop's Candles or Arrows (by name or key) changes what they find.
+        const standsIn = (name) => game.items.some((i) => i.name.toLowerCase() === name || keys.docKey(i) === name);
+        out.clash = { candles: standsIn("candles"), arrows: standsIn("arrows") };
+        const row = (i) => ({
+          name: i.name, type: i.type, qty: i.system.quantity, bundle: i.system.bundle ?? 1, slots: AD.slotsForItem(i),
+          key: keys.docKey(i), kind: i.flags?.[ns]?.kind ?? null, src: i._stats?.compendiumSource ?? null,
+        });
+        const knave = async (label) => {
+          const a = await Actor.create({ name: `Probe Shop ${label}`, type: "character", system: { hp: { value: 4, max: 4 }, level: 1, generationEnabled: true } });
+          keep.actors.push(a.id);
+          return a;
+        };
+        // One made-up career granting `entries` (bounded): the rows it gave, found by its mark, never by their place.
+        let n = 0;
+        const grant = async (actor, entries) => {
+          const career = { name: `Probe Trade ${++n}`, type: "career", system: { startingItems: entries } };
+          const made = await Promise.race([
+            G.addCareer(actor, career, { grantItems: true, knNoLog: true }).then((c) => c, (e) => `threw: ${e?.message ?? e}`),
+            wait(15000 * scale).then(() => "timeout"),
+          ]);
+          if (!made || typeof made === "string") return { done: made ?? "none", rows: [] };
+          return { done: "done", id: made.id, rows: actor.items.filter((i) => i.getFlag(ns, "fromCareer") === made.id).map(row) };
+        };
+
+        // Counts, on the Knave 2e price list.
+        const a = await knave("Counts");
+        out.ten = await grant(a, ["10 candles"]);
+        out.forms = {};
+        for (const f of ["Candles x10", "10x candles", "10 × candles", "Candles (10)", "candles ×10", "Candles×10", "10 Candles", "10 candle", "Candles, 10"]) {
+          out.forms[f] = (await grant(a, [f])).rows;
+        }
+        out.thirty = (await grant(a, ["30 candles"])).rows;
+
+        // 20 arrows, then a Bow and the kit's ammo: still one stack, and the Attack window counts 20.
+        const b = await knave("Arrows");
+        out.arrows = (await grant(b, ["20 arrows"])).rows;
+        const bowDoc = await game.packs.get(`${ns}.gear`).getDocument(entryOf("gear", "Bow", "weapon")?._id ?? "");
+        let bow = null;
+        if (bowDoc) {
+          const data = bowDoc.toObject();
+          delete data._id;
+          [bow] = await b.createEmbeddedDocuments("Item", [data], { knNoLog: true });
+        }
+        if (typeof G.addKitAmmo === "function") await G.addKitAmmo(b);
+        out.kit = { stacks: b.items.filter((i) => keys.isKind(i, "arrows")).map(row), count: bow ? (ammo.ammoCount(b, bow)?.n ?? null) : null };
+
+        // A world item first: one carrying the Candles' key wins over the shop's.
+        out.worldKey = { skipped: out.clash.candles };
+        if (!out.worldKey.skipped) {
+          const [w] = await Item.implementation.createDocuments([{
+            name: "Probe Bougies", type: "item", img: "icons/svg/light.svg", system: { slots: 1, quantity: 1, bundle: 10 }, flags: { [ns]: { key: "candles" } },
+          }]);
+          keep.items.push(w.id);
+          out.worldKey.rows = (await grant(a, ["10 candles"])).rows;
+          await w.delete();
+        }
+
+        // World items by a singular form; one that holds one to a slot, a weapon, and a world item named with the count.
+        const made = await Item.implementation.createDocuments([
+          { name: "Probe Spike", type: "item", system: { slots: 1, quantity: 1, bundle: 10 } },
+          { name: "Probe Berry", type: "item", system: { slots: 1, quantity: 1, bundle: 10 } },
+          { name: "Probe Vial", type: "item", system: { slots: 1, quantity: 1, bundle: 1 } },
+          { name: "Probe Blade", type: "weapon", system: { slots: 1, quantity: 1, damage: "d6", attackType: "melee" } },
+          { name: "10 probe tapers", type: "item", system: { slots: 1, quantity: 1, bundle: 1 } },
+        ]);
+        keep.items.push(...made.map((i) => i.id));
+        out.spikes = (await grant(a, ["10 probe spikes"])).rows;
+        out.berries = (await grant(a, ["20 probe berries"])).rows;
+        out.vials = (await grant(a, ["6 probe vials"])).rows;
+        out.blades = (await grant(a, ["2 probe blades"])).rows;
+        out.tapers = (await grant(a, ["10 probe tapers"])).rows;
+        for (const i of made) await i.delete();
+
+        // A language file's words for candles reach the shop's Candles.
+        foundry.utils.setProperty(game.i18n.translations, "KNAVERY.ItemWords.candle", "probebougie|probebougies");
+        out.words = (await grant(a, ["10 probebougies"])).rows;
+        if (keep.hadWords) foundry.utils.setProperty(game.i18n.translations, "KNAVERY.ItemWords", foundry.utils.deepClone(keep.words));
+        else delete game.i18n.translations.KNAVERY.ItemWords;
+
+        // Lengths and the guards, on the Knave 2e price list.
+        const c = await knave("Lengths");
+        out.len2e = {};
+        for (const f of ["50’ rope", "50' rope", "50 feet of rope", "10’ pole", "10 ft pole", "10’ chain", "300’ twine", "20’ probe cord"]) {
+          out.len2e[f] = (await grant(c, [f])).rows;
+        }
+        out.guards = {};
+        for (const f of ["Arrows (20)", "Rope (50')", "Pole (10')", "Nails (12)", "Tent (3 man)", "Chalk", "3d6 coins", "10 xylophones", "10 probe traps", "1000 probe beads", "0 candles"]) {
+          out.guards[f] = (await grant(c, [f])).rows;
+        }
+
+        // Two careers each giving candles: two rows; taking one career back takes only its own.
+        const d = await knave("Two Careers");
+        const first = await grant(d, ["10 candles"]);
+        const second = await grant(d, ["10 candles"]);
+        out.two = { first: first.rows, second: second.rows, ids: [first.id ?? null, second.id ?? null] };
+        const old = first.id ? d.items.get(first.id) : null;
+        if (old) await G.removeCareer(d, old);
+        out.two.after = d.items.filter((i) => i.type === "item" && i.name === (first.rows[0]?.name ?? "Candles")).map((i) => i.getFlag(ns, "fromCareer"));
+
+        // The Knave 1e price list, with careers: the 2e Candles and Arrows, and the 1e shop's lengths.
+        await game.settings.set(ns, "price-list", "knave1e");
+        out.careers1e = R.usesCareers();
+        const e = await knave("1e Prices");
+        out.p1e = { candles: (await grant(e, ["10 candles"])).rows, arrows: (await grant(e, ["20 arrows"])).rows };
+        out.len1e = {};
+        for (const f of ["50’ rope", "10’ pole", "10’ chain", "300’ twine"]) out.len1e[f] = (await grant(e, [f])).rows;
+        await game.settings.set(ns, "price-list", "knave2e");
+
+        // Knave 1e's dungeoneering table on the Knave 2e price list (a world table standing for it, one row).
+        const dungeon = "Dungeoneering Gear (Knave 1e)";
+        out.gear = { skipped: !!keys.worldTable(dungeon) };
+        if (!out.gear.skipped) {
+          await game.settings.set(ns, "starting-kit", "careers-1e-gear");
+          const t = await RollTable.create({
+            name: dungeon, formula: "1d1", results: [{ type: "text", name: "Candles, 5", range: [1, 1], weight: 1 }], flags: { [ns]: { key: keys.keyOf(dungeon) } },
+          });
+          keep.tables.push(t.id);
+          const draw = async (text) => {
+            const res = t.results.find(() => true);
+            await t.updateEmbeddedDocuments("TableResult", [{ _id: res.id, name: text }]);
+            return (await G.rollKnave1eGear()).items;
+          };
+          const of = (items, test, plain) => ({
+            stacks: items.filter((i) => i.type === "item" && i.name !== plain && test(i)).map((i) => ({ name: i.name, qty: i.system?.quantity, bundle: i.system?.bundle ?? 1 })),
+            plain: items.filter((i) => i.name === plain).length,
+          });
+          const byKey = (k) => (i) => i.flags?.[ns]?.key === k;
+          out.gear.candles = of(await draw("Candles, 5"), byKey("candles"), "Candles, 5");
+          out.gear.chalk = of(await draw("Chalk, 10"), byKey("chalk"), "Chalk, 10");
+          out.gear.rope = of(await draw("Rope, 50ft"), byKey("rope-50"), "Rope, 50ft");
+          out.gear.chain = of(await draw("Chain, 10ft"), byKey("chain-10-ft"), "Chain, 10ft");
+          // Torches: one a slot leaves the row as it was; five a slot makes Torch ×5, and creation merges the kit's two.
+          const torch = (i) => keys.isKind(i, "torch");
+          out.gear.torch1 = of(await draw("Torches, 5"), torch, "Torches, 5");
+          await game.settings.set(ns, "torches-per-slot", 5);
+          const five = await draw("Torches, 5");
+          out.gear.torch5 = of(five, torch, "Torches, 5");
+          const rolled = five.find((i) => i.type === "item" && i.name !== "Torches, 5" && torch(i));
+          const kitDoc = await G.findItemByName("Torch", "item");
+          if (rolled && kitDoc) {
+            const kit = kitDoc.toObject();
+            delete kit._id;
+            kit.system.quantity = 2;
+            const f = await knave("Torches");
+            await f.addItems([kit, rolled], { knNoLog: true });
+            out.gear.merged = f.items.filter((i) => torch(i)).map(row);
+          }
+          await game.settings.set(ns, "torches-per-slot", 1);
+          // The Knave 1e price list keeps its own names for the table's words.
+          await game.settings.set(ns, "price-list", "knave1e");
+          out.gear.p1e = (await draw("Candles, 5")).filter((i) => i.name === "Candle (4 hours)").map((i) => ({ qty: i.system.quantity, bundle: i.system.bundle }));
+          await game.settings.set(ns, "price-list", "knave2e");
+          await game.settings.set(ns, "starting-kit", "careers");
+          await t.delete();
+        }
+
+        // The parsers alone.
+        out.pure = helpers ? {
+          zero: G.countedName("0 candles"), big: G.countedName("1000 candles"), bigBrackets: G.countedName("Candles (1000)"),
+          pole: G.countedName("10’ pole"), poleLength: G.measuredName("10’ pole"),
+          kinds: ["candles", "Candle", "tallow candles", "bolts", "bolt"].map((w) => keys.kindOfWords(w)),
+        } : null;
+
+        // The Guide: the Careers part of the Items page, and the table importer's part of the Rulebook page.
+        const guide = await game.packs.get(`${ns}.guide`).getDocuments();
+        const guideText = (title, id) => {
+          const page = keys.findByKey(guide[0].pages, title);
+          const body = page ? new DOMParser().parseFromString(page.text.content, "text/html").body : null;
+          let text = "";
+          for (let el = body?.querySelector(`h2#${id}`)?.nextElementSibling; el && el.tagName !== "H2"; el = el.nextElementSibling) text += `${el.textContent}\n`;
+          return text;
+        };
+        const items = guideText("Items, Careers and the Marketplace (GM)", "items-careers");
+        const tables = guideText("Your Rulebook and the Tables (GM)", "rulebook-the-table-importer");
+        out.guide = {
+          items: /10 candles/.test(items) && /50’ rope/.test(items) && /Candles, 5/.test(items),
+          tables: /Candles x10/.test(tables) && /Per slot/.test(tables) && /Rope \(50 ft\)/.test(tables),
+        };
+        return out;
+      }, [SYS, TIME_SCALE]);
+
+      // Alice's own tab, in Char Gen Mode at level 1: changing a career gives the shop's items there too.
+      await SET(gm, "allow-player-randomization", true);
+      prep = await gm.evaluate(async () => {
+        const keep = globalThis.knProbeShopItems;
+        const A = game.users.getName("Alice");
+        const a = await Actor.create({
+          name: "Probe Shop Alice", type: "character", ownership: { default: 0, [A.id]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER },
+          system: { hp: { value: 4, max: 4 }, level: 1, generationEnabled: true },
+        });
+        keep.actors.push(a.id);
+        const [old] = await a.createEmbeddedDocuments("Item", [{ name: "Probe Trade Old", type: "career", system: { key: "probe-trade-old" } }], { knNoLog: true });
+        return { actor: a.id, old: old.id };
+      });
+      p = await alice.evaluate(async ([sys, ids, scale]) => {
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        for (let i = 0; i < 50 && !game.actors.get(ids.actor)?.items.get(ids.old); i++) await wait(100 * scale);
+        const G = await import(`${sys}/character-generator.js`);
+        const a = game.actors.get(ids.actor);
+        const old = a?.items.get(ids.old);
+        if (!old) return { seen: false };
+        const career = { name: "Probe Trade Tally", type: "career", system: { startingItems: ["10 candles", "50’ rope"] } };
+        const made = await Promise.race([
+          G.replaceCareer(a, old, career).then((x) => x?.id ?? null, (e) => `threw: ${e?.message ?? e}`),
+          wait(15000 * scale).then(() => "timeout"),
+        ]);
+        return { seen: true, made };
+      }, [SYS, prep, TIME_SCALE]);
+      pAfter = await gm.evaluate(async ([ids, made, scale]) => {
+        const ns = "base-knavery";
+        const a = game.actors.get(ids.actor);
+        const from = () => a?.items.filter((i) => made && i.getFlag(ns, "fromCareer") === made) ?? [];
+        for (let i = 0; i < 50 && from().length < 2; i++) await new Promise((res) => setTimeout(res, 100 * scale));
+        return from().map((i) => ({ name: i.name, qty: i.system.quantity }));
+      }, [prep, p?.made ?? null, TIME_SCALE]);
+    } finally {
+      // The rules, Hacks, switches and item words put back; every actor, world item, table and chat card the part made, gone.
+      restored = await gm.evaluate(async ([sys, scale]) => {
+        const ns = "base-knavery";
+        const keep = globalThis.knProbeShopItems;
+        if (!keep) return false;
+        const R = await import(`${sys}/rules.js`);
+        const settings = { ...keep.rules, ...keep.other };
+        for (const [k, v] of Object.entries(settings)) if (game.settings.get(ns, k) !== v) await game.settings.set(ns, k, v);
+        if (keep.hadWords) foundry.utils.setProperty(game.i18n.translations, "KNAVERY.ItemWords", keep.words);
+        else delete game.i18n.translations.KNAVERY?.ItemWords;
+        for (const id of keep.actors) {
+          const a = game.actors.get(id);
+          await a?.sheet?.close();
+          await a?.delete();
+        }
+        for (const id of keep.items) await game.items.get(id)?.delete();
+        for (const id of keep.tables) await game.tables.get(id)?.delete();
+        // Twice: a card from the last write may land just after the first sweep.
+        for (let i = 0; i < 2; i++) {
+          const fresh = game.messages.filter((m) => !keep.messages.includes(m.id)).map((m) => m.id);
+          if (fresh.length) await ChatMessage.implementation.deleteDocuments(fresh);
+          await new Promise((res) => setTimeout(res, 500 * scale));
+        }
+        delete globalThis.knProbeShopItems;
+        return Object.entries(settings).every(([k, v]) => game.settings.get(ns, k) === v) && R.RULE_KEYS.every((k) => k in settings)
+          && keep.actors.every((id) => !game.actors.has(id)) && keep.items.every((id) => !game.items.has(id))
+          && keep.tables.every((id) => !game.tables.has(id)) && game.messages.every((m) => keep.messages.includes(m.id))
+          && (keep.hadWords || foundry.utils.getProperty(game.i18n.translations, "KNAVERY.ItemWords") === undefined);
+      }, [SYS, TIME_SCALE]).catch(() => false);
+    }
+    const x = r ?? {};
+    const h = x.helpers === true;
+    // `rows` is one row with every field of `want`.
+    const is = (rows, want) => rows?.length === 1 && Object.entries(want).every(([k, v]) => rows[0][k] === v);
+    const candles10 = { name: "Candles", type: "item", qty: 10, slots: 1 };
+    const plain = (rows, name) => is(rows, { name, type: "item", qty: 1, slots: 1, src: null });
+    const ten = x.ten ?? {};
+    ok(h && ten.done === "done" && is(ten.rows, { ...candles10, key: "candles", bundle: 10, kind: "candle" })
+      && (x.clash?.candles || ten.rows[0].src === x.uuids?.candles),
+      "a career's \"10 candles\" is one row of the shop's Candles ×10, ten to a slot, in one slot (its key, kind and source kept), not a plain \"10 candles\"",
+      JSON.stringify({ helpers: x.helpers, ten, want: x.uuids?.candles, clash: x.clash }));
+    const forms = Object.entries(x.forms ?? {});
+    const badForms = forms.filter(([, rows]) => !is(rows, candles10));
+    ok(h && forms.length === 9 && badForms.length === 0,
+      "each count form (Candles x10, 10x candles, 10 × candles, Candles (10), candles ×10, Candles×10, 10 Candles, 10 candle, Candles, 10) gives Candles ×10",
+      JSON.stringify({ forms: forms.length, bad: badForms }));
+    ok(h && is(x.thirty, { name: "Candles", qty: 30, slots: 3 }), "\"30 candles\" is one row of Candles ×30 filling 3 slots", JSON.stringify(x.thirty ?? null));
+    ok(h && is(x.arrows, { name: "Arrows", type: "item", key: "arrows", kind: "arrows", qty: 20, slots: 1 })
+      && (x.clash?.arrows || x.arrows[0].src === x.uuids?.arrows),
+      "\"20 arrows\" is one row of the shop's Arrows ×20 in one slot", JSON.stringify({ arrows: x.arrows ?? null, want: x.uuids?.arrows }));
+    ok(h && x.kit?.stacks?.length === 1 && x.kit.stacks[0].qty === 20 && x.kit.count === 20,
+      "with a Bow, the kit's quiver is still skipped: one arrows stack of 20, and the Attack window counts 20 to shoot", JSON.stringify(x.kit ?? null));
+    ok(h && (x.worldKey?.skipped || is(x.worldKey?.rows, { name: "Probe Bougies", qty: 10, slots: 1 })),
+      `a world item carrying the Candles' key wins over the shop's: "10 candles" gives Probe Bougies ×10${x.worldKey?.skipped ? " (skipped: the world has its own Candles)" : ""}`,
+      JSON.stringify(x.worldKey ?? null));
+    ok(h && is(x.spikes, { name: "Probe Spike", qty: 10, slots: 1 }) && is(x.berries, { name: "Probe Berry", qty: 20, slots: 2 }),
+      "world items by a singular form: \"10 probe spikes\" is Probe Spike ×10 in one slot, \"20 probe berries\" Probe Berry ×20 in two",
+      JSON.stringify({ spikes: x.spikes ?? null, berries: x.berries ?? null }));
+    ok(h && plain(x.vials, "6 probe vials") && plain(x.blades, "2 probe blades") && is(x.tapers, { name: "10 probe tapers", qty: 1 }),
+      "a world item holding one to a slot (Probe Vial) and a weapon (Probe Blade) give no stack, the row stays as typed; a world item named \"10 probe tapers\" is found whole",
+      JSON.stringify({ vials: x.vials ?? null, blades: x.blades ?? null, tapers: x.tapers ?? null }));
+    ok(h && is(x.words, candles10), "a language file's words for candles (\"probebougies\") give the shop's Candles ×10", JSON.stringify(x.words ?? null));
+    const len = (rows, name) => is(rows, { name, type: "item", qty: 1 });
+    const l2 = x.len2e ?? {};
+    ok(h && ["50’ rope", "50' rope", "50 feet of rope"].every((f) => len(l2[f], "Rope (50')")) && ["10’ pole", "10 ft pole"].every((f) => len(l2[f], "Pole (10')"))
+      && len(l2["10’ chain"], "Chain (10 ft)") && len(l2["300’ twine"], "Twine (300 ft)") && plain(l2["20’ probe cord"], "20’ probe cord"),
+      "on the Knave 2e price list a length gives the shop's item: 50’ rope Rope (50'), 10’ pole and 10 ft pole Pole (10'), 10’ chain Chain (10 ft) (gear, not the armor), 300’ twine Twine (300 ft); a length nothing sells stays as typed",
+      JSON.stringify(l2));
+    const g = x.guards ?? {};
+    ok(h && is(g["Arrows (20)"], { name: "Arrows (20)", qty: 20 }) && ["Rope (50')", "Pole (10')", "Nails (12)", "Tent (3 man)"].every((f) => len(g[f], f))
+      && is(g.Chalk, { name: "Chalk", qty: 10, slots: 1 }) && ["3d6 coins", "10 xylophones", "10 probe traps", "1000 probe beads", "0 candles"].every((f) => plain(g[f], f)),
+      "whole names are found as before (Arrows (20) ×20, Rope (50'), Pole (10'), Nails (12), Tent (3 man), Chalk ×10); made-up counts, 1000 and 0 stay plain rows as typed",
+      JSON.stringify(g));
+    const two = x.two ?? {};
+    ok(h && is(two.first, candles10) && is(two.second, candles10) && two.ids?.[1] && two.after?.length === 1 && two.after[0] === two.ids[1],
+      "two careers each giving 10 candles give two Candles ×10 rows; taking the first back takes only its own", JSON.stringify(two));
+    const p1 = x.p1e ?? {};
+    ok(h && x.careers1e === true && is(p1.candles, candles10) && is(p1.arrows, { name: "Arrows", key: "arrows", qty: 20, slots: 1 }),
+      "on the Knave 1e price list with careers, 10 candles are the Candles ×10 and 20 arrows the Arrows ×20 (the careers table's own bundles)", JSON.stringify(p1));
+    const l1 = x.len1e ?? {};
+    ok(h && len(l1["50’ rope"], "Rope (50 ft)") && len(l1["10’ pole"], "Pole (10 ft)") && len(l1["10’ chain"], "Chain (10 ft)") && len(l1["300’ twine"], "Twine (300 ft)"),
+      "on the Knave 1e price list a length gives its own shop's item: Rope (50 ft), Pole (10 ft), Chain (10 ft), Twine (300 ft)", JSON.stringify(l1));
+    ok(h && p?.seen && typeof p.made === "string" && p.made.length === 16 && pAfter?.length === 2
+      && pAfter.some((i) => i.name === "Candles" && i.qty === 10) && pAfter.some((i) => i.name === "Rope (50')" && i.qty === 1),
+      "Alice changing her level-1 knave's career in Char Gen Mode, on her own tab, gets Candles ×10 and Rope (50')", JSON.stringify({ p, pAfter }));
+    const gear = x.gear ?? {};
+    const two5 = (o, name, qty) => o?.plain === 0 && o.stacks?.length === 2 && o.stacks.every((i) => i.name === name && i.qty === qty);
+    ok(h && (gear.skipped || (two5(gear.candles, "Candles", 5) && two5(gear.chalk, "Chalk", 10) && two5(gear.rope, "Rope (50')", 1) && two5(gear.chain, "Chain (10 ft)", 1))),
+      `Knave 1e's gear table on the Knave 2e price list: "Candles, 5" is Candles ×5, "Chalk, 10" Chalk ×10, "Rope, 50ft" Rope (50'), "Chain, 10ft" Chain (10 ft)${gear.skipped ? " (skipped: the world has its own table)" : ""}`,
+      JSON.stringify({ candles: gear.candles, chalk: gear.chalk, rope: gear.rope, chain: gear.chain }));
+    ok(h && (gear.skipped || (gear.torch1?.plain === 2 && gear.torch1.stacks.length === 0 && two5(gear.torch5, "Torch", 5)
+      && is(gear.merged, { name: "Torch", qty: 7, slots: 2 }))),
+      "its \"Torches, 5\" stays one row at one torch a slot; at five a slot it is Torch ×5, and with the kit's two torches one Torch ×7 in 2 slots",
+      JSON.stringify({ torch1: gear.torch1, torch5: gear.torch5, merged: gear.merged }));
+    ok(h && (gear.skipped || (gear.p1e?.length === 2 && gear.p1e.every((i) => i.qty === 5 && i.bundle === 5))),
+      "on the Knave 1e price list the table's \"Candles, 5\" is still the Candle (4 hours) ×5, five to a slot", JSON.stringify(gear.p1e ?? null));
+    const u = x.pure ?? {};
+    ok(h && u.zero === null && u.big === null && u.bigBrackets === null && u.pole === null && u.poleLength?.feet === 10 && u.poleLength.name === "pole"
+      && JSON.stringify(u.kinds) === JSON.stringify(["candle", "candle", null, "bolts", null]),
+      "no count in \"0 candles\", \"1000 candles\", \"Candles (1000)\" or \"10’ pole\" (a length of 10); only a whole kind word names a kind",
+      JSON.stringify(u));
+    ok(h && x.guide?.items && x.guide.tables, "the Guide's Careers part and the table importer's part say how counts and lengths become the shop's items", JSON.stringify(x.guide ?? null));
+    ok(restored, "the rules, Hacks, switches and item words are put back; every actor, world item, table and chat card the part made is deleted", JSON.stringify({ restored }));
+  });
+
   // Cleanup.
   await gm.evaluate(async (tables) => {
     for (const app of [...foundry.applications.instances.values()]) if (app.id !== "sidebar") app.close?.();

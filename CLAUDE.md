@@ -89,7 +89,8 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   document carries `flags.base-knavery.key` (the slug of its English name, `keyOf`); `findTable`,
   `findItemByName`, the aisles (`market`/`aisle` flags) and the Guide (page keys, heading ids
   `<page>-<heading>`) look the key up first, then the name. Callers still pass the English name.
-  Items a rule reads carry `kind` (rations, torch, candle, lantern, arrows; `isKind`). A world
+  Items a rule reads carry `kind` (rations, torch, candle, lantern, arrows; `isKind`); `kindOfWords` (2026-12-20) is
+  the kind whose word is a whole text, by key, the language file's `ItemWords` too (a career's counted item). A world
   table gets its own name's key at the GM's login (`stampTableKeys`); the importer's **Use as** sets
   another table's key. Compendium `_id`s are frozen: `npm run check:ids` (`tools/content/ids.lock.json`,
   `-- --update` to freeze new ones). Plan: `memory localization-plan-2026-11-15`.
@@ -119,7 +120,17 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   - `damage.js`: chat-card buttons and the GM relay
   - `item-offer.js`, `marketplace.js`, `character-generator.js`, `level-up.js`. `createCharacter` stamps
     `flags.base-knavery.builtFor` ("1e"/"2e", `buildEdition`: the world's edition, else in a mixed world careers →
-    2e); the character sheet's footer shows "1e sheet"/"2e sheet" from it (`sheetEdition`), nothing when unflagged
+    2e); the character sheet's footer shows "1e sheet"/"2e sheet" from it (`sheetEdition`), nothing when unflagged.
+    A starting item (2026-12-20, `resolveStartingItem`): 1. the whole text (a uuid, then `findItemByName`); 2. a count
+    (`countedName`: "10 candles", "Candles x10", "Candles×10", "Candles (10)", "Candles, 5"; 1 to 999), for each name
+    form (as written, minus s, minus es, ies→y) the first plain gear `findFirstItem` finds (world by name, world by
+    key, then every Item pack, module and world compendia included, the price list's first, by key then by name),
+    then the kind's item (`keys.js` `kindOfWords`, `KIND_ITEMS`; world, then the system's two gear packs), each taken
+    only when it holds more than one to a slot (`holdsSeveral`: Per slot, or the Hacks bundle for rations and
+    torches), quantity the count; 3. a length (`measuredName`: ’ ′ ' ft foot feet, before or after the name) as the
+    plain gear "<Name> (<n>')" or "<Name> (<n> ft)" (`findFirstItem`, both names at each step), quantity 1; 4. a
+    plain one-slot item as written (`shopItemFor` does 2 and 3). `rollKnave1eGear` runs `shopItemFor` off the 1e price
+    list, after its pack lookup and armor.
   - `initiative.js`: `KnaveryCombat`; the rule `initiative-rule` (0.3.0): `1e-d6` one d6 a round
     orders the sides (the GM rolls; a round a player advances is rolled by the active GM's client),
     `2e-leaders` one CHA check between the sides' leaders (`pickLeaders`, flag `leaders`) once a
@@ -589,6 +600,23 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     every PC who can carry it; giving ammo only with a missile weapon is this system's reading (the 0.3.0 audit), and
     the comments and the Guide say so. A plain 2e world reaches the bolts too: a career's crossbow (the GM's table
     built from the book) resolves to the 1e gear's Crossbow, so it now brings bolts, not arrows.
+
+- Career items become the shop's items (user, 2026-12-20): a career's "10 candles" is a full stack of the shop's
+  Candles, ten to a slot (its ten uses are the stack's quantity, with − and +), not an item named "10 candles"; and
+  (user's answer, "same batch") a career's length is the shop's item: 50’ rope, 10’ pole, 10’ chain and 300’ twine are
+  Rope (50'), Pole (10'), Chain (10 ft) and Twine (300 ft), Rope (50 ft) and Pole (10 ft) on Knave 1e's price list.
+  - The design's and critique's details, not the user's rulings: a count takes only an item that holds more than one
+    to a slot, Per slot or the Hacks bundle (so no career takes more slots than its row did: torches at one a slot
+    and a GM's Vial at Per slot 1 stay rows; a module's Arrows at Per slot 1 gives way to the shop's, the kind's item
+    looked up only in the world and the system's packs); one row even past a slot (30 candles fill 3); counted
+    rows stay the career's own, never merged (two careers' candles, two rows); 20 arrows are a stack the shot spends,
+    and the kit's quiver is still skipped (20, not 40); on Knave 1e's price list careers still give the 2e Candles
+    and Arrows (the careers table's own bundles); what matches nothing (the careers' other counted items) stays one
+    item named as written, and the Guide says a world item with Per slot set turns it
+    into a stack; a 1e gear row on the 2e price list takes the same fallback ("Candles, 5" Candles ×5, "Chalk, 10"
+    Chalk ×10, "Rope, 50ft" Rope (50'); "Torches, 5" a Torch ×5 only while Torches per slot is above 1); existing
+    characters are left alone. Flagged for later, not built: selling a bundled stack pays half the price for every
+    unit (10 candles bought for 5c sell for 25c), which needs its own design (a 1e bundle is priced per item).
 
 
 ## Foundry v14 gotchas met so far

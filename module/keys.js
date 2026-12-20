@@ -74,12 +74,25 @@ export const KIND_PATTERNS = {
 export const kindOfName = (name) => Object.keys(KIND_PATTERNS).find((k) => KIND_PATTERNS[k].test(String(name ?? ""))) ?? null;
 
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-/** The language file's words for a kind, as whole-word patterns. */
-const kindWords = (kind) => {
+/** The language file's words for a kind (`KNAVERY.ItemWords.<kind>`, separated by "|"). */
+const itemWords = (kind) => {
   const k = `KNAVERY.ItemWords.${kind}`;
   if (!game.i18n?.has?.(k, false)) return [];
-  return game.i18n.localize(k).split("|").map((w) => w.trim()).filter(Boolean)
-    .map((w) => new RegExp(`(^|[^\\p{L}])${escapeRe(w)}($|[^\\p{L}])`, "iu"));
+  return game.i18n.localize(k).split("|").map((w) => w.trim()).filter(Boolean);
+};
+/** The language file's words for a kind, as whole-word patterns. */
+const kindWords = (kind) => itemWords(kind).map((w) => new RegExp(`(^|[^\\p{L}])${escapeRe(w)}($|[^\\p{L}])`, "iu"));
+
+/**
+ * The kind whose word is the whole of `text` ("candles", "Arrow", a language file's "bougies"), or null: what a
+ * career's counted item names (character-generator.js findCountedItem; 2026-12-20). Compared by key (keyOf), so case,
+ * accents and punctuation do not count, and "tallow candles" or "bolts of silk" name no kind.
+ */
+export const kindOfWords = (text) => {
+  const key = keyOf(text);
+  if (!key) return null;
+  return Object.keys(KIND_PATTERNS).find((kind) => new RegExp(`^(?:${KIND_PATTERNS[kind].source})$`, "i").test(key)
+    || itemWords(kind).some((w) => keyOf(w) === key)) ?? null;
 };
 
 /** Whether an item (type "item") is of a kind: its flag, else its names against the patterns. */

@@ -18,6 +18,8 @@
  *      complete, the same rows as the first, compared by digest so no book text reaches the report.
  *   4. The offer: Knave 2e rules? Yes. The world plays 2e; the stamp stays 1e; the old knave is
  *      untouched; a new knave gets careers and coins; the Spells table takes over from 1e's.
+ *   4b. Career items become the shop's items (user, 2026-12-20): the book's careers give Candles ×10,
+ *      Arrows ×20 and the shop's lengths; only counts and the shop's item names are printed.
  *   5. A rebuild keeps the GM's edit and replaces an untouched table.
  */
 import fs from "node:fs";
@@ -178,6 +180,49 @@ ok(after.old.coins === 0 && after.old.careers === 0 && JSON.stringify(after.old.
   "the knave made under 1e is untouched by the switch", JSON.stringify(after.old));
 ok(after.fresh.careers === 2 && after.fresh.coins > 0 && after.spellTable === "Spells",
   "a knave made now gets two careers and coins, and the book's Spells table has taken over", JSON.stringify({ fresh: after.fresh, spellTable: after.spellTable }));
+
+// 4b. Career items become the shop's items (user, 2026-12-20). The careers built from the book whose items read as a
+// count of candles or arrows, or as a length, are granted to a probe knave. The report holds only counts and the
+// shop's own item names: never a career's name or any other row text from the book.
+const careerItems = await gm.evaluate(async (sys) => {
+  const ns = "base-knavery";
+  const G = await import(`${sys}/character-generator.js`);
+  const keys = await import(`${sys}/keys.js`);
+  const AD = await import(`${sys}/documents/actor.js`);
+  const { plainText, realResults, resultText } = await import(`${sys}/compendium.js`);
+  // Before this change there was no parser to call: the check fails, the probe does not throw.
+  if (typeof G.countedName !== "function" || typeof G.measuredName !== "function" || typeof keys.kindOfWords !== "function") return { helpers: false };
+  const careers = [];
+  for (const r of realResults(game.tables.getName("Careers"))) careers.push(await G.careerFromResult(r, plainText(resultText(r))));
+  const entries = (c) => (c.system?.startingItems ?? []).map(String);
+  const kindOf = (e) => { const c = G.countedName(e); return c ? keys.kindOfWords(c.name) : null; };
+  const candle = careers.filter((c) => entries(c).some((e) => kindOf(e) === "candle"));
+  const arrows = careers.filter((c) => entries(c).some((e) => kindOf(e) === "arrows"));
+  const length = careers.filter((c) => entries(c).some((e) => !G.countedName(e) && G.measuredName(e)));
+  const knave = await Actor.create({ name: "Probe Fresh Careers", type: "character", system: { level: 1, generationEnabled: true, hp: { value: 4, max: 4 } } });
+  const rows = [];
+  try {
+    for (const career of new Set([candle[0], arrows[0], length[0]].filter(Boolean))) {
+      const made = await G.addCareer(knave, career, { grantItems: true, knNoLog: true });
+      rows.push(...knave.items.filter((i) => i.getFlag(ns, "fromCareer") === made.id));
+    }
+    // Only the shop's own items leave the page.
+    const shop = (want) => rows.filter((i) => want.includes(keys.docKey(i))).map((i) => ({ name: i.name, qty: i.system.quantity, slots: AD.slotsForItem(i) }));
+    return {
+      helpers: true, careers: careers.length, counts: { candle: candle.length, arrows: arrows.length, length: length.length },
+      candles: shop(["candles"]), arrows: shop(["arrows"]),
+      lengths: shop(["rope-50", "pole-10", "rope-50-ft", "pole-10-ft", "chain-10-ft", "twine-300-ft"]),
+    };
+  } finally {
+    await knave.delete();
+  }
+}, SYS);
+const ci = careerItems ?? {};
+ok(ci.helpers && ci.counts?.candle >= 1 && ci.counts.arrows >= 1 && ci.candles?.length >= 1 && ci.candles.every((i) => i.name === "Candles" && i.qty === 10 && i.slots === 1)
+  && ci.arrows?.length >= 1 && ci.arrows.every((i) => i.name === "Arrows" && i.qty === 20 && i.slots === 1),
+  "the book's careers give candles and arrows as the shop's stacks: Candles ×10 and Arrows ×20, one slot each", JSON.stringify(ci));
+ok(ci.helpers && ci.counts?.length >= 1 && ci.lengths?.length >= 1 && ci.lengths.every((i) => i.qty === 1 && i.slots === 1),
+  "a career's length gives the shop's item of that length", JSON.stringify({ counts: ci.counts, lengths: ci.lengths }));
 
 // 5. A rebuild keeps the GM's edit.
 const rebuild = await gm.evaluate(async (sys) => {

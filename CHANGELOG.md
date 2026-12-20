@@ -3,6 +3,9 @@
 ## Unreleased
 
 - Actors of a module's own types (a Penny Dreadful mini-game, say) no longer log "Failed data preparation", no longer get Knave's NPC defaults (the monster icon, an HP bar), and no longer post change-log cards.
+- Careers' counted items arrive as the shop's stacks: 10 candles are Candles ×10 in one slot, 20 arrows a stack of 20 to shoot.
+- Careers' lengths arrive as the shop's items: a 50’ rope is the Rope (50'), a 10’ pole the Pole (10').
+- On Knave 2e's price list, Knave 1e's starting gear gives its candles, chalk and rope as the shop's items too.
 
 ## 1.0.0
 

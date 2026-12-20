@@ -20,10 +20,12 @@
  */
 import { builtInName } from "./names.js";
 import {
-  ABILITIES, ABILITY_MAX, CREATION_POINTS, FLAG_SCOPE, GEAR_1E_PACK, LEVELS, LOWEST_DIE_MAX, SETTINGS_NS, STARTING_COINS, SYS_PATH, TABLES,
+  ABILITIES, ABILITY_MAX, CREATION_POINTS, FLAG_SCOPE, GEAR_1E_PACK, LEVELS, LOWEST_DIE_MAX, SETTINGS_NS, STARTING_COINS, SYS_PATH,
+  SYSTEM_ID, TABLES,
 } from "./config.js";
 import { drawFrom, pickFromList, plainText, realResults, findTable, resultText, spellTableName } from "./compendium.js";
-import { docKey, keyOf } from "./keys.js";
+import { docKey, keyOf, kindOfWords } from "./keys.js";
+import { hackBundle } from "./documents/actor.js";
 import { esc, F, L, listOf } from "./i18n.js";
 import { firstLevelHpFormula, randomAbilityPicks, rollLevelHp } from "./level-up.js";
 import { levelLadder } from "./data-models.js";
@@ -73,12 +75,21 @@ const STANDARD_KIT = [
 const KNAVE_1E_KIT = [{ name: "Rations", quantity: 2 }];
 
 /**
+ * The shipped item each item kind (keys.js) stands for, looked up by name: a career's "10 candles" reaches the
+ * Candles through the kind's word when no item carries the name itself (findCountedItem; user, 2026-12-20).
+ */
+const KIND_ITEMS = {
+  rations: "Rations", torch: "Torch", candle: "Candles", lantern: "Lantern",
+  arrows: "Arrows", "sling-stones": "Sling Stones", bolts: "Crossbow Bolts (20)",
+};
+
+/**
  * The 2e kit's ammo, by the ammo kind a ranged weapon shoots (ammo.js), looked up by name like the rest of the kit:
  * the book's quiver of arrows (Knave 2e p4 offers it to every PC who can carry it; this system gives it only with a
  * missile weapon); for a sling the 2e pack's sling stones instead, a house change (user ruling 2026-12-13); for a
  * crossbow (a career's, or the 1e gear's) the 1e shop's bolts.
  */
-const KIT_AMMO = { arrows: "Arrows", "sling-stones": "Sling Stones", bolts: "Crossbow Bolts (20)" };
+const KIT_AMMO = { arrows: KIND_ITEMS.arrows, "sling-stones": KIND_ITEMS["sling-stones"], bolts: KIND_ITEMS.bolts };
 /** How many of each: the book's quiver holds 20 arrows (Knave 2e p4). */
 const KIT_AMMO_COUNT = 20;
 
@@ -115,23 +126,32 @@ export const startLevel = () => Math.min(LEVELS.length, Math.max(1, Number(game.
 /* -------------------------------------------- */
 
 /**
- * Find an Item by its English name: world items first (by name, then by key), then Item
- * compendia (by key, then by name), so a translated compendium entry is still found (keys.js).
+ * The first Item standing for any of `names`, in findItemByName's order: world items by name, then by key; then each
+ * pack of `packs` (every Item pack, the price list's first), by key, then by name. Null when none does.
  */
-export const findItemByName = async (name, type = null) => {
-  const lc = String(name).trim().toLowerCase();
-  const key = keyOf(name);
+const findFirstItem = async (names, { type = null, packs = itemPacks() } = {}) => {
+  const lcs = names.map((n) => String(n).trim().toLowerCase());
+  const keys = names.map(keyOf);
   const typed = (e) => !type || e.type === type;
-  const byName = (e) => e.name?.toLowerCase() === lc && typed(e);
-  const byKey = (e) => docKey(e) === key && typed(e);
+  const byName = (e) => lcs.includes(e.name?.toLowerCase()) && typed(e);
+  const byKey = (e) => keys.includes(docKey(e)) && typed(e);
   const world = game.items.find(byName) ?? game.items.find(byKey);
   if (world) return world;
-  for (const pack of itemPacks()) {
+  for (const pack of packs) {
     const entry = pack.index.find(byKey) ?? pack.index.find(byName);
     if (entry) return pack.getDocument(entry._id);
   }
   return null;
 };
+
+/**
+ * Find an Item by its English name: world items first (by name, then by key), then Item
+ * compendia (by key, then by name), so a translated compendium entry is still found (keys.js).
+ */
+export const findItemByName = (name, type = null) => findFirstItem([name], { type });
+
+/** The system's own gear packs (both price lists), the price list's first. */
+const ownGearPacks = () => itemPacks().filter((p) => p.collection === `${SYSTEM_ID}.gear` || p.collection === GEAR_1E_PACK);
 
 const itemData = (doc, overrides = {}) => {
   const data = doc.toObject();
@@ -143,7 +163,115 @@ const itemData = (doc, overrides = {}) => {
   return data;
 };
 
-/** A starting-item entry (a UUID or a name) to item data; unknown names become plain items. */
+/*
+ * Career items become the shop's items (user, 2026-12-20): a starting item whose whole text finds nothing, but which
+ * reads as a count ("10 candles") or a length ("50’ rope"), is the shop's item it names.
+ */
+
+/**
+ * The ways a starting item carries a count, as [pattern, count group, name group]: "10 candles", "10x candles",
+ * "Candles x10", "Candles×10" (as a stack reads on the sheet), "Candles (10)", and "Candles, 5" (Knave 1e's gear
+ * tables). A length is no count: "10’ pole" has no space after its number, and "Rope (50')" no bare number.
+ */
+const COUNT_FORMS = [
+  [/^(\d{1,3})\s*[x×](?=\s)\s*(.+)$/iu, 1, 2],
+  [/^(\d{1,3})\s+(\p{L}.*)$/u, 1, 2],
+  [/^(.+?)\s+[x×]\s*(\d{1,3})$/iu, 2, 1],
+  [/^(.+?)×(\d{1,3})$/u, 2, 1],
+  [/^(.+?)\s*\(\s*[x×]?\s*(\d{1,3})\s*\)$/iu, 2, 1],
+  [/^(.+?),\s*(\d{1,3})$/u, 2, 1],
+];
+
+/** A starting item's count, 1 to 999, and the name counted ("10 candles": {count: 10, name: "candles"}), or null. */
+export const countedName = (text) => {
+  const s = String(text ?? "").trim();
+  for (const [re, c, n] of COUNT_FORMS) {
+    const m = re.exec(s);
+    if (!m) continue;
+    const count = Number(m[c]);
+    const name = m[n].trim();
+    if (count >= 1 && count <= 999 && /\p{L}/u.test(name)) return { count, name };
+  }
+  return null;
+};
+
+/** A length's unit: ’, ′ or ', or ft, foot or feet. */
+const LENGTH_UNIT = String.raw`(?:['’′]|ft\b\.?|feet\b|foot\b)`;
+/**
+ * The ways a starting item carries a length, as [pattern, length group, name group]: "50’ rope", "10 ft pole",
+ * "10-foot pole", "50 feet of rope"; and "Rope, 50ft" (Knave 1e's gear tables), "Rope 50'", "Rope (50 ft)".
+ */
+const LENGTH_FORMS = [
+  [new RegExp(String.raw`^(\d{1,4})[\s-]*${LENGTH_UNIT}\s*(?:of\s+)?(\p{L}.*)$`, "iu"), 1, 2],
+  [new RegExp(String.raw`^(\p{L}.*?)[\s,]*\(?\s*(\d{1,4})\s*${LENGTH_UNIT}\s*\)?$`, "iu"), 2, 1],
+];
+
+/** A starting item's length in feet and the thing measured ("50’ rope": {feet: 50, name: "rope"}), or null. */
+export const measuredName = (text) => {
+  const s = String(text ?? "").trim();
+  for (const [re, f, n] of LENGTH_FORMS) {
+    const m = re.exec(s);
+    if (!m) continue;
+    const feet = Number(m[f]);
+    const name = m[n].trim();
+    if (feet >= 1 && /\p{L}/u.test(name)) return { feet, name };
+  }
+  return null;
+};
+
+/**
+ * Whether an item holds more than one to a slot: its Per slot, or for rations and torches the GM's Hacks bundle
+ * (documents/actor.js hackBundle). A count names only such an item, so a career's row never takes more slots for it.
+ */
+const holdsSeveral = (doc) => (hackBundle(doc) ?? Math.max(1, Number(doc?.system?.bundle) || 1)) > 1;
+
+/** The forms of a counted name to look up: as written, then without "s", without "es", and "ies" as "y". */
+const nameForms = (name) => {
+  const forms = [name];
+  if (/s$/i.test(name)) forms.push(name.slice(0, -1));
+  if (/es$/i.test(name)) forms.push(name.slice(0, -2));
+  if (/ies$/i.test(name)) forms.push(`${name.slice(0, -3)}y`);
+  return [...new Set(forms)].filter((f) => /\p{L}/u.test(f));
+};
+
+/**
+ * The plain gear (type item) a counted name stands for, if it holds more than one to a slot: each name form in
+ * findItemByName's order (world items, then every Item pack, the price list's first), then, for a kind's word
+ * ("candles", "arrows", a language file's words: keys.js kindOfWords), the kind's item (KIND_ITEMS) among the world
+ * items and the system's own gear packs, so a module's item cannot stand in for it. The first item a lookup finds
+ * decides: one that holds one to a slot (the GM's own "Candles" at Per slot 1) is passed over for the next form.
+ */
+const findCountedItem = async (name) => {
+  for (const form of nameForms(name)) {
+    const doc = await findFirstItem([form], { type: "item" });
+    if (doc && holdsSeveral(doc)) return doc;
+  }
+  const kind = kindOfWords(name);
+  if (!KIND_ITEMS[kind]) return null;
+  const doc = await findFirstItem([KIND_ITEMS[kind]], { type: "item", packs: ownGearPacks() });
+  return doc && holdsSeveral(doc) ? doc : null;
+};
+
+/**
+ * The shop's item a starting item names with a count or a length, as item data, or null. A count gives the counted
+ * item (findCountedItem) with that quantity, its slots by its own Per slot ("30 candles" fill 3); a length gives the
+ * plain gear named "<Name> (<n>')" or "<Name> (<n> ft)", as the two price lists name their rope, pole, chain and
+ * twine, in findItemByName's order, quantity 1.
+ */
+const shopItemFor = async (text) => {
+  const counted = countedName(text);
+  const stack = counted ? await findCountedItem(counted.name) : null;
+  if (stack) return itemData(stack, { system: { quantity: counted.count } });
+  const measured = measuredName(text);
+  const names = measured ? [`${measured.name} (${measured.feet}')`, `${measured.name} (${measured.feet} ft)`] : [];
+  const length = names.length ? await findFirstItem(names, { type: "item" }) : null;
+  return length ? itemData(length, { system: { quantity: 1 } }) : null;
+};
+
+/**
+ * A starting-item entry (a UUID or a name) to item data; unknown names become plain items.
+ * The whole text first (a UUID, then an item by name or key), then a count or a length naming the shop's item.
+ */
 const resolveStartingItem = async (entry) => {
   const s = String(entry ?? "").trim();
   if (!s) return null;
@@ -153,6 +281,8 @@ const resolveStartingItem = async (entry) => {
   }
   const doc = await findItemByName(s);
   if (doc) return itemData(doc);
+  const shop = await shopItemFor(s);
+  if (shop) return shop;
   return { name: s, type: "item", img: `${SYS_PATH}/icons/generic-item.svg`, system: { slots: 1, quantity: 1 } };
 };
 
@@ -186,6 +316,7 @@ export const addCareer = async (actor, career, { grantItems = null, knNoLog = fa
     const items = (await Promise.all(created.system.startingItems.map(resolveStartingItem))).filter(Boolean);
     // Marked with the career and kept on their own rows (never stacked onto what
     // the Knave already carries), so changing the career takes back exactly these.
+    // A counted stack too: two careers' Candles ×10 are two rows (user, 2026-12-20).
     for (const data of items) foundry.utils.setProperty(data, `flags.${FLAG_SCOPE}.fromCareer`, created.id);
     if (items.length) await actor.createEmbeddedDocuments("Item", items, { knNoLog });
   }
@@ -328,6 +459,11 @@ const KNAVE_1E_ARMOR = { Gambeson: 1, Brigandine: 2, Chain: 3 };
  *
  * A shipped row keeps its English text in `flags.base-knavery.en`, so a translated table still
  * gives the item its English row names (found by key, keys.js); the names shown are the row's own.
+ *
+ * Off the 1e price list (the aliases are its names), a row the gear packs do not know by name may still name the
+ * shop's item with a count or a length, as a career's starting item does (shopItemFor; user, 2026-12-20): "Candles,
+ * 5" is Candles ×5, "Chalk, 10" Chalk ×10, "Rope, 50ft" the Rope (50'); "Torches, 5" a Torch ×5 only while the GM's
+ * Torches per slot holds more than one.
  */
 export const rollKnave1eGear = async () => {
   const T = TABLES.gear1e;
@@ -352,7 +488,10 @@ export const rollKnave1eGear = async () => {
     else if (KNAVE_1E_ARMOR[name]) {
       const n = KNAVE_1E_ARMOR[name];
       items.push({ name: shown, type: "armor", img: `${SYS_PATH}/icons/armor.svg`, system: { points: n, slots: n, armorType: "other" } });
-    } else items.push({ name: shown, type: "item", img: `${SYS_PATH}/icons/generic-item.svg`, system: { slots: 1, quantity: 1 } });
+    } else {
+      const shop = usesPrices1e() ? null : await shopItemFor(name);
+      items.push(shop ?? { name: shown, type: "item", img: `${SYS_PATH}/icons/generic-item.svg`, system: { slots: 1, quantity: 1 } });
+    }
   }
   return { items, names };
 };
