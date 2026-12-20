@@ -221,7 +221,8 @@ export const measuredName = (text) => {
 
 /**
  * Whether an item holds more than one to a slot: its Per slot, or for rations and torches the GM's Hacks bundle
- * (documents/actor.js hackBundle). A count names only such an item, so a career's row never takes more slots for it.
+ * (documents/actor.js hackBundle). A count names only such an item, so a count up to its Per slot keeps the row's one
+ * slot; a larger count takes the slots it needs (30 candles, 3).
  */
 const holdsSeveral = (doc) => (hackBundle(doc) ?? Math.max(1, Number(doc?.system?.bundle) || 1)) > 1;
 

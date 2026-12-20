@@ -1505,14 +1505,15 @@ await withSettings(gm, async () => {
     await gm.evaluate(async (pcId) => {
       const pc = game.actors.get(pcId);
       for (const i of pc.items.contents) await i.delete();
-      const [lit] = await pc.createEmbeddedDocuments("Item", [
+      const made = await pc.createEmbeddedDocuments("Item", [
         { name: "Torch", type: "item", system: { quantity: 3 } },
         { name: "Torch", type: "item", system: { quantity: 2 } },
         { name: "Candles", type: "item", system: { quantity: 10, bundle: 10 } },
         { name: "Rations", type: "item", system: { quantity: 6 } },
       ]);
-      // A light arrives unlit (token-light.js, 2026-12-20): lit once it is there.
-      await lit.update({ "system.lit": true });
+      // A light arrives unlit (token-light.js, 2026-12-20): lit once it is there. Found by content, never by position
+      // (createEmbeddedDocuments may hand the new items back in another order, 8891182).
+      await made.find((d) => d.name === "Torch" && d.system.quantity === 3)?.update({ "system.lit": true });
     }, ids.a);
     const lit = await alice.evaluate(async (pcId) => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
@@ -7674,11 +7675,13 @@ await withSettings(gm, async () => {
           prototypeToken: { actorLink: true }, system: { role: "transport", level: 0, hp: { value: 0, max: 0 }, capacity: 50, employer: knave.id },
         });
         const kind = (k) => ({ [ns]: { kind: k } });
-        const [torch, candles, lantern] = await knave.createEmbeddedDocuments("Item", [
+        const made = await knave.createEmbeddedDocuments("Item", [
           { name: "Probe Torch", type: "item", system: { quantity: 2 }, flags: kind("torch") },
           { name: "Probe Candles", type: "item", system: { quantity: 10, bundle: 10 }, flags: kind("candle") },
           { name: "Probe Lantern", type: "item", system: { quantity: 1 }, flags: kind("lantern") },
         ], { knNoLog: true });
+        // By name, never by position (8891182).
+        const [torch, candles, lantern] = ["Probe Torch", "Probe Candles", "Probe Lantern"].map((n) => made.find((d) => d.name === n));
         // Daylight (darkness 0): the lights show at any time of day (the user's answer). No token vision, so the players
         // see every token.
         const scene = await Scene.implementation.create({
@@ -7702,10 +7705,9 @@ await withSettings(gm, async () => {
           knave: knave.id, bob: bobs.id, hire: hire.id, person: person.id, mule: mule.id,
           torch: torch.id, candles: candles.id, lantern: lantern.id,
         };
-        out.tok = {
-          a: [scene.id, placed[0].id], h: [scene.id, placed[1].id], b: [scene.id, placed[2].id],
-          p: [scene.id, placed[3].id], m: [scene.id, placed[4].id],
-        };
+        // Each token by its actor, never by position (8891182).
+        const tokOf = (actor) => [scene.id, placed.find((t) => t.actorId === actor.id)?.id ?? null];
+        out.tok = { a: tokOf(knave), h: tokOf(hire), b: tokOf(bobs), p: tokOf(person), m: tokOf(mule) };
         return out;
       }, [SYS, TIME_SCALE]);
       Object.assign(tok, s?.tok ?? {});
@@ -8240,8 +8242,12 @@ await withSettings(gm, async () => {
         out.scene = scene.id;
         out.ids = { knave: knave.id, bob: bobs.id, goblin: goblin.id, spear: spearItem?.id ?? null };
         out.uuids = { knave: knave.uuid };
-        const [k, p, b, m, g, l, sh, c] = placed.map((t) => t.id);
-        out.tok = { knave: k, person: p, bob: b, mule: m, goblin: g, lurker: l, shade: sh, corpse: c };
+        // Each token by its actor, never by position (8891182).
+        const tokOf = (actor) => placed.find((t) => t.actorId === actor.id)?.id ?? null;
+        out.tok = {
+          knave: tokOf(knave), person: tokOf(person), bob: tokOf(bobs), mule: tokOf(mule), goblin: tokOf(goblin),
+          lurker: tokOf(lurker), shade: tokOf(shade), corpse: tokOf(corpse),
+        };
         out.ac = knave.system.ac;
         return out;
       }, [SYS, TIME_SCALE]);

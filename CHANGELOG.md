@@ -12,7 +12,8 @@
 - Players roll to defend: a switch in Configure Rules as Written, off by default.
 - With it on, a blue shield under Attack on a character's rail: pick the attacker and its attack, roll d20 + armor, beat 10 + its bonus and it misses.
 - A hit's damage rolls on the defend card, with Apply aimed at the knave, or later with Roll its damage.
-- Defend rolls' natural 1s and 20s follow the edition: Knave 1e's crits and weapon wear; under Knave 2e a house rule breaks the attacker's weapon and gives it the free maneuver.
+- Defend rolls' natural 1s and 20s follow the edition: Knave 1e's crits and weapon wear; under Knave 2e, by a house rule, a natural 20 breaks the attacker's weapon.
+- Under Knave 2e, a defend total low enough that the attacker's own roll would be 21 or more gives it the free maneuver (a house rule).
 
 ## 1.0.0
 

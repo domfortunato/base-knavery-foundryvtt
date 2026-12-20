@@ -48,12 +48,13 @@ await withSettings(page, async () => {
     // Played, not being made: Char Gen Mode off.
     await a.update({ name: "Mirela Ashgrove", "system.coins": 340, "system.xp": 2600, "system.pronouns": "she/her",
       "system.generationEnabled": false }, { knCreation: true });
-    const [, torch] = await a.createEmbeddedDocuments("Item", [
+    const made = await a.createEmbeddedDocuments("Item", [
       { name: "Sword", type: "weapon", system: { damage: "d6", attackType: "melee", equipped: true, slots: 1, hands: 1 } },
       { name: "Torch", type: "item", system: { slots: 1, quantity: 1 } },
     ]);
-    // A light arrives unlit (token-light.js, 2026-12-20): lit once it is there.
-    await torch.update({ "system.lit": true });
+    // A light arrives unlit (token-light.js, 2026-12-20): lit once it is there. The new Torch by name, never by
+    // position (createEmbeddedDocuments may reorder, 8891182), and never the kit's own torch.
+    await made.find((d) => d.name === "Torch")?.update({ "system.lit": true });
     return a.id;
   });
   // Creation opens the new sheet: close it, so each shot finds one window.

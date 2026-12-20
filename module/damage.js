@@ -28,7 +28,8 @@ export const actorFromUuid = (uuid) => {
 /** The damage total a roll card carries, or null when it is not a damage card. */
 const cardDamage = (message) => {
   const f = message?.flags?.[FLAG_SCOPE];
-  const total = f?.damage?.total ?? f?.attack?.damage ?? f?.defend?.damage;
+  // Never a defend card's: its Apply aims at the author's own knave, applied locally, so it has no relay to ask.
+  const total = f?.damage?.total ?? f?.attack?.damage;
   return Number.isFinite(total) ? total : null;
 };
 

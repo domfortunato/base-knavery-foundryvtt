@@ -630,7 +630,7 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   (user's answer, "same batch") a career's length is the shop's item: 50’ rope, 10’ pole, 10’ chain and 300’ twine are
   Rope (50'), Pole (10'), Chain (10 ft) and Twine (300 ft), Rope (50 ft) and Pole (10 ft) on Knave 1e's price list.
   - The design's and critique's details, not the user's rulings: a count takes only an item that holds more than one
-    to a slot, Per slot or the Hacks bundle (so no career takes more slots than its row did: torches at one a slot
+    to a slot, Per slot or the Hacks bundle (so a count up to its Per slot keeps the row's one slot: torches at one a slot
     and a GM's Vial at Per slot 1 stay rows; a module's Arrows at Per slot 1 gives way to the shop's, the kind's item
     looked up only in the world and the system's packs); one row even past a slot (30 candles fill 3); counted
     rows stay the career's own, never merged (two careers' candles, two rows); 20 arrows are a stack the shot spends,
@@ -671,7 +671,8 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     attack's ability plus a weapon's To hit (as `attackRow`), the defender's d20 + AC − 11 (2e) or AC − 10 (1e), so the
     odds are exactly the attacker's own roll's (`defendOutcome`, probe part 46 checks every case); the list is
     `visibleTargets` less the dead, animals and vehicles and other modules' actor types, names by `tokenName` only (a
-    hidden name stays "Unknown creature" in the card and its flags); it starts on the one target, the attacker last faced,
+    hidden name stays "Unknown creature" in the card and its flags; a GM's card uses `cardName`, the name only when every
+    player's nameplate shows it); Another attack's ranged line is WIS for an NPC, the DEX rule being characters' only; it starts on the one target, the attacker last faced,
     the nearest hostile, then a foe in a started combat; each attacker's attacks are built when it is chosen (its equipped
     weapons, Improvised for a character, Another attack); the flags keep the base damage, `rollDamage` adds a crit,
     ideal or Damage once; a 1e crit only on a hit; the weapon buttons are refused on a forged card (the author must own

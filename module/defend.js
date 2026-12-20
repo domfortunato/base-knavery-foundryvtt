@@ -133,7 +133,8 @@ const attacksOf = (attacker) => {
     .map((w) => rowFor(w));
   if (attacker.type === "character") rows.push(rowFor(improvisedWeapon(), { improvised: true, hint: L("KNAVERY.ImprovisedHint") }));
   // Another attack: a bite, a gaze, a stat block's line with no weapon item.
-  const ability = { melee: "STR", ranged: rangedAbility() };
+  // The Homebrew DEX rule is characters' only (CLAUDE.md, Homebrew Rules): a monster's ranged attack keeps WIS.
+  const ability = { melee: "STR", ranged: attacker.type === "character" ? rangedAbility() : "WIS" };
   const bonus = { melee: attacker.abilityBonus(ability.melee), ranged: attacker.abilityBonus(ability.ranged) };
   const both = bonus.melee !== bonus.ranged;
   rows.push({
@@ -146,7 +147,20 @@ const attacksOf = (attacker) => {
 };
 
 /**
- * The window's (or a macro's) choice made concrete: the attacker's name as this user may read it (`tokenName`, so a
+ * The attacker's name for the card, which every player may read: a player's own reading (`tokenName`); for the GM, the
+ * name only while every player's nameplate shows it, else "Unknown creature" (a GM rolling for an absent player must
+ * not post the name they hid). The GM's own window still lists the real names.
+ */
+const cardName = (t) => {
+  if (!game.user.isGM) return tokenName(t);
+  const M = CONST.TOKEN_DISPLAY_MODES;
+  const mode = t.document.displayName;
+  const open = t.document.disposition !== CONST.TOKEN_DISPOSITIONS.SECRET && (mode === M.ALWAYS || mode === M.HOVER);
+  return open ? t.document.name : L("KNAVERY.Roll.UnknownTarget");
+};
+
+/**
+ * The window's (or a macro's) choice made concrete: the attacker's name as the table may read it (`cardName`, so a
  * name the GM hid reads "Unknown creature" on the card and in its flags too), its attack, damage and bonus.
  * Null when the token is gone or may not attack.
  */
@@ -165,7 +179,7 @@ const resolveChoice = (defender, choice) => {
   const row = rows.find((r) => r.id === choice.attackId) ?? rows[0];
   const mode = row.both ? (choice.mode === "ranged" ? "ranged" : "melee") : row.mode;
   return {
-    attacker: tokenName(token), attackerUuid: token.actor.uuid, tokenId: token.id,
+    attacker: cardName(token), attackerUuid: token.actor.uuid, tokenId: token.id,
     attack: row.name, attackId: row.id, item: row.item, damage: row.other ? String(choice.otherDamage ?? "").trim() : row.damage,
     bonus: row.bonus[mode], mode, both: row.both,
   };

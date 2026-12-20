@@ -105,7 +105,11 @@ export const LIGHT_LOOK = {
   lantern: { ...LOOK, color: "#ffd27f", alpha: 0.25, "animation.type": null, "animation.speed": 5, "animation.intensity": 5 },
 };
 
-/** Lay the carried light over a prepared token, unless its own light reaches as far or is a darkness source. */
+/**
+ * Lay the carried light over a prepared token, unless its own light shines at the scene's darkness and reaches as far
+ * or is a darkness source. An own light switched off at this darkness (Token Config's darkness range) never hides the
+ * carried one; a scene's darkness change prepares its tokens again, so the choice follows day and night.
+ */
 const layCarriedLight = (token) => {
   const kind = token.actor?.carriedLight?.kind;
   const reach = LIGHT_REACH[kind];
@@ -115,7 +119,9 @@ const layCarriedLight = (token) => {
   // Its own light, with any Active Effect already applied by core.
   const own = token.light;
   const ownReach = Math.max(own.dim ?? 0, own.bright ?? 0);
-  if (!(dim > 0) || ownReach >= dim || (own.negative && ownReach > 0)) return;
+  const darkness = scene?.environment?.darknessLevel ?? 0;
+  const ownShines = ownReach > 0 && darkness >= (own.darkness?.min ?? 0) && darkness <= (own.darkness?.max ?? 1);
+  if (!(dim > 0) || (ownShines && (ownReach >= dim || own.negative))) return;
   const values = { ...LIGHT_LOOK[kind], dim, bright: feetToUnits(scene, reach.bright) };
   const AE = foundry.documents.ActiveEffect.implementation;
   const overrides = {};
