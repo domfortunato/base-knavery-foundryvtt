@@ -7726,12 +7726,14 @@ await withSettings(gm, async () => {
         await gm.evaluate(async (id) => { await game.scenes.get(id)?.update({ "environment.darknessLevel": 1 }); return true; }, s.scene).catch(() => {});
         await alice.evaluate(async ([tokId, scale]) => {
           for (const app of [...foundry.applications.instances.values()]) if (app.document) await app.close();
+          ui.pause?.element?.style.setProperty("visibility", "hidden");
           const t = canvas.tokens.get(tokId);
           if (t) await canvas.animatePan({ x: t.center.x + 150, y: t.center.y + 100, scale: 0.6, duration: 0 });
           await new Promise((res) => setTimeout(res, 2000 * scale));
           return true;
         }, [tok.a[1], TIME_SCALE]).catch(() => {});
         await alice.screenshot({ path: `${SHOTS}/token-light-dark.png` }).catch(() => {});
+        await alice.evaluate(() => { ui.pause?.element?.style.removeProperty("visibility"); return true; }).catch(() => {});
         await gm.evaluate(async (id) => { await game.scenes.get(id)?.update({ "environment.darknessLevel": 0 }); return true; }, s.scene).catch(() => {});
         r.both = { click: await toggle(s.ids.knave, s.ids.candles) };
         r.both.views = await seen({ a: { dim: 40, anim: "torch" } });
@@ -8539,8 +8541,6 @@ await withSettings(gm, async () => {
           };
           if (!a.sheet.rendered) await a.sheet.render({ force: true });
           a.sheet.setPosition({ left: 170, top: 40 });
-          ui.sidebar?.expand?.();
-          ui.sidebar?.changeTab?.("chat", "primary");
           (await K.until(() => a.sheet.element?.querySelector(".knavery-rail-defend"), 6000))?.click();
           const dlg = await K.until(() => document.querySelector(".knavery-defend-prompt"), 6000);
           const app = [...foundry.applications.instances.values()].find((x) => x.element === dlg);
@@ -8552,12 +8552,17 @@ await withSettings(gm, async () => {
           if (spear) { spear.checked = true; spear.dispatchEvent(new Event("change", { bubbles: true })); }
           const box = rect(a.sheet.element);
           app?.setPosition({ left: (box?.x ?? 170) + (box?.width ?? 440) + 24, top: 40 });
-          document.querySelector(`.chat-log [data-message-id="${msgId}"]`)?.scrollIntoView({ block: "center" });
+          // The card in its own popout (the fleet's sidebar is collapsed), below the window.
+          const message = game.messages.get(msgId);
+          const pop = message ? new foundry.applications.sidebar.apps.ChatPopout({ message }) : null;
+          await pop?.render({ force: true });
+          const d = rect(dlg);
+          pop?.setPosition({ left: d?.x ?? 640, top: (d ? d.y + d.height : 40) + 16, width: 340 });
+          globalThis.knDefendPop = pop;
           await new Promise((res) => setTimeout(res, 900));
           return {
             vw: window.innerWidth, vh: window.innerHeight, sheet: rect(a.sheet.element),
-            rail: rect(a.sheet.element?.querySelector(".knavery-tab-rail")), dlg: rect(dlg),
-            card: rect(document.querySelector(`#chat .chat-log [data-message-id="${msgId}"]`) ?? document.querySelector(`.chat-log [data-message-id="${msgId}"]`)),
+            rail: rect(a.sheet.element?.querySelector(".knavery-tab-rail")), dlg: rect(dlg), card: rect(pop?.element),
           };
         }, [s.ids.knave, s.tok, r.hit?.id ?? ""]).catch(() => null);
         if (rects) {
@@ -8577,6 +8582,8 @@ await withSettings(gm, async () => {
         }
         await alice.evaluate(async () => {
           await [...foundry.applications.instances.values()].find((x) => x.element?.classList.contains("knavery-defend-prompt"))?.close();
+          await globalThis.knDefendPop?.close();
+          delete globalThis.knDefendPop;
           return true;
         }).catch(() => {});
 
