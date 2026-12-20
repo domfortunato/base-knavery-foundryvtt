@@ -169,7 +169,24 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   - `hazard.js`: the dashboard's Time tab (dungeon turns, travel watches, the world
     clock, the hazard die) and the hazard cards' apply buttons: fatigue, burn,
     depletion, applied only when the GM clicks (user ruling 2026-11-14); the party
-    is the Party folder (`party.js`, 2026-12-12); light items carry `system.lit`
+    is the Party folder (`party.js`, 2026-12-12); light items carry `system.lit`. Burn (2026-12-20) also walks every
+    scene's unlinked tokens of Party members (`token.actor`, the delta's own copy), the card naming the token and scene
+    (`Time.BurntOutToken`); a copy that follows the world actor already shows the world burn, so none burns twice
+  - `token-light.js` (user, 2026-12-20): a carried lit torch, candle or lantern lights the actor's tokens, nothing written
+    to a token. `KnaveryActor.applyActiveEffects("final")` sets `carriedLight` (`burningLight`: of the actor's own items
+    passing `givesLight`, the one that reaches furthest, torch > lantern > candle; null for other types or with world
+    setting `token-light` off, Configure General, default on, read through `rules.js` `setting`) and pushes a marker
+    (`LIGHT_MARK`, no token field) into `tokenActiveEffectChanges.final`, so core redraws its tokens on every client
+    (token.mjs `_onRelatedUpdate` needs a non-empty list). `KnaveryTokenDocument` (`CONFIG.Token.documentClass`,
+    `registerTokenLight`) lays the light on "final" through `ActiveEffect.applyChange` into prepared data and
+    `overrides`, in the scene's units (`feetToUnits`: ft, m ×0.3, yd, mi, km; else a grid space is 5 feet), every field
+    of `LIGHT_LOOK` (darkness 0 to 1: at any time of day), unless the token's own light (Token Config or an effect)
+    reaches as far or is a darkness source. Reach `config.js` `LIGHT_REACH`. `givesLight` (lit, not broken, quantity
+    above 0, a character or NPC, never a transport) is also the rail flame's and the Party page's test; the row's Lit tag
+    keeps the item's own state. The setting's `onChange`: `reprepareActors` then `refreshTokens` (`refreshCarriedLight`,
+    core's `_onRelatedUpdate`). A scene's grid change needs no hook (its tokens are prepared again). `checkTokenClass`
+    at ready warns the duty GM once (and the console) when a module replaced the token class. `isLight` lives here,
+    re-exported by `hazard.js`. `KnaveryItem._preCreate` sets `system.lit` false on an item created on an actor
   - `party.js` (2026-12-12): the Party folder (flag `party`, else named Party), made once at the duty GM's
     login (setting `party-folder-made`); characters and NPCs in it (subfolders too) are the Party, Time and
     XP pages' party; a new character is filed in it unless it brings a folder (`fileInParty`, the Actor's
@@ -617,6 +634,19 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     Chalk ×10, "Rope, 50ft" Rope (50'); "Torches, 5" a Torch ×5 only while Torches per slot is above 1); existing
     characters are left alone. Flagged for later, not built: selling a bundled stack pays half the price for every
     unit (10 candles bought for 5c sell for 25c), which needs its own design (a 1e bundle is priced per item).
+- Lit lights shine on tokens (user, 2026-12-20: lighting a light item makes a light source on the character's token):
+  a lit torch, candle or lantern lights its carrier's tokens, at any time of day, whatever the scene's darkness (user's
+  answer, "Any time"). A torch reaches 40 feet, bright within 10; a candle 20, bright within 5 (Knave 2e p13); a
+  lantern as a candle, p13 calling it candles in a case. A world switch in Configure General, on by default.
+  - The design's and critique's details, not the user's rulings: Knave 1e gives durations only (p3), so a 1e world uses
+    the same numbers, this system's choice the Guide states; the furthest-reaching lit light shows; the token's own light
+    (Token Config, an effect) wins when it reaches as far, and is never changed; characters and NPCs shine (2e p53 names
+    torchbearers), never an animal or vehicle (its row's flame only puts out one lit before); a broken light gives none,
+    an Unusable one (wounded slot) still does, an emptied stack none; a light given, dragged or packed arrives unlit, one
+    joining a matching stack takes its state; the burn reaches torches lit on Party members' unlinked tokens; vision is
+    left to the GM (the Guide: Prototype Token Overrides for tokens placed from then on, Vision in Token Config for those
+    already placed); torches flicker (core's torch), candles gently (flame), lanterns hold steady, warm colours. Not
+    built: lantern shutters, candles blown out at a run, the dark's penalties.
 
 
 ## Foundry v14 gotchas met so far

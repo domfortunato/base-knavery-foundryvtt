@@ -43,6 +43,7 @@ import { dutyMode, dutySettled, isDutyGM, isDutyTab, startDutyElection } from ".
 import { bindHazardCard, endTurn, registerClockSetting } from "./hazard.js";
 import { bindMoraleCard, checkBreakingPoints, payWage, rally, registerRally } from "./hirelings.js";
 import { registerTransport } from "./transport.js";
+import { checkTokenClass, registerTokenLight } from "./token-light.js";
 
 Hooks.once("init", () => {
   console.log("Base Knavery | init");
@@ -55,6 +56,8 @@ Hooks.once("init", () => {
   registerI18nHelpers();
   CONFIG.Actor.documentClass = KnaveryActor;
   CONFIG.Item.documentClass = KnaveryItem;
+  // Tokens lay the lit light their actor carries over their own (token-light.js; user, 2026-12-20).
+  registerTokenLight();
   Object.assign(CONFIG.Actor.dataModels, ACTOR_DATA_MODELS);
   Object.assign(CONFIG.Item.dataModels, ITEM_DATA_MODELS);
   CONFIG.Actor.trackableAttributes = {
@@ -318,6 +321,8 @@ Hooks.once("ready", async () => {
   await loadKeyIndexes();
   // The login jobs below run in one tab only (duty.js): know which first.
   await dutySettled();
+  // A module that replaced the token class leaves lit lights off the tokens: said once (token-light.js).
+  checkTokenClass();
   // An older world keeps Knave 2e, a new one plays 1e (rules.js), before the welcome says which.
   await stampRules().catch((err) => console.error("Base Knavery | stamping the rules failed", err));
   maybeOpenWelcome();

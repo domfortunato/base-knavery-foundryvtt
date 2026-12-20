@@ -924,8 +924,13 @@
       "AgainBody": "{action} again?",
       "BurnTitle": "Burn: torches out",
       "BurntOut": "{name}: a {item} burnt out ({left} left).",
+      "BurntOutToken": "{name} (its token on {scene}): a {item} burnt out ({left} left).",
       "DepletionTitle": "Depletion: rations checked",
       "Spoiled": "{name}: {bad} of {of} {item} went bad."
+    },
+
+    "TokenLight": {
+      "ClassReplaced": "Another module has replaced the token class Base Knavery uses, so lit torches, candles and lanterns cannot light tokens. Everything else works. To stop this warning, turn off \"Lit lights shine on tokens\" in Configure General."
     },
 
     "Offer": {
@@ -1523,6 +1528,8 @@
       "ShowTraitsHint": "The traits on the Description page.",
       "ChangeLog": "Change log",
       "ChangeLogHint": "Whispers you a card when someone edits a sheet by hand.",
+      "TokenLight": "Lit lights shine on tokens",
+      "TokenLightHint": "A character or NPC carrying a lit torch, candle or lantern lights its tokens at any time of day: a torch 40 feet, a candle or lantern 20. A token's own light stays when it reaches further. Animals and vehicles never shine. Nothing is written to the tokens.",
       "WelcomeOnStart": "Welcome window on start",
       "WelcomeOnStartHint": "Opens for the GM at every login and refresh. Players never see it.",
       "RailSide": "Thumb rail side",

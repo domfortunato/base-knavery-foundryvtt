@@ -8,6 +8,7 @@ import { currentRules, RULE_KEYS, rulesFor, setting as worldSetting, usesCareers
 import { worldTable } from "./keys.js";
 import { GALLERIES, galleryOn, setGalleries } from "./art.js";
 import { placeAllRails } from "./sheets/tab-rail.js";
+import { refreshTokens } from "./token-light.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -68,7 +69,7 @@ export const SETTING_GROUPS = [
     // Players open it too (user, 2026-12-13): theirs lists only their own settings (the thumb rail's side).
     players: true,
     keys: [
-      "roll-damage-default", "show-traits", "change-log", "welcome-on-start", "rail-side",
+      "roll-damage-default", "show-traits", "change-log", "token-light", "welcome-on-start", "rail-side",
     ],
   },
   {
@@ -165,6 +166,9 @@ export const registerSettings = () => {
   reg("weapon-mods", { label: "WeaponMods", type: Boolean, default: false, onChange: homebrewChanged });
   reg("show-traits", { label: "ShowTraits", type: Boolean, default: true, onChange: rerenderActorSheets });
   reg("change-log", { label: "ChangeLog", type: Boolean, default: true });
+  // A lit torch, candle or lantern lights its carrier's tokens (token-light.js; user, 2026-12-20), on by default:
+  // nothing is stored on a token, so off shows every token as the GM set it, at once, on every client (no duty tab).
+  reg("token-light", { label: "TokenLight", type: Boolean, default: true, onChange: () => { reprepareActors(); refreshTokens(); } });
   reg("welcome-on-start", { label: "WelcomeOnStart", type: Boolean, default: true });
   // The side the thumb rail hangs on (user, 2026-12-13): each person's own, left unless they pick right; per user, so it
   // follows them to any browser. In Configure General (user, 2026-12-13), which players open too, seeing only this.

@@ -12,6 +12,7 @@ import { isKind } from "../keys.js";
 import { isDutyGM } from "../duty.js";
 import { fileInParty } from "../party.js";
 import { carriersOf, isTransport } from "../transport.js";
+import { burningLight, LIGHT_MARK } from "../token-light.js";
 import { esc, F, P } from "../i18n.js";
 
 /**
@@ -240,6 +241,23 @@ export class KnaveryActor extends Actor {
   /** An animal or vehicle loaded past its capacity: allowed, and its count shows red (user ruling 2026-12-12). */
   get overloaded() {
     return this.type === "npc" && this.system.role === "transport" && this.calcSlotsUsed() > (this.system.slotsMax ?? 0);
+  }
+
+  /**
+   * After core's last pass of Active Effects, the lit light this actor carries (token-light.js `burningLight`: null for
+   * a module's own actor type, an animal or vehicle, or with the setting off), which its tokens lay over their own.
+   * While there is one, a marker change joins `tokenActiveEffectChanges.final`: core redraws the actor's tokens after
+   * an item change only while that list holds something (client/documents/token.mjs _onRelatedUpdate).
+   */
+  applyActiveEffects(phase) {
+    super.applyActiveEffects(phase);
+    if (phase !== "final") return;
+    this.carriedLight = burningLight(this);
+    if (!this.carriedLight) return;
+    const list = (this.tokenActiveEffectChanges.final ??= []);
+    if (!list.some((c) => c.key === LIGHT_MARK)) {
+      list.push({ key: LIGHT_MARK, type: "override", value: this.carriedLight.kind, phase: "final", priority: 0 });
+    }
   }
 
   getRollData() {

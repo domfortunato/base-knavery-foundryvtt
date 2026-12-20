@@ -112,6 +112,19 @@ export const AMMO_KINDS = ["arrows", "sling-stones", "bolts"];
 /** Career feature field types a custom career can add to the sheet. */
 export const FEATURE_TYPES = ["text", "number", "checkbox", "track", "die"];
 
+/**
+ * How far a lit light reaches on the map, in feet (token-light.js): `dim` where shapes show, `bright` where details do.
+ * A torch's and a candle's are Knave 2e's (p13); a lantern there is a candle in a case (p13), so it reaches as far as a
+ * candle. Knave 1e gives how long they burn (p3), not how far, so a Knave 1e world uses the same numbers, this system's
+ * choice. The setting's hint (KNAVERY.Settings.TokenLightHint) and the Guide (Your Knave's Light paragraph, the
+ * Settings and Items pages) give these numbers too: change them together.
+ */
+export const LIGHT_REACH = {
+  torch: { dim: 40, bright: 10 },
+  candle: { dim: 20, bright: 5 },
+  lantern: { dim: 20, bright: 5 },
+};
+
 /** Hazard die faces (d6) for travel and delving, as i18n keys. */
 export const HAZARD_DICE = {
   travel: ["encounter", "fatigue", "depletion", "shift", "sign", "free"],

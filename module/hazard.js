@@ -12,11 +12,12 @@
  *              unless a CON check is passed (a note on the card; the GM asks)
  *
  * The party is everyone in the Party folder, characters and NPCs (party.js; user, 2026-12-12). Torches, candles
- * and lanterns carry a lit toggle on the Inventory row; burn only touches torches. An animal or vehicle
- * (transport.js; user ruling 2026-12-12) is listed for fatigue unticked, and takes nothing while its HP are blank.
+ * and lanterns carry a lit toggle on the Inventory row, and a lit one lights its carrier's tokens (token-light.js);
+ * burn only touches torches, the party's own and those lit on a party member's unlinked token (2026-12-20). An animal
+ * or vehicle (transport.js; user ruling 2026-12-12) is listed for fatigue unticked, and takes nothing while its HP are
+ * blank.
  */
 import { FLAG_SCOPE, SETTINGS_NS } from "./config.js";
-import { isKind } from "./keys.js";
 import { isRations, isTorch } from "./documents/actor.js";
 import { partyMembers } from "./party.js";
 import { isTransport } from "./transport.js";
@@ -30,8 +31,8 @@ export const WATCHES_PER_DAY = 6;
 /** Watches of travel a day before forced marching hurts (p86). */
 export const TRAVEL_WATCHES_FREE = 3;
 
-/** Light sources: a torch, candle or lantern (keys.js kinds). Only torches (documents/actor.js isTorch) burn out on a 3. */
-export const isLight = (item) => ["torch", "candle", "lantern"].some((k) => isKind(item, k));
+/** Light sources: a torch, candle or lantern. Moved to token-light.js (actor.js reads it there); kept here for its importers. */
+export { isLight } from "./token-light.js";
 
 /** The party: everyone in the Party folder (party.js). */
 export const party = () => partyMembers();
@@ -123,16 +124,31 @@ export const applyFatigue = async () => {
   return ids.length;
 };
 
-/** Burn: each lit torch burns out. A stack loses one torch and goes dark. */
+/**
+ * Burn: each lit torch burns out. A stack loses one torch and goes dark. The party's own first; then the torches lit on
+ * a party member's unlinked token (a hireling opened from its token keeps its own copy of its gear, and its token
+ * shines by it: token-light.js), the card naming the token and its scene. A token whose copy follows the world actor's
+ * already shows the burn, so nothing burns twice.
+ */
 export const applyBurn = async () => {
   const lines = [];
-  for (const actor of party()) {
-    const lit = actor.items.filter((i) => isTorch(i) && i.system.lit);
-    for (const torch of lit) {
+  const burn = async (actor, line) => {
+    for (const torch of actor.items.filter((i) => isTorch(i) && i.system.lit)) {
       const qty = torch.system.quantity ?? 1;
       if (qty > 1) await torch.update({ "system.quantity": qty - 1, "system.lit": false });
       else await torch.delete();
-      lines.push(F("KNAVERY.Time.BurntOut", { name: actor.name, item: torch.name, left: Math.max(0, qty - 1) }));
+      lines.push(line(torch, Math.max(0, qty - 1)));
+    }
+  };
+  const members = party();
+  for (const actor of members) {
+    await burn(actor, (torch, left) => F("KNAVERY.Time.BurntOut", { name: actor.name, item: torch.name, left }));
+  }
+  const ids = new Set(members.map((a) => a.id));
+  for (const scene of game.scenes) {
+    for (const token of [...scene.tokens]) {
+      if (token.actorLink || !ids.has(token.actorId) || !token.actor) continue;
+      await burn(token.actor, (torch, left) => F("KNAVERY.Time.BurntOutToken", { name: token.name, scene: scene.name, item: torch.name, left }));
     }
   }
   await report(L("KNAVERY.Time.BurnTitle"), lines);

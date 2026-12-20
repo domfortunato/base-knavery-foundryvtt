@@ -6,6 +6,9 @@
 - Careers' counted items arrive as the shop's stacks: 10 candles are Candles ×10 in one slot, 20 arrows a stack of 20 to shoot.
 - Careers' lengths arrive as the shop's items: a 50’ rope is the Rope (50'), a 10’ pole the Pole (10').
 - On Knave 2e's price list, Knave 1e's starting gear gives its candles, chalk and rope as the shop's items too.
+- Lit torches, candles and lanterns light their carrier's tokens at any time of day: a torch 40 feet, a candle or lantern 20 (a switch in Configure General).
+- A torch, candle or lantern given away, dragged to another sheet or packed on an animal arrives unlit.
+- The hazard die's burn also puts out torches lit on a party member's own token, such as a hireling opened from its token.
 
 ## 1.0.0
 

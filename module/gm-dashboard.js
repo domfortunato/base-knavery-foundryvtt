@@ -40,6 +40,7 @@ import { initiativeRule, onPcSide, sidesOn } from "./initiative.js";
 import { placeRail, placeRailSoon } from "./sheets/tab-rail.js";
 import { openSpellGenerator } from "./spell-generator.js";
 import { isLight, party } from "./hazard.js";
+import { givesLight } from "./token-light.js";
 import { createPartyFolder, moveIntoParty, partyCharacters, partyFolder, partyMembers, unfiledCharacters } from "./party.js";
 import { customPortraitFolder, GALLERIES, galleryOn, getCustomPortraitPaths, randomPortraitSource, refreshCustomPortraits, setGalleries } from "./art.js";
 import { spellRule, usesQuality, usesWounds } from "./rules.js";
@@ -995,8 +996,9 @@ export const partyRows = () => {
       // Knave 2e caps spells a day at INT; Knave 1e only once a book (rules.js spell-rule).
       booksLine: capped && !npc ? F("KNAVERY.Party.BooksCapped", { ready, total: books.length, left: spellsLeft })
         : F("KNAVERY.Party.Books", { ready, total: books.length }),
+      // Lit as the token shows it (token-light.js givesLight): never a broken one, an emptied stack or a mule's.
       lights: a.items.filter((i) => isLight(i)).map((i) => ({
-        lit: i.system.lit,
+        lit: givesLight(a, i),
         label: (i.system.quantity ?? 1) > 1 ? F("KNAVERY.NameQuantity", { name: i.name, n: i.system.quantity }) : i.name,
       })).sort((x, y) => Number(y.lit) - Number(x.lit)),
     };

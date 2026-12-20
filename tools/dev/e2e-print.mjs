@@ -140,6 +140,10 @@ const FIXTURES = {
 const create = (fixture) => page.evaluate(async ({ actor, items, share }) => {
   const a = await Actor.create(actor);
   await a.createEmbeddedDocuments("Item", items, { render: false });
+  // A light arrives unlit (token-light.js, 2026-12-20): the fixture's lit ones are lit once they are there.
+  const lit = items.filter((i) => i.system?.lit === true).map((i) => i.name);
+  const lights = a.items.filter((i) => lit.includes(i.name)).map((i) => ({ _id: i.id, "system.lit": true }));
+  if (lights.length) await a.updateEmbeddedDocuments("Item", lights, { render: false });
   if (share?.length) {
     const updates = a.items.filter((i) => share.includes(i.name)).map((i) => ({ _id: i.id, "system.slotGroup": "probeshare" }));
     await a.updateEmbeddedDocuments("Item", updates, { render: false });

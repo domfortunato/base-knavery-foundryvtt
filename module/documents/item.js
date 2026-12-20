@@ -1,7 +1,7 @@
 /**
  * The Item document: default art per type, a few derived display flags, where an arriving row goes, and a relic's
  * blessing switched off when it arrives or loses its Blessing (relics.js); gear landing on an animal or vehicle arrives
- * unequipped (transport.js).
+ * unequipped (transport.js); a light arriving on an actor arrives unlit (token-light.js).
  */
 import { SYS_PATH } from "../config.js";
 import { rangedAbility } from "../rules.js";
@@ -89,8 +89,12 @@ export class KnaveryItem extends Item {
     // away all pass through this, as do offers, the marketplace and compendium drops. A choice of this system's:
     // item-offer.js resets equip and quantity on its own copy, but this one place covers every way in.
     if (this._source.system?.blessingActive === true) update["system.blessingActive"] = false;
-    // Likewise an item arriving on an actor takes a slot of its own (shared slots, user 2026-12-13).
+    // Likewise an item arriving on an actor takes a slot of its own (shared slots, user 2026-12-13), and a torch,
+    // candle or lantern arrives unlit (token-light.js, 2026-12-20): one given from a lit stack of three no longer leaves
+    // two lights burning. Items made with an actor (a duplicate, an import) are not created one by one and keep theirs;
+    // one that joins a stack (addItems) takes that stack's state.
     if (this.parent && this._source.system?.slotGroup) update["system.slotGroup"] = "";
+    if (this.parent && this._source.system?.lit === true) update["system.lit"] = false;
     // Gear loaded onto an animal or vehicle (transport.js) is carried, not worn or wielded: it arrives unequipped.
     const onCarrier = this.parent?.type === "npc" && this.parent.system?.role === "transport";
     if (onCarrier && this._source.system?.equipped === true) update["system.equipped"] = false;

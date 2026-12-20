@@ -21,7 +21,7 @@
  */
 import fs from "node:fs";
 import { chromium } from "playwright";
-import { SHOTS, TIME_SCALE, VIEWPORT, joinAs, joinAsGM, watchErrors, watchdog, withSettings } from "./lib.mjs";
+import { SHOTS, TIME_SCALE, VIEWPORT, dismissChrome, joinAs, joinAsGM, watchErrors, watchdog, withSettings } from "./lib.mjs";
 
 fs.mkdirSync(SHOTS, { recursive: true });
 let failures = 0;
@@ -1505,12 +1505,14 @@ await withSettings(gm, async () => {
     await gm.evaluate(async (pcId) => {
       const pc = game.actors.get(pcId);
       for (const i of pc.items.contents) await i.delete();
-      await pc.createEmbeddedDocuments("Item", [
-        { name: "Torch", type: "item", system: { quantity: 3, lit: true } },
+      const [lit] = await pc.createEmbeddedDocuments("Item", [
+        { name: "Torch", type: "item", system: { quantity: 3 } },
         { name: "Torch", type: "item", system: { quantity: 2 } },
         { name: "Candles", type: "item", system: { quantity: 10, bundle: 10 } },
         { name: "Rations", type: "item", system: { quantity: 6 } },
       ]);
+      // A light arrives unlit (token-light.js, 2026-12-20): lit once it is there.
+      await lit.update({ "system.lit": true });
     }, ids.a);
     const lit = await alice.evaluate(async (pcId) => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
@@ -2323,12 +2325,14 @@ await withSettings(gm, async () => {
       const c = await Actor.create({ name: "Probe Companion", type: "npc", system: { role: "companion", employer: a.id } });
       await a.createEmbeddedDocuments("Item", [
         { name: "Probe Gem", type: "item", system: { cost: 100, treasure: true } },
-        { name: "Torch", type: "item", system: { cost: 1, quantity: 3, lit: true } },
+        { name: "Torch", type: "item", system: { cost: 1, quantity: 3 } },
         { name: "Probe Rope", type: "item", system: { cost: 10, quantity: 3 } },
         { name: "Probe Book", type: "spellbook", system: { castToday: true } },
         { name: "Probe Book 2", type: "spellbook" },
         { name: "Probe Rations", type: "item", system: { cost: 1, quantity: 2 }, flags: { [ns]: { kind: "rations" } } },
       ]);
+      // A light arrives unlit (token-light.js, 2026-12-20): lit once it is there.
+      await a.items.getName("Torch")?.update({ "system.lit": true });
       await b.createEmbeddedDocuments("Item", [{ name: "Probe Idol", type: "item", system: { cost: 40, treasure: true } }]);
       const split = T.treasureSplit(150, [a, b], [c]);
       out.split = [...split.pcs.map((x) => x.xp), ...split.companions.map((x) => x.xp)].join();
@@ -2794,8 +2798,8 @@ await withSettings(gm, async () => {
     ok(r.hacks.rows >= 18 && r.hacks.hintless >= 4 && r.inventory.rows === 4 && r.homebrew.rows === 5 && r.homebrew.headings.length === 2,
       "Rules as Written lists every rule, some without a hint; Homebrew Rules its five under two headings; Inventory has four rows",
       JSON.stringify({ hacks: r.hacks.rows, hintless: r.hacks.hintless, homebrew: r.homebrew.rows, homebrewHeadings: r.homebrew.headings, inventory: r.inventory.rows }));
-    ok(r.printing.rows === 5 && r.general.rows === 5 && r.general.headings.length === 0,
-      "Printing is its own window with its five rows; General has five (the thumb rail side joined it, 2026-12-13) and no Printing heading (2026-11-15)", JSON.stringify({ printing: r.printing.rows, general: r.general.rows, headings: r.general.headings }));
+    ok(r.printing.rows === 5 && r.general.rows === 6 && r.general.headings.length === 0,
+      "Printing is its own window with its five rows; General has six (the thumb rail side joined it, 2026-12-13; lit lights shining on tokens, 2026-12-20) and no Printing heading (2026-11-15)", JSON.stringify({ printing: r.printing.rows, general: r.general.rows, headings: r.general.headings }));
   });
 
   /* ------------------------------------------------------------------ */
@@ -7526,6 +7530,514 @@ await withSettings(gm, async () => {
       JSON.stringify(u));
     ok(h && x.guide?.items && x.guide.tables, "the Guide's Careers part and the table importer's part say how counts and lengths become the shop's items", JSON.stringify(x.guide ?? null));
     ok(restored, "the rules, Hacks, switches and item words are put back; every actor, world item, table and chat card the part made is deleted", JSON.stringify({ restored }));
+  });
+
+  /* ------------------------------------------------------------------ */
+  await section("45. Lit lights shine on tokens (user, 2026-12-20): a character's or NPC's lit torch lights its tokens 40 feet (10 bright), a candle or lantern 20 (5), in daylight, on the GM's and both players' screens, with nothing written to a token; the furthest reach wins, a lantern before a candle; a token's own light wins when it reaches further, and is back when the carried one goes out; Token Config shows and saves only the token's own; metres, yards and squares; a token dropped later shines at once; an unlinked hireling token's own torch shines, also on a page loaded again, and burns out on the hazard die, the card naming the token; a light arriving on an actor arrives unlit; an animal or vehicle never shines and offers no flame; a broken light or an emptied stack gives none, one in a wounded slot still does; the switch in Configure General turns them all off and on; the token class is the system's; the Guide says so.", async () => {
+    const ns = "base-knavery";
+    let s = null;
+    let restored = null;
+    // A token's key here: [its scene's id, its id].
+    const tok = {};
+    const r = {};
+    /**
+     * What a page draws for each token: the prepared light, the stored one, and whether a light source shines (on the
+     * scene it views; null elsewhere). Waits a moment for `want`, a token's key to its dim or to {dim, bright, ...}.
+     */
+    const look = (page, want = {}) => page.evaluate(async ([tok, want, scale]) => {
+      const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+      const read = () => Object.fromEntries(Object.entries(tok).map(([k, [sceneId, id]]) => {
+        const t = game.scenes.get(sceneId)?.tokens.get(id);
+        if (!t) return [k, null];
+        const viewed = canvas.ready && canvas.scene?.id === sceneId;
+        return [k, {
+          dim: t.light.dim, bright: t.light.bright, anim: t.light.animation?.type ?? null,
+          color: t.light.color?.css ?? null, stored: t._source.light.dim, shining: viewed ? !!t.object?.light : null,
+        }];
+      }));
+      const fits = (got) => Object.entries(want).every(([k, w]) => {
+        const g = got[k];
+        const need = typeof w === "number" ? { dim: w } : w;
+        return !!g && Object.entries(need).every(([f, v]) => g[f] === v) && (g.shining === null || g.shining === g.dim > 0);
+      });
+      let got = read();
+      for (let i = 0; i < 40 && !fits(got); i++) { await wait(100 * scale); got = read(); }
+      return got;
+    }, [tok, want, TIME_SCALE]);
+    const seen = async (want) => {
+      const [g, a, b] = await Promise.all([look(gm, want), look(alice, want), look(bob, want)]);
+      return { gm: g, alice: a, bob: b };
+    };
+    // Alice clicks an item's flame on its Inventory row (her own sheet of that actor); waits for the change.
+    const toggle = (actorId, itemId) => alice.evaluate(async ([actorId, itemId, scale]) => {
+      const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+      const a = game.actors.get(actorId);
+      const item = a?.items.get(itemId);
+      if (!item) return { clicked: false };
+      if (!a.sheet.rendered) await a.sheet.render({ force: true });
+      if (a.sheet.tabGroups?.primary !== "inventory") await a.sheet.changeTab("inventory", "primary");
+      await wait(400 * scale);
+      const before = item.system.lit;
+      const btn = a.sheet.element?.querySelector(`.knavery-items-list-row[data-item-id="${itemId}"] [data-action="itemToggleLit"]`);
+      btn?.click();
+      for (let i = 0; btn && i < 40 && item.system.lit === before; i++) await wait(100 * scale);
+      return { clicked: !!btn, lit: item.system.lit };
+    }, [actorId, itemId, TIME_SCALE]);
+    const setItem = (actorId, itemId, data) => gm.evaluate(async ([a, i, d]) => {
+      await game.actors.get(a)?.items.get(i)?.update(d);
+      return true;
+    }, [actorId, itemId, data]);
+    // The rail's flame on Alice's sheet of her knave, and the lit mark on the GM's Party page, waited for a moment.
+    const railFlame = (want) => alice.evaluate(async ([id, want, scale]) => {
+      const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+      const a = game.actors.get(id);
+      if (!a.sheet.rendered) await a.sheet.render({ force: true });
+      const read = () => !!a.sheet.element?.querySelector(".knavery-rail-light");
+      let got = read();
+      for (let i = 0; i < 30 && got !== want; i++) { await wait(150 * scale); got = read(); }
+      return got;
+    }, [s.ids.knave, want, TIME_SCALE]);
+    const partyLit = (want) => gm.evaluate(async ([sys, id, want, scale]) => {
+      const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+      let app = foundry.applications.instances.get("knavery-gm-dashboard");
+      if (!app?.rendered) {
+        const { openGmDashboard } = await import(`${sys}/gm-dashboard.js`);
+        openGmDashboard();
+        for (let i = 0; i < 40 && !foundry.applications.instances.get("knavery-gm-dashboard")?.rendered; i++) await wait(100 * scale);
+        app = foundry.applications.instances.get("knavery-gm-dashboard");
+      }
+      if (app?.tabGroups?.primary !== "party") await app?.changeTab("party", "primary");
+      const read = () => {
+        const row = app?.element?.querySelector(`.dash-party-row[data-actor-id="${id}"]`);
+        return row ? !!row.querySelector(".dash-party-light.lit") : null;
+      };
+      let got = read();
+      for (let i = 0; i < 30 && got !== want; i++) { await wait(150 * scale); got = read(); }
+      return got;
+    }, [SYS, s.ids.knave, want, TIME_SCALE]);
+    try {
+      s = await gm.evaluate(async ([sys, scale]) => {
+        const ns = "base-knavery";
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        const TL = await import(`${sys}/token-light.js`).catch(() => null);
+        const S = await import(`${sys}/settings.js`);
+        const Party = await import(`${sys}/party.js`);
+        const cfg = game.settings.settings.get(`${ns}.token-light`);
+        // Kept for the cleanup, which runs even when the part throws: the setting, the scene that was active, and the
+        // actors, scene, folder, hook and chat cards the part makes.
+        const keep = globalThis.knProbeLight = {
+          before: game.scenes.active?.id ?? null, value: cfg ? game.settings.get(ns, "token-light") : null,
+          actors: [], scenes: [], folders: [], messages: game.messages.map((m) => m.id), hook: null, updates: [],
+        };
+        const out = {
+          live: !!cfg && typeof TL?.burningLight === "function",
+          setting: {
+            has: !!cfg, default: cfg?.default ?? null, scope: cfg?.scope ?? null,
+            general: S.SETTING_GROUPS?.find((g) => g.id === "general")?.keys.includes("token-light") ?? false,
+          },
+        };
+        // Before this change nothing lights a token: the checks fail, and the part waits on no step.
+        if (!out.live) return out;
+        if (game.settings.get(ns, "token-light") !== true) await game.settings.set(ns, "token-light", true);
+        const { OBSERVER, OWNER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
+        const A = game.users.getName("Alice");
+        const B = game.users.getName("Bob");
+        let folder = Party.partyFolder();
+        if (!folder) {
+          folder = await Folder.implementation.create({ name: "Probe Party", type: "Actor", flags: { [ns]: { party: true } } });
+          keep.folders.push(folder.id);
+        }
+        const make = async (data) => {
+          const a = await Actor.implementation.create(data);
+          keep.actors.push(a.id);
+          return a;
+        };
+        const knave = await make({
+          name: "Probe Light Alice", type: "character", folder: folder.id, ownership: { default: OBSERVER, [A.id]: OWNER },
+          prototypeToken: { actorLink: true }, system: { hp: { value: 4, max: 4 } },
+        });
+        const bobs = await make({
+          name: "Probe Light Bob", type: "character", folder: folder.id, ownership: { default: OBSERVER, [B.id]: OWNER },
+          prototypeToken: { actorLink: true }, system: { hp: { value: 4, max: 4 } },
+        });
+        // A hireling in the Party folder whose tokens keep their own copy of its gear (unlinked).
+        const hire = await make({
+          name: "Probe Light Hireling", type: "npc", folder: folder.id, ownership: { default: OBSERVER, [A.id]: OWNER },
+          prototypeToken: { actorLink: false }, system: { role: "hireling", level: 1, hp: { value: 3, max: 3 }, morale: 7, employer: knave.id },
+        });
+        const person = await make({
+          name: "Probe Light Person", type: "npc", ownership: { default: OBSERVER },
+          prototypeToken: { actorLink: true }, system: { role: "npc", level: 1, hp: { value: 3, max: 3 } },
+        });
+        const mule = await make({
+          name: "Probe Light Mule", type: "npc", ownership: { default: OBSERVER, [A.id]: OWNER },
+          prototypeToken: { actorLink: true }, system: { role: "transport", level: 0, hp: { value: 0, max: 0 }, capacity: 50, employer: knave.id },
+        });
+        const kind = (k) => ({ [ns]: { kind: k } });
+        const [torch, candles, lantern] = await knave.createEmbeddedDocuments("Item", [
+          { name: "Probe Torch", type: "item", system: { quantity: 2 }, flags: kind("torch") },
+          { name: "Probe Candles", type: "item", system: { quantity: 10, bundle: 10 }, flags: kind("candle") },
+          { name: "Probe Lantern", type: "item", system: { quantity: 1 }, flags: kind("lantern") },
+        ], { knNoLog: true });
+        // Daylight (darkness 0): the lights show at any time of day (the user's answer). No token vision, so the players
+        // see every token.
+        const scene = await Scene.implementation.create({
+          name: "Probe Light Scene", width: 1000, height: 1000, grid: { size: 100, distance: 5, units: "ft" }, tokenVision: false,
+          environment: { darknessLevel: 0 },
+        });
+        keep.scenes.push(scene.id);
+        const at = async (a, x, y) => (await a.getTokenDocument({ x, y })).toObject();
+        const placed = await scene.createEmbeddedDocuments("Token", [
+          await at(knave, 100, 100), await at(hire, 300, 100), await at(bobs, 500, 100), await at(person, 100, 300), await at(mule, 300, 300),
+        ]);
+        // Every write to these tokens from here on: lighting writes none.
+        keep.hook = Hooks.on("updateToken", (t, change) => {
+          if (t.parent?.id === scene.id) keep.updates.push(Object.keys(foundry.utils.flattenObject(change)).join());
+        });
+        // The players' pages draw the scene only once it is the active one.
+        await scene.activate();
+        for (let i = 0; i < 60 && !(canvas.ready && canvas.scene?.id === scene.id); i++) await wait(250 * scale);
+        out.scene = scene.id;
+        out.ids = {
+          knave: knave.id, bob: bobs.id, hire: hire.id, person: person.id, mule: mule.id,
+          torch: torch.id, candles: candles.id, lantern: lantern.id,
+        };
+        out.tok = {
+          a: [scene.id, placed[0].id], h: [scene.id, placed[1].id], b: [scene.id, placed[2].id],
+          p: [scene.id, placed[3].id], m: [scene.id, placed[4].id],
+        };
+        return out;
+      }, [SYS, TIME_SCALE]);
+      Object.assign(tok, s?.tok ?? {});
+
+      if (s?.live) {
+        for (const page of [alice, bob]) {
+          await page.waitForFunction((id) => canvas.ready && canvas.scene?.id === id && canvas.tokens.placeables.length >= 5, s.scene, { timeout: T(30000) }).catch(() => {});
+        }
+        r.start = await seen({ a: 0 });
+
+        // Alice lights them from her sheet: the torch, the candles too, the torch out, the lantern, the candles out, the lantern out.
+        r.torch = { click: await toggle(s.ids.knave, s.ids.torch) };
+        r.torch.views = await seen({ a: { dim: 40, bright: 10, anim: "torch" } });
+        r.both = { click: await toggle(s.ids.knave, s.ids.candles) };
+        r.both.views = await seen({ a: { dim: 40, anim: "torch" } });
+        r.candle = { click: await toggle(s.ids.knave, s.ids.torch) };
+        r.candle.views = await seen({ a: { dim: 20, bright: 5, anim: "flame" } });
+        r.tie = { click: await toggle(s.ids.knave, s.ids.lantern) };
+        r.tie.views = await seen({ a: { dim: 20, bright: 5, anim: null } });
+        r.lantern = { click: await toggle(s.ids.knave, s.ids.candles) };
+        r.lantern.views = await seen({ a: { dim: 20, anim: null } });
+        r.out = { click: await toggle(s.ids.knave, s.ids.lantern) };
+        r.out.views = await seen({ a: 0 });
+        r.writes = await gm.evaluate((id) => ({
+          updates: [...(globalThis.knProbeLight?.updates ?? [])],
+          proto: game.actors.get(id)?._source.prototypeToken?.light?.dim ?? null,
+        }), s.ids.knave);
+
+        // The token's own light (Token Config): 10 gives way to the torch's 40 and is back after; 60 (blue) wins.
+        const own = (light) => gm.evaluate(async ([sceneId, id, light]) => {
+          await game.scenes.get(sceneId)?.tokens.get(id)?.update({ light });
+          return true;
+        }, [s.scene, tok.a[1], light]);
+        await own({ dim: 10, bright: 5 });
+        r.own10 = await seen({ a: { dim: 10, stored: 10 } });
+        await toggle(s.ids.knave, s.ids.torch);
+        r.ownTorch = await seen({ a: { dim: 40, stored: 10, anim: "torch" } });
+        await toggle(s.ids.knave, s.ids.torch);
+        r.ownBack = await seen({ a: { dim: 10, bright: 5, stored: 10 } });
+        await own({ dim: 60, bright: 20, color: "#0000ff" });
+        await toggle(s.ids.knave, s.ids.torch);
+        r.ownWins = await seen({ a: { dim: 60, color: "#0000ff" } });
+        await own({ dim: 0, bright: 0, color: null });
+        r.ownGone = await seen({ a: { dim: 40, stored: 0, anim: "torch" } });
+
+        // Token Config, with the torch burning: it shows the token's own 0, and saving it stores no carried light.
+        r.config = await gm.evaluate(async ([sceneId, id, scale]) => {
+          const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+          const t = game.scenes.get(sceneId)?.tokens.get(id);
+          const app = t?.sheet;
+          if (!app) return null;
+          await app.render({ force: true });
+          await wait(500 * scale);
+          const out = { shown: app.element?.querySelector('[name="light.dim"]')?.value ?? null, drawn: t.light.dim };
+          try { await app.submit(); out.saved = true; } catch (e) { out.saved = String(e?.message ?? e); }
+          await wait(800 * scale);
+          if (app.rendered) await app.close();
+          out.stored = t._source.light.dim;
+          out.after = t.light.dim;
+          return out;
+        }, [s.scene, tok.a[1], TIME_SCALE]);
+
+        // The scene's units, changed by the GM on a scene already in play.
+        const grid = (g) => gm.evaluate(async ([sceneId, g]) => {
+          await game.scenes.get(sceneId)?.update({ grid: g });
+          return true;
+        }, [s.scene, g]);
+        await grid({ units: "m", distance: 1.5 });
+        r.metres = await seen({ a: { dim: 12, bright: 3 } });
+        await grid({ units: "yd", distance: 2 });
+        r.yards = await seen({ a: { dim: 13.33, bright: 3.33 } });
+        await grid({ units: "squares", distance: 1 });
+        r.squares = await seen({ a: { dim: 8, bright: 2 } });
+        await grid({ units: "ft", distance: 5 });
+        r.feet = await seen({ a: { dim: 40, bright: 10 } });
+
+        // A token dropped while the torch burns.
+        r.dropped = await gm.evaluate(async ([sceneId, actorId]) => {
+          const a = game.actors.get(actorId);
+          const [t] = await game.scenes.get(sceneId).createEmbeddedDocuments("Token", [(await a.getTokenDocument({ x: 700, y: 100 })).toObject()]);
+          return { id: t.id, proto: a._source.prototypeToken?.light?.dim ?? null };
+        }, [s.scene, s.ids.knave]);
+        tok.d = [s.scene, r.dropped.id];
+        r.dropped.views = await seen({ d: { dim: 40, stored: 0 } });
+        await gm.evaluate(async ([sceneId, id]) => { await game.scenes.get(sceneId)?.tokens.get(id)?.delete(); return true; }, tok.d);
+        delete tok.d;
+
+        // A torch on the unlinked hireling token's own copy of its gear.
+        r.hire = await gm.evaluate(async ([sceneId, id, hireId, ns]) => {
+          const t = game.scenes.get(sceneId)?.tokens.get(id);
+          const [item] = await t.actor.createEmbeddedDocuments("Item", [
+            { name: "Probe Torch", type: "item", system: { quantity: 1, lit: true }, flags: { [ns]: { kind: "torch" } } },
+          ], { knNoLog: true });
+          const arrived = item.system.lit;
+          await item.update({ "system.lit": true });
+          return {
+            arrived, world: game.actors.get(hireId)?.items.size ?? null, token: t.actor.items.size,
+            lit: t.actor.items.get(item.id)?.system.lit ?? null,
+          };
+        }, [s.scene, tok.h[1], s.ids.hire, ns]);
+        r.hire.views = await seen({ h: { dim: 40, anim: "torch" } });
+
+        // Alice's page loaded again draws both lights from the start.
+        await alice.reload({ waitUntil: "domcontentloaded", timeout: 60000 });
+        await alice.waitForFunction(() => globalThis.game?.ready === true, null, { timeout: T(90000) });
+        await dismissChrome(alice);
+        await alice.waitForFunction((id) => canvas.ready && canvas.scene?.id === id, s.scene, { timeout: T(30000) }).catch(() => {});
+        r.reload = await look(alice, { a: { dim: 40 }, h: { dim: 40 } });
+
+        // The hazard die's burn, with the knave's lantern lit beside the torch.
+        r.burn = await gm.evaluate(async ([sys, sceneId, ids, hTok, scale]) => {
+          const H = await import(`${sys}/hazard.js`);
+          const knave = game.actors.get(ids.knave);
+          await knave.items.get(ids.lantern)?.update({ "system.lit": true });
+          const before = game.messages.map((m) => m.id);
+          await H.applyBurn();
+          await new Promise((res) => setTimeout(res, 800 * scale));
+          const torch = knave.items.get(ids.torch);
+          const t = game.scenes.get(sceneId)?.tokens.get(hTok);
+          const card = game.messages.find((m) => !before.includes(m.id) && m.content.includes("Probe Light Hireling"));
+          return {
+            torch: torch ? { qty: torch.system.quantity, lit: torch.system.lit } : null,
+            hireTorches: t?.actor?.items.filter((i) => i.name === "Probe Torch").length ?? null,
+            card: card ? { scene: card.content.includes("Probe Light Scene"), knave: card.content.includes("Probe Light Alice") } : null,
+          };
+        }, [SYS, s.scene, s.ids, tok.h[1], TIME_SCALE]);
+        r.burn.views = await seen({ a: { dim: 20, anim: null }, h: 0 });
+
+        // A lit torch made on Bob's knave arrives unlit.
+        r.arrive = await gm.evaluate(async ([id, ns]) => {
+          const [item] = await game.actors.get(id).createEmbeddedDocuments("Item", [
+            { name: "Probe Torch", type: "item", system: { quantity: 3, lit: true }, flags: { [ns]: { kind: "torch" } } },
+          ], { knNoLog: true });
+          return { lit: item.system.lit };
+        }, [s.ids.bob, ns]);
+        await gm.waitForTimeout(T(700));
+        r.arrive.views = await seen({ b: 0 });
+
+        // A lantern packed on the mule: arrives unlit, no flame on its row or rail; forced lit, its token stays dark.
+        r.mule = await gm.evaluate(async ([id, ns]) => {
+          const [item] = await game.actors.get(id).createEmbeddedDocuments("Item", [
+            { name: "Probe Lantern", type: "item", system: { quantity: 1, lit: true }, flags: { [ns]: { kind: "lantern" } } },
+          ], { knNoLog: true });
+          return { id: item.id, lit: item.system.lit };
+        }, [s.ids.mule, ns]);
+        const muleSheet = (itemId) => alice.evaluate(async ([actorId, itemId, scale]) => {
+          const a = game.actors.get(actorId);
+          if (!a.sheet.rendered) await a.sheet.render({ force: true });
+          if (a.sheet.tabGroups?.primary !== "inventory") await a.sheet.changeTab("inventory", "primary");
+          await new Promise((res) => setTimeout(res, 600 * scale));
+          const el = a.sheet.element;
+          return {
+            row: !!el?.querySelector(`.knavery-items-list-row[data-item-id="${itemId}"]`),
+            toggle: !!el?.querySelector(`.knavery-items-list-row[data-item-id="${itemId}"] [data-action="itemToggleLit"]`),
+            flame: !!el?.querySelector(".knavery-rail-light"),
+          };
+        }, [s.ids.mule, itemId, TIME_SCALE]);
+        r.muleBefore = await muleSheet(r.mule.id);
+        await setItem(s.ids.mule, r.mule.id, { "system.lit": true });
+        await gm.waitForTimeout(T(700));
+        r.muleViews = await seen({ m: 0 });
+        r.muleLit = await muleSheet(r.mule.id);
+        r.muleOut = await toggle(s.ids.mule, r.mule.id);
+        await alice.evaluate((id) => game.actors.get(id)?.sheet?.close(), s.ids.mule);
+
+        // An NPC's lit torch, until the NPC becomes an animal or vehicle.
+        await gm.evaluate(async ([id, ns]) => {
+          const [item] = await game.actors.get(id).createEmbeddedDocuments("Item", [
+            { name: "Probe Torch", type: "item", system: { quantity: 1 }, flags: { [ns]: { kind: "torch" } } },
+          ], { knNoLog: true });
+          await item.update({ "system.lit": true });
+          return true;
+        }, [s.ids.person, ns]);
+        r.person = await seen({ p: { dim: 40, anim: "torch" } });
+        await gm.evaluate(async (id) => { await game.actors.get(id)?.update({ "system.role": "transport" }); return true; }, s.ids.person);
+        r.personTransport = await seen({ p: 0 });
+
+        // The knave's lit lantern broken, mended, emptied, refilled, then in a wounded slot.
+        await setItem(s.ids.knave, s.ids.lantern, { "system.broken": true });
+        r.broken = { views: await seen({ a: 0 }), rail: await railFlame(false), party: await partyLit(false) };
+        await setItem(s.ids.knave, s.ids.lantern, { "system.broken": false });
+        r.mended = { views: await seen({ a: { dim: 20, anim: null } }), rail: await railFlame(true), party: await partyLit(true) };
+        await setItem(s.ids.knave, s.ids.lantern, { "system.quantity": 0 });
+        r.empty = { views: await seen({ a: 0 }), rail: await railFlame(false) };
+        await setItem(s.ids.knave, s.ids.lantern, { "system.quantity": 1 });
+        r.wounded = await gm.evaluate(async (ids) => {
+          const a = game.actors.get(ids.knave);
+          await a.items.get(ids.lantern)?.update({ sort: 9999999 });
+          const first = a.slotLayout().get(ids.lantern)?.first ?? null;
+          const max = a.system.slotsMax;
+          if (first > 1) await a.update({ "system.wounds": max - first + 1 }, { knNoLog: true });
+          return { first, max, wounds: a.system.wounds, wounded: a.slotLayout().get(ids.lantern)?.wounded ?? null, lit: a.items.get(ids.lantern)?.system.lit };
+        }, s.ids);
+        r.wounded.views = await seen({ a: { dim: 20, anim: null } });
+        await gm.evaluate(async (id) => { await game.actors.get(id)?.update({ "system.wounds": 0 }, { knNoLog: true }); return true; }, s.ids.knave);
+
+        // The switch: off darkens every screen at once, on lights them again.
+        await SET(gm, "token-light", false);
+        r.off = await seen({ a: 0 });
+        await SET(gm, "token-light", true);
+        r.on = await seen({ a: { dim: 20, anim: null } });
+
+        // The token class, and the Guide.
+        r.cls = await gm.evaluate(async (sys) => {
+          const TL = await import(`${sys}/token-light.js`).catch(() => null);
+          return { ours: TL?.checkTokenClass?.() ?? null };
+        }, SYS);
+        r.cls.bob = await bob.evaluate(() => CONFIG.Token.documentClass?.name ?? null);
+        r.guide = await gm.evaluate(async (sys) => {
+          const keys = await import(`${sys}/keys.js`);
+          const guide = await game.packs.get("base-knavery.guide").getDocuments();
+          const text = (title, id) => {
+            const page = keys.findByKey(guide[0].pages, title);
+            const body = page ? new DOMParser().parseFromString(page.text.content, "text/html").body : null;
+            let out = "";
+            for (let el = body?.querySelector(`h2#${id}`)?.nextElementSibling; el && el.tagName !== "H2"; el = el.nextElementSibling) out += `${el.textContent}\n`;
+            return out;
+          };
+          const knave = text("Your Knave (players)", "knave-inventory");
+          const settings = text("Settings (GM)", "settings-configure-general");
+          const items = text("Items, Careers and the Marketplace (GM)", "items-the-item-sheet");
+          const time = text("The Game Master's Dashboard (GM)", "dashboard-time");
+          return {
+            knave: /40 feet/.test(knave) && /any time of day/.test(knave) && /arrives unlit/.test(knave),
+            settings: /Lit lights shine on tokens/.test(settings) && /Prototype Token Overrides/.test(settings),
+            items: /40 feet/.test(items) && /token\.light\.dim/.test(items),
+            time: /own copy of its gear/.test(time),
+          };
+        }, SYS);
+      }
+    } finally {
+      // The setting and the scene that was active put back; every actor, scene, folder and chat card the part made, gone.
+      for (const page of [alice, bob]) {
+        await page.evaluate(() => { for (const app of [...foundry.applications.instances.values()]) if (app.document) app.close(); }).catch(() => {});
+      }
+      restored = await gm.evaluate(async (scale) => {
+        const ns = "base-knavery";
+        const keep = globalThis.knProbeLight;
+        if (!keep) return false;
+        if (keep.hook !== null) Hooks.off("updateToken", keep.hook);
+        if (keep.value !== null && game.settings.get(ns, "token-light") !== keep.value) await game.settings.set(ns, "token-light", keep.value);
+        await foundry.applications.instances.get("knavery-gm-dashboard")?.close();
+        for (const app of [...foundry.applications.instances.values()]) {
+          try { if (app.document) await app.close(); } catch { /* a window that will not close stays */ }
+        }
+        const before = keep.before ? game.scenes.get(keep.before) : null;
+        if (before && !before.active) await before.activate();
+        for (const id of keep.scenes) await game.scenes.get(id)?.delete();
+        for (const id of keep.actors) await game.actors.get(id)?.delete();
+        for (const id of keep.folders) await game.folders.get(id)?.delete();
+        // Twice: a card from the last write may land just after the first sweep.
+        for (let i = 0; i < 2; i++) {
+          const fresh = game.messages.filter((m) => !keep.messages.includes(m.id)).map((m) => m.id);
+          if (fresh.length) await ChatMessage.implementation.deleteDocuments(fresh);
+          await new Promise((res) => setTimeout(res, 500 * scale));
+        }
+        delete globalThis.knProbeLight;
+        return keep.scenes.every((id) => !game.scenes.has(id)) && keep.actors.every((id) => !game.actors.has(id))
+          && keep.folders.every((id) => !game.folders.has(id)) && game.messages.every((m) => keep.messages.includes(m.id))
+          && (keep.value === null || game.settings.get(ns, "token-light") === keep.value)
+          && (!keep.before || game.scenes.get(keep.before)?.active === true);
+      }, TIME_SCALE).catch(() => false);
+    }
+    const live = s?.live === true;
+    // A token's light as a page drew it, on all three pages.
+    const match = (got, key, need) => {
+      const g = got?.[key];
+      return !!g && Object.entries(need).every(([f, v]) => g[f] === v) && (g.shining === null || g.shining === g.dim > 0);
+    };
+    const everywhere = (views, key, need) => ["gm", "alice", "bob"].every((p) => match(views?.[p], key, need));
+    const shone = (views, key) => ["gm", "alice", "bob"].every((p) => views?.[p]?.[key]?.shining === true);
+    const st = s?.setting ?? {};
+    ok(live && st.has && st.default === true && st.scope === "world" && st.general,
+      "the world setting \"Lit lights shine on tokens\" exists, on by default, in Configure General", JSON.stringify(st));
+    ok(live && everywhere(r.start, "a", { dim: 0 }) && r.torch?.click?.clicked && r.torch.click.lit === true
+      && everywhere(r.torch.views, "a", { dim: 40, bright: 10, anim: "torch", color: "#ff9c40", stored: 0 }) && shone(r.torch.views, "a"),
+      "Alice lights her knave's torch on its Inventory row: its token shines 40 feet, 10 bright, flickering, in daylight, on the GM's, Alice's and Bob's screens, its stored light still 0",
+      JSON.stringify({ start: r.start, torch: r.torch }));
+    ok(live && r.both?.click?.lit === true && everywhere(r.both.views, "a", { dim: 40, anim: "torch" })
+      && r.candle?.click?.lit === false && everywhere(r.candle.views, "a", { dim: 20, bright: 5, anim: "flame" }),
+      "with the candles lit too the torch's 40 feet show; the torch put out, the candles' 20 (5 bright)", JSON.stringify({ both: r.both, candle: r.candle }));
+    ok(live && r.tie?.click?.lit === true && everywhere(r.tie.views, "a", { dim: 20, bright: 5, anim: null })
+      && r.lantern?.click?.lit === false && everywhere(r.lantern.views, "a", { dim: 20, anim: null }),
+      "a lantern lit beside the candles wins their tie (steady, no flicker), and alone shines 20 feet", JSON.stringify({ tie: r.tie, lantern: r.lantern }));
+    ok(live && r.out?.click?.lit === false && everywhere(r.out.views, "a", { dim: 0 }) && r.writes?.updates?.length === 0 && r.writes.proto === 0,
+      "all put out, the token is dark again on every screen; no token was written meanwhile, and the prototype token keeps no light",
+      JSON.stringify({ out: r.out, writes: r.writes }));
+    ok(live && everywhere(r.own10, "a", { dim: 10, stored: 10 }) && everywhere(r.ownTorch, "a", { dim: 40, stored: 10, anim: "torch" })
+      && everywhere(r.ownBack, "a", { dim: 10, bright: 5, stored: 10 }),
+      "a token's own light of 10 gives way to a lit torch's 40, and is back when the torch goes out", JSON.stringify({ own10: r.own10, ownTorch: r.ownTorch, ownBack: r.ownBack }));
+    ok(live && everywhere(r.ownWins, "a", { dim: 60, color: "#0000ff" }) && everywhere(r.ownGone, "a", { dim: 40, stored: 0, anim: "torch" }),
+      "a token's own light reaching further (60, blue) wins over the torch; cleared, the torch shows again", JSON.stringify({ ownWins: r.ownWins, ownGone: r.ownGone }));
+    ok(live && r.config && r.config.shown !== null && Number(r.config.shown) === 0 && r.config.drawn === 40 && r.config.saved === true
+      && r.config.stored === 0 && r.config.after === 40,
+      "Token Config shows the token's own light (0) while it shines 40 feet, and saving it stores no carried light", JSON.stringify(r.config ?? null));
+    ok(live && everywhere(r.metres, "a", { dim: 12, bright: 3 }) && everywhere(r.yards, "a", { dim: 13.33, bright: 3.33 })
+      && everywhere(r.squares, "a", { dim: 8, bright: 2 }) && everywhere(r.feet, "a", { dim: 40, bright: 10 }),
+      "the reach follows the GM's change of the scene's units: 12 m (3 bright), 13.33 yd, 8 squares where a square is 1 (2 bright), 40 ft again",
+      JSON.stringify({ metres: r.metres?.gm?.a, yards: r.yards?.gm?.a, squares: r.squares?.gm?.a, feet: r.feet?.gm?.a, all: { metres: r.metres, squares: r.squares } }));
+    ok(live && everywhere(r.dropped?.views, "d", { dim: 40, stored: 0 }) && r.dropped.proto === 0,
+      "a token dropped while the torch burns shines 40 feet at once, nothing stored on it or the prototype token", JSON.stringify(r.dropped ?? null));
+    ok(live && r.hire?.arrived === false && r.hire.world === 0 && r.hire.token === 1 && r.hire.lit === true && everywhere(r.hire.views, "h", { dim: 40, anim: "torch" }),
+      "a torch on an unlinked hireling token's own copy of its gear arrives unlit, the world hireling carries nothing, and lit it shines 40 feet on every screen",
+      JSON.stringify(r.hire ?? null));
+    ok(live && match(r.reload, "a", { dim: 40 }) && match(r.reload, "h", { dim: 40 }) && r.reload.a.shining === true && r.reload.h.shining === true,
+      "Alice's page loaded again draws her knave's linked token and the hireling's unlinked token lit from the start", JSON.stringify(r.reload ?? null));
+    ok(live && r.burn?.torch?.qty === 1 && r.burn.torch.lit === false && r.burn.hireTorches === 0 && r.burn.card?.scene && r.burn.card.knave
+      && everywhere(r.burn.views, "a", { dim: 20, anim: null }) && everywhere(r.burn.views, "h", { dim: 0 }),
+      "the hazard die's burn takes one torch from the knave's lit stack (the lit lantern's 20 feet show) and the hireling token's own torch (its token goes dark); the card names the token and its scene",
+      JSON.stringify(r.burn ?? null));
+    ok(live && r.arrive?.lit === false && everywhere(r.arrive.views, "b", { dim: 0 }),
+      "a torch made lit on Bob's knave arrives unlit, and his token stays dark", JSON.stringify(r.arrive ?? null));
+    ok(live && r.mule?.lit === false && r.muleBefore?.row && !r.muleBefore.toggle && !r.muleBefore.flame && everywhere(r.muleViews, "m", { dim: 0 })
+      && r.muleLit?.toggle && !r.muleLit.flame && r.muleOut?.clicked && r.muleOut.lit === false,
+      "a lantern packed on a mule arrives unlit and its row offers no flame; forced lit, the mule's token stays dark with no flame on its rail, and its row only puts it out",
+      JSON.stringify({ mule: r.mule, before: r.muleBefore, views: r.muleViews, lit: r.muleLit, out: r.muleOut }));
+    ok(live && everywhere(r.person, "p", { dim: 40, anim: "torch" }) && everywhere(r.personTransport, "p", { dim: 0 }),
+      "an NPC's lit torch shines 40 feet; once the NPC is an animal or vehicle its token goes dark", JSON.stringify({ person: r.person, transport: r.personTransport }));
+    ok(live && everywhere(r.broken?.views, "a", { dim: 0 }) && r.broken.rail === false && r.broken.party === false
+      && everywhere(r.mended?.views, "a", { dim: 20 }) && r.mended.rail === true && r.mended.party === true,
+      "a broken lit lantern gives no light: the token goes dark and the rail's flame and the Party page's lit mark go; mended, all three are back",
+      JSON.stringify({ broken: r.broken, mended: r.mended }));
+    ok(live && everywhere(r.empty?.views, "a", { dim: 0 }) && r.empty.rail === false && r.wounded?.wounded === true && r.wounded.lit === true
+      && everywhere(r.wounded.views, "a", { dim: 20, anim: null }),
+      "an emptied lit stack gives none; a lantern in a wounded (Unusable) slot still shines", JSON.stringify({ empty: r.empty, wounded: r.wounded }));
+    ok(live && everywhere(r.off, "a", { dim: 0 }) && everywhere(r.on, "a", { dim: 20, anim: null }),
+      "the switch off darkens the token on every screen at once; on, it shines again", JSON.stringify({ off: r.off, on: r.on }));
+    ok(live && r.cls?.ours === true && r.cls.bob === "KnaveryTokenDocument",
+      "the token class is the system's on the GM's and Bob's pages, so no warning at login", JSON.stringify(r.cls ?? null));
+    ok(live && r.guide?.knave && r.guide.settings && r.guide.items && r.guide.time,
+      "the Guide says how far each light reaches, where the switch is and how players get vision, and that the burn reaches a hireling's token", JSON.stringify(r.guide ?? null));
+    ok(live && restored === true, "the setting and the scene that was active are put back; every actor, scene, folder and chat card the part made is deleted", JSON.stringify({ restored }));
   });
 
   // Cleanup.
