@@ -7721,6 +7721,18 @@ await withSettings(gm, async () => {
         // Alice lights them from her sheet: the torch, the candles too, the torch out, the lantern, the candles out, the lantern out.
         r.torch = { click: await toggle(s.ids.knave, s.ids.torch) };
         r.torch.views = await seen({ a: { dim: 40, bright: 10, anim: "torch" } });
+        // A picture for the user, no check: the torch in a dark scene on Alice's screen, her windows closed (the next
+        // toggle opens her sheet again), then daylight again for the checks that follow.
+        await gm.evaluate(async (id) => { await game.scenes.get(id)?.update({ "environment.darknessLevel": 1 }); return true; }, s.scene).catch(() => {});
+        await alice.evaluate(async ([tokId, scale]) => {
+          for (const app of [...foundry.applications.instances.values()]) if (app.document) await app.close();
+          const t = canvas.tokens.get(tokId);
+          if (t) await canvas.animatePan({ x: t.center.x + 150, y: t.center.y + 100, scale: 0.6, duration: 0 });
+          await new Promise((res) => setTimeout(res, 2000 * scale));
+          return true;
+        }, [tok.a[1], TIME_SCALE]).catch(() => {});
+        await alice.screenshot({ path: `${SHOTS}/token-light-dark.png` }).catch(() => {});
+        await gm.evaluate(async (id) => { await game.scenes.get(id)?.update({ "environment.darknessLevel": 0 }); return true; }, s.scene).catch(() => {});
         r.both = { click: await toggle(s.ids.knave, s.ids.candles) };
         r.both.views = await seen({ a: { dim: 40, anim: "torch" } });
         r.candle = { click: await toggle(s.ids.knave, s.ids.torch) };
@@ -8516,6 +8528,58 @@ await withSettings(gm, async () => {
           await app.close();
           return out;
         });
+        // Pictures for the user, no checks: Alice's sheet with Defend on its rail, the Defend window open on the goblin's
+        // spear beside it, and the hit's defend card in her chat log; then the window is closed unrolled.
+        const rects = await alice.evaluate(async ([id, tok, msgId]) => {
+          const K = globalThis.knDefend;
+          const a = game.actors.get(id);
+          const rect = (el) => {
+            const b = el?.getBoundingClientRect();
+            return b && b.width ? { x: b.left, y: b.top, width: b.width, height: b.height } : null;
+          };
+          if (!a.sheet.rendered) await a.sheet.render({ force: true });
+          a.sheet.setPosition({ left: 170, top: 40 });
+          ui.sidebar?.expand?.();
+          ui.sidebar?.changeTab?.("chat", "primary");
+          (await K.until(() => a.sheet.element?.querySelector(".knavery-rail-defend"), 6000))?.click();
+          const dlg = await K.until(() => document.querySelector(".knavery-defend-prompt"), 6000);
+          const app = [...foundry.applications.instances.values()].find((x) => x.element === dlg);
+          const form = dlg?.querySelector("form") ?? dlg;
+          const select = form?.querySelector('select[name="attacker"]');
+          if (select) { select.value = tok.goblin; select.dispatchEvent(new Event("change", { bubbles: true })); }
+          const spear = [...(form?.querySelectorAll('input[name="defendAttack"]') ?? [])]
+            .find((x) => x.closest("label")?.textContent.includes("Probe Defend Spear"));
+          if (spear) { spear.checked = true; spear.dispatchEvent(new Event("change", { bubbles: true })); }
+          const box = rect(a.sheet.element);
+          app?.setPosition({ left: (box?.x ?? 170) + (box?.width ?? 440) + 24, top: 40 });
+          document.querySelector(`.chat-log [data-message-id="${msgId}"]`)?.scrollIntoView({ block: "center" });
+          await new Promise((res) => setTimeout(res, 900));
+          return {
+            vw: window.innerWidth, vh: window.innerHeight, sheet: rect(a.sheet.element),
+            rail: rect(a.sheet.element?.querySelector(".knavery-tab-rail")), dlg: rect(dlg),
+            card: rect(document.querySelector(`#chat .chat-log [data-message-id="${msgId}"]`) ?? document.querySelector(`.chat-log [data-message-id="${msgId}"]`)),
+          };
+        }, [s.ids.knave, s.tok, r.hit?.id ?? ""]).catch(() => null);
+        if (rects) {
+          const clipOf = (...rs) => {
+            rs = rs.filter(Boolean);
+            if (!rs.length) return null;
+            const x = Math.max(0, Math.min(...rs.map((q) => q.x)) - 8);
+            const y = Math.max(0, Math.min(...rs.map((q) => q.y)) - 8);
+            const x2 = Math.min(rects.vw, Math.max(...rs.map((q) => q.x + q.width)) + 8);
+            const y2 = Math.min(rects.vh, Math.max(...rs.map((q) => q.y + q.height)) + 8);
+            return { x, y, width: x2 - x, height: y2 - y };
+          };
+          const strip = rects.sheet && rects.rail
+            ? { x: rects.sheet.x, y: rects.sheet.y, width: 260, height: rects.rail.y + rects.rail.height - rects.sheet.y + 40 } : null;
+          const shots = [["defend-rail", clipOf(rects.rail, strip)], ["defend-window", clipOf(rects.sheet, rects.rail, rects.dlg)], ["defend-card", clipOf(rects.card)]];
+          for (const [name, clip] of shots) if (clip) await alice.screenshot({ path: `${SHOTS}/${name}.png`, clip }).catch(() => {});
+        }
+        await alice.evaluate(async () => {
+          await [...foundry.applications.instances.values()].find((x) => x.element?.classList.contains("knavery-defend-prompt"))?.close();
+          return true;
+        }).catch(() => {});
+
         // R. No Defend on the GM's dashboard or on an NPC's sheet.
         r.noRail = await gm.evaluate(async ([sys, goblinId]) => {
           const K = globalThis.knDefend;
