@@ -25,6 +25,8 @@
     {{/if}}
     {{#if isType.item}}
     <div class="form-group" data-tooltip="KNAVERY.BundleTip"><label>{{localize "KNAVERY.Bundle"}}</label><input type="number" name="system.bundle" value="{{system.bundle}}" min="1" step="1" data-dtype="Number" /></div>
+    {{!-- How many the price buys (treasure.js priceForOf): blank reads the shipped item's own, or 1. --}}
+    <div class="form-group kn-price-for" data-tooltip="KNAVERY.PriceForTip"><label for="kn-price-for-{{idp}}">{{localize "KNAVERY.PriceFor"}}</label><input type="number" id="kn-price-for-{{idp}}" name="system.priceFor" value="{{priceFor.value}}" placeholder="{{priceFor.placeholder}}" min="1" step="1" data-dtype="Number" /></div>
     <div class="form-group"><label>{{localize "KNAVERY.Weightless"}}</label><input type="checkbox" name="system.weightless" {{checked system.weightless}} /></div>
     <div class="form-group"><label>{{localize "KNAVERY.Uses"}}</label>
       <input type="number" name="system.uses.value" value="{{system.uses.value}}" min="0" data-dtype="Number" class="short" /> /

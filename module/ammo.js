@@ -17,33 +17,13 @@
  * spend nothing. Ammo on a mule or any other actor never counts. Only the actor's owner spends (rolls.js refuses
  * anyone else's attack before it rolls).
  */
-import { AMMO_KINDS, FLAG_SCOPE, GEAR_1E_PACK, SYSTEM_ID } from "./config.js";
-import { docKey, isKind, keyOf } from "./keys.js";
+import { AMMO_KINDS, FLAG_SCOPE } from "./config.js";
+import { docKey, isKind, keyOf, shippedValue } from "./keys.js";
 import { setting } from "./rules.js";
 import { F, L } from "./i18n.js";
 
-/** The system's gear packs, the only places a shipped weapon's default ammo is read from. */
-const GEAR_PACKS = [`${SYSTEM_ID}.gear`, GEAR_1E_PACK];
-
 /** Whether ranged attacks use up ammo in this world (the house switch; on before settings exist). */
 export const ammoCounted = () => setting("ranged-ammo", true) !== false;
-
-/** The system gear pack a world copy came from, by its compendium source; null when it does not say. */
-const sourcePack = (weapon) => {
-  const src = String(weapon?._stats?.compendiumSource ?? "");
-  const m = /^Compendium\.([^.]+\.[^.]+)\.Item\./.exec(src);
-  return m && GEAR_PACKS.includes(m[1]) ? m[1] : null;
-};
-
-/** What the shipped weapon of `key` shoots in these packs' indexes, when every pack that has it agrees; else "". */
-const shippedAmmo = (key, packs) => {
-  const found = new Set();
-  for (const id of packs) {
-    const entry = game.packs?.get(id)?.index?.find((e) => (!e.type || e.type === "weapon") && docKey(e) === key);
-    if (entry) found.add(String(foundry.utils.getProperty(entry, "system.ammoType") ?? "").trim());
-  }
-  return found.size === 1 ? [...found][0] : "";
-};
 
 /**
  * What a weapon shoots, as its Ammo field says, else (a copy of a shipped weapon, its field blank) its pack's: an
@@ -56,13 +36,13 @@ export const ammoOf = (weapon) => {
   return shippedDefault(weapon);
 };
 
-/** The default a weapon reads while its field is blank: its shipped pack's ammo, or "". */
-export const shippedDefault = (weapon) => {
-  const key = docKey(weapon);
-  if (!key) return "";
-  const pack = sourcePack(weapon);
-  return shippedAmmo(key, pack ? [pack] : GEAR_PACKS);
-};
+/**
+ * The default a weapon reads while its field is blank: its shipped pack's ammo, or "". The system gear pack its
+ * compendium source names, else every gear pack that ships its key, when they all agree (keys.js shippedValue).
+ */
+export const shippedDefault = (weapon) => shippedValue(weapon, "system.ammoType", {
+  type: "weapon", read: (v) => String(v ?? "").trim(),
+}) ?? "";
 
 /** An ammo kind's key for what the field says (its key, or its name as the language file gives it), or null for the GM's own ammo. */
 export const kindOf = (spec) => {

@@ -634,6 +634,8 @@
     "Price": "Price",
     "Bundle": "Per slot",
     "BundleTip": "How many of these share one slot (e.g. 20 arrows).",
+    "PriceFor": "Price for",
+    "PriceForTip": "How many the price buys (e.g. 10 for a bundle of candles). A sale pays half of each one's share, treasure all of it. Blank: the shop's own, or 1.",
     "Weightless": "Weightless",
     "Uses": "Uses",
     "DamageDie": "Damage",

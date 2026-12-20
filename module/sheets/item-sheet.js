@@ -11,6 +11,7 @@ import { pickArt } from "../art.js";
 import { postItemCard } from "../rolls.js";
 import { isRelic } from "../relics.js";
 import { ammoField, ammoStored } from "../ammo.js";
+import { shippedPriceFor } from "../treasure.js";
 import { mayEditTransport } from "../edit-gates.js";
 import { enrichForSheet } from "../clean-html.js";
 import { L } from "../i18n.js";
@@ -59,6 +60,9 @@ export class KnaveryItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       kinds: ITEM_KINDS.map((k) => ({ value: k, label: L(`KNAVERY.ItemKind.${k}`), selected: (s.kind ?? "ordinary") === k })),
       // A relic's Blessing line (relics.js); no active box here: the Inventory row's switch holds the CHA cap.
       isRelic: isRelic(item),
+      // How many the price buys (treasure.js): blank shows what it reads instead, a shipped item's own (10 for the
+      // shop's Candles) or 1.
+      priceFor: { value: s.priceFor ?? "", placeholder: shippedPriceFor(item) },
       // What a ranged weapon shoots (ammo.js): a kind to pick, or the name of the GM's own ammo.
       ammo: item.type === "weapon" && s.attackType === "ranged" ? ammoField(item) : null,
       // A ranged attack rolls WIS, or DEX under the Homebrew rule; the GM's To hit and Damage boxes while that rule is
@@ -140,6 +144,11 @@ export class KnaveryItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     }
     // The Ammo field shows a kind's name; it stores the kind's key (review #4), or the GM's own ammo as typed.
     if (typeof data.system?.ammoType === "string") data.system.ammoType = ammoStored(data.system.ammoType);
+    // Price for: blank (core's form reads an empty number box as null), or anything under 1, stores null, never 0.
+    if (data.system && "priceFor" in data.system) {
+      const n = Math.floor(Number(data.system.priceFor));
+      data.system.priceFor = n >= 1 ? n : null;
+    }
     const f = data.system?.features;
     if (f && !Array.isArray(f)) data.system.features = Object.keys(f).sort((a, b) => a - b).map((k) => f[k]);
     return data;

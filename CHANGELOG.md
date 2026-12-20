@@ -14,6 +14,7 @@
 - A hit's damage rolls on the defend card, with Apply aimed at the knave, or later with Roll its damage.
 - Defend rolls' natural 1s and 20s follow the edition: Knave 1e's crits and weapon wear; under Knave 2e, by a house rule, a natural 20 breaks the attacker's weapon.
 - Under Knave 2e, a defend total low enough that the attacker's own roll would be 21 or more gives it the free maneuver (a house rule).
+- Bundles sell for half their share of the price: 10 candles bought for 5c sell for 2c, not 25c (an item's new Price for).
 
 ## 1.0.0
 

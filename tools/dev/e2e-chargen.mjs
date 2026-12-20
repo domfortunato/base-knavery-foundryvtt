@@ -8811,6 +8811,335 @@ await withSettings(gm, async () => {
       JSON.stringify({ restored }));
   });
 
+  /* ------------------------------------------------------------------ */
+  await section("47. Bundled stacks sell for half their share of the price (user, 2026-12-20, \"fix the stack sale price\"): the shop's Candles, 10 for 5c, sell ×10 for 2c and ×3 for nothing; Arrows ×20 for 2c; Knave 1e's Chalk (10 pieces) ×10 is worth nothing and not for sale; an older copy with Price for blank reads its pack's 10, sells the same and joins a new copy's stack; a GM's Pitons priced 1c each, ten to a slot, still sell ×10 for 5c; a Price for typed in wins; treasure's value and sale use each one's share; Candles bought in the marketplace for 5c sell back for 2c from Alice's own Sell window; the item sheet's Price for, after Per slot, shows 10 for the shop's Candles and saved blank stays blank; the Guide says so.", async () => {
+    let r = null;
+    let p = null;
+    let after = null;
+    let restored = false;
+    try {
+      r = await gm.evaluate(async ([sys, scale]) => {
+        const ns = "base-knavery";
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        // Poll until fn() gives something, for at most ms (scaled like T()).
+        const until = async (fn, ms) => {
+          const end = Date.now() + ms * scale;
+          let v = fn();
+          while (!v && Date.now() < end) { await wait(100); v = fn(); }
+          return v;
+        };
+        const R = await import(`${sys}/rules.js`);
+        const T = await import(`${sys}/treasure.js`);
+        const M = await import(`${sys}/marketplace.js`);
+        const AD = await import(`${sys}/documents/actor.js`);
+        const keys = await import(`${sys}/keys.js`);
+        // Kept for the cleanup, which runs even when the part throws: the rules and the switch the part sets, the actors
+        // it makes (their items go with them) and the chat before it.
+        const keep = globalThis.knProbeBundles = {
+          rules: Object.fromEntries(R.RULE_KEYS.map((k) => [k, game.settings.get(ns, k)])),
+          other: Object.fromEntries(["allow-player-marketplace"].map((k) => [k, game.settings.get(ns, k)])),
+          actors: [], messages: game.messages.map((m) => m.id),
+        };
+        // Before this change a price was each one's, with nothing to say how many it buys: the checks fail, the part
+        // does not throw.
+        const helpers = typeof T.priceForOf === "function" && typeof T.unitPrice === "function";
+        const out = { helpers };
+        await R.applyRules("2e");
+        await game.settings.set(ns, "allow-player-marketplace", true);
+        const alice = game.users.getName("Alice");
+        const OWNER = CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER;
+        const knave = async (label, coins = 0, own = false) => {
+          const a = await Actor.create({
+            name: `Probe Bundle ${label}`, type: "character",
+            ownership: own ? { default: 0, [alice.id]: OWNER } : { default: 0 }, system: { coins, hp: { value: 4, max: 4 } },
+          });
+          keep.actors.push(a.id);
+          return a;
+        };
+        const byName = (actor, name) => actor?.items.find((i) => i.name === name) ?? null;
+        const packDoc = async (pack, name) => {
+          const p = game.packs.get(`${ns}.${pack}`);
+          const e = p?.index.find((x) => x.name === name && x.type === "item");
+          return e ? p.getDocument(e._id) : null;
+        };
+        // A copy as the shop or a career makes one: the pack's data with its source, never its id.
+        const copyOf = (doc) => {
+          const data = doc.toObject();
+          delete data._id;
+          foundry.utils.setProperty(data, "_stats.compendiumSource", doc.uuid);
+          return data;
+        };
+        const stored = (item) => (item && "priceFor" in (item._source?.system ?? {}) ? item._source.system.priceFor : "absent");
+        const sum = (item, n = item?.system?.quantity ?? 1) => (item ? {
+          name: item.name, qty: item.system.quantity, cost: item.system.cost, stored: stored(item),
+          priceFor: helpers ? T.priceForOf(item) : null, unit: helpers ? T.unitPrice(item) : null,
+          sells: T.sellPrice(item, n), canSell: T.canSell(item), value: T.treasureValue(item),
+        } : null);
+        const [candles, arrows, chalk] = [await packDoc("gear", "Candles"), await packDoc("gear", "Arrows"), await packDoc("gear-1e", "Chalk (10 pieces)")];
+        out.index = {
+          candles: game.packs.get(`${ns}.gear`)?.index.find((e) => e.name === "Candles")?.system?.priceFor ?? null,
+          chalk: game.packs.get(`${ns}.gear-1e`)?.index.find((e) => e.name === "Chalk (10 pieces)")?.system?.priceFor ?? null,
+          torch: game.packs.get(`${ns}.gear`)?.index.find((e) => e.name === "Torch")?.system?.priceFor ?? null,
+        };
+
+        // The shop's own bundles on a knave.
+        const k = await knave("Shop");
+        await k.createEmbeddedDocuments("Item", [candles, arrows, chalk].filter(Boolean).map(copyOf), { knNoLog: true });
+        out.candles = sum(byName(k, "Candles"));
+        out.candles3 = sum(byName(k, "Candles"), 3);
+        out.arrows = sum(byName(k, "Arrows"));
+        const ch = byName(k, "Chalk (10 pieces)");
+        // What it sold for before: each piece half the price of the lot.
+        out.chalk = ch ? { ...sum(ch), before: Math.floor((Number(ch.system.cost) || 0) * 0.5 * ch.system.quantity) } : null;
+
+        // A GM's own items: Pitons priced one at a time, ten to a slot; Tapers whose Price for says 3; a pouch of gems,
+        // treasure, 10 for 30c.
+        await k.createEmbeddedDocuments("Item", [
+          { name: "Probe Pitons", type: "item", system: { cost: 1, quantity: 10, bundle: 10 } },
+          { name: "Probe Tapers", type: "item", system: { cost: 6, quantity: 3, bundle: 3, priceFor: 3 } },
+          { name: "Probe Gem Pouch", type: "item", system: { cost: 30, quantity: 4, priceFor: 10, treasure: true } },
+        ], { knNoLog: true });
+        const pit = byName(k, "Probe Pitons");
+        out.pitons = pit ? { ...sum(pit), slots: AD.slotsForItem(pit) } : null;
+        out.tapers = sum(byName(k, "Probe Tapers"));
+        const pouch = byName(k, "Probe Gem Pouch");
+        out.pouch = pouch ? { ...sum(pouch), one: T.sellPrice(pouch, 1) } : null;
+        // A Price for written on a copy of the shop's Candles wins over the pack's.
+        out.override = helpers && candles ? T.priceForOf({
+          type: "item", system: { cost: 5, priceFor: 5 }, flags: { [ns]: { key: "candles" } }, _stats: { compendiumSource: candles.uuid },
+        }) : null;
+
+        // An older copy of the shop's Candles: Price for blank, no compendium source, only its key. A new copy joins it.
+        const o = await knave("Old Copy");
+        if (candles) {
+          const data = candles.toObject();
+          delete data._id;
+          data.system.priceFor = null;
+          await o.createEmbeddedDocuments("Item", [data], { knNoLog: true });
+        }
+        const old = byName(o, "Candles");
+        out.old = old ? { ...sum(old), key: keys.docKey(old), src: old._stats?.compendiumSource ?? null } : null;
+        const fresh = candles ? copyOf(candles) : null;
+        out.stacks = old && fresh ? {
+          same: AD.stacksWith(old, fresh),
+          other: AD.stacksWith(old, { ...fresh, system: { ...fresh.system, priceFor: 5 } }),
+        } : null;
+        if (fresh) await o.addItems([fresh], { knNoLog: true });
+        await until(() => (byName(o, "Candles")?.system.quantity ?? 0) >= 20 || o.items.filter((i) => i.name === "Candles").length > 1, 3000);
+        out.merged = o.items.filter((i) => i.name === "Candles").map((i) => ({ qty: i.system.quantity, stored: stored(i), sells: T.sellPrice(i, i.system.quantity) }));
+
+        // The item sheet: Price for right after Per slot, blank with the pack's 10 shown; typed it is stored, cleared it
+        // is blank again (null), never 0.
+        const merged = byName(o, "Candles");
+        if (merged) {
+          await merged.sheet.render({ force: true });
+          const input = () => merged.sheet.element?.querySelector('input[name="system.priceFor"]') ?? null;
+          await until(() => input(), 5000);
+          const i0 = input();
+          const group = i0?.closest(".form-group") ?? null;
+          out.sheet = {
+            field: !!i0, value: i0?.value ?? null, placeholder: i0?.placeholder ?? null,
+            label: group?.querySelector("label")?.textContent.trim() ?? null, wantLabel: game.i18n.localize("KNAVERY.PriceFor"),
+            tip: group?.dataset.tooltip ?? null, afterBundle: !!group?.previousElementSibling?.querySelector('input[name="system.bundle"]'),
+          };
+          const type = async (v, test) => {
+            const el = input();
+            if (!el) return;
+            el.value = v;
+            el.dispatchEvent(new Event("change", { bubbles: true }));
+            await until(test, 5000);
+          };
+          await type("4", () => merged._source.system.priceFor === 4);
+          out.sheet.typed = stored(merged);
+          out.sheet.typedSells = T.sellPrice(merged, merged.system.quantity);
+          await type("", () => merged._source.system.priceFor === null);
+          await wait(300 * scale);
+          await until(() => input(), 3000);
+          out.sheet.cleared = stored(merged);
+          out.sheet.clearedValue = input()?.value ?? null;
+          out.sheet.clearedPlaceholder = input()?.placeholder ?? null;
+          out.sheet.clearedSells = T.sellPrice(merged, merged.system.quantity);
+          await merged.sheet.close();
+        }
+
+        // The marketplace: Alice's knave buys the shop's Candles for its 5c (unless the world has its own Gear aisle, or
+        // hides it: then the shop's Candles are put on the knave, its 5c already spent).
+        const buyer = await knave("Alice", 5, true);
+        out.market = { skipped: !!keys.worldTable("Market: Gear") || (game.settings.get(ns, "market-hidden-aisles") ?? []).includes("Gear") };
+        if (!out.market.skipped) {
+          const before = new Set(foundry.applications.instances.values());
+          await M.openMarketplace(buyer);
+          const shop = (await until(() => [...foundry.applications.instances.values()]
+            .find((a) => !before.has(a) && a.element?.classList.contains("knavery-marketplace")), 5000)) ?? null;
+          const row = () => shop?.element?.querySelector('.mkt-row[data-name="candles"]') ?? null;
+          await until(() => row(), 5000);
+          const btn = row()?.querySelector(".mkt-buy") ?? null;
+          out.market.shop = !!shop;
+          out.market.cost = Number(row()?.dataset.cost);
+          out.market.pressed = !!btn && !btn.disabled;
+          if (out.market.pressed) btn.click();
+          await until(() => byName(buyer, "Candles"), 8000);
+          await wait(300 * scale);
+          await shop?.close();
+          out.market.coins = buyer._source.system.coins;
+          out.market.item = sum(byName(buyer, "Candles"));
+        } else if (candles) {
+          await buyer.createEmbeddedDocuments("Item", [copyOf(candles)], { knNoLog: true });
+          await buyer.update({ "system.coins": 0 }, { knNoLog: true });
+        }
+        out.ids = { buyer: buyer.id, candles: byName(buyer, "Candles")?.id ?? null };
+
+        // The Guide: the item sheet's part and Treasure and selling on the Items page, and the players' Inventory.
+        const guide = await game.packs.get(`${ns}.guide`).getDocuments();
+        const guideText = (title, id) => {
+          const page = keys.findByKey(guide[0].pages, title);
+          const body = page ? new DOMParser().parseFromString(page.text.content, "text/html").body : null;
+          let text = "";
+          for (let el = body?.querySelector(`h2#${id}`)?.nextElementSibling; el && el.tagName !== "H2"; el = el.nextElementSibling) text += `${el.textContent}\n`;
+          return text;
+        };
+        const sheetPart = guideText("Items, Careers and the Marketplace (GM)", "items-the-item-sheet");
+        const selling = guideText("Items, Careers and the Marketplace (GM)", "items-treasure-and-selling");
+        const inventory = guideText("Your Knave (players)", "knave-inventory");
+        out.guide = {
+          sheet: /Price for/.test(sheetPart) && /half its share/.test(sheetPart),
+          selling: /price is for the lot/.test(selling) && /Price for/.test(selling) && /Pitons/.test(selling),
+          players: /Selling:/.test(inventory) && /half its share/.test(inventory),
+        };
+        return out;
+      }, [SYS, TIME_SCALE]);
+
+      // Alice's own tab: her sheet's Sell on the Candles row; the window's price for 3, then for all 10, then OK.
+      await alice.waitForFunction(() => game.settings.get("base-knavery", "allow-player-marketplace") === true, null, { timeout: T(10000) }).catch(() => {});
+      p = await alice.evaluate(async ([ids, scale]) => {
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        const until = async (fn, ms) => {
+          const end = Date.now() + ms * scale;
+          let v = fn();
+          while (!v && Date.now() < end) { await wait(100); v = fn(); }
+          return v;
+        };
+        const a = await until(() => (game.actors.get(ids.buyer)?.items.get(ids.candles) ? game.actors.get(ids.buyer) : null), 8000);
+        if (!a) return { seen: false };
+        await a.sheet.render({ force: true });
+        await until(() => a.sheet.element, 5000);
+        a.sheet.changeTab?.("inventory", "primary");
+        await wait(300 * scale);
+        const btn = await until(() => a.sheet.element?.querySelector(`[data-item-id="${ids.candles}"] [data-action="itemSell"]`), 5000);
+        const want = (n, price) => game.i18n.format("KNAVERY.Sell.PriceHalf", { n, name: "Candles", price });
+        const out = { seen: true, button: !!btn, want3: want(3, 0), want10: want(10, 2) };
+        if (!btn) {
+          await a.sheet.close();
+          return out;
+        }
+        btn.click();
+        const dlg = await until(() => [...foundry.applications.instances.values()].find((d) => d.element?.classList.contains("knavery-sell")), 5000);
+        const line = () => dlg?.element?.querySelector(".kn-sell-price")?.textContent.trim() ?? null;
+        const n = dlg?.element?.querySelector('input[name="n"]') ?? null;
+        out.first = line();
+        const set = (v) => {
+          if (!n) return;
+          n.value = String(v);
+          n.dispatchEvent(new Event("input", { bubbles: true }));
+        };
+        set(3);
+        out.three = line();
+        set(10);
+        out.ten = line();
+        dlg?.element?.querySelector('button[data-action="ok"]')?.click();
+        await until(() => !a.items.has(ids.candles), 8000);
+        await wait(300 * scale);
+        out.gone = !a.items.has(ids.candles);
+        out.coins = a.system.coins;
+        await a.sheet.close();
+        return out;
+      }, [r?.ids ?? {}, TIME_SCALE]);
+      after = await gm.evaluate(async ([ids, scale]) => {
+        const a = game.actors.get(ids.buyer);
+        for (let i = 0; i < 50 && a?.items.has(ids.candles); i++) await new Promise((res) => setTimeout(res, 100 * scale));
+        return a ? { coins: a._source.system.coins, candles: a.items.filter((i) => i.name === "Candles").length } : null;
+      }, [r?.ids ?? {}, TIME_SCALE]);
+    } finally {
+      // The rules and the switch put back; every actor (with its items) and chat card the part made, gone.
+      restored = await gm.evaluate(async ([sys, scale]) => {
+        const ns = "base-knavery";
+        const keep = globalThis.knProbeBundles;
+        if (!keep) return false;
+        const R = await import(`${sys}/rules.js`);
+        for (const app of [...foundry.applications.instances.values()]) {
+          if (app.element?.classList.contains("knavery-marketplace") || app.element?.classList.contains("knavery-sell")) await app.close();
+        }
+        const settings = { ...keep.rules, ...keep.other };
+        for (const [k, v] of Object.entries(settings)) if (game.settings.get(ns, k) !== v) await game.settings.set(ns, k, v);
+        for (const id of keep.actors) {
+          const a = game.actors.get(id);
+          for (const i of a?.items ?? []) await i.sheet?.close();
+          await a?.sheet?.close();
+          await a?.delete();
+        }
+        // Twice: a card from the last write may land just after the first sweep.
+        for (let i = 0; i < 2; i++) {
+          const fresh = game.messages.filter((m) => !keep.messages.includes(m.id)).map((m) => m.id);
+          if (fresh.length) await ChatMessage.implementation.deleteDocuments(fresh);
+          await new Promise((res) => setTimeout(res, 500 * scale));
+        }
+        delete globalThis.knProbeBundles;
+        return Object.entries(settings).every(([k, v]) => game.settings.get(ns, k) === v) && R.RULE_KEYS.every((k) => k in settings)
+          && keep.actors.every((id) => !game.actors.has(id)) && game.messages.every((m) => keep.messages.includes(m.id));
+      }, [SYS, TIME_SCALE]).catch(() => false);
+      await alice.evaluate(() => {
+        for (const app of [...foundry.applications.instances.values()]) if (app.element?.classList.contains("knavery-sell")) app.close();
+      }).catch(() => {});
+    }
+    const x = r ?? {};
+    const h = x.helpers === true;
+    // `o` has every field of `want`.
+    const has = (o, want) => !!o && Object.entries(want).every(([k, v]) => o[k] === v);
+    ok(h && x.index?.candles === 10 && x.index.chalk === 10 && x.index.torch === null,
+      "the gear packs' indexes say how many a bundle's price buys: the shop's Candles 10, Knave 1e's Chalk (10 pieces) 10, a Torch nothing (one)",
+      JSON.stringify(x.index ?? null));
+    ok(h && has(x.candles, { qty: 10, cost: 5, stored: 10, priceFor: 10, unit: 0.5, sells: 2, canSell: true }) && has(x.candles3, { sells: 0 }),
+      "the shop's Candles, 10 for 5c: each one's share is half a copper, so all 10 sell for 2c (half of 5c, not 25c) and 3 for nothing",
+      JSON.stringify({ ten: x.candles, three: x.candles3 }));
+    ok(h && has(x.arrows, { qty: 20, cost: 5, priceFor: 20, sells: 2, canSell: true }), "the shop's Arrows, 20 for 5c, sell ×20 for 2c (not 50c)", JSON.stringify(x.arrows ?? null));
+    ok(h && has(x.chalk, { qty: 10, cost: 1, priceFor: 10, sells: 0, canSell: false, before: 5 }),
+      "Knave 1e's Chalk (10 pieces), 10 for 1c: the ten are worth nothing at half price, so it is not for sale (it sold for 5c before)", JSON.stringify(x.chalk ?? null));
+    ok(h && has(x.old, { qty: 10, stored: null, priceFor: 10, sells: 2, canSell: true, key: "candles", src: null }),
+      "an older copy of the shop's Candles, Price for blank and only its key to go by, reads its pack's 10 (never written) and sells ×10 for 2c",
+      JSON.stringify(x.old ?? null));
+    ok(h && x.stacks?.same === true && x.stacks.other === false && x.merged?.length === 1 && has(x.merged[0], { qty: 20, stored: null, sells: 5 }),
+      "a new copy (Price for 10) joins the older one's stack: one row of Candles ×20 selling for 5c; one priced for 5 at a time would not join",
+      JSON.stringify({ stacks: x.stacks, merged: x.merged }));
+    ok(h && has(x.pitons, { qty: 10, cost: 1, stored: null, priceFor: 1, unit: 1, sells: 5, slots: 1 }),
+      "a GM's Probe Pitons, Per slot 10 and priced 1c each with Price for blank, still fill one slot and sell ×10 for 5c, half of each one's price",
+      JSON.stringify(x.pitons ?? null));
+    ok(h && has(x.tapers, { stored: 3, priceFor: 3, unit: 2, sells: 3 }) && x.override === 5,
+      "a Price for written in wins: Probe Tapers, 3 for 6c, sell ×3 for 3c; a copy of the shop's Candles with Price for 5 reads 5, not the pack's 10",
+      JSON.stringify({ tapers: x.tapers, override: x.override }));
+    ok(h && has(x.pouch, { priceFor: 10, unit: 3, value: 12, sells: 12, one: 3, canSell: true }),
+      "treasure, a Probe Gem Pouch of 4 from a price of 30c for 10: it counts 12c for treasure XP and sells for its full 12c, one gem 3c",
+      JSON.stringify(x.pouch ?? null));
+    const mk = x.market ?? {};
+    ok(h && (mk.skipped || (mk.shop && mk.cost === 5 && mk.pressed && mk.coins === 0 && has(mk.item, { qty: 10, stored: 10, priceFor: 10, sells: 2 }))),
+      `Alice's knave buys the shop's Candles in the marketplace for 5c: Candles ×10, Price for 10, worth 2c to sell${mk.skipped ? " (skipped: the world has its own Gear aisle, or hides it)" : ""}`,
+      JSON.stringify(mk));
+    ok(h && p?.seen && p.button && p.first === p.want10 && p.three === p.want3 && p.ten === p.want10 && p.gone && p.coins === 2
+      && after?.coins === 2 && after.candles === 0,
+      "Alice's own Sell window on her Candles row says 10 × Candles sells for 2c, 3 for 0c, and selling all 10 pays her 2c and takes the row",
+      JSON.stringify({ p, after }));
+    const sh = x.sheet ?? {};
+    ok(h && sh.field && sh.value === "" && sh.placeholder === "10" && sh.label === sh.wantLabel && sh.tip === "KNAVERY.PriceForTip" && sh.afterBundle,
+      "the item sheet has Price for right after Per slot, blank, showing the shop's 10 for an older copy of the Candles, with its tooltip",
+      JSON.stringify(sh));
+    ok(h && sh.typed === 4 && sh.typedSells === 12 && sh.cleared === null && sh.clearedValue === "" && sh.clearedPlaceholder === "10" && sh.clearedSells === 5,
+      "typed on the sheet, Price for 4 is stored and the 20 candles sell for 12c; saved blank it is stored blank (null, never 0) and reads the pack's 10 again",
+      JSON.stringify(sh));
+    ok(h && x.guide?.sheet && x.guide.selling && x.guide.players,
+      "the Guide's item sheet part has Price for, its Treasure and selling says a bundle's price is for the lot, and the players' Inventory has Selling",
+      JSON.stringify(x.guide ?? null));
+    ok(restored, "the rules and the player marketplace switch are put back; every actor and chat card the part made is deleted", JSON.stringify({ restored }));
+  });
+
   // Cleanup.
   await gm.evaluate(async (tables) => {
     for (const app of [...foundry.applications.instances.values()]) if (app.id !== "sidebar") app.close?.();

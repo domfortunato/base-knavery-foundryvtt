@@ -12,6 +12,7 @@ system:
   quantity: 20
   bundle: 20
   cost: 5
+  priceFor: 20
   description: '<p>Not in Knave 1e: this system''s addition, priced like the arrows.</p>'
 effects: []
 flags:

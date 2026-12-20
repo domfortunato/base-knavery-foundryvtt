@@ -13,9 +13,15 @@
  *                the same way (user ruling 2026-12-12; neither book says who carries it).
  *   Selling      an item sells for half its price, treasure for its full value.
  *                Neither book says; the user's ruling.
+ *   Bundles      a price may buy more than one (user, 2026-12-20, "fix the stack sale price"): the shop's Candles are
+ *                10 for 5c, so each one sells for half its share, 0.25c. An item's Price for (`system.priceFor`)
+ *                says how many; blank, a copy of a shipped item reads its gear pack's (keys.js shippedValue), any
+ *                other item 1. Per slot (`system.bundle`) never decides it: a GM's Pitons may be priced one at a time
+ *                and still go ten to a slot.
  */
 import { COMPANION_SHARE, SELL_RATE, TREASURE_COINS_PER_XP } from "./config.js";
 import { rule } from "./rules.js";
+import { shippedValue } from "./keys.js";
 import { esc, F, L, P } from "./i18n.js";
 
 /** "coin", "gold" or "off". */
@@ -28,8 +34,23 @@ export const xpForTreasure = (coins, mode = treasureXpRule()) => {
   return per ? Math.floor(Math.max(0, Number(coins) || 0) / per) : 0;
 };
 
-/** What one of an item fetches: half its price, or all of it for treasure. */
-export const sellEach = (item) => (Number(item?.system?.cost) || 0) * (item?.system?.treasure ? 1 : SELL_RATE);
+/** A Price for as stored: a whole number of at least 1, else null (not set). */
+const countOrNull = (v) => (Number.isInteger(v) && v >= 1 ? v : null);
+
+/** How many a shipped item's price buys, for a copy of it (its gear pack's Price for), else 1. */
+export const shippedPriceFor = (item) => shippedValue(item, "system.priceFor", { read: (v) => countOrNull(v) ?? 1 }) ?? 1;
+
+/**
+ * How many an item's price buys: its own Price for when set; else, for a copy of a shipped item, its gear pack's (the
+ * shop's Candles: 10); else 1. Read, never written back. `item` may be a document or its data.
+ */
+export const priceForOf = (item) => countOrNull(item?.system?.priceFor) ?? shippedPriceFor(item);
+
+/** The price of one of an item: its price shared among what the price buys. */
+export const unitPrice = (item) => (Number(item?.system?.cost) || 0) / priceForOf(item);
+
+/** What one of an item fetches: half its share of the price, or all of it for treasure. */
+export const sellEach = (item) => unitPrice(item) * (item?.system?.treasure ? 1 : SELL_RATE);
 /** What `n` of an item fetch, in whole coins (rounded down: a 1c item sells for nothing). */
 export const sellPrice = (item, n = 1) => Math.floor(Math.round(sellEach(item) * n * 1e6) / 1e6);
 
@@ -39,9 +60,9 @@ export const canSell = (item) => Boolean(item?.actor) && item.type !== "career"
   && !(item.type === "item" && item.system.quantity === 0)
   && sellPrice(item, Math.max(1, item.system.quantity ?? 1)) > 0;
 
-/** The treasure an item still counts for XP: its full value, every one of the stack. */
+/** The treasure an item still counts for XP: its full value, every one of the stack (each its share of a bundle's price). */
 export const treasureValue = (item) => (item?.system?.treasure && !item.system.treasureCounted
-  ? (Number(item.system.cost) || 0) * Math.max(1, item.system.quantity ?? 1) : 0);
+  ? Math.round(unitPrice(item) * Math.max(1, item.system.quantity ?? 1) * 1e6) / 1e6 : 0);
 
 /** Treasure not yet counted, carried by these actors: [{actor, item, value}]. */
 export const treasureCarried = (actors) => actors.flatMap((actor) => actor.items

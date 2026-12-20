@@ -15,7 +15,7 @@
  * file may give (`KNAVERY.ItemWords.<kind>`, words separated by "|"), then the
  * English pattern, so items made before 0.4.0 keep working.
  */
-import { FLAG_SCOPE } from "./config.js";
+import { FLAG_SCOPE, GEAR_1E_PACK, SYSTEM_ID } from "./config.js";
 import { isDutyGM } from "./duty.js";
 
 /** The key of an English name: lower case, accents dropped, runs of anything else one "-". */
@@ -52,6 +52,40 @@ export const findByKey = (docs, name, filter = () => true) => {
 
 /** The world table that stands for an English table name, or null (synchronous). */
 export const worldTable = (name) => findByKey(game.tables ?? [], name);
+
+/* -------------------------------------------- */
+/*  What a shipped item holds                    */
+/* -------------------------------------------- */
+
+/** The system's gear packs, the only places a world copy's shipped defaults are read from (ammo.js, treasure.js). */
+export const GEAR_PACKS = [`${SYSTEM_ID}.gear`, GEAR_1E_PACK];
+
+/** The system gear pack a world copy came from, by its compendium source; null when it does not say. */
+export const sourceGearPack = (doc) => {
+  const src = String(doc?._stats?.compendiumSource ?? "");
+  const m = /^Compendium\.([^.]+\.[^.]+)\.Item\./.exec(src);
+  return m && GEAR_PACKS.includes(m[1]) ? m[1] : null;
+};
+
+/**
+ * What the shipped item of a document's key holds at `path`, read from the gear packs' indexes (synchronous, so the
+ * field must be one of the Item index fields, registerKeyIndexFields): the pack its compendium source names, else
+ * every gear pack that ships that key, when they all agree. `read` turns each value into what is compared, so absent
+ * and null can agree; `type` limits the entries to one item type (the document's own by default). Undefined when no
+ * pack ships the key or they disagree. Never written back: a weapon's ammo (ammo.js) and an item's Price for
+ * (treasure.js) read it while their own field is blank. `doc` may be a document or its data.
+ */
+export const shippedValue = (doc, path, { read = (v) => v, type = doc?.type } = {}) => {
+  const key = docKey(doc);
+  if (!key) return undefined;
+  const pack = sourceGearPack(doc);
+  const found = new Set();
+  for (const id of pack ? [pack] : GEAR_PACKS) {
+    const entry = game.packs?.get(id)?.index?.find((e) => (!type || !e.type || e.type === type) && docKey(e) === key);
+    if (entry) found.add(read(foundry.utils.getProperty(entry, path)));
+  }
+  return found.size === 1 ? [...found][0] : undefined;
+};
 
 /* -------------------------------------------- */
 /*  Item kinds                                   */
@@ -119,8 +153,9 @@ export const registerKeyIndexFields = () => {
     for (const f of fields) if (!list.includes(f)) list.push(f);
   };
   add("RollTable", `flags.${FLAG_SCOPE}.key`, `flags.${FLAG_SCOPE}.market`, `flags.${FLAG_SCOPE}.aisle`);
-  // A weapon's ammo too: a world copy of a shipped bow with its Ammo blank reads its pack's (ammo.js).
-  add("Item", `flags.${FLAG_SCOPE}.key`, `flags.${FLAG_SCOPE}.kind`, "system.ammoType");
+  // A weapon's ammo too: a world copy of a shipped bow with its Ammo blank reads its pack's (ammo.js). And how many
+  // an item's price buys: a copy of the shop's Candles with its Price for blank reads its pack's 10 (treasure.js).
+  add("Item", `flags.${FLAG_SCOPE}.key`, `flags.${FLAG_SCOPE}.kind`, "system.ammoType", "system.priceFor");
   add("JournalEntry", `flags.${FLAG_SCOPE}.key`);
 };
 

@@ -12,6 +12,7 @@ system:
   quantity: 10
   bundle: 10
   cost: 5
+  priceFor: 10
 effects: []
 flags:
   base-knavery:

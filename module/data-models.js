@@ -201,6 +201,12 @@ const universal = () => ({
   slots: num(1),
   quantity: int(1),
   cost: num(0),
+  /**
+   * How many the price buys (user, 2026-12-20, "fix the stack sale price"): the shop's Candles are 10 for 5c. Null
+   * means not set: a copy of a shipped item reads its gear pack's, any other item 1 (treasure.js priceForOf). A sale
+   * pays half of each one's share, treasure all of it.
+   */
+  priceFor: new NumberField({ required: false, nullable: true, integer: true, initial: null, min: 1 }),
   equipped: bool(false),
   broken: bool(false),
   /** Loot brought back from a dungeon: worth XP once (treasure.js), and sells at full value. */

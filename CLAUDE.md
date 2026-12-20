@@ -639,8 +639,18 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     item named as written, and the Guide says a world item with Per slot set turns it
     into a stack; a 1e gear row on the 2e price list takes the same fallback ("Candles, 5" Candles ×5, "Chalk, 10"
     Chalk ×10, "Rope, 50ft" Rope (50'); "Torches, 5" a Torch ×5 only while Torches per slot is above 1); existing
-    characters are left alone. Flagged for later, not built: selling a bundled stack pays half the price for every
-    unit (10 candles bought for 5c sell for 25c), which needs its own design (a 1e bundle is priced per item).
+    characters are left alone.
+  - The stack sale price (user, 2026-12-20, "fix the stack sale price"; flagged here for later until then): a bundle's
+    price is for the lot, so each one sells for half its share: 10 candles bought for 5c sell for 2c, not 25c. The
+    design's and builder's details, not the user's: an item's Price for (`system.priceFor`, null when not set) says how
+    many the price buys; blank, a copy of a shipped item reads its gear pack's (`treasure.js` `priceForOf`, through
+    `keys.js` `shippedValue`, shared with `ammo.js`: the compendium source's pack, else the key in both gear packs when
+    they agree; never written), any other item 1; Per slot never decides it (a GM's Pitons priced one at a time).
+    Shipped on the 2e Candles and Chalk (10), Arrows and Sling Stones (20), the 1e Arrows, Sling Stones and Crossbow
+    Bolts (20) (20) and Chalk (10 pieces) (10); left out elsewhere. `unitPrice` feeds `sellEach` and `treasureValue`;
+    a sale still rounds down (3 candles fetch nothing, the 1e chalk is not for sale); two copies stack only with the
+    same Price for as read (`stacksWith`), so an old copy joins a new one; the item sheet shows it after Per slot, the
+    shipped number its placeholder, blank storing null.
 - Lit lights shine on tokens (user, 2026-12-20: lighting a light item makes a light source on the character's token):
   a lit torch, candle or lantern lights its carrier's tokens, at any time of day, whatever the scene's darkness (user's
   answer, "Any time"). A torch reaches 40 feet, bright within 10; a candle 20, bright within 5 (Knave 2e p13); a

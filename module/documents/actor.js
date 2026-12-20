@@ -13,18 +13,22 @@ import { isDutyGM } from "../duty.js";
 import { fileInParty } from "../party.js";
 import { carriersOf, isTransport } from "../transport.js";
 import { burningLight, LIGHT_MARK } from "../token-light.js";
+import { priceForOf } from "../treasure.js";
 import { esc, F, P } from "../i18n.js";
 
 /**
- * Whether a plain item can take `data` onto its stack: same name, picture and bundle, and the same worth (price,
- * treasure, counted for XP), badge and Blessing, so a stack never mixes counted loot with uncounted or a priced
- * thing with a free one (review #4). `item` may be a document or data; the caller checks equipped and career marks.
+ * Whether a plain item can take `data` onto its stack: same name, picture and bundle, and the same worth (price, how
+ * many the price buys, treasure, counted for XP), badge and Blessing, so a stack never mixes counted loot with
+ * uncounted or a priced thing with a free one (review #4). How many the price buys is compared as read (treasure.js
+ * priceForOf), so a copy of the shop's Candles made before Price for (blank, reading 10) joins a new one (10).
+ * `item` may be a document or data; the caller checks equipped and career marks.
  */
 export const stacksWith = (item, data) => {
   if (item?.type !== "item" || data?.type !== "item" || item.name !== data.name || item.img !== data.img) return false;
   const a = item.system ?? {};
   const b = data.system ?? {};
   return (a.bundle ?? 1) === (b.bundle ?? 1) && (Number(a.cost) || 0) === (Number(b.cost) || 0)
+    && priceForOf(item) === priceForOf(data)
     && !!a.treasure === !!b.treasure && !!a.treasureCounted === !!b.treasureCounted
     && (a.kind || "ordinary") === (b.kind || "ordinary") && (a.blessing ?? "") === (b.blessing ?? "");
 };
