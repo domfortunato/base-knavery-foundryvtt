@@ -80,7 +80,7 @@ export const abilityHint = (key) => {
  */
 /** Every point of DEX adds 1 to a character's AC while no armor is equipped, a shield or helmet included (homebrew.js). */
 export const dexAc = () => setting("dex-ac", false) === true;
-/** A character's ranged attacks roll DEX in place of WIS. */
+/** Ranged attacks roll DEX in place of WIS: every attacker's, an NPC's with ability scores too (user, 2026-12-20). */
 export const dexRanged = () => !dexAc() && setting("dex-ranged", false) === true;
 /** Weapons carry the GM's To hit and Damage modifiers (homebrew.js weaponMod). */
 export const weaponMods = () => setting("weapon-mods", false) === true;

@@ -11,8 +11,8 @@
  * odds are the same whoever rolls (`defendOutcome`).
  *
  * Natural rolls follow the attack rule (quality.js usesQuality):
- *   - Knave 1e as written (p5): the defender's natural 1 is the attacker's critical hit (one more damage die, and Wear
- *     armor for the knave's owner), its natural 20 costs the attacker's weapon a point of quality.
+ *   - Knave 1e as written (p5): the defender's natural 1, when the attack hits, is the attacker's critical hit (one more
+ *     damage die, and Wear armor for the knave's owner), its natural 20 costs the attacker's weapon a point of quality.
  *   - Knave 2e: the user's house ruling (2026-12-20), "reversed rolls should always make the adversary subject to weapon
  *     breakage and maneuvers"; the book's reversal (p7) says nothing of natural rolls. The defender's natural 20 is the
  *     attacker's unmodified 1: its weapon breaks while "A natural 1 breaks the weapon" is on. A total low enough that the
@@ -134,8 +134,9 @@ const attacksOf = (attacker) => {
     .map((w) => rowFor(w));
   if (attacker.type === "character") rows.push(rowFor(improvisedWeapon(), { improvised: true, hint: L("KNAVERY.ImprovisedHint") }));
   // Another attack: a bite, a gaze, a stat block's line with no weapon item.
-  // The Homebrew DEX rule is characters' only (CLAUDE.md, Homebrew Rules): a monster's ranged attack keeps WIS.
-  const ability = { melee: "STR", ranged: attacker.type === "character" ? rangedAbility() : "WIS" };
+  // Its ranged line rolls what a ranged weapon rolls: WIS, or DEX under the Homebrew rule, for every attacker (user,
+  // 2026-12-20, "Everyone"); a monster that rolls its level adds the level either way.
+  const ability = { melee: "STR", ranged: rangedAbility() };
   const bonus = { melee: attacker.abilityBonus(ability.melee), ranged: attacker.abilityBonus(ability.ranged) };
   const both = bonus.melee !== bonus.ranged;
   rows.push({

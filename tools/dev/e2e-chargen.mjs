@@ -9406,6 +9406,202 @@ await withSettings(gm, async () => {
       JSON.stringify({ restored }));
   });
 
+  await section("49. A Knave 1e natural 20 that misses, and DEX for ranged attacks for every attacker (user, 2026-12-20): under Knave 1e a knave's natural 20 against a target whose AC it cannot beat says Miss and only \"A natural 20.\", with no critical-hit line, no Wear armor and no crit in its flags; against a target it beats, and with no target, the critical hit as before; under Knave 2e a natural 20 that misses says neither; with DEX for ranged attacks on, a hireling with ability scores shoots its bow with DEX (Ranged DEX +3, the roll adding 3) and a player defending against its Another attack, ranged, must beat 13; the rule off, WIS (+0, beat 10); the rule's hint and the Guide say NPCs too, and the Guide says a 1e natural 20 that misses is only a natural 20.", async () => {
+    let r = null;
+    let restored = false;
+    try {
+      r = await gm.evaluate(async ([sys, scale]) => {
+        const ns = "base-knavery";
+        const L = (k) => game.i18n.localize(k);
+        // Poll until fn() gives something, for at most ms (scaled like T()).
+        const until = async (fn, ms) => {
+          const end = Date.now() + ms * scale;
+          let v = await fn();
+          while (!v && Date.now() < end) { await new Promise((res) => setTimeout(res, 100)); v = await fn(); }
+          return v;
+        };
+        const R = await import(`${sys}/rules.js`);
+        const Rolls = await import(`${sys}/rolls.js`);
+        const keys = await import(`${sys}/keys.js`);
+        // Kept for the cleanup, which runs even when the part throws: the rules and switches the part sets, the scene the
+        // GM's canvas showed, and the actors, scene and chat cards it makes.
+        const keep = globalThis.knProbeCritDex = {
+          rules: Object.fromEntries(R.RULE_KEYS.map((k) => [k, game.settings.get(ns, k)])),
+          other: Object.fromEntries(["dex-ranged", "dex-ac", "defend-roll", "roll-damage-default", "weapon-mods"]
+            .filter((k) => game.settings.settings.has(`${ns}.${k}`)).map((k) => [k, game.settings.get(ns, k)])),
+          viewed: canvas.scene?.id ?? null, actors: [], scene: null, messages: game.messages.map((m) => m.id),
+        };
+        const set = async (k, v) => { if (game.settings.get(ns, k) !== v) await game.settings.set(ns, k, v); };
+        const out = {
+          want: {
+            crit: L("KNAVERY.Roll.Natural20"), miss: L("KNAVERY.Roll.Natural20Miss"), missLabel: L("KNAVERY.Roll.Miss"), hitLabel: L("KNAVERY.Roll.Hit"),
+            dex: `${L("KNAVERY.Ranged")} ${L("KNAVERY.AbilityShort.DEX")} +3`, wis: `${L("KNAVERY.Ranged")} ${L("KNAVERY.AbilityShort.WIS")} +0`,
+          },
+        };
+        await set("roll-damage-default", false);
+        await set("weapon-mods", false);
+        await set("dex-ac", false);
+        await set("dex-ranged", false);
+        await set("defend-roll", true);
+
+        // A knave with STR +2 and a sword; a wall whose AC for now is 30 and a soft target of AC 11; a hireling with
+        // ability scores (STR +1, DEX +3, WIS +0) and a bow.
+        const knave = await Actor.implementation.create({ name: "Probe Crit Knave", type: "character", system: { abilities: { STR: { value: 2 } } } });
+        keep.actors.push(knave.id);
+        const [sword] = await knave.createEmbeddedDocuments("Item", [{ name: "Probe Crit Sword", type: "weapon", system: { damage: "d6", attackType: "melee", slots: 1, equipped: true } }], { knNoLog: true });
+        const wall = await Actor.implementation.create({ name: "Probe Crit Wall", type: "npc", system: { role: "monster", level: 1, hp: { value: 30, max: 30 }, acOverride: 30 } });
+        keep.actors.push(wall.id);
+        const soft = await Actor.implementation.create({ name: "Probe Crit Soft", type: "npc", system: { role: "monster", level: 1, hp: { value: 30, max: 30 }, armorClass: 11 } });
+        keep.actors.push(soft.id);
+        const hire = await Actor.implementation.create({
+          name: "Probe Dex Hireling", type: "npc",
+          system: { role: "hireling", level: 1, hp: { value: 5, max: 5 }, useAbilities: true, abilities: { STR: { value: 1 }, DEX: { value: 3 }, WIS: { value: 0 } } },
+        });
+        keep.actors.push(hire.id);
+        const [bow] = await hire.createEmbeddedDocuments("Item", [{ name: "Probe Dex Bow", type: "weapon", system: { damage: "d6", attackType: "ranged", slots: 2, equipped: true } }], { knNoLog: true });
+        out.setup = { str: knave.abilityBonus("STR"), wallAc: wall.system.ac, softAc: soft.system.ac, dex: hire.abilityBonus("DEX"), wis: hire.abilityBonus("WIS") };
+
+        // Their tokens, on a scene the GM's canvas shows.
+        const scene = await Scene.implementation.create({ name: "Probe Crit Scene", width: 1200, height: 800, grid: { size: 100 }, tokenVision: false });
+        keep.scene = scene.id;
+        await scene.view();
+        await until(() => canvas.ready && canvas.scene?.id === scene.id, 15000);
+        const place = async (actor, x) => (await scene.createEmbeddedDocuments("Token", [(await actor.getTokenDocument({ x, y: 200 })).toObject()]))[0];
+        const tKnave = await place(knave, 200);
+        const tWall = await place(wall, 400);
+        const tSoft = await place(soft, 600);
+        const tHire = await place(hire, 800);
+        await until(() => [tKnave, tWall, tSoft, tHire].every((t) => canvas.tokens.get(t.id)), 8000);
+
+        // An attack from the actor's own d20 (the Attack window's Normal pressed, its Target chosen), the die forced to `face`.
+        const attack = async (actor, itemId, face, targetId) => {
+          const item = actor.items.get(itemId);
+          const before = new Set(game.messages.map((m) => m.id));
+          const open = new Set(document.querySelectorAll(".knavery-roll-prompt"));
+          const real = CONFIG.Dice.randomUniform;
+          let options = null;
+          CONFIG.Dice.randomUniform = () => (20.5 - face) / 20; // a die's face is ceil((1 - u) × faces)
+          try {
+            const pr = Rolls.rollAttack(actor, item);
+            const dlg = await until(() => [...document.querySelectorAll(".knavery-roll-prompt")].find((d) => !open.has(d)), 6000);
+            const dmg = dlg?.querySelector('input[name="rollDamage"]');
+            if (dmg) dmg.checked = false;
+            const sel = dlg?.querySelector('select[name="target"]');
+            options = sel ? [...sel.options].map((o) => o.value) : null;
+            if (sel) sel.value = targetId ?? "";
+            dlg?.querySelector('footer button[data-action="normal"]')?.click();
+            await pr;
+          } finally { CONFIG.Dice.randomUniform = real; }
+          const m = await until(() => game.messages.contents.findLast((x) => !before.has(x.id) && x.getFlag(ns, "attack")), 6000);
+          const card = m ? (await m.renderHTML()).querySelector(".knavery-roll-card") : null;
+          const f = m?.getFlag(ns, "attack") ?? null;
+          return {
+            listed: targetId ? (options?.includes(targetId) ?? false) : true,
+            natural: f?.natural ?? null, crit: f?.crit ?? null, total: m?.rolls?.[0]?.total ?? null,
+            label: card?.querySelector(".target-name")?.closest("li")?.querySelector("strong")?.textContent?.trim() ?? "",
+            critLine: card?.querySelector(".card-note.crit")?.textContent?.trim() ?? null,
+            missLine: card?.querySelector(".card-note.kn-natural-miss")?.textContent?.trim() ?? null,
+            wearBtn: !!card?.querySelector("[data-kn-wear]"), rollBtn: !!card?.querySelector("[data-kn-roll-damage]"),
+          };
+        };
+        // The knave's defend roll against the hireling's Another attack, ranged, its die forced to 10.
+        const defend = async () => {
+          const before = new Set(game.messages.map((m) => m.id));
+          const real = CONFIG.Dice.randomUniform;
+          CONFIG.Dice.randomUniform = () => (20.5 - 10) / 20;
+          try {
+            await game.knavery.rollDefend(knave, { attackerId: tHire.id, attackId: "other", mode: "ranged", otherDamage: "d4", edge: "normal", rollDamage: false });
+          } finally { CONFIG.Dice.randomUniform = real; }
+          const m = await until(() => game.messages.contents.findLast((x) => !before.has(x.id) && x.getFlag(ns, "defend")), 6000);
+          const f = m?.getFlag(ns, "defend") ?? null;
+          return { beat: f?.beat ?? null, mode: f?.mode ?? null };
+        };
+
+        // Knave 1e: a hit must beat the AC. The knave's natural 20 totals 22.
+        await R.applyRules("1e");
+        out.e1 = { miss: await attack(knave, sword.id, 20, tWall.id), hit: await attack(knave, sword.id, 20, tSoft.id), none: await attack(knave, sword.id, 20, null) };
+        // Knave 2e has no critical hits.
+        await R.applyRules("2e");
+        out.e2 = { miss: await attack(knave, sword.id, 20, tWall.id) };
+
+        // DEX for ranged attacks, on and then off: the hireling's bow and the knave's defend roll against its Another attack.
+        await set("dex-ranged", true);
+        const on = Rolls.attackRow(hire, hire.items.get(bow.id));
+        out.dexOn = { row: `${on.kind} ${on.ability} ${on.bonus}`, shot: await attack(hire, bow.id, 10, null), defend: await defend() };
+        await set("dex-ranged", false);
+        const off = Rolls.attackRow(hire, hire.items.get(bow.id));
+        out.dexOff = { row: `${off.kind} ${off.ability} ${off.bonus}`, shot: await attack(hire, bow.id, 10, null), defend: await defend() };
+
+        // The rule's hint and the Guide.
+        const guide = await game.packs.get(`${ns}.guide`).getDocuments();
+        const guideText = (title, id) => {
+          const page = keys.findByKey(guide[0].pages, title);
+          const body = page ? new DOMParser().parseFromString(page.text.content, "text/html").body : null;
+          let text = "";
+          for (let el = body?.querySelector(`h2#${id}`)?.nextElementSibling; el && el.tagName !== "H2"; el = el.nextElementSibling) text += `${el.textContent}\n`;
+          return text;
+        };
+        const homebrew = guideText("Rules: Knave, Knave 2e or a Mix (GM)", "rules-homebrew-rules");
+        const breakage = guideText("Combat, Damage and Morale (GM)", "combat-quality-and-breakage");
+        out.text = {
+          hint: /NPC/.test(L("KNAVERY.Settings.DexRangedHint")) && !/character's/.test(L("KNAVERY.DefendRoll.ModeTip")),
+          guideDex: /DEX for ranged attacks[^\n]*NPC's with ability scores too/.test(homebrew),
+          guideCrit: /one that misses every target[^\n]*only a natural 20/.test(breakage),
+        };
+        return out;
+      }, [SYS, TIME_SCALE]);
+    } finally {
+      // The rules and switches put back, the GM's targets cleared and its canvas on its scene again; every actor, the
+      // scene and chat card gone.
+      restored = await gm.evaluate(async ([scale]) => {
+        const ns = "base-knavery";
+        const keep = globalThis.knProbeCritDex;
+        if (!keep) return false;
+        for (const p of [...document.querySelectorAll(".knavery-roll-prompt")]) foundry.applications.instances.get(p.id)?.close();
+        canvas.tokens?.setTargets([], { mode: "replace" });
+        const settings = { ...keep.rules, ...keep.other };
+        for (const [k, v] of Object.entries(settings)) if (game.settings.get(ns, k) !== v) await game.settings.set(ns, k, v);
+        const back = game.scenes.get(keep.viewed) ?? game.scenes.active;
+        if (back && canvas.scene?.id !== back.id) await back.view();
+        if (keep.scene) await game.scenes.get(keep.scene)?.delete();
+        for (const id of keep.actors) await game.actors.get(id)?.delete();
+        // Twice: a card from the last write may land just after the first sweep.
+        for (let i = 0; i < 2; i++) {
+          const fresh = game.messages.filter((m) => !keep.messages.includes(m.id)).map((m) => m.id);
+          if (fresh.length) await ChatMessage.implementation.deleteDocuments(fresh);
+          await new Promise((res) => setTimeout(res, 500 * scale));
+        }
+        delete globalThis.knProbeCritDex;
+        return Object.entries(settings).every(([k, v]) => game.settings.get(ns, k) === v) && game.user.targets.size === 0
+          && keep.actors.every((id) => !game.actors.has(id)) && !game.scenes.has(keep.scene)
+          && game.messages.every((m) => keep.messages.includes(m.id));
+      }, [TIME_SCALE]).catch(() => false);
+    }
+    const x = r ?? {};
+    const w = x.want ?? {};
+    const has = (o, want) => !!o && Object.entries(want).every(([k, v]) => o[k] === v);
+    ok(has(x.setup, { str: 2, wallAc: 30, softAc: 11, dex: 3, wis: 0 }), "the setup: the knave's STR +2, the wall's AC 30, the soft target's AC 11, the hireling's DEX +3 and WIS +0",
+      JSON.stringify(x.setup ?? null));
+    ok(has(x.e1?.miss, { listed: true, natural: 20, total: 22, crit: false, critLine: null, missLine: w.miss, wearBtn: false, rollBtn: false }) && x.e1.miss.label === w.missLabel,
+      "Knave 1e: the knave's natural 20 (22) against the wall's AC 30 says Miss and only \"A natural 20.\": no critical-hit line, no Wear armor, no Roll damage, no crit in its flags",
+      JSON.stringify({ got: x.e1?.miss ?? null, want: { miss: w.miss, label: w.missLabel } }));
+    ok(has(x.e1?.hit, { listed: true, natural: 20, crit: true, critLine: w.crit, missLine: null, wearBtn: true }) && x.e1.hit.label === w.hitLabel,
+      "against the soft target's AC 11 the natural 20 hits and is the critical hit as before, Wear armor on the card", JSON.stringify(x.e1?.hit ?? null));
+    ok(has(x.e1?.none, { natural: 20, crit: true, critLine: w.crit, missLine: null }), "with no target the natural 20 is a critical hit, as before", JSON.stringify(x.e1?.none ?? null));
+    ok(has(x.e2?.miss, { listed: true, natural: 20, crit: false, critLine: null, missLine: null }) && x.e2.miss.label === w.missLabel,
+      "Knave 2e: a natural 20 that misses shows neither line, Knave 2e having no critical hits", JSON.stringify(x.e2?.miss ?? null));
+    ok(!!w.dex && x.dexOn?.row === w.dex && x.dexOn.shot?.total === 13 && x.dexOn.defend?.beat === 13 && x.dexOn.defend.mode === "ranged",
+      "DEX for ranged attacks on: the hireling's bow reads Ranged DEX +3 and its natural 10 totals 13; a player defending against its Another attack, ranged, must beat 13",
+      JSON.stringify({ got: x.dexOn ?? null, want: w.dex }));
+    ok(!!w.wis && x.dexOff?.row === w.wis && x.dexOff.shot?.total === 10 && x.dexOff.defend?.beat === 10,
+      "the rule off: the bow reads Ranged WIS +0 and totals 10; the defend roll must beat 10", JSON.stringify({ got: x.dexOff ?? null, want: w.wis }));
+    ok(has(x.text, { hint: true, guideDex: true, guideCrit: true }),
+      "the rule's hint and the Guide's Homebrew Rules say NPCs roll DEX too, and the Defend window's Melee or Ranged tooltip no longer says a character's; the Guide's Quality and breakage says a Knave 1e natural 20 that misses every target is only a natural 20",
+      JSON.stringify(x.text ?? null));
+    ok(restored === true, "the rules and switches are put back, the GM's targets cleared, its canvas on its scene again, and every actor, the scene and chat card the part made is deleted",
+      JSON.stringify({ restored }));
+  });
+
   // Cleanup.
   await gm.evaluate(async (tables) => {
     for (const app of [...foundry.applications.instances.values()]) if (app.id !== "sidebar") app.close?.();

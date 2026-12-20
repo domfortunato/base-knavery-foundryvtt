@@ -16,6 +16,8 @@
 - Under Knave 2e, a defend total low enough that the attacker's own roll would be 21 or more gives it the free maneuver (a house rule).
 - Bundles sell for half their share of the price: 10 candles bought for 5c sell for 2c, not 25c (an item's new Price for).
 - A claw, bite or punch marked Natural attack (a weapon's new box) never breaks or wears on a natural 1; the bestiary's come marked, and Create NPC's new punches.
+- DEX for ranged attacks (Homebrew Rules) covers NPCs with ability scores, and now says so.
+- A Knave 1e natural 20 that misses no longer calls itself a critical hit.
 
 ## 1.0.0
 

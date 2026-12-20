@@ -395,7 +395,9 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   read by `rules.js` `dexAc`, `dexRanged`, `weaponMods`, `rangedAbility`, and by `homebrew.js`:
   - `dex-ac`: every point of DEX adds 1 to a character's AC while no armor item is equipped, a shield or helmet
     included (user's answer), at most 7 points (AC 18, user's answer; `dexArmorPoints`, `system.dexAp`).
-  - `dex-ranged`: a character's ranged attacks roll DEX in place of WIS (`KnaveryItem.attackAbility`). The taglines
+  - `dex-ranged`: ranged attacks roll DEX in place of WIS (`KnaveryItem.attackAbility`), every attacker's: an NPC with
+    ability scores too, the Defend window's Another attack included (user, 2026-12-20, "Everyone"; a monster that rolls
+    its level adds it either way). The taglines
     move "Ranged attacks" from WIS to DEX (`KNAVERY.AbilityHintHomebrew`), as do the item sheet's and Create Item's
     "Ranged (WIS)" and the Attack tooltip.
   - The two exclude each other (`settings.js` `EXCLUSIVE`): the window unticks one when the other is ticked, a forged
@@ -407,7 +409,7 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     and "+2 to hit" (`itemTags`, print).
   - The system's two house rules, `hard-mode-wounds` and `ranged-ammo`, moved there with their defaults (user's
     answer), so ammo stays on. All five sit outside `RULES_PRESETS` and apply in any world (user's answer).
-  - The builder's details: rules 1 and 2 are characters' only; rule 3 is any weapon's, NPCs' too; off, the boxes hide
+  - The builder's details: rule 1 is characters' only (rule 2 is everyone's, above); rule 3 is any weapon's, NPCs' too; off, the boxes hide
     and the numbers are kept.
 - The Party page (user, 2026-12-13): wounds wear a broken heart (`fa-heart-crack`), on the Party page and the sheet's
   strip ("so wounds look the same everywhere"); AC right after HP, flagged while changed for now (amber, tooltip naming
@@ -692,7 +694,7 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     odds are exactly the attacker's own roll's (`defendOutcome`, probe part 46 checks every case); the list is
     `visibleTargets` less the dead, animals and vehicles and other modules' actor types, names by `tokenName` only (a
     hidden name stays "Unknown creature" in the card and its flags; a GM's card uses `cardName`, the name only when every
-    player's nameplate shows it); Another attack's ranged line is WIS for an NPC, the DEX rule being characters' only; it starts on the one target, the attacker last faced,
+    player's nameplate shows it); Another attack's ranged line rolls what a ranged weapon does (DEX under the Homebrew rule, NPCs' too); it starts on the one target, the attacker last faced,
     the nearest hostile, then a foe in a started combat; each attacker's attacks are built when it is chosen (its equipped
     weapons, Improvised for a character, Another attack); the flags keep the base damage, `rollDamage` adds a crit,
     ideal or Damage once; a 1e crit only on a hit; the weapon buttons are refused on a forged card (the author must own
@@ -705,6 +707,10 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     the Hireling's and Expert's Punch ship ticked, and Create NPC's punch; a monster's or mercenary's Weapon and the
     giant's Boulder not; a world copy of a bestiary actor made before reads the bestiary's by its item id, on every client
     (an NPC Create NPC made before, a person, companion, hireling or expert, keeps its punch's blank box); a power attack, a character's choice, still breaks one.
+- A Knave 1e natural 20 that misses (user, 2026-12-20, the recommended answer taken): p5 never says a natural 20 always
+  hits, so it must still beat the AC; one that misses every target is no critical hit, and the Attack card says only
+  "A natural 20." (`rolls.js` `attackWith` `critMissed`, `KNAVERY.Roll.Natural20Miss`), as the Defend card already gives a
+  1e crit only on a hit. With no target it reads as a hit, as the damage does.
 
 
 ## Foundry v14 gotchas met so far

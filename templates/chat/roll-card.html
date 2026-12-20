@@ -47,6 +47,7 @@
   {{#if maneuver}}<p class="card-note maneuver" data-tooltip="KNAVERY.Roll.FreeManeuverTip"><i class="fas fa-person-running"></i> {{localize "KNAVERY.Roll.FreeManeuver"}}</p>{{/if}}
   {{#if power}}<p class="card-note power"><i class="fas fa-hammer"></i> {{localize "KNAVERY.Roll.PowerAttackUsed"}}</p>{{/if}}
   {{#if crit}}<p class="card-note crit"><i class="fas fa-star"></i> {{localize "KNAVERY.Roll.Natural20"}}</p>{{/if}}
+  {{#if critMissed}}<p class="card-note kn-natural-miss"><i class="fas fa-dice-d20"></i> {{localize "KNAVERY.Roll.Natural20Miss"}}</p>{{/if}}
   {{#if fumble}}<p class="card-note fumble"><i class="fas fa-heart-crack"></i> {{localize "KNAVERY.Roll.Natural1"}}</p>{{/if}}
   {{#if weaponWorn}}<p class="card-note broke"><i class="fas fa-shield-halved"></i> {{weaponWorn}}</p>{{/if}}
   {{#if broke}}<p class="card-note broke"><i class="fas fa-link-slash"></i> {{localize "KNAVERY.Roll.WeaponBroken"}}</p>{{/if}}

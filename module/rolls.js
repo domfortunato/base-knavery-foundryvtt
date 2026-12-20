@@ -30,7 +30,7 @@ export const normalizeDice = (formula) => String(formula ?? "").trim().replace(/
 
 /** Double every die count in a formula (power attacks). */
 export const doubleDice = (formula) => normalizeDice(formula).replace(/(\d+)d(\d+)/g, (_, n, f) => `${Number(n) * 2}d${f}`);
-/** One more die of the weapon's type (a Knave 1e critical hit, p4): "d8" -> "2d8", "2d6+1" -> "3d6+1". */
+/** One more die of the weapon's type (a Knave 1e critical hit, p5): "d8" -> "2d8", "2d6+1" -> "3d6+1". */
 export const addDie = (formula) => normalizeDice(formula).replace(/(\d+)d(\d+)/, (_, n, f) => `${Number(n) + 1}d${f}`);
 
 const advantageMode = () => rule("advantage-mode");
@@ -495,8 +495,11 @@ const attackWith = async (actor, weapon, choice, { reason = "" } = {}) => {
   }));
   const anyHit = targets.length ? targets.some((t) => t.hit) : true;
   const fumble = natural === 1;
-  // Knave 1e (p5): a natural 20 adds a die and wears the target's armor; no free maneuver at 21+.
-  const crit = quality && natural === 20;
+  // Knave 1e (p5): a natural 20 adds a die and wears the target's armor; no free maneuver at 21+. P5 never says a
+  // natural 20 always hits: here it must still beat the AC, and one that misses every target is no critical hit, its
+  // card saying only "A natural 20." (user, 2026-12-20). With no target it reads as a hit, as the damage does.
+  const crit = quality && natural === 20 && anyHit;
+  const critMissed = quality && natural === 20 && !anyHit;
   // Knave 1e (p5): the ideal weapon for the foe adds a damage die too, at the GM's word (the window's tick).
   const ideal = quality && !!choice.ideal;
   const maneuver = !quality && roll.total >= MANEUVER_THRESHOLD;
@@ -545,6 +548,7 @@ const attackWith = async (actor, weapon, choice, { reason = "" } = {}) => {
     maneuver,
     fumble,
     crit,
+    critMissed,
     weaponWorn: worn ? F(worn.destroyed ? "KNAVERY.Quality.Destroyed" : "KNAVERY.Quality.Worn", { name: weapon.name, value: worn.value, max: worn.max }) : "",
     broke: breaks,
     ammoLine,
