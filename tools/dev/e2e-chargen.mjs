@@ -9212,7 +9212,7 @@ await withSettings(gm, async () => {
         } : null;
         out.ids = { oldClaw: oldClaw.id };
         if (!helpers) return out;
-        // Create NPC's person, with the punch every person, companion and hireling it makes carries.
+        // Create NPC's person, with the punch it gives a person, a companion and the hireling lines that fight with one.
         const person = await game.knavery.createNpc({ kind: "person", name: "Probe Natural Person" });
         if (person) keep.actors.push(person.id);
         const punch = person?.items.find((i) => i.type === "weapon" && i.system.damage === "d2");

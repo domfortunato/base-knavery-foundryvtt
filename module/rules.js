@@ -38,7 +38,7 @@ export const startingKit = () => rule("starting-kit");
 export const usesWounds = () => deathRule() !== "knave1e";
 /** Whether a new character has careers (Knave 2e) or 1e's background and rolled gear. */
 export const usesCareers = () => startingKit() !== "knave1e";
-/** Knave 1e attacks (p4): quality and wear, a natural 20's extra die; no power attack or 21+ maneuver. */
+/** Knave 1e attacks (p5): quality and wear, a natural 20's extra die; no power attack or 21+ maneuver. */
 export const usesQuality = () => rule("attack-rule") === "knave1e";
 /** Knave 1e's copper price list, henchmen and daily wages (p3), or Knave 2e's. */
 export const usesPrices1e = () => rule("price-list") === "knave1e";

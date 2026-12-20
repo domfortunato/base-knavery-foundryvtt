@@ -704,7 +704,7 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     too, its owner's to change like its damage; the bestiary's Bite, Claw, Touch, Sting, Pseudopod, Life drain, Fist and
     the Hireling's and Expert's Punch ship ticked, and Create NPC's punch; a monster's or mercenary's Weapon and the
     giant's Boulder not; a world copy of a bestiary actor made before reads the bestiary's by its item id, on every client
-    (a Create NPC person made before keeps its blank box); a power attack, a character's choice, still breaks one.
+    (an NPC Create NPC made before, a person, companion, hireling or expert, keeps its punch's blank box); a power attack, a character's choice, still breaks one.
 
 
 ## Foundry v14 gotchas met so far

@@ -495,7 +495,7 @@ const attackWith = async (actor, weapon, choice, { reason = "" } = {}) => {
   }));
   const anyHit = targets.length ? targets.some((t) => t.hit) : true;
   const fumble = natural === 1;
-  // Knave 1e (p4): a natural 20 adds a die and wears the target's armor; no free maneuver at 21+.
+  // Knave 1e (p5): a natural 20 adds a die and wears the target's armor; no free maneuver at 21+.
   const crit = quality && natural === 20;
   // Knave 1e (p5): the ideal weapon for the foe adds a damage die too, at the GM's word (the window's tick).
   const ideal = quality && !!choice.ideal;

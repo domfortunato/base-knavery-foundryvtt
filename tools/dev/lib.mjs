@@ -45,9 +45,12 @@ export const SHOTS = process.env.MB_SHOTS ?? path.resolve("tools/dev/out");
 export async function withSettings(page, fn) {
   const NS = "base-knavery";
   const snapshot = await page.evaluate((ns) => {
+    // What the duty GM's login stores in the background (natural.js stampNaturalAttacks): never a probe's to restore, or
+    // a snapshot taken before the stamp lands would write it back empty.
+    const SYSTEM_KEPT = new Set([`${ns}.natural-attacks`]);
     const out = {};
     for (const [key, cfg] of game.settings.settings) {
-      if (!key.startsWith(`${ns}.`) || cfg.scope === "client") continue;
+      if (!key.startsWith(`${ns}.`) || cfg.scope === "client" || SYSTEM_KEPT.has(key)) continue;
       try { out[key.slice(ns.length + 1)] = game.settings.get(ns, key.slice(ns.length + 1)); } catch { /* unreadable */ }
     }
     return out;
