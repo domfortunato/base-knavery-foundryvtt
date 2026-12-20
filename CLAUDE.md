@@ -693,6 +693,10 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   open at once, and a `<label for>` resolves to the first matching id in the page.
 - Notifications with names: pass the key and `{format: {...}}`, so core escapes the values.
 - `system.json` `gmOnlyFields` makes the server refuse a player's write (gmNotes).
+- An unlinked token's actor is built lazily (v14), during a preparation, after a page loads: core keeps the token's
+  `_priorOverrides` from before, without the actor's token changes, so the first change after it compared with nothing
+  and skipped the redraw (a hireling token's burnt-out torch stayed lit on a reloaded page, 2026-12-20).
+  `KnaveryTokenDocument._onDeltaMaterialized` sets it to the overrides just built.
 - `FilePathField({categories: []})` throws in init; use `type: String` with
   `filePicker: "folder"`.
 - On 14.368 to 14.370 core hands every document made without `ownership` the same initial object, so an

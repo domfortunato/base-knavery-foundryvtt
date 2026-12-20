@@ -142,6 +142,18 @@ export class KnaveryTokenDocument extends foundry.documents.TokenDocument {
     if (phase === "final") layCarriedLight(this);
   }
 
+  /**
+   * An unlinked token's actor is built lazily (a page loaded again), during a preparation: core keeps `_priorOverrides`
+   * from before it, with none of the actor's token changes, so the first change after it was compared with nothing and
+   * its redraw skipped (a hireling token's burnt-out torch stayed lit on that page; probe part 45). What is drawn is the
+   * state just built, so that is the prior one, as core leaves it after any related update (token.mjs _onRelatedUpdate).
+   * @inheritDoc
+   */
+  _onDeltaMaterialized() {
+    super._onDeltaMaterialized();
+    if (!this.actorLink) this._priorOverrides = this.overrides;
+  }
+
   /** Prepare again and redraw what changed, as core does after its actor changes (the setting turned on or off). */
   refreshCarriedLight() {
     if (this.actor) this._onRelatedUpdate({}, {});
