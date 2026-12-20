@@ -85,6 +85,12 @@ export const dexRanged = () => !dexAc() && setting("dex-ranged", false) === true
 /** Weapons carry the GM's To hit and Damage modifiers (homebrew.js weaponMod). */
 export const weaponMods = () => setting("weapon-mods", false) === true;
 /**
+ * Players roll to defend (defend.js; user, 2026-12-20): a Defend button under Attack on characters' rails. Both books
+ * let the player roll in place of the attacker (Knave 1e p4, Knave 2e p7), so it sits in Rules as Written under
+ * Combat, off by default and outside RULES_PRESETS: currentRules() never reads it, and the Rules choice leaves it be.
+ */
+export const defendRolls = () => setting("defend-roll", false) === true;
+/**
  * Whether different small gear may be put in one slot (Knave 2e p6, small items that fit in one hand; user,
  * 2026-12-13): in a world that does not play Knave 1e, whose p4 bundles only identical items (the Per slot box). A
  * shared slot made before a switch to 1e still counts as one slot and can still be split.

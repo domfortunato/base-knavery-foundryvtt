@@ -9,6 +9,10 @@
 - Lit torches, candles and lanterns light their carrier's tokens at any time of day: a torch 40 feet, a candle or lantern 20 (a switch in Configure General).
 - A torch, candle or lantern given away, dragged to another sheet or packed on an animal arrives unlit.
 - The hazard die's burn also puts out torches lit on a party member's own token, such as a hireling opened from its token.
+- Players roll to defend: a switch in Configure Rules as Written, off by default.
+- With it on, a blue shield under Attack on a character's rail: pick the attacker and its attack, roll d20 + armor, beat 10 + its bonus and it misses.
+- A hit's damage rolls on the defend card, with Apply aimed at the knave, or later with Roll its damage.
+- Defend rolls' natural 1s and 20s follow the edition: Knave 1e's crits and weapon wear; under Knave 2e a house rule breaks the attacker's weapon and gives it the free maneuver.
 
 ## 1.0.0
 

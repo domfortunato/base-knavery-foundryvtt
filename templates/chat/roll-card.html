@@ -1,5 +1,5 @@
-{{!-- One card for every roll kind: check, attack, damage, spell, hazard; and an item posted to chat (item).
-      Buttons are bound in damage.js#bindRollCard. --}}
+{{!-- One card for every roll kind: check, attack, defend, damage, spell, hazard; and an item posted to chat (item).
+      Buttons are bound in damage.js#bindRollCard (a defend card's own in defend.js#bindDefendCard). --}}
 <div class="knavery-roll-card kind-{{kind}}">
   <header class="card-title">
     <h3>{{title}}</h3>
@@ -54,6 +54,31 @@
   {{#if canRollDamage}}
   <button type="button" class="kn-roll-damage" data-kn-roll-damage data-weapon="{{weaponUuid}}" data-actor="{{actorUuid}}" data-formula="{{weaponDamage}}" data-label="{{weaponName}}"
     data-power="{{powerFlag}}" data-crit="{{critFlag}}" data-ideal="{{idealFlag}}" data-targets='{{applyTargets}}'><i class="fas fa-dice-d6"></i> {{localize "KNAVERY.Roll.RollDamage"}}</button>
+  {{/if}}
+  {{/if}}
+
+  {{#if (eq kind "defend")}}
+  {{!-- A defend roll (module/defend.js; user, 2026-12-20): beat 10 + the attacker's bonus and its attack misses.
+        Wear armor is damage.js's; the weapon buttons and Roll its damage are defend.js#bindDefendCard's. --}}
+  <div class="card-result {{#if success}}success{{else}}failure{{/if}}" data-tooltip-text="{{resultTip}}">
+    {{resultLabel}} <span class="card-target">({{localize "KNAVERY.DefendRoll.BeatShort" target=beat}})</span>
+  </div>
+  {{#if crit}}
+  <p class="card-note crit"><i class="fas fa-star"></i> {{localize "KNAVERY.DefendRoll.Crit"}}</p>
+  <div class="kn-defend-wear"><button type="button" class="kn-wear-armor" data-kn-wear="{{defenderUuid}}" data-tooltip="KNAVERY.DefendRoll.WearArmorHint"><i class="fas fa-shield-halved"></i> {{localize "KNAVERY.Quality.WearButton"}}</button></div>
+  {{/if}}
+  {{#if wear}}
+  <p class="card-note kn-defend-weapon-note" data-tooltip="KNAVERY.DefendRoll.WeaponWearTip"><i class="fas fa-shield-halved"></i> {{localize "KNAVERY.DefendRoll.WeaponWear"}}</p>
+  <div class="kn-defend-weapon"><button type="button" data-kn-wear-weapon="{{weaponUuid}}" data-tooltip="KNAVERY.DefendRoll.WeaponHint"><i class="fas fa-shield-halved"></i> <span class="kn-defend-weapon-label">{{localize "KNAVERY.DefendRoll.WearWeapon"}}</span></button></div>
+  {{/if}}
+  {{#if breaks}}
+  <p class="card-note kn-defend-weapon-note" data-tooltip="KNAVERY.DefendRoll.WeaponBreaksTip"><i class="fas fa-link-slash"></i> {{localize "KNAVERY.DefendRoll.WeaponBreaks"}}</p>
+  <div class="kn-defend-weapon"><button type="button" data-kn-break-weapon="{{weaponUuid}}" data-tooltip="KNAVERY.DefendRoll.WeaponHint"><i class="fas fa-link-slash"></i> <span class="kn-defend-weapon-label">{{localize "KNAVERY.DefendRoll.BreakWeapon"}}</span></button></div>
+  {{/if}}
+  {{#if natural20}}<p class="card-note kn-defend-natural"><i class="fas fa-dice-d20"></i> {{localize "KNAVERY.DefendRoll.Natural20"}}</p>{{/if}}
+  {{#if maneuver}}<p class="card-note maneuver kn-defend-maneuver" data-tooltip="KNAVERY.DefendRoll.ManeuverTip"><i class="fas fa-person-running"></i> {{localize "KNAVERY.DefendRoll.Maneuver"}}</p>{{/if}}
+  {{#if canRollDamage}}
+  <div class="card-apply kn-defend-roll"><button type="button" class="kn-roll-damage" data-kn-defend-damage><i class="fas fa-dice-d6"></i> {{localize "KNAVERY.DefendRoll.RollDamage"}}</button></div>
   {{/if}}
   {{/if}}
 

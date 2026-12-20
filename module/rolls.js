@@ -107,28 +107,9 @@ export const promptEdge = async ({
     render: (_event, dialog) => {
       const form = dialog.element.querySelector("form") ?? dialog.element;
       // Each edge says what it does to the roll, by the GM's paradigm.
-      const tips = mode === "2d20"
-        ? { disadvantage: "KNAVERY.Roll.TipDis2d20", normal: "KNAVERY.Roll.TipStraight", advantage: "KNAVERY.Roll.TipAdv2d20" }
-        : { disadvantage: "KNAVERY.Roll.TipDisRaw", normal: "KNAVERY.Roll.TipStraight", advantage: "KNAVERY.Roll.TipAdvRaw" };
-      for (const [action, key] of Object.entries(tips)) {
-        const button = dialog.element.querySelector(`footer button[data-action="${action}"]`);
-        if (button) button.dataset.tooltip = F(key, { n: ADVANTAGE_BONUS });
-      }
-      // "Hide other player characters" takes them out of the Target list.
-      const select = form.querySelector('select[name="target"]');
-      const hidePcs = form.querySelector('input[name="hidePcs"]');
-      if (select && hidePcs) {
-        const syncPcs = () => {
-          for (const o of select.options) {
-            if (!o.dataset.pc) continue;
-            o.hidden = hidePcs.checked;
-            o.disabled = hidePcs.checked;
-          }
-          if (select.selectedOptions[0]?.disabled) select.value = "";
-        };
-        hidePcs.addEventListener("change", syncPcs);
-        syncPcs();
-      }
+      edgeTips(dialog.element, mode);
+      // "Hide other player characters" takes them out of the Target list; a hidden choice falls back to No target.
+      bindHidePcs(form.querySelector('select[name="target"]'), form.querySelector('input[name="hidePcs"]'), "");
       // The Attack window: Power attack shows only while a melee attack is chosen; a "Melee or ranged" weapon's pair
       // shows while it is chosen, starting on the way last used with it.
       const modeBox = form.querySelector(".kn-attack-mode");
@@ -158,19 +139,55 @@ export const promptEdge = async ({
       form.querySelectorAll('input[name="attackMode"]').forEach((r) => r.addEventListener("change", () => sync(false)));
       sync(true);
     },
-    // Only Normal is a submit button: Enter in the Modifier or Difficulty field
-    // submits through the first submit button in the form, so the edges are
-    // plain buttons (DialogV2 still runs their callbacks on click).
-    buttons: (lockEdge
-      ? [{ action: lockEdge, label: `KNAVERY.Roll.${{ advantage: "WithAdvantage", disadvantage: "WithDisadvantage" }[lockEdge] ?? "Straight"}`,
-        icon: { advantage: "fas fa-angles-up", disadvantage: "fas fa-angles-down" }[lockEdge] ?? "fas fa-dice-d20", default: true, callback: read(lockEdge) }]
-      : [
-        { action: "disadvantage", type: "button", label: "KNAVERY.Roll.WithDisadvantage", icon: "fas fa-angles-down", callback: read("disadvantage") },
-        { action: "normal", label: "KNAVERY.Roll.Straight", icon: "fas fa-dice-d20", default: true, callback: read("normal") },
-        { action: "advantage", type: "button", label: "KNAVERY.Roll.WithAdvantage", icon: "fas fa-angles-up", callback: read("advantage") },
-      ]),
+    buttons: edgeButtons(read, lockEdge),
     rejectClose: false,
   });
+};
+
+/**
+ * The three edge buttons, Disadvantage / Straight Roll / Advantage, each calling `read(edge)`'s callback; with
+ * `lockEdge` (a GM's request) only that one. Only Straight Roll is a submit button: Enter in the Modifier or
+ * Difficulty field submits through the first submit button in the form, so the edges are plain buttons (DialogV2
+ * still runs their callbacks on click). Shared by the edge prompt and the Defend window (defend.js).
+ */
+export const edgeButtons = (read, lockEdge = null) => (lockEdge
+  ? [{ action: lockEdge, label: `KNAVERY.Roll.${{ advantage: "WithAdvantage", disadvantage: "WithDisadvantage" }[lockEdge] ?? "Straight"}`,
+    icon: { advantage: "fas fa-angles-up", disadvantage: "fas fa-angles-down" }[lockEdge] ?? "fas fa-dice-d20", default: true, callback: read(lockEdge) }]
+  : [
+    { action: "disadvantage", type: "button", label: "KNAVERY.Roll.WithDisadvantage", icon: "fas fa-angles-down", callback: read("disadvantage") },
+    { action: "normal", label: "KNAVERY.Roll.Straight", icon: "fas fa-dice-d20", default: true, callback: read("normal") },
+    { action: "advantage", type: "button", label: "KNAVERY.Roll.WithAdvantage", icon: "fas fa-angles-up", callback: read("advantage") },
+  ]);
+
+/** Each edge button's tooltip says what it does to the roll, by the GM's paradigm (±5, or two d20s). */
+export const edgeTips = (root, mode = advantageMode()) => {
+  const tips = mode === "2d20"
+    ? { disadvantage: "KNAVERY.Roll.TipDis2d20", normal: "KNAVERY.Roll.TipStraight", advantage: "KNAVERY.Roll.TipAdv2d20" }
+    : { disadvantage: "KNAVERY.Roll.TipDisRaw", normal: "KNAVERY.Roll.TipStraight", advantage: "KNAVERY.Roll.TipAdvRaw" };
+  for (const [action, key] of Object.entries(tips)) {
+    const button = root?.querySelector(`footer button[data-action="${action}"]`);
+    if (button) button.dataset.tooltip = F(key, { n: ADVANTAGE_BONUS });
+  }
+};
+
+/**
+ * "Hide other player characters": while `box` is ticked the `select`'s player characters (options marked data-pc) are
+ * hidden and disabled. A chosen one that gets hidden falls back to `fallback`: a value, or a function returning one
+ * (the Attack window's "No target" is ""; the Defend window, which has no empty choice, picks its own).
+ */
+export const bindHidePcs = (select, box, fallback = "") => {
+  if (!select || !box) return null;
+  const sync = () => {
+    for (const o of select.options) {
+      if (!o.dataset.pc) continue;
+      o.hidden = box.checked;
+      o.disabled = box.checked;
+    }
+    if (select.selectedOptions[0]?.disabled) select.value = typeof fallback === "function" ? fallback(select) : fallback;
+  };
+  box.addEventListener("change", sync);
+  sync();
+  return sync;
 };
 
 /** Build the d20 formula for a bonus, an edge and a situational modifier. */
@@ -192,15 +209,16 @@ export const d20Formula = (bonus, edge, modifier = 0) => {
   return parts.join(" + ").replace(/\+ -/g, "- ");
 };
 
-const naturalOf = (roll) => roll.dice[0]?.total ?? null;
+/** The kept d20's face: under 2d20kh or kl, the die kept (core's DiceTerm total counts only the active results). */
+export const naturalOf = (roll) => roll.dice[0]?.total ?? null;
 
-const edgeLabel = (edge) => (edge === "normal" ? "" : L(`KNAVERY.Roll.${edge === "advantage" ? "Advantage" : "Disadvantage"}`));
+export const edgeLabel = (edge) => (edge === "normal" ? "" : L(`KNAVERY.Roll.${edge === "advantage" ? "Advantage" : "Disadvantage"}`));
 
 // Direct damage is Knave 2e's; under Knave 1e's death rule there is none (rules.js).
-const renderCard = (data) =>
+export const renderCard = (data) =>
   foundry.applications.handlebars.renderTemplate(`${SYS_PATH}/templates/chat/roll-card.html`, { directDamage: usesWounds(), ...data });
 
-const speakerFor = (actor) => (actor?.token
+export const speakerFor = (actor) => (actor?.token
   ? ChatMessage.getSpeaker({ token: actor.token })
   : ChatMessage.getSpeaker({ actor }));
 
@@ -217,7 +235,7 @@ export const currentMessageMode = () => {
 /** Is `formula` a dice formula Foundry can roll? */
 export const isRollable = (formula) => !!formula && foundry.dice.Roll.validate(String(formula));
 
-const postRolls = async (actor, rolls, content, flags = {}) => ChatMessage.create({
+export const postRolls = async (actor, rolls, content, flags = {}) => ChatMessage.create({
   speaker: speakerFor(actor),
   rolls,
   content,
@@ -291,7 +309,7 @@ export const rollSave = (actor, save, opts = {}) =>
  * Display Name keeps it from this user, or a secret one they don't own, reads "Unknown
  * creature" (review #2: the Target list must not tell players what the GM hid).
  */
-const tokenName = (t) => {
+export const tokenName = (t) => {
   if (game.user.isGM) return t.document.name;
   const M = CONST.TOKEN_DISPLAY_MODES;
   const owner = t.isOwner;
@@ -311,14 +329,14 @@ const currentTargets = () => [...game.user.targets].map(targetInfo);
  * The Attack window's Target list: tokens on the viewed scene this user can
  * see, nearest the attacker first, never the attacker's own. Players never
  * get hidden tokens; a second token of one name is numbered. AC is not shown.
- * Null when no scene is on the canvas.
+ * Null when no scene is on the canvas. `keep` leaves tokens out before the numbering (the Defend window's attackers).
  */
-const visibleTargets = (actor) => {
+export const visibleTargets = (actor, keep = null) => {
   if (!canvas?.ready || !canvas.tokens) return null;
   const own = actor?.getActiveTokens?.() ?? [];
   const from = own[0] ?? null;
   const tokens = canvas.tokens.placeables.filter((t) => t.actor && t.visible && !own.includes(t)
-    && (game.user.isGM || !t.document.hidden));
+    && (game.user.isGM || !t.document.hidden) && (!keep || keep(t)));
   const away = (t) => (from ? Math.hypot(t.center.x - from.center.x, t.center.y - from.center.y) : 0);
   tokens.sort((a, b) => away(a) - away(b) || tokenName(a).localeCompare(tokenName(b), game.i18n.lang));
   const seen = new Map();
@@ -374,7 +392,7 @@ export const attackModeOf = (weapon, chosen = null) => {
 };
 
 /** The ability an attack in `mode` rolls (the improvised attack is a plain object: STR). */
-const abilityFor = (w, mode) => (typeof w.attackAbilityFor === "function" ? w.attackAbilityFor(mode) : w.attackAbility);
+export const abilityFor = (w, mode) => (typeof w.attackAbilityFor === "function" ? w.attackAbilityFor(mode) : w.attackAbility);
 
 /** The way a "Melee or ranged" weapon was last used, per weapon, for this browser session (the pair starts on it). */
 const lastMode = new Map();
@@ -414,7 +432,7 @@ const attackAmmo = (actor, w) => {
  * a rock, a chair leg. d4 with STR, no item and no slot, so nothing breaks.
  */
 export const IMPROVISED_ID = "improvised";
-const improvisedWeapon = () => ({
+export const improvisedWeapon = () => ({
   id: IMPROVISED_ID, name: L("KNAVERY.Improvised"), uuid: null, isOwner: false, attackAbility: "STR",
   system: { damage: "d4", attackType: "melee", broken: false, range: "" },
 });

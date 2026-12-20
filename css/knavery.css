@@ -125,6 +125,7 @@
     /* Full HP in the accent teal, matching Die of Fate's glow (user, 2026-11-14). */
     --kn-hp-fill: rgba(18, 163, 180, 0.45);
     --kn-attack: #b3261e;             /* the Attack button's splat */
+    --kn-defend: #1f5f99;             /* the rail's Defend shield: steel blue, Attack's cool opposite (user, 2026-12-20) */
     --kn-hp-fill-low: rgba(184, 134, 11, 0.5);   /* HP below max: --kn-gold, see-through */
     --kn-wound-fill: rgba(198, 40, 40, 0.45);
     --kn-xp-fill: rgba(18, 163, 180, 0.35);
@@ -180,6 +181,7 @@
     --kn-ok-wash: rgba(79, 208, 138, 0.22);
     --kn-hp-fill: rgba(53, 200, 218, 0.4);
     --kn-attack: #c0392b;
+    --kn-defend: #6fb0ea;
     --kn-hp-fill-low: rgba(217, 169, 58, 0.5);
     --kn-wound-fill: rgba(255, 107, 107, 0.4);
     --kn-xp-fill: rgba(53, 200, 218, 0.4);
@@ -4645,6 +4647,10 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery.knavery-railed > .window-content > nav.knavery-tab-rail .knavery-rail-divider { display: block; height: 1px; margin: 2px 4px; background: var(--kn-rule-strong); }
 .knavery.knavery-railed > .window-content > nav.knavery-tab-rail button.knavery-rail-attack i { color: var(--kn-peril); }
 .knavery.knavery-railed > .window-content > nav.knavery-tab-rail button.knavery-rail-attack:disabled { opacity: 0.4; cursor: default; }
+/* The rail's Defend (user, 2026-12-20): the shield right under Attack, in steel blue, told apart from the red by
+   colour-blind players too. */
+.knavery.knavery-railed > .window-content > nav.knavery-tab-rail button.knavery-rail-defend i { color: var(--kn-defend); }
+.knavery.knavery-railed > .window-content > nav.knavery-tab-rail button.knavery-rail-defend:disabled { opacity: 0.4; cursor: default; }
 /* A lit torch, candle or lantern carried (2026-12-12): the flame glows, and flickers unless motion is reduced. */
 .knavery.knavery-railed > .window-content > nav.knavery-tab-rail button.knavery-rail-light i {
     color: var(--kn-amber); text-shadow: 0 0 4px var(--kn-amber), 0 0 10px var(--kn-amber);
@@ -5308,3 +5314,37 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 @media (prefers-reduced-motion: reduce) {
     .knavery > .kn-more { animation: none; }
 }
+
+/* ---- Defend rolls (defend.js, user 2026-12-20) ------------------------------ */
+/* The Defend window: the hidden parts (Not on the map, Another attack's damage, the Melee or ranged pair) stay hidden
+   whatever display a fieldset or form group is given elsewhere. */
+.knavery-defend-prompt [hidden] { display: none !important; }
+.knavery-defend-prompt .kn-defend-you { margin: 0 0 6px; font-weight: bold; }
+.knavery-defend-prompt .kn-defend-you i { color: var(--kn-defend); margin-right: 4px; }
+.knavery-defend-prompt .kn-defend-attacker .form-fields { flex: 1 1 auto; width: auto; }
+.knavery-defend-prompt .kn-defend-attacker select { width: 100%; }
+.knavery-defend-prompt .kn-defend-manual {
+    display: flex; flex-direction: column; gap: 4px; margin: 0 0 6px; padding: 4px 8px 6px;
+    border: 1px solid var(--kn-rule); border-radius: 4px;
+}
+.knavery-defend-prompt .kn-defend-manual legend { padding: 0 4px; font-weight: bold; }
+.knavery-defend-prompt .kn-defend-manual input[type="number"] { width: 70px; text-align: center; }
+.knavery-defend-prompt .kn-defend-attack-list { display: flex; flex-direction: column; gap: 4px; }
+.knavery-defend-prompt .kn-defend-other-row strong { font-style: italic; }
+.knavery-defend-prompt .form-group { flex-wrap: wrap; column-gap: 8px; }
+.knavery-defend-prompt .form-group > p.hint { flex: 0 0 100%; margin: 0; }
+/* "Beat 12 and the attack misses": the number that matters, marked in Defend's steel blue. */
+.knavery-defend-prompt .kn-defend-beat {
+    margin: 4px 0 6px; padding: 2px 8px; font-weight: bold; font-size: 15px;
+    border-left: 3px solid var(--kn-defend); background: var(--kn-wash);
+}
+.knavery-defend-prompt .kn-defend-edge-hint { margin: 4px 0 0; }
+/* The Defend card's buttons sit on their own line at their own size, not as core's full-width chat buttons
+   (the attack card's Wear armor is styled inside its target list only). */
+.knavery-roll-card.kind-defend .kn-defend-wear,
+.knavery-roll-card.kind-defend .kn-defend-weapon { display: flex; align-items: center; gap: 6px; margin: 2px 0 4px; }
+.knavery-roll-card.kind-defend .kn-wear-armor,
+.knavery-roll-card.kind-defend .kn-defend-weapon button { flex: 0 0 auto; width: auto; line-height: 1.4; padding: 0 6px; font-size: 12px; }
+.knavery-roll-card.kind-defend .kn-wear-done,
+.knavery-roll-card.kind-defend .kn-defend-done { color: var(--kn-muted); font-size: 12px; }
+.knavery-roll-card.kind-defend .card-note.kn-defend-weapon-note { color: var(--kn-chat-accent); font-weight: bold; }

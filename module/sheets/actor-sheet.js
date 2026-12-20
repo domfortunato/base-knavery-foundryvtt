@@ -14,7 +14,7 @@ import { canShareSlot, sharedSlotOf, slotGroups, slotsForItem } from "../documen
 import { levelLadder } from "../data-models.js";
 import { mayEditAbilities, mayEditCareers, mayEditLevelXp, mayEditTransport, mayUseCharGen } from "../edit-gates.js";
 import { KNAVE_PAGE_TRAITS, traitShown } from "../settings.js";
-import { abilityHint, dexRanged, healingRule, sharesSmallItems, usesCareers, usesWounds } from "../rules.js";
+import { abilityHint, defendRolls, dexRanged, healingRule, sharesSmallItems, usesCareers, usesQuality, usesWounds } from "../rules.js";
 import { canRepair, repairAny, repairCost, repairsByQuality } from "../quality.js";
 import { canSell, sellItem } from "../treasure.js";
 import {
@@ -30,6 +30,7 @@ import { abilityBudget, hpRuleHint, openLevelUp, rollHpForLevel } from "../level
 import { canOfferItem, offerFromDrop, promptOfferTarget } from "../item-offer.js";
 import { openMarketplace, playerMarketClosed } from "../marketplace.js";
 import { printActorSheet } from "../print.js";
+import { openDefend } from "../defend.js";
 import { placeRail, placeRailSoon } from "./tab-rail.js";
 import { weaponMod } from "../homebrew.js";
 import { enrichForSheet } from "../clean-html.js";
@@ -168,7 +169,7 @@ const ownerRoll = (fn) => function (event, target) {
   return fn.call(this, event, target);
 };
 /** The roll buttons that stay live on a sheet its owner cannot edit (a locked one), but not for a reader. */
-const ROLL_ACTIONS = new Set(["attack", "dieOfFate", "rollAbility", "rollMorale"]);
+const ROLL_ACTIONS = new Set(["attack", "defend", "dieOfFate", "rollAbility", "rollMorale"]);
 
 /** Guard: Char Gen Mode must be allowed for this user. */
 const mayRandomize = (fn) => function (event, target) {
@@ -230,6 +231,8 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
       rollAbility: ownerRoll(KnaveryActorSheet.#onRollAbility),
       rollMorale: ownerRoll(KnaveryActorSheet.#onRollMorale),
       attack: ownerRoll(KnaveryActorSheet.#onAttack),
+      // The rail's Defend (defend.js; user, 2026-12-20): a character's owner or the GM, while the GM's switch is on.
+      defend: ownerRoll(KnaveryActorSheet.#onDefend),
       rollWeaponDamage: ownerRoll(KnaveryActorSheet.#onRollWeaponDamage),
       castSpell: owned(KnaveryActorSheet.#onCastSpell),
       dieOfFate: ownerRoll(KnaveryActorSheet.#onDieOfFate),
@@ -691,6 +694,9 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
       showLevelUp,
       // The Attack button's line: ranged rolls WIS, or DEX under the Homebrew rule.
       attackTip: dexRanged() ? "KNAVERY.AttackTipDex" : "KNAVERY.AttackTip",
+      // Defend under Attack on a character's rail while the GM's switch is on; its line follows the attack rule.
+      defendRoll: isChar && defendRolls(),
+      defendTip: L(usesQuality() ? "KNAVERY.DefendTip1e" : "KNAVERY.DefendTip"),
       hpLow: s.hp.value < s.hp.max,
       // An animal's or vehicle's blank HP (0 of 0, until the GM sets them) is not peril: nothing can hurt it yet.
       hpPeril: s.hp.value <= 0 && !(carrier && !(s.hp.max > 0)),
@@ -1095,6 +1101,12 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
     if (!id) return openAttack(this.actor);
     const item = this.actor.items.get(id);
     if (item) await rollAttack(this.actor, item);
+  }
+
+  /** The rail's Defend: the attacker and its attack, then the edge (defend.js). Characters only. */
+  static async #onDefend() {
+    if (!this.actor.isOwner || this.actor.type !== "character") return;
+    await openDefend(this.actor);
   }
 
   static async #onRollWeaponDamage(_event, target) {

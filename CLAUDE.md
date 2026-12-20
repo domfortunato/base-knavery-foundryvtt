@@ -118,6 +118,13 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   - `rolls.js`: the edge prompt, checks, attacks, spells, dice; an item's chat card (`postItemCard`, 1.0.0)
     and the Inventory row's tags it shares (`itemTags`)
   - `damage.js`: chat-card buttons and the GM relay
+  - `defend.js` (2026-12-20): defend rolls behind `defend-roll` (`rules.js` `defendRolls`). The rail's Defend
+    (`data-action` `defend`, under Attack, characters only) opens `openDefend` (`game.knavery.rollDefend`, a preset with
+    `edge` skips the window): `templates/dialog/defend-prompt.html`, the attacker (`visibleTargets` with a filter, or
+    Not on the map) and its attacks (`attacksOf`), the live "Beat" line; the card is `roll-card.html` kind `defend`
+    (flag `defend`), its Roll its damage and weapon buttons bound by `bindDefendCard`. `defendBonus`, `defendOutcome`
+    (beat, success, the attacker's mirrored total, maneuver). It shares `rolls.js` `edgeButtons`, `edgeTips` and
+    `bindHidePcs` (a fallback for a hidden choice) with the Attack window.
   - `item-offer.js`, `marketplace.js`, `character-generator.js`, `level-up.js`. `createCharacter` stamps
     `flags.base-knavery.builtFor` ("1e"/"2e", `buildEdition`: the world's edition, else in a mixed world careers →
     2e); the character sheet's footer shows "1e sheet"/"2e sheet" from it (`sheetEdition`), nothing when unflagged.
@@ -647,6 +654,28 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     left to the GM (the Guide: Prototype Token Overrides for tokens placed from then on, Vision in Token Config for those
     already placed); torches flicker (core's torch), candles gently (flame), lanterns hold steady, warm colours. Not
     built: lantern shutters, candles blown out at a run, the dark's penalties.
+- Defend rolls (user, 2026-12-20): the player rolls when their knave is attacked, in place of the attacker (Knave 1e p4,
+  Knave 2e p7), behind the world switch `defend-roll` ("Players roll to defend", Configure Rules as Written under Combat,
+  off by default, outside `RULES_PRESETS`). The user's answers: a steel-blue shield (`--kn-defend`) under Attack on the
+  rail; the wording "Beat {10 + the attacker's bonus} and the attack misses" (a total above it misses, the same as
+  11 + bonus); natural rolls mirrored, and under Knave 2e by the user's own ruling, "Reversed rolls should always make
+  the adversary subject to weapon breakage and maneuvers": the defender's natural 20 is the attacker's unmodified 1
+  (Break its weapon while `weapon-breaks-on-1` is on) and a total low enough that its own roll would reach 21 gives it the
+  free maneuver. Knave 2e p7 gives only the reversal: never write as if the book covered naturals. Knave 1e follows p5
+  (the defender's 1 is the attacker's critical hit, its 20 wears the weapon). The design's recommended answers, taken:
+  the player rolls the damage on the card (or Roll its damage later), the GM may press too; the usual edge buttons with
+  a reminder to turn the attacker's edge round; players see the attacker's numbers; wear and breakage wait for the
+  weapon owner's click; characters only; Not on the map for an attacker with no token; the rail only; no Requests-page
+  ask; targets left alone; a monster's stat-block bonus goes in its weapon's To hit.
+  - The design's and critique's details, not the user's rulings: the bonus is the attacker's `abilityBonus` for the
+    attack's ability plus a weapon's To hit (as `attackRow`), the defender's d20 + AC − 11 (2e) or AC − 10 (1e), so the
+    odds are exactly the attacker's own roll's (`defendOutcome`, probe part 46 checks every case); the list is
+    `visibleTargets` less the dead, animals and vehicles and other modules' actor types, names by `tokenName` only (a
+    hidden name stays "Unknown creature" in the card and its flags); it starts on the one target, the attacker last faced,
+    the nearest hostile, then a foe in a started combat; each attacker's attacks are built when it is chosen (its equipped
+    weapons, Improvised for a character, Another attack); the flags keep the base damage, `rollDamage` adds a crit,
+    ideal or Damage once; a 1e crit only on a hit; the weapon buttons are refused on a forged card (the author must own
+    the defender) and work once (marked first, `quality.js` `markWorn`).
 
 
 ## Foundry v14 gotchas met so far

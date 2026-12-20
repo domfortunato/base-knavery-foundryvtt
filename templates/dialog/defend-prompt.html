@@ -1,0 +1,75 @@
+{{!-- The Defend window (module/defend.js; user, 2026-12-20): DialogV2 content. Its attack is filled in by defend.js
+      for the attacker chosen, so each attacker's list is its own; the edge buttons are the dialog's own footer. --}}
+<div class="knavery-roll-prompt-body kn-defend-body">
+  <p class="kn-defend-you"><i class="fas fa-shield-halved"></i> {{yourRoll}}</p>
+  <div class="form-group kn-defend-attacker">
+    <label for="kn-defend-attacker-{{idp}}">{{localize "KNAVERY.DefendRoll.Attacker"}}</label>
+    <div class="form-fields">
+      <select id="kn-defend-attacker-{{idp}}" name="attacker">
+        {{#each attackers}}<option value="{{this.id}}"{{#if this.pc}} data-pc="1"{{/if}}{{#if this.selected}} selected{{/if}}>{{this.name}}</option>{{/each}}
+        <option value="{{manualId}}"{{#if manualSelected}} selected{{/if}}>{{localize "KNAVERY.DefendRoll.NotOnMap"}}</option>
+      </select>
+    </div>
+  </div>
+  {{#if hidePcsBox}}
+  <div class="form-group kn-attack-hide-pcs">
+    <label for="kn-defend-hide-pcs-{{idp}}">{{localize "KNAVERY.Roll.HidePcs"}}</label>
+    <div class="form-fields">
+      <input type="checkbox" id="kn-defend-hide-pcs-{{idp}}" name="hidePcs" {{checked hidePcs}} />
+    </div>
+  </div>
+  {{/if}}
+  {{!-- Not on the map: an attacker the GM describes, its level standing for its bonus. --}}
+  <fieldset class="kn-defend-manual" hidden>
+    <legend>{{localize "KNAVERY.DefendRoll.NotOnMap"}}</legend>
+    <div class="form-group">
+      <label for="kn-defend-name-{{idp}}">{{localize "KNAVERY.DefendRoll.Name"}}</label>
+      <div class="form-fields"><input type="text" id="kn-defend-name-{{idp}}" name="manualName" value="{{manualName}}" /></div>
+    </div>
+    <div class="form-group">
+      <label for="kn-defend-level-{{idp}}">{{localize "KNAVERY.DefendRoll.Level"}}</label>
+      <div class="form-fields"><input type="number" id="kn-defend-level-{{idp}}" name="manualLevel" min="0" max="20" step="1" value="1" /></div>
+    </div>
+    <div class="form-group">
+      <label for="kn-defend-damage-{{idp}}">{{localize "KNAVERY.DefendRoll.Damage"}}</label>
+      <div class="form-fields"><input type="text" id="kn-defend-damage-{{idp}}" name="manualDamage" value="d6" /></div>
+    </div>
+  </fieldset>
+  <fieldset class="kn-attack-weapons kn-defend-attacks">
+    <legend>{{localize "KNAVERY.DefendRoll.Attack"}}</legend>
+    <div class="kn-defend-attack-list"></div>
+    <div class="form-group kn-defend-other" hidden>
+      <label for="kn-defend-other-{{idp}}">{{localize "KNAVERY.DefendRoll.Damage"}}</label>
+      <div class="form-fields"><input type="text" id="kn-defend-other-{{idp}}" name="otherDamage" value="d6" /></div>
+    </div>
+  </fieldset>
+  <fieldset class="kn-attack-mode kn-defend-mode" data-tooltip="KNAVERY.AttackMode.Tip" hidden>
+    <legend>{{localize "KNAVERY.AttackMode.Legend"}}</legend>
+    <label class="kn-attack-way"><input type="radio" name="defendMode" value="melee" checked /> <span class="kn-mode-melee"></span></label>
+    <label class="kn-attack-way"><input type="radio" name="defendMode" value="ranged" /> <span class="kn-mode-ranged"></span></label>
+  </fieldset>
+  <p class="kn-defend-beat" data-tooltip="KNAVERY.DefendRoll.BeatTip"></p>
+  <div class="form-group">
+    <label for="kn-defend-modifier-{{idp}}">{{localize "KNAVERY.Roll.Modifier"}}</label>
+    <div class="form-fields">
+      <input type="number" id="kn-defend-modifier-{{idp}}" name="modifier" step="1" value="0" />
+    </div>
+    <p class="hint">{{localize "KNAVERY.DefendRoll.ModifierHint"}}</p>
+  </div>
+  <div class="form-group">
+    <label for="kn-defend-roll-damage-{{idp}}">{{localize "KNAVERY.DefendRoll.RollDamageToo"}}</label>
+    <div class="form-fields">
+      <input type="checkbox" id="kn-defend-roll-damage-{{idp}}" name="rollDamage" {{checked rollDamage}} />
+    </div>
+  </div>
+  {{#if quality}}
+  <div class="form-group ideal-group">
+    <label for="kn-defend-ideal-{{idp}}">{{localize "KNAVERY.DefendRoll.Ideal"}}</label>
+    <div class="form-fields">
+      <input type="checkbox" id="kn-defend-ideal-{{idp}}" name="ideal" />
+    </div>
+    <p class="hint">{{localize "KNAVERY.DefendRoll.IdealHint"}}</p>
+  </div>
+  {{/if}}
+  <p class="hint kn-defend-edge-hint">{{localize "KNAVERY.DefendRoll.EdgeHint"}}</p>
+</div>

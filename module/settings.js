@@ -106,7 +106,7 @@ export const SETTING_GROUPS = [
       "#hp", "first-level-hp", "level-hp-rule",
       "#death", "death-rule", "healing-rule",
       "#spells", "spell-rule", "spell-list",
-      "#combat", "advantage-mode", "attack-rule", "weapon-breaks-on-1", "initiative-rule",
+      "#combat", "advantage-mode", "attack-rule", "weapon-breaks-on-1", "defend-roll", "initiative-rule",
       "#money", "price-list", "coins-per-slot",
       "#advancement", "knave1e-xp", "treasure-xp",
     ],
@@ -154,6 +154,9 @@ export const registerSettings = () => {
   reg("advantage-mode", { label: "AdvantageMode", type: String, choices: ADVANTAGE_MODES, default: RULES_PRESETS["1e"]["advantage-mode"] });
   reg("roll-damage-default", { label: "RollDamageDefault", type: Boolean, default: true });
   reg("weapon-breaks-on-1", { label: "WeaponBreaks", type: Boolean, default: true });
+  // Players roll to defend (defend.js; user, 2026-12-20), off by default and outside RULES_PRESETS, like the row above:
+  // a Defend button under Attack on characters' rails, drawn or taken away at once.
+  reg("defend-roll", { label: "DefendRoll", type: Boolean, default: false, onChange: rerenderActorSheets });
   // A house rule of this system (1.0.0, ammo.js), on in every world: a character's ranged shot uses up one of their
   // ammo. Outside RULES_PRESETS, so it never changes which edition a world reads as (rules.js currentRules).
   reg("ranged-ammo", { label: "RangedAmmo", type: Boolean, default: true });

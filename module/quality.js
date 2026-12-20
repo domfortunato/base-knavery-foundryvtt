@@ -126,8 +126,14 @@ export const repairAny = (item) => (repairsByQuality(item) ? repairItem(item) : 
 const WORN_BY = "wornBy";
 const WORN_KEEP = 20;
 
-/** Whether this target already took the wear of the attack card `messageId`. */
+/** Whether this target already took the wear of the attack card `messageId`. Any document: a defend card's weapon too. */
 export const wearTaken = (actor, messageId) => (actor?.getFlag(FLAG_SCOPE, WORN_BY) ?? []).includes(messageId);
+
+/** Record on `doc` (an actor, or a weapon a defend card wore or broke, defend.js) that the card `messageId` was taken. */
+export const markWorn = async (doc, messageId) => {
+  const list = [...(doc.getFlag(FLAG_SCOPE, WORN_BY) ?? []), messageId].slice(-WORN_KEEP);
+  await doc.setFlag(FLAG_SCOPE, WORN_BY, list);
+};
 
 /** The target's worn armor that can still lose quality. */
 export const wornArmor = (actor) => (actor?.items ?? []).filter((i) => i.type === "armor" && i.system.equipped && !i.system.broken)
@@ -155,10 +161,7 @@ export const openWearDialog = async (actor, messageId) => {
 
 const wearWindow = async (actor, messageId) => {
   const pieces = wornArmor(actor);
-  const mark = async () => {
-    const list = [...(actor.getFlag(FLAG_SCOPE, WORN_BY) ?? []), messageId].slice(-WORN_KEEP);
-    await actor.setFlag(FLAG_SCOPE, WORN_BY, list);
-  };
+  const mark = () => markWorn(actor, messageId);
   if (!pieces.length) {
     ui.notifications.info("KNAVERY.Quality.NoArmor", { format: { name: actor.name } });
     await mark();

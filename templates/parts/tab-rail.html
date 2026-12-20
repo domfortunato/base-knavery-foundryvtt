@@ -37,6 +37,13 @@
     aria-label="{{localize 'KNAVERY.Attack'}}" data-tooltip-text="{{localize 'KNAVERY.Attack'}}">
     <i class="fas fa-burst" inert></i>
   </button>
+  {{#if defendRoll}}
+  {{!-- Not a page: the Defend window (user, 2026-12-20), right under Attack, while the GM's switch is on. --}}
+  <button type="button" class="knavery-rail-defend" data-action="defend" data-always-live
+    aria-label="{{localize 'KNAVERY.Defend'}}" data-tooltip-text="{{defendTip}}">
+    <i class="fas fa-shield-halved" inert></i>
+  </button>
+  {{/if}}
   {{/if}}
   {{/unless}}
 </nav>

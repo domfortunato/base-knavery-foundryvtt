@@ -8040,6 +8040,700 @@ await withSettings(gm, async () => {
     ok(live && restored === true, "the setting and the scene that was active are put back; every actor, scene, folder and chat card the part made is deleted", JSON.stringify({ restored }));
   });
 
+  await section("46. Defend rolls (user, 2026-12-20): a switch in Configure Rules as Written, off by default, right after A natural 1 breaks the weapon and outside the edition; on, a steel-blue Defend under Attack on a character's rail, live for its owner, disabled for a reader, its line following the attack rule; the window lists the attackers Alice can see (never her own token, a mule, the dead or a hidden token; a hidden name as Unknown creature), starting on her target, the attacker last faced or the nearest hostile, each with its own attacks, and Not on the map; d20 + armor must beat 10 + the attacker's bonus, the exact complement of its own roll in both editions, edges turned round; its damage on the card with Apply, or Roll its damage for the author and the GM; Knave 1e's natural 1 a critical hit with one more die, its natural 20 Wear its weapon for the GM only, once; under Knave 2e (the user's house ruling) a natural 20 Break its weapon and a low total the free maneuver; a weapon's To hit and Damage count; a forged card offers nothing; off, nothing; the Guide says so.", async () => {
+    let s = null;
+    let restored = null;
+    let keepMode = null;
+    const r = {};
+    /**
+     * On each page: a wait, a poll, and a defend card as that page shows it (the chat log's, else the message rendered
+     * there; the system's hook binds both), summed up. On Alice's: a defend roll from game.knavery.rollDefend with its d20
+     * faces forced (a die's face is ceil((1 - u) × 20)), then the card it posted.
+     */
+    const helpers = (scale) => {
+      const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+      const until = async (fn, ms) => {
+        const end = Date.now() + ms * scale;
+        let v = await fn();
+        while (!v && Date.now() < end) { await wait(100); v = await fn(); }
+        return v;
+      };
+      const card = async (id, ms = 1500) => {
+        const live = await until(() => document.querySelector(`#chat .chat-message[data-message-id="${id}"] .knavery-roll-card`), ms);
+        if (live) return live;
+        const m = game.messages.get(id);
+        return m ? (await m.renderHTML()).querySelector(".knavery-roll-card") : null;
+      };
+      const sum = async (id) => {
+        const m = game.messages.get(id);
+        const c = m ? await card(id) : null;
+        const q = (sel) => c?.querySelector(sel) ?? null;
+        return {
+          id, card: !!c, title: q(".card-title h3")?.textContent.trim() ?? "", edge: q(".card-edge")?.textContent.trim() ?? "",
+          formula: q(".dice-formula")?.textContent.trim() ?? "", result: q(".card-result")?.textContent.replace(/\s+/g, " ").trim() ?? "",
+          damage: q(".card-damage .dice-formula")?.textContent.trim() ?? null, apply: q("[data-kn-apply]")?.dataset.targets ?? null,
+          rollBtn: !!q("[data-kn-defend-damage]"), crit: !!q(".card-note.crit"), wearArmor: q("[data-kn-wear]")?.dataset.knWear ?? null,
+          wearWeapon: !!q("[data-kn-wear-weapon]"), breakWeapon: !!q("[data-kn-break-weapon]"), weaponNote: !!q(".kn-defend-weapon-note"),
+          natural20: !!q(".kn-defend-natural"), maneuver: !!q(".kn-defend-maneuver"),
+          flags: m?.getFlag("base-knavery", "defend") ?? null,
+        };
+      };
+      const newDefend = (before) => game.messages.contents.findLast((x) => !before.has(x.id) && x.getFlag("base-knavery", "defend"));
+      const roll = async (actorId, preset, faces = []) => {
+        const before = new Set(game.messages.map((m) => m.id));
+        const real = CONFIG.Dice.randomUniform;
+        const seq = faces.map((f) => (20.5 - f) / 20);
+        let i = 0;
+        CONFIG.Dice.randomUniform = () => (i < seq.length ? seq[i++] : real());
+        let res = null;
+        let error = null;
+        try { res = await game.knavery.rollDefend(game.actors.get(actorId), preset); } catch (e) { error = String(e?.message ?? e); } finally {
+          CONFIG.Dice.randomUniform = real;
+        }
+        const m = await until(() => newDefend(before), 5000);
+        return { returned: !!res, error, ...(m ? await sum(m.id) : { id: null }) };
+      };
+      globalThis.knDefend = { wait, until, card, sum, roll, newDefend };
+    };
+    const settle = (page, key, value) => page.waitForFunction(([k, v]) => game.settings.get("base-knavery", k) === v, [key, value], { timeout: T(10000) })
+      .then(() => true, () => false);
+    const setAll = async (key, value) => {
+      await SET(gm, key, value);
+      await Promise.all([settle(alice, key, value), settle(bob, key, value)]);
+    };
+    const edition = async (e) => {
+      await gm.evaluate(async ([sys, e]) => (await import(`${sys}/rules.js`)).applyRules(e), [SYS, e]);
+      await Promise.all([settle(alice, "attack-rule", `knave${e}`), settle(alice, "advantage-mode", e === "1e" ? "2d20" : "raw")]);
+    };
+    const roll = (preset, faces = []) => alice.evaluate(([id, p, f]) => globalThis.knDefend.roll(id, p, f), [s.ids.knave, preset, faces]);
+    const view = (page, id) => page.evaluate(async (id) => {
+      await globalThis.knDefend.until(() => game.messages.has(id), 8000);
+      return globalThis.knDefend.sum(id);
+    }, id);
+    const spear = (extra = {}) => ({ attackerId: s.tok.goblin, attackId: s.ids.spear, edge: "normal", rollDamage: false, ...extra });
+    const setSpear = (data) => gm.evaluate(async ([a, i, d]) => {
+      await game.actors.get(a)?.items.get(i)?.update(d, { knNoLog: true });
+      return true;
+    }, [s.ids.goblin, s.ids.spear, data]);
+    // Roll its damage pressed on a defend card: the damage card it posts.
+    const press = (page, msgId) => page.evaluate(async (msgId) => {
+      const K = globalThis.knDefend;
+      await K.until(() => game.messages.has(msgId), 8000);
+      const before = new Set(game.messages.map((m) => m.id));
+      const btn = (await K.card(msgId))?.querySelector("[data-kn-defend-damage]");
+      btn?.click();
+      const m = btn ? await K.until(() => game.messages.contents.findLast((x) => !before.has(x.id) && x.getFlag("base-knavery", "damage")), 6000) : null;
+      const c = m ? await K.card(m.id) : null;
+      return m ? {
+        title: c?.querySelector(".card-title h3")?.textContent.trim() ?? "", total: m.getFlag("base-knavery", "damage")?.total ?? null,
+        formula: c?.querySelector(".dice-formula")?.textContent.trim() ?? "", apply: c?.querySelector("[data-kn-apply]")?.dataset.targets ?? null,
+      } : { pressed: !!btn };
+    }, msgId);
+    // Alice's sheet of her knave: its rail's Defend, waited for until it is there (or gone) with that line.
+    const rail = (has, tip = null) => alice.evaluate(async ([id, has, tip]) => {
+      const K = globalThis.knDefend;
+      const a = game.actors.get(id);
+      if (!a.sheet.rendered) await a.sheet.render({ force: true });
+      const find = () => a.sheet.element?.querySelector(".knavery-rail-defend") ?? null;
+      await K.until(() => !!find() === has && (tip === null || find()?.dataset.tooltipText === tip), 6000);
+      const btn = find();
+      if (!btn) return { has: false };
+      const icon = btn.querySelector("i");
+      // The token's colour as the sheet resolves it, light or dark.
+      const dot = document.createElement("span");
+      dot.style.color = "var(--kn-defend)";
+      btn.append(dot);
+      const token = getComputedStyle(dot).color;
+      dot.remove();
+      const attack = a.sheet.element.querySelector(".knavery-rail-attack i");
+      return {
+        has: true, afterAttack: btn.previousElementSibling?.classList.contains("knavery-rail-attack") ?? false,
+        shield: !!icon?.classList.contains("fa-shield-halved"), disabled: btn.disabled, tip: btn.dataset.tooltipText ?? "",
+        color: icon ? getComputedStyle(icon).color : null, token, attackColor: attack ? getComputedStyle(attack).color : null,
+      };
+    }, [s.ids.knave, has, tip]);
+    try {
+      s = await gm.evaluate(async ([sys, scale]) => {
+        const ns = "base-knavery";
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        const D = await import(`${sys}/defend.js`).catch(() => null);
+        const R = await import(`${sys}/rules.js`);
+        const S = await import(`${sys}/settings.js`);
+        const cfg = game.settings.settings.get(`${ns}.defend-roll`);
+        const keys = [...R.RULE_KEYS, "defend-roll", "weapon-breaks-on-1", "weapon-mods", "roll-damage-default", "dex-ac", "dex-ranged"]
+          .filter((k) => game.settings.settings.has(`${ns}.${k}`));
+        // Kept for the cleanup, which runs even when the part throws: the settings, the scene that was active, and the
+        // actors, scene and chat cards the part makes.
+        const keep = globalThis.knProbeDefend = {
+          before: game.scenes.active?.id ?? null, settings: Object.fromEntries(keys.map((k) => [k, game.settings.get(ns, k)])),
+          actors: [], scenes: [], messages: game.messages.map((m) => m.id),
+        };
+        const hacks = S.SETTING_GROUPS?.find((g) => g.id === "hacks")?.keys ?? [];
+        const out = {
+          live: !!cfg && typeof D?.openDefend === "function" && typeof D?.defendOutcome === "function" && typeof game.knavery?.rollDefend === "function",
+          setting: {
+            has: !!cfg, default: cfg?.default ?? null, scope: cfg?.scope ?? null, boolean: cfg?.type === Boolean, inRules: R.RULE_KEYS.includes("defend-roll"),
+            after: hacks.includes("defend-roll") && hacks.indexOf("defend-roll") === hacks.indexOf("weapon-breaks-on-1") + 1,
+            hint: game.i18n.localize("KNAVERY.Settings.DefendRollHint"),
+          },
+        };
+        // Before this change there is no switch: the checks fail, and the part waits on no step.
+        if (!out.live) return out;
+        // A Knave 2e world to start; the switch off, then on: the world's edition reads the same either way.
+        await R.applyRules("2e");
+        await game.settings.set(ns, "defend-roll", false);
+        const e0 = R.currentRules();
+        await game.settings.set(ns, "defend-roll", true);
+        out.setting.edition = [e0, R.currentRules()];
+        for (const [k, v] of [["weapon-breaks-on-1", true], ["weapon-mods", false], ["roll-damage-default", false], ["dex-ac", false], ["dex-ranged", false]]) {
+          if (game.settings.get(ns, k) !== v) await game.settings.set(ns, k, v);
+        }
+        const { NONE, OBSERVER, OWNER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
+        const { HOSTILE, NEUTRAL, FRIENDLY } = CONST.TOKEN_DISPOSITIONS;
+        const M = CONST.TOKEN_DISPLAY_MODES;
+        const A = game.users.getName("Alice");
+        const B = game.users.getName("Bob");
+        const make = async (data, items = []) => {
+          const a = await Actor.implementation.create({ prototypeToken: { actorLink: true }, ...data });
+          keep.actors.push(a.id);
+          if (items.length) await a.createEmbeddedDocuments("Item", items, { knNoLog: true });
+          return a;
+        };
+        const monster = (name, level, hp = level * 3) => ({ name, type: "npc", ownership: { default: NONE }, system: { role: "monster", level, hp: { value: hp, max: Math.max(hp, 3) } } });
+        // Alice's knave: AC 13 (2 armor points), so d20 + 2 under Knave 2e and d20 + 3 under Knave 1e.
+        const knave = await make({
+          name: "Probe Defend Knave", type: "character", ownership: { default: OBSERVER, [A.id]: OWNER }, system: { hp: { value: 8, max: 8 } },
+        }, [{ name: "Probe Defend Mail", type: "armor", system: { armorType: "mail", points: 2, equipped: true } }]);
+        const bobs = await make({ name: "Probe Defend Bob", type: "character", ownership: { default: OBSERVER, [B.id]: OWNER }, system: { hp: { value: 4, max: 4 } } });
+        // A level 2 goblin with a spear and a sling: its bonus is 2, so Beat 12.
+        const goblin = await make(monster("Probe Defend Goblin", 2), [
+          { name: "Probe Defend Spear", type: "weapon", system: { damage: "d6", attackType: "melee", hands: 1, equipped: true } },
+          { name: "Probe Defend Sling", type: "weapon", system: { damage: "d4", attackType: "ranged", hands: 1, equipped: true } },
+        ]);
+        const shade = await make(monster("Probe Defend Shade", 1));
+        const lurker = await make(monster("Probe Defend Lurker", 1));
+        const corpse = await make(monster("Probe Defend Corpse", 1, 0));
+        const person = await make({ name: "Probe Defend Person", type: "npc", ownership: { default: NONE }, system: { role: "npc", level: 1, hp: { value: 3, max: 3 } } });
+        const mule = await make({ name: "Probe Defend Mule", type: "npc", ownership: { default: OBSERVER }, system: { role: "transport", level: 0, hp: { value: 0, max: 0 }, capacity: 50 } });
+        // No token vision, so the players see every token the GM has not hidden. From the knave: the person and Bob's knave
+        // 100 away, the mule 141, the goblin 200, the hidden lurker 283, the shade (its name hidden) and the corpse 300.
+        const scene = await Scene.implementation.create({
+          name: "Probe Defend Scene", width: 1200, height: 1000, grid: { size: 100, distance: 5, units: "ft" }, tokenVision: false,
+          environment: { darknessLevel: 0 },
+        });
+        keep.scenes.push(scene.id);
+        const at = async (a, x, y, extra) => (await a.getTokenDocument({ x, y, ...extra })).toObject();
+        const placed = await scene.createEmbeddedDocuments("Token", [
+          await at(knave, 100, 100, { disposition: FRIENDLY }),
+          await at(person, 200, 100, { disposition: NEUTRAL, displayName: M.HOVER }),
+          await at(bobs, 100, 200, { disposition: FRIENDLY, displayName: M.HOVER }),
+          await at(mule, 200, 200, { disposition: FRIENDLY, displayName: M.HOVER }),
+          await at(goblin, 300, 100, { disposition: HOSTILE, displayName: M.HOVER }),
+          await at(lurker, 300, 300, { disposition: HOSTILE, displayName: M.HOVER, hidden: true }),
+          await at(shade, 100, 400, { disposition: HOSTILE, displayName: M.NONE }),
+          await at(corpse, 400, 100, { disposition: HOSTILE, displayName: M.HOVER }),
+        ]);
+        // The players' pages draw the scene only once it is the active one.
+        await scene.activate();
+        for (let i = 0; i < 60 && !(canvas.ready && canvas.scene?.id === scene.id); i++) await wait(250 * scale);
+        const spearItem = goblin.items.getName("Probe Defend Spear");
+        out.scene = scene.id;
+        out.ids = { knave: knave.id, bob: bobs.id, goblin: goblin.id, spear: spearItem?.id ?? null };
+        out.uuids = { knave: knave.uuid };
+        const [k, p, b, m, g, l, sh, c] = placed.map((t) => t.id);
+        out.tok = { knave: k, person: p, bob: b, mule: m, goblin: g, lurker: l, shade: sh, corpse: c };
+        out.ac = knave.system.ac;
+        return out;
+      }, [SYS, TIME_SCALE]);
+
+      if (s?.live) {
+        for (const page of [alice, bob]) {
+          await page.waitForFunction(([id, toks]) => canvas.ready && canvas.scene?.id === id && toks.every((t) => canvas.tokens.get(t)),
+            [s.scene, [s.tok.goblin, s.tok.shade, s.tok.person, s.tok.bob, s.tok.knave]], { timeout: T(30000) }).catch(() => {});
+        }
+        for (const page of [gm, alice, bob]) await page.evaluate(helpers, TIME_SCALE);
+        await Promise.all([settle(alice, "defend-roll", true), settle(bob, "defend-roll", true), settle(alice, "attack-rule", "knave2e")]);
+        keepMode = await alice.evaluate(() => game.settings.get("core", "messageMode"));
+        await alice.evaluate(async () => {
+          await game.settings.set("core", "messageMode", "public");
+          canvas.tokens.setTargets([], { mode: "replace" });
+        });
+        r.tips = await alice.evaluate(() => ({ e2: game.i18n.localize("KNAVERY.DefendTip"), e1: game.i18n.localize("KNAVERY.DefendTip1e") }));
+
+        // B. The rail: Defend under Attack, steel blue; the GM's switch takes it away and brings it back; the attack rule
+        // changes its line.
+        r.rail = await rail(true, r.tips.e2);
+        await setAll("defend-roll", false);
+        r.railOff = await rail(false);
+        await setAll("defend-roll", true);
+        r.railOn = await rail(true);
+        await setAll("attack-rule", "knave1e");
+        r.rail1e = await rail(true, r.tips.e1);
+        await setAll("attack-rule", "knave2e");
+        r.rail2e = await rail(true, r.tips.e2);
+
+        // C. Bob reads Alice's knave: Defend disabled, and the API gives him nothing.
+        r.bob = await bob.evaluate(async (id) => {
+          const K = globalThis.knDefend;
+          const a = game.actors.get(id);
+          await a.sheet.render({ force: true });
+          const btn = await K.until(() => a.sheet.element?.querySelector(".knavery-rail-defend"), 6000);
+          const res = typeof game.knavery?.rollDefend === "function" ? await game.knavery.rollDefend(a) : "missing";
+          await K.wait(500);
+          const out = { has: !!btn, disabled: btn?.disabled ?? null, returned: res ?? null, window: !!document.querySelector(".knavery-defend-prompt") };
+          await a.sheet.close();
+          return out;
+        }, s.ids.knave);
+
+        // D and E. Alice's Defend opens the window: what it lists, each attacker's own attacks, then a roll from it.
+        r.win = await alice.evaluate(async ([id, tok]) => {
+          const K = globalThis.knDefend;
+          const a = game.actors.get(id);
+          if (!a.sheet.rendered) await a.sheet.render({ force: true });
+          const btn = await K.until(() => a.sheet.element?.querySelector(".knavery-rail-defend"), 6000);
+          btn?.click();
+          const dlg = await K.until(() => document.querySelector(".knavery-defend-prompt"), 6000);
+          if (!dlg) return { open: false };
+          const form = dlg.querySelector("form") ?? dlg;
+          const select = form.querySelector('select[name="attacker"]');
+          const box = form.querySelector('input[name="hidePcs"]');
+          const opts = () => [...select.options].map((o) => ({ value: o.value, text: o.textContent.trim(), off: o.hidden || o.disabled }));
+          const rows = () => [...form.querySelectorAll('.kn-defend-attack-list input[name="defendAttack"]')]
+            .map((i) => ({ value: i.value, checked: i.checked, text: i.closest("label")?.textContent.replace(/\s+/g, " ").trim() ?? "" }));
+          const beat = () => form.querySelector(".kn-defend-beat")?.textContent.trim() ?? "";
+          const change = (el, type = "change") => el?.dispatchEvent(new Event(type, { bubbles: true }));
+          const pick = (v) => { select.value = v; change(select); };
+          const tick = (name) => {
+            const i = [...form.querySelectorAll('input[name="defendAttack"]')].find((x) => x.closest("label")?.textContent.includes(name));
+            if (i) { i.checked = true; change(i); }
+            return !!i;
+          };
+          const out = {
+            open: true, title: dlg.querySelector(".window-title")?.textContent.trim() ?? "", you: form.querySelector(".kn-defend-you")?.textContent.trim() ?? "",
+            start: {
+              value: select.value, opts: opts(), rows: rows(), beat: beat(), box: box?.checked ?? null,
+              manualHidden: form.querySelector(".kn-defend-manual")?.hidden ?? null,
+            },
+            leak: /Probe Defend (Shade|Lurker|Corpse|Mule)/.test(dlg.innerHTML),
+          };
+          pick(tok.shade);
+          out.shade = { rows: rows(), beat: beat(), other: form.querySelector(".kn-defend-other")?.hidden === false };
+          pick("manual");
+          const level = form.querySelector('input[name="manualLevel"]');
+          if (level) { level.value = "3"; change(level, "input"); }
+          out.manual = {
+            shown: form.querySelector(".kn-defend-manual")?.hidden === false, attacksHidden: form.querySelector(".kn-defend-attacks")?.hidden === true, beat: beat(),
+          };
+          if (box) { box.checked = false; change(box); }
+          out.bobShown = opts().find((o) => o.value === tok.bob)?.off === false;
+          pick(tok.bob);
+          out.bobRows = rows();
+          if (box) { box.checked = true; change(box); }
+          out.fallback = { value: select.value, rows: rows().length };
+          pick(tok.goblin);
+          out.sling = tick("Probe Defend Sling") ? beat() : null;
+          tick("Probe Defend Spear");
+          // Knave 2e: a natural 11 + 2 = 13 beats 12.
+          const before = new Set(game.messages.map((m) => m.id));
+          const real = CONFIG.Dice.randomUniform;
+          CONFIG.Dice.randomUniform = () => (20.5 - 11) / 20;
+          let m = null;
+          try {
+            dlg.querySelector('footer button[data-action="normal"]')?.click();
+            m = await K.until(() => K.newDefend(before), 8000);
+          } finally { CONFIG.Dice.randomUniform = real; }
+          out.e1 = m ? await K.sum(m.id) : null;
+          await K.until(() => !document.querySelector(".knavery-defend-prompt"), 4000);
+          return out;
+        }, [s.ids.knave, s.tok]);
+
+        // T. Alice's one target is where the window starts, and stays her target; then the attacker she last faced.
+        r.target = await alice.evaluate(async ([id, tok]) => {
+          const K = globalThis.knDefend;
+          const a = game.actors.get(id);
+          const open = async () => {
+            await K.until(() => !document.querySelector(".knavery-defend-prompt"), 4000);
+            a.sheet.element?.querySelector(".knavery-rail-defend")?.click();
+            return K.until(() => document.querySelector(".knavery-defend-prompt"), 6000);
+          };
+          canvas.tokens.setTargets([tok.person], { mode: "replace" });
+          let dlg = await open();
+          const chosen = dlg?.querySelector('select[name="attacker"]')?.value ?? null;
+          const before = new Set(game.messages.map((m) => m.id));
+          const real = CONFIG.Dice.randomUniform;
+          CONFIG.Dice.randomUniform = () => (20.5 - 15) / 20;
+          let m = null;
+          try {
+            dlg?.querySelector('footer button[data-action="normal"]')?.click();
+            m = await K.until(() => K.newDefend(before), 8000);
+          } finally { CONFIG.Dice.randomUniform = real; }
+          const after = [...game.user.targets].map((t) => t.id);
+          canvas.tokens.setTargets([], { mode: "replace" });
+          dlg = await open();
+          const last = dlg?.querySelector('select[name="attacker"]')?.value ?? null;
+          await [...foundry.applications.instances.values()].find((x) => x.element?.classList.contains("knavery-defend-prompt"))?.close();
+          await K.until(() => !document.querySelector(".knavery-defend-prompt"), 4000);
+          return { chosen, card: m ? await K.sum(m.id) : null, after, last };
+        }, [s.ids.knave, s.tok]);
+
+        // E. Knave 2e from the API: a natural 10 + 2 = 12 does not beat 12.
+        r.e2hit = await roll(spear(), [10]);
+        // A name the GM hid stays hidden: the shade's Another attack.
+        r.shade = await roll({ attackerId: s.tok.shade, attackId: "other", otherDamage: "d4", edge: "normal", rollDamage: false }, [5]);
+        r.shadeLeak = await alice.evaluate((id) => {
+          const m = game.messages.get(id);
+          return m ? /Probe Defend Shade/.test(m.content + JSON.stringify(m.flags)) : null;
+        }, r.shade?.id ?? "");
+        // H. A hit with its damage rolled: Alice's Apply takes it off her knave; a miss rolls none; Bob gets no Apply.
+        r.hit = await roll(spear({ rollDamage: true }), [5]);
+        r.apply = await alice.evaluate(async ([id, msgId]) => {
+          const K = globalThis.knDefend;
+          const a = game.actors.get(id);
+          const before = a.system.hp.value;
+          const total = game.messages.get(msgId)?.getFlag("base-knavery", "defend")?.damage ?? null;
+          (await K.card(msgId))?.querySelector('[data-kn-apply="normal"]')?.click();
+          await K.until(() => a.system.hp.value !== before, 5000);
+          return { before, after: a.system.hp.value, total };
+        }, [s.ids.knave, r.hit?.id ?? ""]);
+        await gm.evaluate(async (id) => {
+          await game.actors.get(id)?.update({ "system.hp.value": 8 }, { knNoLog: true });
+          return true;
+        }, s.ids.knave);
+        r.hitBob = await view(bob, r.hit?.id ?? "");
+        r.miss = await roll(spear({ rollDamage: true }), [15]);
+        // I. A hit without its damage: Roll its damage for Alice and the GM, not Bob.
+        r.unrolled = await roll(spear(), [5]);
+        [r.unrolledGm, r.unrolledBob] = await Promise.all([view(gm, r.unrolled?.id ?? ""), view(bob, r.unrolled?.id ?? "")]);
+        r.pressAlice = await press(alice, r.unrolled?.id ?? "");
+        r.pressGm = await press(gm, r.unrolled?.id ?? "");
+        // G. Knave 2e's disadvantage: −5.
+        r.dis2e = await roll(spear({ edge: "disadvantage" }), [12]);
+        // L. Knave 2e's natural 20 breaks the spear, the GM's press only; with the setting off, a plain natural 20.
+        r.break = await roll(spear(), [20]);
+        r.breakGm = await gm.evaluate(async ([msgId, a, i]) => {
+          const K = globalThis.knDefend;
+          await K.until(() => game.messages.has(msgId), 8000);
+          const w = game.actors.get(a)?.items.get(i);
+          const before = new Set(game.messages.map((m) => m.id));
+          const btn = (await K.card(msgId))?.querySelector("[data-kn-break-weapon]");
+          const label = btn?.textContent.trim() ?? "";
+          btn?.click();
+          await K.until(() => w?.system.broken === true, 5000);
+          const note = await K.until(() => game.messages.contents.findLast((x) => !before.has(x.id) && /Probe Defend Spear/.test(x.content)), 4000);
+          return {
+            button: !!btn, label, broken: w?.system.broken ?? null,
+            note: note ? { text: note.content.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(), whisper: note.whisper.length > 0 } : null,
+          };
+        }, [r.break?.id ?? "", s.ids.goblin, s.ids.spear]);
+        await setSpear({ "system.broken": false, "system.wear": 0 });
+        await setAll("weapon-breaks-on-1", false);
+        r.noBreak = await roll(spear(), [20]);
+        await setAll("weapon-breaks-on-1", true);
+        // M. Knave 2e's free maneuver: a total of 4 stands for its 21.
+        r.man2 = await roll(spear(), [2]);
+        r.man3 = await roll(spear(), [3]);
+        // N. The spear's To hit 1 and Damage 2.
+        await setAll("weapon-mods", true);
+        await setSpear({ "system.hitMod": 1, "system.damageMod": 2 });
+        await alice.waitForFunction(([a, i]) => game.actors.get(a)?.items.get(i)?.system.hitMod === 1, [s.ids.goblin, s.ids.spear], { timeout: T(8000) }).catch(() => {});
+        r.mods = await roll(spear({ rollDamage: true }), [5]);
+        await setSpear({ "system.hitMod": 0, "system.damageMod": 0 });
+        await setAll("weapon-mods", false);
+        // O. Not on the map: level 3, d8.
+        r.manual = await roll({ attackerId: "manual", manual: { name: "Probe Defend Ogre", level: 3, damage: "d8" }, edge: "normal", rollDamage: true }, [5]);
+
+        // F, G, J, K. Knave 1e.
+        await edition("1e");
+        r.f10 = await roll(spear(), [10]);
+        r.f9 = await roll(spear(), [9]);
+        r.dis1e = await roll(spear({ edge: "disadvantage", rollDamage: true }), [15, 1]);
+        r.adv1e = await roll(spear({ edge: "advantage" }), [1, 15]);
+        r.crit = await roll(spear({ rollDamage: true }), [1]);
+        r.critBare = await roll(spear(), [1]);
+        r.critPress = await press(alice, r.critBare?.id ?? "");
+        r.wear = await roll(spear(), [20]);
+        r.wearBob = await view(bob, r.wear?.id ?? "");
+        r.wearGm = await gm.evaluate(async ([msgId, a, i]) => {
+          const K = globalThis.knDefend;
+          await K.until(() => game.messages.has(msgId), 8000);
+          const msg = game.messages.get(msgId);
+          const w = game.actors.get(a)?.items.get(i);
+          const before = new Set(game.messages.map((m) => m.id));
+          const b1 = (await K.card(msgId))?.querySelector("[data-kn-wear-weapon]");
+          const b2 = (await msg.renderHTML()).querySelector(".knavery-roll-card [data-kn-wear-weapon]");
+          const label = b1?.textContent.trim() ?? "";
+          // Pressed twice at once, on two renderings of the card: one point of wear.
+          b1?.click();
+          b2?.click();
+          await K.until(() => (w?.system.wear ?? 0) > 0, 5000);
+          await K.wait(1200);
+          const again = (await msg.renderHTML()).querySelector(".knavery-roll-card");
+          const notes = game.messages.contents.filter((x) => !before.has(x.id) && /Probe Defend Spear/.test(x.content));
+          return {
+            buttons: [!!b1, !!b2], label, wear: w?.system.wear ?? null, done: again?.querySelector(".kn-defend-done")?.textContent.trim() ?? "",
+            still: !!again?.querySelector("[data-kn-wear-weapon]"), notes: notes.length, whisper: notes.length > 0 && notes.every((n) => n.whisper.length > 0),
+          };
+        }, [r.wear?.id ?? "", s.ids.goblin, s.ids.spear]);
+        // A copy of that card posted by Bob, who does not own the knave.
+        r.forged = await bob.evaluate(async ([msgId, bobId]) => {
+          const K = globalThis.knDefend;
+          await K.until(() => game.messages.has(msgId), 8000);
+          const src = game.messages.get(msgId);
+          const m = await ChatMessage.create({
+            content: src.content, rolls: src.rolls, flags: foundry.utils.deepClone(src.flags), speaker: ChatMessage.getSpeaker({ actor: game.actors.get(bobId) }),
+          });
+          return m?.id ?? null;
+        }, [r.wear?.id ?? "", s.ids.bob]);
+        r.forgedGm = r.forged ? await view(gm, r.forged) : null;
+        r.plain = await roll({ attackerId: s.tok.goblin, attackId: "other", otherDamage: "d4", edge: "normal", rollDamage: false }, [20]);
+        r.plainGm = await view(gm, r.plain?.id ?? "");
+
+        // Q. Configure Rules as Written: the row, and the edition choice leaves it alone.
+        r.rules = await gm.evaluate(async () => {
+          const K = globalThis.knDefend;
+          const ns = "base-knavery";
+          const app = new (game.settings.menus.get(`${ns}.hacks`).type)();
+          await app.render({ force: true });
+          await K.until(() => app.element?.querySelector(`[name="${ns}.defend-roll"]`), 5000);
+          const box = app.element?.querySelector(`input[name="${ns}.defend-roll"]`);
+          const out = {
+            box: !!box, checked: box?.checked ?? null,
+            after: !!box?.closest(".form-group")?.previousElementSibling?.querySelector(`[name="${ns}.weapon-breaks-on-1"]`),
+          };
+          if (box) box.checked = false;
+          const select = app.element?.querySelector('select[name="knavery-rules"]');
+          for (const e of ["2e", "1e", "2e"]) {
+            if (select) { select.value = e; select.dispatchEvent(new Event("change", { bubbles: true })); }
+          }
+          out.kept = box?.checked ?? null;
+          out.attackRule = app.element?.querySelector(`[name="${ns}.attack-rule"]`)?.value ?? null;
+          await app.close();
+          return out;
+        });
+        // R. No Defend on the GM's dashboard or on an NPC's sheet.
+        r.noRail = await gm.evaluate(async ([sys, goblinId]) => {
+          const K = globalThis.knDefend;
+          const { openGmDashboard } = await import(`${sys}/gm-dashboard.js`);
+          await openGmDashboard();
+          const app = await K.until(() => { const d = foundry.applications.instances.get("knavery-gm-dashboard"); return d?.rendered ? d : null; }, 6000);
+          const dash = app ? !!app.element.querySelector(".knavery-tab-rail") && !app.element.querySelector(".knavery-rail-defend") : null;
+          await app?.close();
+          const g = game.actors.get(goblinId);
+          await g.sheet.render({ force: true });
+          await K.until(() => g.sheet.element?.querySelector(".knavery-tab-rail"), 5000);
+          const npc = !!g.sheet.element?.querySelector(".knavery-tab-rail") && !g.sheet.element.querySelector(".knavery-rail-defend");
+          await g.sheet.close();
+          return { dash, npc };
+        }, [SYS, s.ids.goblin]);
+        // S. Off: a warning, no card, no window.
+        await setAll("defend-roll", false);
+        r.off = await alice.evaluate(async (id) => {
+          const K = globalThis.knDefend;
+          const warned = [];
+          const orig = ui.notifications.warn.bind(ui.notifications);
+          ui.notifications.warn = (msg, o) => { warned.push(msg); return orig(msg, o); };
+          const before = game.messages.size;
+          let res = "unset";
+          try { res = await game.knavery.rollDefend(game.actors.get(id), { attackerId: "manual", edge: "normal" }); } finally { ui.notifications.warn = orig; }
+          await K.wait(500);
+          return { returned: res ?? null, warned, posted: game.messages.size - before, window: !!document.querySelector(".knavery-defend-prompt") };
+        }, s.ids.knave);
+        // P. The pure rule: the defend roll against the attacker's own, every case.
+        r.pure = await gm.evaluate(async (sys) => {
+          const D = await import(`${sys}/defend.js`);
+          const out = { n: 0, success: 0, maneuver: 0, theirs: 0 };
+          for (const quality of [true, false]) {
+            for (let ac = 9; ac <= 18; ac++) {
+              for (let b = 0; b <= 10; b++) {
+                for (const m of [-5, 0, 5]) {
+                  for (let x = 1; x <= 20; x++) {
+                    // The attacker's d20 x is the defender's 21 - x; its modifier is the defender's turned round.
+                    const o = D.defendOutcome(21 - x + D.defendBonus(ac, quality) - m, { ac, attackerBonus: b, quality });
+                    const theirs = x + b + m;
+                    const hit = quality ? theirs > ac : theirs >= ac;
+                    out.n++;
+                    if (o.success === hit) out.success++;
+                    if (o.maneuver !== (!quality && theirs >= 21)) out.maneuver++;
+                    if (o.theirs !== theirs) out.theirs++;
+                  }
+                }
+              }
+            }
+          }
+          return out;
+        }, SYS);
+        // U. The Guide.
+        r.guide = await gm.evaluate(async (sys) => {
+          const keys = await import(`${sys}/keys.js`);
+          const guide = await game.packs.get("base-knavery.guide").getDocuments();
+          const page = (title) => keys.findByKey(guide[0].pages, title);
+          const toc = (title) => {
+            const p = page(title);
+            return p ? foundry.documents.JournalEntryPage.buildTOC(new DOMParser().parseFromString(p.text.content, "text/html").body) : {};
+          };
+          const under = (h) => {
+            let t = "";
+            for (let el = h?.element?.nextElementSibling; el && !/^H[1-3]$/.test(el.tagName); el = el.nextElementSibling) t += ` ${el.textContent}`;
+            return t;
+          };
+          const rolling = under(toc("Rolling and Fighting (players)")["rolling-defending"]);
+          const combat = under(toc("Combat, Damage and Morale (GM)")["combat-defend-rolls"]);
+          return {
+            rolling: /10 \+ the attacker's bonus/.test(rolling) && /house rule of this system/.test(rolling),
+            combat: /Wear its weapon/.test(combat) && /Break its weapon/.test(combat),
+            rules: /Players roll to defend/.test(page("Rules: Knave, Knave 2e or a Mix (GM)")?.text.content ?? ""),
+          };
+        }, SYS);
+      }
+    } finally {
+      // Every window closed; the settings, Alice's chat mode and the scene that was active put back; every actor, scene and
+      // chat card the part made, gone.
+      for (const page of [gm, alice, bob]) {
+        await page.evaluate(() => {
+          for (const app of [...foundry.applications.instances.values()]) {
+            if (app.document || app.element?.classList?.contains("knavery-defend-prompt")) app.close();
+          }
+          delete globalThis.knDefend;
+        }).catch(() => {});
+      }
+      if (keepMode !== null) {
+        await alice.evaluate(async (mode) => {
+          await game.settings.set("core", "messageMode", mode);
+          canvas.tokens?.setTargets([], { mode: "replace" });
+        }, keepMode).catch(() => {});
+      }
+      restored = await gm.evaluate(async (scale) => {
+        const ns = "base-knavery";
+        const keep = globalThis.knProbeDefend;
+        if (!keep) return false;
+        for (const [k, v] of Object.entries(keep.settings)) if (game.settings.get(ns, k) !== v) await game.settings.set(ns, k, v);
+        await foundry.applications.instances.get("knavery-gm-dashboard")?.close();
+        const before = keep.before ? game.scenes.get(keep.before) : null;
+        if (before && !before.active) await before.activate();
+        for (const id of keep.scenes) await game.scenes.get(id)?.delete();
+        for (const id of keep.actors) await game.actors.get(id)?.delete();
+        // Twice: a card from the last write may land just after the first sweep.
+        for (let i = 0; i < 2; i++) {
+          const fresh = game.messages.filter((m) => !keep.messages.includes(m.id)).map((m) => m.id);
+          if (fresh.length) await ChatMessage.implementation.deleteDocuments(fresh);
+          await new Promise((res) => setTimeout(res, 500 * scale));
+        }
+        delete globalThis.knProbeDefend;
+        return keep.scenes.every((id) => !game.scenes.has(id)) && keep.actors.every((id) => !game.actors.has(id))
+          && game.messages.every((m) => keep.messages.includes(m.id))
+          && Object.entries(keep.settings).every(([k, v]) => game.settings.get(ns, k) === v)
+          && (!keep.before || game.scenes.get(keep.before)?.active === true);
+      }, TIME_SCALE).catch(() => false);
+    }
+    const live = s?.live === true;
+    const st = s?.setting ?? {};
+    const w = r.win ?? {};
+    const opt = (v) => w.start?.opts?.find((o) => o.value === v);
+    const row = (rows, name) => rows?.find((x) => x.text.includes(name));
+    const knaveTargets = JSON.stringify([s?.uuids?.knave]);
+    ok(live && st.has && st.default === false && st.scope === "world" && st.boolean && !st.inRules && st.after
+      && st.edition?.[0] === st.edition?.[1] && /leaves this row as it is/.test(st.hint ?? ""),
+      "the world switch Players roll to defend exists, off by default, in Configure Rules as Written right after A natural 1 breaks the weapon and outside the edition presets: toggling it leaves the world's edition as it was, and its hint says so",
+      JSON.stringify(st));
+    ok(live && r.rail?.has && r.rail.afterAttack && r.rail.shield && r.rail.disabled === false && r.rail.tip === r.tips?.e2
+      && !!r.rail.color && r.rail.color === r.rail.token && r.rail.color !== r.rail.attackColor,
+      "on, Alice's knave's rail has Defend (a shield) right under Attack, live for her, in the steel blue of --kn-defend, not Attack's red, its line Knave 2e's",
+      JSON.stringify({ rail: r.rail, tip: r.tips?.e2 }));
+    ok(live && r.railOff?.has === false && r.railOn?.has === true && r.rail1e?.tip === r.tips?.e1 && r.rail2e?.tip === r.tips?.e2,
+      "the GM's switch off takes Defend from her open sheet and on brings it back; the attack rule set to Knave 1e changes its line, and back again",
+      JSON.stringify({ off: r.railOff, on: r.railOn?.has, e1: r.rail1e?.tip, e2: r.rail2e?.tip }));
+    ok(live && r.bob?.has && r.bob.disabled === true && r.bob.returned === null && r.bob.window === false,
+      "Bob, who only observes Alice's knave, sees its Defend disabled, and game.knavery.rollDefend on it gives him nothing and opens no window", JSON.stringify(r.bob ?? null));
+    ok(live && w.open && w.title === "Defend: Probe Defend Knave" && w.you === "Your AC 13: you roll d20 +2, your armor points."
+      && w.start?.value === s.tok.goblin && opt(s.tok.goblin)?.text === "Probe Defend Goblin" && opt(s.tok.person)?.text === "Probe Defend Person"
+      && opt(s.tok.shade)?.text === "Unknown creature" && opt(s.tok.bob)?.off === true && w.start.box === true
+      && [s.tok.knave, s.tok.mule, s.tok.lurker, s.tok.corpse].every((t) => !opt(t))
+      && w.start.opts.at(-1)?.value === "manual" && w.start.opts.at(-1)?.text === "Not on the map" && w.leak === false,
+      "Alice's Defend opens its window on her knave (AC 13: d20 +2): the tokens she can see, Bob's knave hidden while the box is ticked and the shade's hidden name as Unknown creature, never her own token, the mule, the dead or a token the GM hid, then Not on the map; it starts on the goblin, the nearest hostile, though the neutral person stands nearer",
+      JSON.stringify({ title: w.title, you: w.you, start: w.start, leak: w.leak }));
+    const sp = row(w.start?.rows, "Probe Defend Spear");
+    const sl = row(w.start?.rows, "Probe Defend Sling");
+    ok(live && w.start?.rows?.length === 3 && /Melee STR \+2/.test(sp?.text ?? "") && /\bd6\b/.test(sp?.text ?? "")
+      && /Ranged WIS \+2/.test(sl?.text ?? "") && /\bd4\b/.test(sl?.text ?? "") && w.start.rows.at(-1)?.value === "other"
+      && w.start.rows.filter((x) => x.checked).length === 1 && w.start.beat === "Beat 12 and the attack misses." && w.start.manualHidden === true
+      && w.shade?.rows?.length === 1 && w.shade.rows[0].value === "other" && w.shade.other === true && w.shade.beat === "Beat 11 and the attack misses."
+      && w.manual?.shown && w.manual.attacksHidden && w.manual.beat === "Beat 13 and the attack misses." && w.sling === "Beat 12 and the attack misses.",
+      "the goblin's own attacks are listed (its spear, Melee STR +2, d6; its sling, Ranged WIS +2, d4; Another attack) with Beat 12; the shade has only Another attack and its damage box, Beat 11; Not on the map shows its name, level and damage, level 3 Beat 13",
+      JSON.stringify({ rows: w.start?.rows, beat: w.start?.beat, shade: w.shade, manual: w.manual, sling: w.sling }));
+    ok(live && w.bobShown && w.bobRows?.length === 2 && !w.bobRows.some((x) => /Probe Defend/.test(x.text)) && w.bobRows.at(-1)?.value === "other"
+      && !!w.fallback?.value && w.fallback.value !== s.tok.bob && w.fallback.rows > 0,
+      "unticking the box shows Bob's knave, whose list is its own (Improvised and Another attack, none of the goblin's); ticked again while it is chosen, the window moves to an attacker still listed, never a blank one",
+      JSON.stringify({ bobShown: w.bobShown, bobRows: w.bobRows, fallback: w.fallback }));
+    ok(live && w.e1?.flags?.total === 13 && w.e1.flags.beat === 12 && w.e1.flags.success === true && w.e1.result === "The attack misses (beat 12)"
+      && w.e1.title === "Defend: Probe Defend Goblin, Probe Defend Spear"
+      && r.e2hit?.flags?.total === 12 && r.e2hit.flags.success === false && r.e2hit.result === "The attack hits (beat 12)",
+      "Knave 2e, rolled from the window: a natural 11 + 2 = 13 beats 12 and the card says the attack misses; from the API a natural 10 (12) does not, and it hits",
+      JSON.stringify({ e1: w.e1, e2hit: r.e2hit }));
+    ok(live && r.target?.chosen === s.tok.person && r.target.card?.flags?.success === true && JSON.stringify(r.target.after) === JSON.stringify([s.tok.person])
+      && r.target.last === s.tok.person,
+      "Alice's one target (the neutral person) is where the window starts, over the nearest hostile; her targets are the same after the roll; with no target the window starts on the attacker she last faced",
+      JSON.stringify(r.target ?? null));
+    ok(live && r.shade?.title === "Defend: Unknown creature, Another attack" && r.shade.flags?.attacker === "Unknown creature"
+      && r.shade.flags.damageLabel === "Unknown creature, Another attack" && r.shade.flags.beat === 11 && r.shadeLeak === false,
+      "against the shade whose name the GM hid, the card's title and its stored names read Unknown creature, and its real name is nowhere in the message",
+      JSON.stringify({ shade: r.shade, leak: r.shadeLeak }));
+    ok(live && r.hit?.flags?.success === false && r.hit.damage === "1d6" && r.hit.apply === knaveTargets && !r.hit.rollBtn
+      && r.apply?.total > 0 && r.apply.after === r.apply.before - r.apply.total
+      && r.miss?.flags?.success === true && r.miss.damage === null && !r.miss.rollBtn && r.hitBob?.card === true && r.hitBob.apply === null,
+      "a hit with its damage ticked puts the spear's d6 on the card with Apply aimed at Alice's knave, and her Apply takes the total off its HP; a miss rolls none; Bob's chat shows the card without Apply",
+      JSON.stringify({ hit: r.hit, apply: r.apply, miss: r.miss, bob: r.hitBob }));
+    ok(live && r.unrolled?.rollBtn && r.unrolled.damage === null && r.unrolledGm?.rollBtn && r.unrolledBob?.card === true && !r.unrolledBob.rollBtn
+      && r.pressAlice?.title === "Damage: Probe Defend Goblin, Probe Defend Spear" && r.pressAlice.total > 0 && r.pressAlice.formula === "1d6"
+      && r.pressAlice.apply === knaveTargets && r.pressGm?.title === r.pressAlice.title && r.pressGm.apply === knaveTargets,
+      "a hit without its damage: Roll its damage shows for Alice and the GM, not Bob; Alice's press posts Damage: Probe Defend Goblin, Probe Defend Spear (1d6) with Apply on her knave, and the GM's the same",
+      JSON.stringify({ alice: r.unrolled, gm: r.unrolledGm?.rollBtn, bob: r.unrolledBob, pressAlice: r.pressAlice, pressGm: r.pressGm }));
+    ok(live && r.break?.weaponNote && !r.break.breakWeapon && r.breakGm?.button && r.breakGm.label === "Break its weapon (Probe Defend Spear)" && r.breakGm.broken === true
+      && r.breakGm.note?.whisper && /Probe Defend Spear breaks/.test(r.breakGm.note.text)
+      && r.noBreak?.natural20 && !r.noBreak.weaponNote && r.noBreak.flags?.breaks === false,
+      "Knave 2e, the user's house ruling: Alice's natural 20 says the attacker's weapon breaks, and only the GM gets Break its weapon (Probe Defend Spear), which breaks it and whispers so; with A natural 1 breaks the weapon off, a plain natural 20",
+      JSON.stringify({ alice: r.break, gm: r.breakGm, off: r.noBreak }));
+    ok(live && r.man2?.maneuver && r.man2.flags?.maneuver === true && r.man2.flags.total === 4 && r.man3?.maneuver === false && r.man3.flags?.maneuver === false,
+      "Knave 2e: a total of 4, where its own roll would have been 21, shows the attacker's free maneuver; 5 does not", JSON.stringify({ two: r.man2, three: r.man3 }));
+    ok(live && r.mods?.flags?.beat === 13 && r.mods.flags.bonus === 3 && r.mods.damage === "1d6 + 2" && r.mods.flags.damageFormula === "1d6" && r.mods.flags.damageMod === 2,
+      "with weapon modifiers on, the spear's To hit 1 makes it Beat 13 and its Damage 2 rolls 1d6 + 2; the card keeps the base 1d6 and the +2 apart", JSON.stringify(r.mods ?? null));
+    ok(live && r.manual?.title === "Defend: Probe Defend Ogre" && r.manual.flags?.beat === 13 && r.manual.flags.attackerUuid === null
+      && r.manual.flags.total === 7 && r.manual.flags.success === false && r.manual.damage === "1d8",
+      "Not on the map: a typed attacker of level 3 with d8 damage is Beat 13, rolls 1d8 on a hit, and the card names it", JSON.stringify(r.manual ?? null));
+    ok(live && r.f10?.flags?.total === 13 && r.f10.flags.success === true && r.f10.result === "The attack misses (beat 12)"
+      && r.f9?.flags?.total === 12 && r.f9.flags.success === false && r.f9.result === "The attack hits (beat 12)",
+      "Knave 1e: d20 + 3, the armor bonus (AC 13 − 10): a natural 10 makes 13 and beats 12; a natural 9 does not", JSON.stringify({ f10: r.f10, f9: r.f9 }));
+    ok(live && r.dis1e?.formula === "2d20kl + 3" && r.dis1e.flags?.natural === 1 && r.dis1e.flags.crit === true && r.dis1e.damage === "2d6"
+      && r.adv1e?.formula === "2d20kh + 3" && r.adv1e.flags?.natural === 15
+      && /- 5$/.test(r.dis2e?.formula ?? "") && r.dis2e.edge !== "" && r.dis2e.flags?.total === 9,
+      "edges: Knave 1e's disadvantage rolls 2d20kl + 3 and reads the kept die (15 and 1: a natural 1, a critical hit with 2d6), its advantage the higher (1 and 15: 15); Knave 2e's disadvantage takes 5 off",
+      JSON.stringify({ dis1e: r.dis1e, adv1e: r.adv1e, dis2e: r.dis2e }));
+    ok(live && r.crit?.crit && r.crit.flags?.crit === true && r.crit.damage === "2d6" && r.crit.wearArmor === s.uuids.knave
+      && r.critBare?.rollBtn && r.critPress?.formula === "2d6",
+      "Knave 1e: Alice's natural 1 is the attacker's critical hit, 2d6 rolled with the card or by Roll its damage (never 3d6), with Wear armor for her knave",
+      JSON.stringify({ crit: r.crit, bare: r.critBare, press: r.critPress }));
+    ok(live && r.wear?.weaponNote && !r.wear.wearWeapon && r.wearBob?.card === true && !r.wearBob.wearWeapon
+      && r.wearGm?.buttons?.every(Boolean) && r.wearGm.label === "Wear its weapon (Probe Defend Spear)" && r.wearGm.wear === 1
+      && r.wearGm.done === "Done" && !r.wearGm.still && r.wearGm.notes === 1 && r.wearGm.whisper,
+      "Knave 1e: Alice's natural 20 says the attacker's weapon loses a point; Wear its weapon (Probe Defend Spear) is the GM's alone, and pressed twice at once it wears the spear once, whispers once and then reads Done",
+      JSON.stringify({ alice: r.wear, bob: r.wearBob, gm: r.wearGm }));
+    ok(live && r.forgedGm?.card === true && !r.forgedGm.wearWeapon && r.plain?.natural20 && !r.plain.weaponNote && r.plainGm?.card === true && !r.plainGm.wearWeapon,
+      "a copy of that card posted by Bob, who does not own the knave, offers the GM nothing; a natural 20 against Another attack is a plain note with no button",
+      JSON.stringify({ forged: r.forgedGm, plain: r.plain, plainGm: r.plainGm }));
+    ok(live && r.rules?.box && r.rules.after && r.rules.checked === true && r.rules.kept === false && r.rules.attackRule === "knave2e",
+      "Configure Rules as Written shows the switch right after A natural 1 breaks the weapon; choosing an edition there moves the attack rule but leaves the switch as it is",
+      JSON.stringify(r.rules ?? null));
+    ok(live && r.noRail?.dash === true && r.noRail.npc === true, "neither the GM's dashboard nor an NPC's sheet has Defend on its rail", JSON.stringify(r.noRail ?? null));
+    ok(live && r.off?.returned === null && r.off.warned.includes("KNAVERY.Notify.DefendOff") && r.off.posted === 0 && r.off.window === false,
+      "switched off, game.knavery.rollDefend warns that the Game Master has not switched defend rolls on, and posts nothing", JSON.stringify(r.off ?? null));
+    ok(live && r.pure?.n === 13200 && r.pure.success === 0 && r.pure.maneuver === 0 && r.pure.theirs === 0,
+      "the defend roll is the exact complement of the attacker's own in both editions: for every face, AC 9-18, bonus 0-10 and modifier −5/0/+5 it misses exactly when the attack would, and the free maneuver comes exactly when the attack would total 21",
+      JSON.stringify(r.pure ?? null));
+    ok(live && r.guide?.rolling && r.guide.combat && r.guide.rules,
+      "the Guide has Defending on Rolling and Fighting and Defend rolls on Combat (GM), and the Rules page lists the switch", JSON.stringify(r.guide ?? null));
+    ok(live && restored === true, "the settings, Alice's chat mode and the scene that was active are put back; every actor, scene and chat card the part made is deleted",
+      JSON.stringify({ restored }));
+  });
+
   // Cleanup.
   await gm.evaluate(async (tables) => {
     for (const app of [...foundry.applications.instances.values()]) if (app.id !== "sidebar") app.close?.();

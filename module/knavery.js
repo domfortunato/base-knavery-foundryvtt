@@ -44,6 +44,7 @@ import { bindHazardCard, endTurn, registerClockSetting } from "./hazard.js";
 import { bindMoraleCard, checkBreakingPoints, payWage, rally, registerRally } from "./hirelings.js";
 import { registerTransport } from "./transport.js";
 import { checkTokenClass, registerTokenLight } from "./token-light.js";
+import { bindDefendCard, openDefend } from "./defend.js";
 
 Hooks.once("init", () => {
   console.log("Base Knavery | init");
@@ -127,6 +128,8 @@ Hooks.once("init", () => {
     rollCheck,
     rollSave,
     rollAttack,
+    /** A character's defend roll (defend.js; while Players roll to defend is on): the window, or none with `preset.edge`. */
+    rollDefend: openDefend,
     rollDieOfFate,
     openRulebook,
     toggleRulebook,
@@ -164,6 +167,7 @@ Hooks.once("init", () => {
 
 Hooks.on("renderChatMessageHTML", (message, html) => {
   bindRollCard(message, html);
+  bindDefendCard(message, html);
   bindHazardCard(message, html);
   bindMoraleCard(message, html);
   bindOfferCard(message, html);
