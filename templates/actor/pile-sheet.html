@@ -1,0 +1,35 @@
+{{!-- An item pile (dropped.js, 2026-12-20): Dropped Items or a heap the GM made. Its things, grouped by the scene each
+      was dropped in; Take for an owner, Edit for anyone, Delete for the GM. The name and picture are the GM's. --}}
+<div class="kn-pile">
+  <header class="kn-pile-head">
+    <img class="kn-pile-img" src="{{actor.img}}" alt="" />
+    <div class="kn-pile-title">
+      <input type="text" name="name" value="{{actor.name}}" {{#unless isGM}}disabled{{/unless}} />
+      {{#if isDropped}}<p class="hint">{{localize "KNAVERY.Dropped.Hint"}}</p>{{/if}}
+    </div>
+  </header>
+  <div class="kn-pile-groups">
+    {{#if empty}}
+    <p class="hint kn-pile-empty">{{localize "KNAVERY.Dropped.Empty"}}</p>
+    {{/if}}
+    {{#each groups}}
+    <section class="kn-pile-group">
+      <h3 class="kn-pile-scene{{#if this.active}} active{{/if}}"><i class="fas fa-map"></i> {{this.name}}</h3>
+      <ol class="kn-pile-rows">
+        {{#each this.items}}
+        <li class="kn-pile-row draggable" data-item-id="{{this.id}}">
+          <img src="{{this.img}}" alt="" />
+          <span class="kn-pile-name">{{this.name}}{{#if this.qty}} <span class="kn-pile-qty">×{{this.qty}}</span>{{/if}}
+            {{#if this.by}}<small class="kn-pile-by">{{this.by}}</small>{{/if}}</span>
+          <span class="kn-pile-controls">
+            {{#if @root.canTake}}<a class="kn-pile-take" data-action="pileTake" data-tooltip="KNAVERY.Dropped.TakeTip"><i class="fas fa-arrow-up-from-bracket"></i> {{localize "KNAVERY.Dropped.Take"}}</a>{{/if}}
+            <a data-action="pileEdit" data-tooltip="KNAVERY.EditItem"><i class="fas fa-edit"></i></a>
+            {{#if @root.isGM}}<a data-action="pileDelete" data-tooltip="KNAVERY.DeleteItem"><i class="fas fa-trash"></i></a>{{/if}}
+          </span>
+        </li>
+        {{/each}}
+      </ol>
+    </section>
+    {{/each}}
+  </div>
+</div>

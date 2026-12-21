@@ -16,6 +16,7 @@ import { isNatural } from "../natural.js";
 import { mayEditTransport } from "../edit-gates.js";
 import { enrichForSheet } from "../clean-html.js";
 import { L } from "../i18n.js";
+import { isPile } from "../dropped.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
@@ -45,6 +46,12 @@ export class KnaveryItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
   static PARTS = {
     form: { template: `${SYS_PATH}/templates/item/item-sheet.html`, scrollable: [""] },
   };
+
+  /** A thing in an item pile is everyone's to take and the GM's to change (dropped.js): read-only for a player. */
+  get isEditable() {
+    if (isPile(this.document.parent) && !game.user.isGM) return false;
+    return super.isEditable;
+  }
 
   async _prepareContext(options) {
     const context = await super._prepareContext(options);

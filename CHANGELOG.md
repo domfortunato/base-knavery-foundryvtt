@@ -18,6 +18,14 @@
 - A claw, bite or punch marked Natural attack (a weapon's new box) never breaks or wears on a natural 1; the bestiary's come marked, and Create NPC's new punches.
 - DEX for ranged attacks (Homebrew Rules) covers NPCs with ability scores, and now says so.
 - A Knave 1e natural 20 that misses no longer calls itself a critical hit.
+- Show to all asks first, with Hide the name ticked: untick it to show the name in the picture's title bar.
+- Drop on an Inventory row: the item goes to Dropped Items, in the Party folder, and chat says who dropped what and where.
+- Anyone takes a thing back from Dropped Items with Take, or by dragging it onto their sheet; no GM needed.
+- Item piles: a new actor type, for Dropped Items and the GM's own heaps.
+- A PC's sheet with no player reads "PC:" before its name, not "Character:".
+- The Game Master can put out a party member's lit light from the Dashboard's Party page.
+- The Wounded and Overburdened banners were white on the parchment: they have their own colours now.
+- Easier to read on the light parchment: chat cards' grey and teal notes under a dark interface, the wounds and NPC HP numbers, raised abilities, the AC for now, equipped, lit and blessed controls, badges, placeholders and small red tags.
 
 ## 1.0.0
 

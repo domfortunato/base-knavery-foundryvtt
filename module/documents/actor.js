@@ -11,6 +11,7 @@ import { healingRule, setting, usesWounds } from "../rules.js";
 import { isKind } from "../keys.js";
 import { isDutyGM } from "../duty.js";
 import { fileInParty } from "../party.js";
+import { isDroppedItems, stripPileChanges } from "../dropped.js";
 import { carriersOf, isTransport } from "../transport.js";
 import { burningLight, LIGHT_MARK } from "../token-light.js";
 import { priceForOf } from "../treasure.js";
@@ -104,6 +105,18 @@ export class KnaveryActor extends Actor {
     // Penny Dreadful PC, say) is built with this class too, and fell into the
     // NPC branch below: the monster icon when it had no picture, and an "hp"
     // bar it does not have. (Its token stays hostile: that is core's default.)
+    // An item pile (dropped.js, 2026-12-20): a chest, its token neutral; nothing else of Knave's.
+    if (this.type === "pile") {
+      const pile = {};
+      if (!data.img) {
+        pile.img = "icons/svg/chest.svg";
+        const tex = this.prototypeToken.texture.src;
+        if (!tex || tex === CONST.DEFAULT_TOKEN) pile["prototypeToken.texture.src"] = "icons/svg/chest.svg";
+      }
+      if (data.prototypeToken?.disposition === undefined) pile["prototypeToken.disposition"] = CONST.TOKEN_DISPOSITIONS.NEUTRAL;
+      this.updateSource(pile);
+      return true;
+    }
     if (this.type !== "character" && this.type !== "npc") return true;
     // Defaults only: what the creation data says wins, so a duplicate or an
     // import keeps the token the GM set up (Air Bladder's rule).
@@ -279,7 +292,8 @@ export class KnaveryActor extends Actor {
   /** The bonus added to a check with `ability`. */
   abilityBonus(ability) {
     if (this.type === "npc") return this.system.bonusFor(ability);
-    return this.system.abilities[ability]?.value ?? 0;
+    // An item pile or another module's actor has no abilities.
+    return this.system.abilities?.[ability]?.value ?? 0;
   }
 
   /* -------------------------------------------- */
@@ -303,6 +317,8 @@ export class KnaveryActor extends Actor {
     const s = this.system;
     const out = { hpLost: 0, wounds: 0, dead: false, amount, direct };
     if (!amount) return out;
+    // An item pile (dropped.js) or another module's actor has no HP: nothing happens.
+    if (this.type !== "character" && this.type !== "npc") return out;
 
     // An animal's or vehicle's direct damage is ordinary damage, and its card says so.
     const carrier = isTransport(this);
@@ -434,6 +450,7 @@ export class KnaveryActor extends Actor {
    * theirs the user owns. Posts a short card saying what happened, last.
    */
   async rest({ slept = true, ate = true, haven = false } = {}) {
+    if (this.type !== "character" && this.type !== "npc") return null;
     const s = this.system;
     const healed = slept && ate;
     const k1e = healingRule() === "knave1e" && this.type === "character";
@@ -500,8 +517,22 @@ export class KnaveryActor extends Actor {
     // Char Gen Mode's fields on a character; on an NPC, whom it belongs to and an animal's or vehicle's own fields.
     const locked = stripLockedChanges(this, changed, options, user);
     if (locked && user.id === game.user.id) ui.notifications.warn(locked, { localize: true });
+    // Dropped Items itself is the GM's to rename or change; everyone fills and empties it (dropped.js).
+    if (stripPileChanges(this, changed, user) && user.id === game.user.id) {
+      ui.notifications.warn("KNAVERY.Dropped.Protected", { localize: true });
+    }
     const audit = stashAudit(this, changed);
     if (audit) (options.knavery ??= {})[this.id] = { audit };
+    return true;
+  }
+
+  /** Dropped Items, which every player owns, is deleted only by a GM (dropped.js; client-side, as the other gates). */
+  async _preDelete(options, user) {
+    if ((await super._preDelete(options, user)) === false) return false;
+    if (isDroppedItems(this) && !user.isGM) {
+      if (user.id === game.user.id) ui.notifications.warn("KNAVERY.Dropped.Protected", { localize: true });
+      return false;
+    }
     return true;
   }
 

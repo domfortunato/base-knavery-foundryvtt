@@ -12,9 +12,12 @@
  *   5. Alice (no actor-create permission) creates a character through the GM.
  *   6. The GM's rulebook: Alice cannot open it until the GM lets players read
  *      it; then the GM's "show this page" opens it on Alice's client.
- *   7. Show to all, under a sheet's portrait: the GM's monster reaches both
- *      players without its name; Alice's own portrait reaches the GM and Bob;
- *      a forged message from Bob reaches nobody; a blank portrait has no link.
+ *   7. Show to all, under a sheet's portrait: it asks first, Hide the name
+ *      ticked; the GM's monster reaches both players without its name, and
+ *      with it once unticked; Cancel shows nothing; Alice's own portrait
+ *      reaches the GM and Bob, nameless; a forged message from Bob reaches
+ *      nobody; a blank portrait has no link. Title bars: "NPC:", "PC:" and
+ *      the player's name.
  *   8. The Party folder and its Party page (a hireling dragged in, a knave
  *      moved out and back); new characters Friendly, Observer, filed in the
  *      folder, out of Char Gen Mode; Bob reads Alice's sheet but cannot roll
@@ -49,6 +52,12 @@
  *  15b. A mule waiting for its Lead out: Alice's write to the row's Capacity,
  *      Crew and Speed changes nothing (its name beside them lands); its item
  *      sheet shows those three disabled to her; the GM's write goes through.
+ *  16. Dropped Items (user, 2026-12-20): the world's pile, in the Party folder,
+ *      everyone's; Alice's Drop puts her dagger on it, unequipped, under the
+ *      active scene, with a public line and no change-log card; Bob sees it
+ *      under the scene, takes it onto his knave, has no Delete, reads its
+ *      sheet only, and cannot rename or delete the pile; a drop with no active
+ *      scene lands under "No scene"; the GM's Delete removes it.
  */
 import path from "node:path";
 import fs from "node:fs";
@@ -68,7 +77,7 @@ const ok = (cond, label, extra = "") => {
 };
 
 const browser = await chromium.launch();
-watchdog(540000, "e2e-players", () => browser.close());
+watchdog(660000, "e2e-players", () => browser.close());
 const ctx = () => browser.newContext({ viewport: VIEWPORT });
 const gm = await (await ctx()).newPage();
 const alice = await (await ctx()).newPage();
@@ -238,6 +247,24 @@ const openSheet = async (page, id) => {
   return `[id="${sheetId}"]`;
 };
 const SKULL = "icons/svg/skull.svg";
+// Show to all asks first (2026-12-20): a yes/no with Hide the name, ticked. Answered here as told; what it showed back.
+const ASK = ".application.kn-show-ask";
+const askShow = async (page, sheet, { reveal = false, cancel = false, shot = null } = {}) => {
+  await page.locator(`${sheet} [data-action="showPortrait"]`).click();
+  await page.waitForSelector(`${ASK} input[name="hideName"]`, { state: "visible", timeout: T(10000) });
+  const seen = await page.evaluate((d) => ({
+    hide: document.querySelector(`${d} input[name="hideName"]`)?.checked ?? null,
+    question: document.querySelector(`${d} .kn-show-question`)?.textContent.trim() ?? "",
+  }), ASK);
+  if (shot) await page.locator(ASK).screenshot({ path: path.join(OUT, shot) }).catch(() => {});
+  if (reveal) await page.locator(`${ASK} input[name="hideName"]`).uncheck();
+  await page.locator(`${ASK} button[data-action="${cancel ? "cancel" : "show"}"]`).click();
+  await page.waitForSelector(ASK, { state: "detached", timeout: T(10000) });
+  return seen;
+};
+const waitTitled = (page, src, title) => page.waitForFunction(([s, t]) => [...foundry.applications.instances.values()]
+  .some((a) => a instanceof foundry.applications.apps.ImagePopout && a.rendered && a.options.src === s && a.options.window.title === t),
+[src, title], { timeout: T(15000) });
 const ALICE_IMG = "systems/base-knavery/art/jon-aspeheim/portraits/dwarf_02.webp";
 const monsterId = await writeInPage(gm, async (img) => (await Actor.create({
   name: "Probe Portrait Monster", type: "npc", img, ownership: { default: 0 }, system: { role: "monster" },
@@ -250,34 +277,50 @@ const place = await gm.evaluate((sel) => {
   return img && link ? { under: link.top >= img.bottom - 1, inside: link.left >= img.left - 1 && link.right <= img.right + 1, text: root.querySelector(".portrait-show").textContent.trim() } : null;
 }, monsterSheet);
 ok(place?.under && place?.inside && place?.text === "Show to all", "the GM's monster sheet has Show to all under its portrait", JSON.stringify(place));
-await gm.locator(`${monsterSheet} [data-action="showPortrait"]`).click();
+const npcTitle = await gm.evaluate((sel) => document.querySelector(`${sel} .window-title`)?.textContent.trim() ?? "", monsterSheet);
+ok(npcTitle === "NPC: Probe Portrait Monster", "the monster's sheet is titled NPC: and its name", npcTitle);
+const ask1 = await askShow(gm, monsterSheet, { shot: "portrait-ask.png" });
+ok(ask1.hide === true && /Probe Portrait Monster/.test(ask1.question),
+  "the GM's Show to all asks first, naming the monster, with Hide the name ticked", JSON.stringify(ask1));
 await waitPopout(alice, SKULL);
 await waitPopout(bob, SKULL);
-await gm.locator(`${monsterSheet} [data-action="showPortrait"]`).click();
-await gm.waitForTimeout(2000);
+await askShow(gm, monsterSheet);
+await gm.waitForTimeout(T(2000));
 const [mA, mB, mG] = [await popouts(alice), await popouts(bob), await popouts(gm)];
 ok(mA.length === 1 && mB.length === 1 && mA[0].title === "" && mB[0].title === "",
-  "the GM's Show to all puts the monster on Alice's and Bob's screens without its name, once after two clicks", JSON.stringify({ mA, mB }));
+  "the GM's Show to all puts the monster on Alice's and Bob's screens without its name, once after two shows", JSON.stringify({ mA, mB }));
 ok(mG.length === 0, "the GM, who clicked, gets no picture", JSON.stringify(mG));
 await alice.locator(".image-popout").screenshot({ path: path.join(OUT, "portrait-shown.png") }).catch(() => {});
+// Hide the name unticked: the open pictures open again, named.
+await askShow(gm, monsterSheet, { reveal: true });
+const named = await Promise.all([alice, bob].map((p) => waitTitled(p, SKULL, "Probe Portrait Monster").then(() => true, () => false)));
+await gm.waitForTimeout(T(1000));
+const [rA, rB] = [await popouts(alice), await popouts(bob)];
+ok(named.every(Boolean) && rA.length === 1 && rB.length === 1 && rA[0].title === "Probe Portrait Monster" && rB[0].title === "Probe Portrait Monster",
+  "with Hide the name unticked, the picture opens again on both players' screens with the monster's name, still once", JSON.stringify({ named, rA, rB }));
 await Promise.all([alice, bob, gm].map(closePopouts));
+// Cancel shows nothing.
+await askShow(gm, monsterSheet, { cancel: true });
+await gm.waitForTimeout(T(2000));
+const [cA, cB] = [await popouts(alice), await popouts(bob)];
+ok(cA.length === 0 && cB.length === 0, "the GM's Cancel in the ask shows the picture to nobody", JSON.stringify({ cA, cB }));
 await writeInPage(gm, (id) => game.actors.get(id).sheet.close(), monsterId, { label: "the monster's sheet closed" });
 
 const aliceSheet = await openSheet(alice, ids.a);
 await writeInPage(alice, ([id, img]) => game.actors.get(id).update({ img }), [ids.a, ALICE_IMG], { label: "Alice's portrait set" });
 await alice.waitForSelector(`${aliceSheet} [data-action="showPortrait"]`, { timeout: 15000 });
-await alice.locator(`${aliceSheet} [data-action="showPortrait"]`).click();
+await askShow(alice, aliceSheet);
 await waitPopout(gm, ALICE_IMG);
 await waitPopout(bob, ALICE_IMG);
 await alice.waitForTimeout(1000);
 const [aG, aB, aA] = [await popouts(gm), await popouts(bob), await popouts(alice)];
-ok(aG[0]?.title === "Probe Alice PC" && aB.length === 1 && aA.length === 0,
-  "Alice's Show to all on her own character reaches the GM (with the name) and Bob, not herself", JSON.stringify({ aG, aB, aA }));
+ok(aG.length === 1 && aG[0].title === "" && aB.length === 1 && aB[0].title === "" && aA.length === 0,
+  "Alice's Show to all on her own character, Hide the name left ticked, reaches the GM and Bob without the name, not herself", JSON.stringify({ aG, aB, aA }));
 await Promise.all([alice, bob, gm].map(closePopouts));
 
 await bob.evaluate((uuid) => {
-  game.socket.emit("system.base-knavery", { action: "showPortrait", uuid, img: "icons/svg/eye.svg", name: "Forged" });
-  game.socket.emit("system.base-knavery", { action: "showPortrait", uuid: "Actor.noSuchActor00000", img: "icons/svg/eye.svg", name: "Forged" });
+  game.socket.emit("system.base-knavery", { action: "showPortrait", uuid, img: "icons/svg/eye.svg", name: "Forged", reveal: true });
+  game.socket.emit("system.base-knavery", { action: "showPortrait", uuid: "Actor.noSuchActor00000", img: "icons/svg/eye.svg", name: "Forged", reveal: true });
 }, `Actor.${ids.a}`);
 await gm.waitForTimeout(2000);
 const [fG, fA] = [await popouts(gm), await popouts(alice)];
@@ -285,6 +328,45 @@ ok(fG.length === 0 && fA.length === 0, "a Show to all Bob forges for Alice's cha
 const bobSheet = await openSheet(bob, ids.b);
 const blank = await bob.evaluate((sel) => document.querySelectorAll(`${sel} [data-action="showPortrait"]`).length, bobSheet);
 ok(blank === 0, "Bob's character, still on the blank portrait, has no Show to all", String(blank));
+// Title bars (user, 2026-12-20): a character no player is named for reads "PC:", one Bob owns by name his name.
+const titles = await writeInPage(gm, async (b) => {
+  const pc = await Actor.create({ name: "Probe Title PC", type: "character", ownership: { default: 0 } });
+  const out = { pc: pc.sheet.title, bob: game.actors.get(b).sheet.title };
+  await pc.delete();
+  return out;
+}, ids.b, { label: "the title check's character made and deleted" });
+ok(titles.pc === "PC: Probe Title PC" && titles.bob === "Bob: Probe Bob PC",
+  "a character with no player is titled PC: and its name, and Bob's knave Bob: and its name", JSON.stringify(titles));
+// The Wounded and Overburdened banners have a fill (user, 2026-12-20: white text on the parchment before).
+const banners = await writeInPage(gm, async () => {
+  const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+  const pc = await Actor.create({ name: "Probe Banner PC", type: "character", ownership: { default: 0 }, system: { wounds: 1 } });
+  await pc.createEmbeddedDocuments("Item", [{ name: "Probe Anvil", type: "item", system: { slots: 30 } }], { knNoLog: true });
+  await pc.sheet.render({ force: true });
+  await wait(900);
+  // WCAG relative luminance; null for a transparent fill.
+  const lum = (c) => {
+    const m = c.match(/[\d.]+/g)?.map(Number) ?? [];
+    if (m.length >= 4 && m[3] === 0) return null;
+    const [r, g, b] = m.slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const out = {};
+  for (const key of ["wounded", "overburdened"]) {
+    const el = pc.sheet.element.querySelector(`.status-banner.status-${key}`);
+    if (!el) { out[key] = null; continue; }
+    const cs = getComputedStyle(el);
+    const bg = lum(cs.backgroundColor);
+    const fg = lum(cs.color);
+    out[key] = { bg: cs.backgroundColor, fg: cs.color,
+      ratio: bg === null || fg === null ? 0 : Math.round(((Math.max(bg, fg) + 0.05) / (Math.min(bg, fg) + 0.05)) * 10) / 10 };
+  }
+  await pc.sheet.close();
+  await pc.delete();
+  return out;
+}, null, { label: "the banner character made, shown and deleted" });
+ok(banners.wounded?.ratio >= 4.5 && banners.overburdened?.ratio >= 4.5,
+  "the Wounded and Overburdened banners have a fill their text reads on (4.5:1 or better)", JSON.stringify(banners));
 await writeInPage(bob, (id) => game.actors.get(id).sheet.close(), ids.b, { label: "Bob's sheet closed" });
 
 // 8. The Party folder, Observer, the lit-light flame, one starting level (user, 2026-12-12).
@@ -382,6 +464,23 @@ const tab = await alice.evaluate((id) => game.actors.get(id).sheet.tabGroups.pri
 await alice.locator(aliceOwn).screenshot({ path: path.join(OUT, "sheet-lit-light.png") }).catch(() => {});
 ok(!flameUnlit && /Torch/.test(flame) && bobFlame === false && tab === "inventory",
   "a lit torch puts a flame on the rail (Bob sees it too), and the flame turns to the Inventory page", JSON.stringify({ flameUnlit, flame, bobFlame, tab }));
+// The GM puts it out from the Party page (user, 2026-12-20): the lit flame there is a link.
+await gm.evaluate(() => foundry.applications.instances.get("knavery-gm-dashboard").changeTab("party", "primary"));
+const litLink = `${D} .dash-party-light.lit[data-action="putOutLight"][data-item-id="${torchId}"]`;
+const putOut = await gm.waitForSelector(litLink, { timeout: T(10000) }).then(async () => {
+  await gm.locator(litLink).click();
+  const unlit = await gm.waitForFunction(([a, t]) => game.actors.get(a)?.items.get(t)?.system.lit === false, [ids.a, torchId], { timeout: T(10000) }).then(() => true, () => false);
+  const gone = await alice.waitForFunction((sel) => !document.querySelector(`${sel} .knavery-rail-light`), aliceOwn, { timeout: T(10000) }).then(() => true, () => false);
+  const plain = await gm.waitForFunction(([D, a]) => {
+    const row = document.querySelector(`${D} .dash-party-row[data-actor-id="${a}"]`);
+    return row && !row.querySelector('[data-action="putOutLight"]') && /Torch/.test(row.querySelector(".dash-party-light")?.textContent ?? "");
+  }, [D, ids.a], { timeout: T(10000) }).then(() => true, () => false);
+  return { unlit, gone, plain };
+}).catch((e) => ({ error: String(e?.message ?? e).split("\n")[0] }));
+ok(putOut.unlit && putOut.gone && putOut.plain,
+  "the GM's click on the lit torch on the Party page puts it out: Alice's rail loses the flame and the row's torch is no longer a link", JSON.stringify(putOut));
+await writeInPage(gm, ([a, t]) => game.actors.get(a).items.get(t).update({ "system.lit": true }), [ids.a, torchId], { label: "the torch lit again" });
+await alice.waitForSelector(`${aliceOwn} .knavery-rail-light`, { timeout: T(10000) });
 await writeInPage(gm, ([a, t]) => game.actors.get(a).items.get(t).delete(), [ids.a, torchId], { label: "the torch deleted" });
 await alice.waitForFunction((sel) => !document.querySelector(`${sel} .knavery-rail-light`), aliceOwn, { timeout: 10000 });
 ok(true, "dropping the torch takes the flame away");
@@ -1356,6 +1455,204 @@ ok(wt.inputs?.capacity === true && wt.inputs.crew === true && wt.inputs.speed ==
   && wt.gmWrite?.res === "done" && wt.gmWrite.capacity === 150,
 "its item sheet shows Alice its Capacity, Crew and Speed disabled and its name not, and the GM's own write to its Capacity goes through",
 JSON.stringify({ error: wt.error, inputs: wt.inputs, gmWrite: wt.gmWrite }));
+
+// 16. Dropped Items (user, 2026-12-20, after Vaults of Varn): the world's pile, made at the GM's login in the Party
+// folder and owned by everyone. Alice drops her equipped dagger from her own sheet: it lands on the pile unequipped,
+// stamped with the active scene and her knave, leaves her knave, and a public line names it (no change-log card).
+// Bob sees it under the scene on the pile's sheet, has Take but no Delete, reads its item sheet only, cannot rename or
+// delete the pile, and takes it onto his knave, the stamp gone. With no active scene a drop lands under "No scene";
+// the GM's Delete removes it. The scene, the items and every chat card the step made are put back.
+const PILE = "/systems/base-knavery/module/dropped.js";
+const dropKeep = await gm.evaluate(() => game.messages.map((m) => m.id));
+// The scene active before the step, read outside it: a setup that throws after activating its own still puts it back.
+const sceneKeep = await gm.evaluate(() => game.scenes.active?.id ?? null);
+let drop = null;
+let dropStep = null;
+try {
+  await gm.waitForFunction(() => game.actors.some((a) => a.type === "pile" && a.getFlag("base-knavery", "droppedItems") === true),
+    null, { timeout: T(20000) }).catch(() => {});
+  drop = await writeInPage(gm, async ([p, party, a]) => {
+    const { findDroppedItems } = await import(p);
+    const { partyFolder } = await import(party);
+    const pile = findDroppedItems();
+    const scene = await Scene.create({ name: "Probe Drop Scene", width: 1000, height: 1000, grid: { size: 100 }, tokenVision: false });
+    await scene.activate();
+    const knave = game.actors.get(a);
+    const [dagger, chalk] = await knave.createEmbeddedDocuments("Item", [
+      { name: "Probe Drop Dagger", type: "weapon", system: { slots: 1, equipped: true, damage: "d6" } },
+      { name: "Probe Drop Chalk", type: "item", system: { slots: 1, quantity: 3 } },
+    ], { knNoLog: true });
+    return {
+      pile: pile ? {
+        id: pile.id, name: pile.name, type: pile.type, inParty: !!pile.folder && pile.folder.id === partyFolder()?.id,
+        owner: pile.ownership.default === CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER, linked: pile.prototypeToken.actorLink === true,
+      } : null,
+      scene: scene.id, dagger: dagger.id, chalk: chalk.id, equipped: dagger.system.equipped,
+    };
+  }, [PILE, PARTY, ids.a], { label: "the drop step's scene and items made" });
+  if (!drop.pile) throw new Error("the world has no Dropped Items");
+  const pileId = drop.pile.id;
+  // Alice drops the dagger from her own sheet, once her client has it and the scene.
+  await alice.waitForFunction(([a, d, s]) => !!game.actors.get(a)?.items.get(d) && game.scenes.active?.id === s,
+    [ids.a, drop.dagger, drop.scene], { timeout: T(15000) });
+  const dropSheet = await openSheet(alice, ids.a);
+  await alice.evaluate((id) => game.actors.get(id).sheet.changeTab("inventory", "primary"), ids.a);
+  const dropRow = `${dropSheet} .knavery-items-list-row[data-item-id="${drop.dagger}"]`;
+  await alice.waitForSelector(`${dropRow} [data-action="itemDrop"]`, { state: "visible", timeout: T(10000) });
+  await alice.locator(dropRow).screenshot({ path: path.join(OUT, "drop-control.png") }).catch(() => {});
+  await alice.locator(`${dropRow} [data-action="itemDrop"]`).click();
+  // The chat line is the drop's last write.
+  const lined = await gm.waitForFunction(() => game.messages.contents.some((m) => m.getFlag("base-knavery", "droppedLine")
+    && /Probe Drop Dagger/.test(m.content)), null, { timeout: T(15000) }).then(() => true, () => false);
+  await gm.waitForTimeout(T(1000));
+  const landed = await gm.evaluate(([p, a, d, keep]) => {
+    const pile = game.actors.get(p);
+    const copy = pile?.items.find((i) => i.name === "Probe Drop Dagger");
+    const fresh = game.messages.filter((m) => !keep.includes(m.id));
+    const line = fresh.find((m) => m.getFlag("base-knavery", "droppedLine"));
+    return {
+      copy: copy ? { id: copy.id, equipped: copy.system.equipped, flag: copy.getFlag("base-knavery", "dropped") ?? null } : null,
+      left: !!game.actors.get(a)?.items.get(d),
+      line: line ? { text: line.content.replace(/<[^>]+>/g, "").trim(), whisper: line.whisper.length, speaker: line.speaker?.alias ?? "" } : null,
+      logCards: fresh.filter((m) => m.getFlag("base-knavery", "changeLog")).length,
+    };
+  }, [pileId, ids.a, drop.dagger, dropKeep]);
+  const bobLine = await bob.waitForFunction(() => game.messages.contents.some((m) => m.getFlag("base-knavery", "droppedLine")
+    && /Probe Drop Dagger/.test(m.content) && m.visible), null, { timeout: T(10000) }).then(() => true, () => false);
+  await writeInPage(alice, (id) => game.actors.get(id).sheet.close(), ids.a, { label: "Alice's sheet closed after the drop" });
+
+  // Bob on the pile's sheet.
+  const copyId = landed.copy?.id ?? null;
+  const pileSel = await writeInPage(bob, async (p) => { const s = game.actors.get(p).sheet; await s.render({ force: true }); return `[id="${s.id}"]`; },
+    pileId, { label: "the pile's sheet opened for Bob" });
+  const bobRow = `${pileSel} .kn-pile-row[data-item-id="${copyId}"]`;
+  await bob.waitForSelector(bobRow, { state: "visible", timeout: T(10000) });
+  const bobView = await bob.evaluate(([sel, row]) => {
+    const r = document.querySelector(row);
+    return {
+      group: r?.closest(".kn-pile-group")?.querySelector(".kn-pile-scene")?.textContent.trim() ?? "",
+      by: r?.querySelector(".kn-pile-by")?.textContent.trim() ?? "",
+      take: !!r?.querySelector('[data-action="pileTake"]'),
+      del: !!r?.querySelector('[data-action="pileDelete"]'),
+      nameLocked: document.querySelector(`${sel} input[name="name"]`)?.disabled ?? null,
+    };
+  }, [pileSel, bobRow]);
+  await bob.locator(pileSel).screenshot({ path: path.join(OUT, "dropped-items.png") }).catch(() => {});
+  // Its item sheet, in Bob's client: read only.
+  const itemRead = await writeInPage(bob, async ([p, c]) => {
+    const s = game.actors.get(p).items.get(c).sheet;
+    await s.render({ force: true });
+    const out = { editable: s.isEditable, name: s.element?.querySelector('[name="name"]')?.disabled ?? null };
+    await s.close();
+    return out;
+  }, [pileId, copyId], { label: "the dropped dagger's sheet opened for Bob" });
+  // Bob's rename and delete of the pile itself: dropped, with the warning.
+  const forged = await writeInPage(bob, async ([p, scale]) => {
+    const warns = [];
+    const hadOwn = Object.hasOwn(ui.notifications, "warn");
+    const prevWarn = ui.notifications.warn;
+    ui.notifications.warn = function (msg, opts) { warns.push(String(msg)); return prevWarn.call(this, msg, opts); };
+    const bound = (promise) => Promise.race([promise.then(() => "done", (e) => `threw: ${e?.message ?? e}`),
+      new Promise((done) => setTimeout(() => done("timeout"), 10000 * scale))]);
+    try {
+      const rename = await bound(game.actors.get(p).update({ name: "Probe Bob's Pile" }));
+      const del = await bound(game.actors.get(p).delete());
+      return { rename, del, warned: warns.filter((k) => k === "KNAVERY.Dropped.Protected").length };
+    } finally {
+      if (hadOwn) ui.notifications.warn = prevWarn;
+      else delete ui.notifications.warn;
+    }
+  }, [pileId, TIME_SCALE], { label: "Bob's rename and delete of the pile" });
+  await gm.waitForTimeout(T(1000));
+  const pileAfter = await gm.evaluate(([p, name]) => ({ there: !!game.actors.get(p), name: game.actors.get(p)?.name === name }), [pileId, drop.pile.name]);
+
+  // Bob takes it: onto his knave (his only one, or the one he picks in the chooser).
+  await bob.locator(`${bobRow} [data-action="pileTake"]`).click();
+  await bob.waitForSelector(".kn-take-ask select[name=\"who\"]", { state: "visible", timeout: T(2500) }).then(async () => {
+    await bob.locator(".kn-take-ask select[name=\"who\"]").selectOption(ids.b);
+    await bob.locator(".kn-take-ask button[data-action=\"take\"]").click();
+  }, () => {});
+  const taken = await gm.waitForFunction(([p, c, b]) => !game.actors.get(p)?.items.get(c)
+    && game.actors.get(b)?.items.some((i) => i.name === "Probe Drop Dagger"), [pileId, copyId, ids.b], { timeout: T(15000) })
+    .then(() => true, () => false);
+  const onBob = await gm.evaluate((b) => {
+    const it = game.actors.get(b)?.items.find((i) => i.name === "Probe Drop Dagger");
+    return it ? { flag: it.getFlag("base-knavery", "dropped") ?? null } : null;
+  }, ids.b);
+
+  // No active scene: Alice's drop lands under "No scene"; then the GM's Delete.
+  await writeInPage(gm, (s) => game.scenes.get(s).update({ active: false }), drop.scene, { label: "the drop scene put away" });
+  await alice.waitForFunction(() => !game.scenes.active, null, { timeout: T(10000) });
+  await writeInPage(alice, ([a, c]) => game.knavery.dropItem(game.actors.get(a).items.get(c)), [ids.a, drop.chalk], { label: "Alice drops the chalk with no scene" });
+  const chalkCopy = await gm.waitForFunction((p) => game.actors.get(p)?.items.find((i) => i.name === "Probe Drop Chalk")?.id ?? null,
+    pileId, { timeout: T(10000) }).then((h) => h.jsonValue(), () => null);
+  const chalkRow = `${pileSel} .kn-pile-row[data-item-id="${chalkCopy}"]`;
+  const noScene = await bob.waitForSelector(chalkRow, { state: "visible", timeout: T(10000) }).then(() => bob.evaluate((row) => {
+    const r = document.querySelector(row);
+    return { group: r?.closest(".kn-pile-group")?.querySelector(".kn-pile-scene")?.textContent.trim() ?? "", qty: r?.querySelector(".kn-pile-qty")?.textContent.trim() ?? "" };
+  }, chalkRow), () => null);
+  const chalkFlag = await gm.evaluate(([p, c]) => game.actors.get(p)?.items.get(c)?.getFlag("base-knavery", "dropped") ?? null, [pileId, chalkCopy]);
+  // The GM's Delete, from the pile's sheet, through its confirm.
+  const gmPile = await writeInPage(gm, async (p) => { const s = game.actors.get(p).sheet; await s.render({ force: true }); return `[id="${s.id}"]`; },
+    pileId, { label: "the pile's sheet opened for the GM" });
+  const gmRow = `${gmPile} .kn-pile-row[data-item-id="${chalkCopy}"]`;
+  await gm.waitForSelector(`${gmRow} [data-action="pileDelete"]`, { state: "visible", timeout: T(10000) });
+  await gm.locator(`${gmRow} [data-action="pileDelete"]`).click();
+  await gm.waitForSelector(".application.dialog button[data-action=\"yes\"]", { state: "visible", timeout: T(10000) });
+  await gm.locator(".application.dialog button[data-action=\"yes\"]").click();
+  const gmDeleted = await gm.waitForFunction(([p, c]) => !game.actors.get(p)?.items.get(c), [pileId, chalkCopy], { timeout: T(10000) })
+    .then(() => true, () => false);
+  dropStep = { landed, lined, bobLine, bobView, itemRead, forged, pileAfter, taken, onBob, noScene, chalkFlag, gmDeleted };
+} catch (e) {
+  // A wait that timed out fails the step's checks (with the reason) instead of ending the probe.
+  dropStep = { error: String(e?.message ?? e).split("\n")[0] };
+} finally {
+  for (const page of [alice, bob, gm]) {
+    await writeInPage(page, async () => {
+      for (const app of [...foundry.applications.instances.values()]) {
+        const doc = app.document;
+        if (doc?.type === "pile" || doc?.parent?.type === "pile" || app instanceof foundry.applications.api.DialogV2) await app.close();
+      }
+    }, null, { label: "the pile's windows closed" }).catch(() => {});
+  }
+  await writeInPage(gm, async ([d, a, b, keep, scale, before]) => {
+    if (before && !game.scenes.get(before)?.active) await game.scenes.get(before)?.activate();
+    if (d?.scene) await game.scenes.get(d.scene)?.delete();
+    else for (const s of game.scenes.filter((x) => x.name === "Probe Drop Scene")) await s.delete();
+    const names = ["Probe Drop Dagger", "Probe Drop Chalk"];
+    for (const actor of [game.actors.get(a), game.actors.get(b), ...game.actors.filter((x) => x.type === "pile")].filter(Boolean)) {
+      const rows = actor.items.filter((i) => names.includes(i.name)).map((i) => i.id);
+      if (rows.length) await actor.deleteEmbeddedDocuments("Item", rows, { knNoLog: true });
+    }
+    for (let i = 0; i < 2; i++) {
+      const fresh = game.messages.filter((x) => !keep.includes(x.id)).map((x) => x.id);
+      if (fresh.length) await ChatMessage.implementation.deleteDocuments(fresh);
+      await new Promise((res) => setTimeout(res, 500 * scale));
+    }
+  }, [drop, ids.a, ids.b, dropKeep, TIME_SCALE, sceneKeep], { label: "the drop step cleaned up" }).catch(() => {});
+}
+const dr = dropStep ?? {};
+ok(drop?.pile?.type === "pile" && drop.pile.inParty && drop.pile.owner && drop.pile.linked && drop.pile.name === "Dropped Items",
+  "the world has Dropped Items: an item pile in the Party folder, Owner for everyone, its token linked", JSON.stringify({ error: dr.error, pile: drop?.pile }));
+ok(drop?.equipped === true && dr.lined && dr.landed?.copy && dr.landed.copy.equipped === false && dr.landed.copy.flag?.scene === drop.scene
+  && dr.landed.copy.flag.by === "Probe Alice PC" && dr.landed.left === false,
+"Alice's Drop puts her equipped dagger on Dropped Items, unequipped, stamped with the active scene and her knave, and takes it off her knave",
+JSON.stringify({ error: dr.error, equipped: drop?.equipped, lined: dr.lined, landed: dr.landed }));
+ok(dr.landed?.line?.whisper === 0 && /Probe Alice PC drops Probe Drop Dagger in Probe Drop Scene/.test(dr.landed.line.text)
+  && dr.landed.line.speaker === "Probe Alice PC" && dr.bobLine && dr.landed.logCards === 0,
+"the drop's chat line, spoken by her knave, names the dagger and the scene, reaches Bob, and no change-log card is posted",
+JSON.stringify({ error: dr.error, line: dr.landed?.line, bobLine: dr.bobLine, logCards: dr.landed?.logCards }));
+ok(dr.bobView?.group === "Probe Drop Scene" && /Probe Alice PC/.test(dr.bobView.by) && dr.bobView.take && !dr.bobView.del && dr.bobView.nameLocked === true
+  && dr.itemRead?.editable === false && dr.itemRead.name === true,
+"on the pile's sheet Bob finds the dagger under the scene, dropped by Alice's knave, with Take and no Delete; its item sheet is read only to him",
+JSON.stringify({ error: dr.error, bobView: dr.bobView, itemRead: dr.itemRead }));
+ok(dr.forged?.rename === "done" && dr.forged.warned >= 1 && dr.pileAfter?.there && dr.pileAfter.name,
+  "Bob's rename and delete of Dropped Items change nothing, and he is warned", JSON.stringify({ error: dr.error, forged: dr.forged, pileAfter: dr.pileAfter }));
+ok(dr.taken && dr.onBob && dr.onBob.flag === null, "Bob's Take moves the dagger onto his knave, the drop's stamp gone",
+  JSON.stringify({ error: dr.error, taken: dr.taken, onBob: dr.onBob }));
+ok(dr.noScene?.group === "No scene" && dr.noScene.qty === "×3" && dr.chalkFlag && dr.chalkFlag.scene === null && dr.gmDeleted,
+  "with no active scene Alice's drop lands under No scene, its whole stack, and the GM's Delete removes it",
+  JSON.stringify({ error: dr.error, noScene: dr.noScene, chalkFlag: dr.chalkFlag, gmDeleted: dr.gmDeleted }));
 
 // Cleanup.
 await writeInPage(gm, async () => {

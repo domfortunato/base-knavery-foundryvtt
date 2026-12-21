@@ -20,7 +20,7 @@ import { canSell, sellItem } from "../treasure.js";
 import {
   attackRow, castSpell, itemTags, openAttack, postItemCard, rollAttack, rollCheck, rollDamage, rollDieOfFate, rollMorale,
 } from "../rolls.js";
-import { mayShowPortrait, pickArt, randomPortraitPair, setActorArt, showPortrait } from "../art.js";
+import { askShowPortrait, mayShowPortrait, pickArt, randomPortraitPair, setActorArt } from "../art.js";
 import { drawFrom, pickFrom } from "../compendium.js";
 import {
   addCareer, chooseCareer, drawCareerExcept, pickCareerItem, postGenerationCard, regenerateCharacter,
@@ -28,6 +28,7 @@ import {
 } from "../character-generator.js";
 import { abilityBudget, hpRuleHint, openLevelUp, rollHpForLevel } from "../level-up.js";
 import { canOfferItem, offerFromDrop, promptOfferTarget } from "../item-offer.js";
+import { canDropItem, dropItem } from "../dropped.js";
 import { openMarketplace, playerMarketClosed } from "../marketplace.js";
 import { printActorSheet } from "../print.js";
 import { openDefend } from "../defend.js";
@@ -258,6 +259,7 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
       // The owner's or the GM's, on a sheet they cannot edit too (a link, never disabled); a reader gets no link.
       itemShowChat: ownerRoll(KnaveryActorSheet.#onItemShowChat),
       itemGive: owned(KnaveryActorSheet.#onItemGive),
+      itemDrop: owned(KnaveryActorSheet.#onItemDrop),
       // An animal or vehicle on a character's sheet, to its own sheet (transport.js): the owner's or the GM's.
       itemLeadOut: owned(KnaveryActorSheet.#onItemLeadOut),
       // The Inventory's "With you:" line: anyone who can see the animal or vehicle opens its sheet.
@@ -455,11 +457,15 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
 
   /**
    * The players' names, not the type, before the name in the title bar: "Alice: Mule" (user, 2026-12-13, as Pumpkin
-   * Coach does; players.js playerNamesOf). With no player, core's "NPC: …" or "Character: …" stays.
+   * Coach does; players.js playerNamesOf). With no player, a character's reads "PC: …" (user, 2026-12-20) and an NPC's
+   * keeps core's "NPC: …".
    */
   get title() {
     const names = playerNamesOf(this.document);
-    if (!names.length) return super.title;
+    if (!names.length) {
+      return this.document.type === "character"
+        ? F("KNAVERY.TitlePc", { name: this.document.name || this.document.id }) : super.title;
+    }
     return `${listOf(names)}: ${this.document.name || this.document.id}`;
   }
 
@@ -540,6 +546,8 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
         blessed: isChar && blessingOn(item),
         blessingText: hasBlessing(item) ? item.system.blessing.trim() : "",
         canGive: this.isEditable && canOfferItem(item),
+        // Drop: to Dropped Items, where anyone takes it back (dropped.js; user, 2026-12-20).
+        canDrop: this.isEditable && canDropItem(item),
         // A mule or cart still a line on a character's sheet: Lead out to its own sheet (transport.js refuses the rest).
         canLeadOut: isChar && this.isEditable && isCarrier(item),
         // Selling follows the player shop's switch (user, 2026-11-14): half price, treasure in full.
@@ -955,9 +963,9 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
     });
   }
 
-  /** Show to all: the portrait on every other user's screen (art.js). */
-  static #onShowPortrait() {
-    showPortrait(this.actor);
+  /** Show to all: the portrait on every other user's screen, asked first (art.js). */
+  static async #onShowPortrait() {
+    await askShowPortrait(this.actor);
   }
 
   static async #onRollPortrait() {
@@ -1347,6 +1355,12 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
   static async #onItemGive(_event, target) {
     const item = this.#itemFrom(target);
     if (item) await promptOfferTarget(item);
+  }
+
+  /** Drop: the row to Dropped Items, the scene recorded, a line in chat for everyone (dropped.js). No confirm: it can be taken back. */
+  static async #onItemDrop(_event, target) {
+    const item = this.#itemFrom(target);
+    if (item) await dropItem(item);
   }
 
   /** Lead out: a character's mule or cart becomes its own sheet, made by the duty GM (transport.js checks the sender). */

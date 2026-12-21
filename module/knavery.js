@@ -14,6 +14,8 @@ import { KnaveryCombat } from "./initiative.js";
 import { KnaveryCombatTracker } from "./combat-tracker.js";
 import { KnaveryActorSheet } from "./sheets/actor-sheet.js";
 import { KnaveryItemSheet } from "./sheets/item-sheet.js";
+import { KnaveryPileSheet } from "./sheets/pile-sheet.js";
+import { dropItem, findDroppedItems, stampDroppedItems, takeItem } from "./dropped.js";
 import { registerSettings } from "./settings.js";
 import { initSocket, onSocket } from "./socket.js";
 import { registerPortraitShow } from "./art.js";
@@ -65,6 +67,8 @@ Hooks.once("init", () => {
   CONFIG.Actor.trackableAttributes = {
     character: { bar: ["hp"], value: ["wounds", "xp", "coins"] },
     npc: { bar: ["hp"], value: ["level", "morale"] },
+    // An item pile has nothing to track: an empty entry, or core offers every type's attributes (Pumpkin Coach's review #6).
+    pile: { bar: [], value: [] },
   };
   // Initiative: each side's leader rolls CHA vs CHA; per-token it is d20 + CHA.
   CONFIG.Combat.initiative = { formula: "1d20 + @CHA", decimals: 0 };
@@ -75,6 +79,7 @@ Hooks.once("init", () => {
   const { DocumentSheetConfig } = foundry.applications.apps;
   DocumentSheetConfig.registerSheet(Actor, SETTINGS_NS, KnaveryActorSheet, { makeDefault: true, label: "KNAVERY.SheetLabel" });
   DocumentSheetConfig.registerSheet(Item, SETTINGS_NS, KnaveryItemSheet, { makeDefault: true, label: "KNAVERY.SheetLabel" });
+  DocumentSheetConfig.registerSheet(Actor, SETTINGS_NS, KnaveryPileSheet, { types: ["pile"], makeDefault: true, label: "KNAVERY.PileSheetLabel" });
 
   registerSettings();
   registerClockSetting();
@@ -113,6 +118,10 @@ Hooks.once("init", () => {
   game.knavery = {
     endTurn,
     payWage,
+    // Dropped Items (dropped.js): for macros and the probes.
+    dropItem,
+    takeItem,
+    findDroppedItems,
     rally,
     config: KNAVERY,
     openDashboard: openGmDashboard,
@@ -274,7 +283,8 @@ Hooks.on("renderSceneControls", () => {
 Hooks.on("hotbarDrop", (_bar, data, slot) => {
   if (data?.type !== "Item") return;
   const item = fromUuidSync(data.uuid);
-  if (!item?.actor || !["weapon", "spellbook"].includes(item.type)) return;
+  // A character's or NPC's own: an item pile's weapon (every player owns Dropped Items) is nothing to roll.
+  if (!["character", "npc"].includes(item?.actor?.type) || !["weapon", "spellbook"].includes(item.type)) return;
   (async () => {
     const command = `game.knavery.rollItemMacro("${item.actor.id}", "${item.id}");`;
     let macro = game.macros.find((m) => m.command === command);
@@ -333,7 +343,10 @@ Hooks.once("ready", async () => {
   maybeOpenWelcome();
   updateCareerIcons().catch((err) => console.error("Base Knavery | updating career art failed", err));
   stampTableKeys().catch((err) => console.error("Base Knavery | stamping the table keys failed", err));
-  stampParty().catch((err) => console.error("Base Knavery | making the Party folder failed", err));
+  // Dropped Items (dropped.js) after the Party folder, which it is filed in.
+  stampParty().catch((err) => console.error("Base Knavery | making the Party folder failed", err))
+    .then(() => stampDroppedItems())
+    .catch((err) => console.error("Base Knavery | making Dropped Items failed", err));
   // The bestiary's natural attacks' ids, for monsters brought in before the mark, which players' clients read too.
   stampNaturalAttacks().catch((err) => console.error("Base Knavery | storing the bestiary's natural attacks failed", err));
 });

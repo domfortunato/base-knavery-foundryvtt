@@ -341,7 +341,15 @@ export class TransportData extends foundry.abstract.TypeDataModel {
   }
 }
 
-export const ACTOR_DATA_MODELS = { character: CharacterData, npc: NpcData };
+/**
+ * An item pile (dropped.js, 2026-12-20): Dropped Items, or a heap the GM makes by hand. It holds items and nothing of its
+ * own: no HP, slots or abilities, so the code that reads characters and NPCs passes it by.
+ */
+export class PileData extends foundry.abstract.TypeDataModel {
+  static defineSchema() { return {}; }
+}
+
+export const ACTOR_DATA_MODELS = { character: CharacterData, npc: NpcData, pile: PileData };
 export const ITEM_DATA_MODELS = {
   item: ItemData,
   weapon: WeaponData,

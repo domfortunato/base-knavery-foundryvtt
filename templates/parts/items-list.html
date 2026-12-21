@@ -70,6 +70,9 @@
       {{#if item.canGive}}
       <a class="item-control item-give" data-action="itemGive" data-tooltip="KNAVERY.GiveHint"><i class="fas fa-hand-holding"></i></a>
       {{/if}}
+      {{#if item.canDrop}}
+      <a class="item-control item-drop" data-action="itemDrop" data-tooltip="KNAVERY.Dropped.DropTip"><i class="fas fa-arrow-down-to-bracket"></i></a>
+      {{/if}}
       {{#if item.canLeadOut}}
       <a class="item-control item-lead-out" data-action="itemLeadOut" data-tooltip="KNAVERY.Transport.LeadOutTip"><i class="fas fa-horse-head"></i>&nbsp;{{localize "KNAVERY.Transport.LeadOut"}}</a>
       {{/if}}

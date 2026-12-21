@@ -3,7 +3,8 @@
  * blessing switched off when it arrives or loses its Blessing (relics.js); gear landing on an animal or vehicle arrives
  * unequipped (transport.js); a light arriving on an actor arrives unlit (token-light.js).
  */
-import { SYS_PATH } from "../config.js";
+import { FLAG_SCOPE, SYS_PATH } from "../config.js";
+import { DROPPED_FLAG, isPile } from "../dropped.js";
 import { rangedAbility } from "../rules.js";
 import { hackBundle, INVENTORY_TYPES } from "./actor.js";
 import { stripLockedItemChanges } from "../edit-gates.js";
@@ -95,9 +96,14 @@ export class KnaveryItem extends Item {
     // one that joins a stack (addItems) takes that stack's state.
     if (this.parent && this._source.system?.slotGroup) update["system.slotGroup"] = "";
     if (this.parent && this._source.system?.lit === true) update["system.lit"] = false;
-    // Gear loaded onto an animal or vehicle (transport.js) is carried, not worn or wielded: it arrives unequipped.
-    const onCarrier = this.parent?.type === "npc" && this.parent.system?.role === "transport";
+    // Gear loaded onto an animal or vehicle (transport.js) is carried, not worn or wielded: it arrives unequipped; so does
+    // a thing put on an item pile (dropped.js, 2026-12-20).
+    const onCarrier = (this.parent?.type === "npc" && this.parent.system?.role === "transport") || isPile(this.parent);
     if (onCarrier && this._source.system?.equipped === true) update["system.equipped"] = false;
+    // Where it was dropped and by whom is the pile's record only: taken back, given or copied anywhere else, it goes.
+    if (!isPile(this.parent) && this._source.flags?.[FLAG_SCOPE]?.[DROPPED_FLAG] !== undefined) {
+      update[`flags.${FLAG_SCOPE}.${DROPPED_FLAG}`] = foundry.data.operators.ForcedDeletion.create();
+    }
     if (!foundry.utils.isEmpty(update)) this.updateSource(update);
     return true;
   }

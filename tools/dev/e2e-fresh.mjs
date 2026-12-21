@@ -9,6 +9,8 @@
  *   FOUNDRY_URL=http://<box>:30000 node tools/dev/e2e-fresh.mjs
  *
  *   1. The stamp: a new world plays Knave 1e, every rule at the 1e preset.
+ *   1b. Dropped Items (2026-12-20): the first GM login makes one, empty, in the Party folder, Owner for
+ *      everyone.
  *   2. A random knave the 1e way: lowest of 3d6, no careers, no coins, two rations and a weapon,
  *      a name from the system's list, 1e spells, 1e d6 initiative.
  *   3. The book: the PDF in knavery-rulebook/ is set, its tables read and written: Careers and
@@ -56,6 +58,23 @@ const stamp = await gm.evaluate(async (sys) => {
 }, SYS);
 ok(stamp.stamp === "1e" && stamp.rules === "1e" && stamp.off.length === 0 && stamp.keys > 10,
   "a world no GM had opened is stamped Knave 1e, every rule at the 1e preset", JSON.stringify(stamp));
+
+// 1b. Dropped Items: made at the first GM login, after the Party folder.
+await gm.waitForFunction(() => game.actors.some((a) => a.type === "pile" && a.getFlag("base-knavery", "droppedItems") === true),
+  null, { timeout: 20000 }).catch(() => {});
+const pile = await gm.evaluate(async (sys) => {
+  const { findDroppedItems } = await import(`${sys}/dropped.js`);
+  const { partyFolder } = await import(`${sys}/party.js`);
+  const count = game.actors.filter((a) => a.type === "pile").length;
+  const p = findDroppedItems();
+  const folder = partyFolder();
+  return p ? {
+    count, name: p.name, inParty: !!folder && p.folder?.id === folder.id, items: p.items.size,
+    owner: p.ownership.default === CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER,
+  } : { count };
+}, SYS);
+ok(pile.count === 1 && pile.name === "Dropped Items" && pile.inParty && pile.owner && pile.items === 0,
+  "the first GM login makes one Dropped Items, empty, in the Party folder, Owner for everyone", JSON.stringify(pile));
 
 // 2. A knave the 1e way.
 const knave = await writeInPage(gm, async (sys) => {

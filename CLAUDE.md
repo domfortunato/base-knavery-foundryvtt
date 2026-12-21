@@ -113,7 +113,10 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   other PCs hidden by default for a character), and the choice becomes the user's target.
   **Show to all** under every sheet's portrait (2026-12-12; `art.js` `showPortrait`): the GM on any sheet, an owner
   on theirs. It goes over the system socket, since core's `shareImage` relay drops a plain Player's, and each client
-  checks the sender and shows the actor's own image; the name only to those who can see the sheet.
+  checks the sender and shows the actor's own image. It asks first (2026-12-20, as Pumpkin Coach's `show.mjs`):
+  `askShowPortrait`, a yes/no with a **Hide the name** box, ticked by default; unticked (`reveal` in the message),
+  every client's picture shows the name in its title bar, ticked none does, the GM's included. A second show with the
+  other choice closes the open picture and opens it again.
 - Feature modules:
   - `rolls.js`: the edge prompt, checks, attacks, spells, dice; an item's chat card (`postItemCard`, 1.0.0)
     and the Inventory row's tags it shares (`itemTags`)
@@ -198,6 +201,28 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     login (setting `party-folder-made`); characters and NPCs in it (subfolders too) are the Party, Time and
     XP pages' party; a new character is filed in it unless it brings a folder (`fileInParty`, the Actor's
     `_preCreate`); `stampParty` also raises Limited characters to Observer once (`pc-observer-stamped`)
+  - `dropped.js` (user, 2026-12-20, after Vaults of Varn's `dropped-container.js`): Dropped Items, an Actor of the
+    type `pile` ("Item pile", `PileData`, an empty schema; never `character` or `npc`, so the Party, Time and XP pages,
+    the change log, token light, initiative and morale leave it out with no exception of their own). `findDroppedItems`
+    by the flag `droppedItems` and the type, never the name, the lowest id of two; `stampDroppedItems` (the duty GM, at
+    every login after `stampParty`) makes it when missing: chest icon, linked token, `{default: OWNER}` (a new object),
+    in the Party folder. `dropItem` (the row's Drop, `data-action` `itemDrop`; `canDropItem`: the owner's world actor,
+    gear types Give offers, never a pile) creates the copy first (unequipped, flag `dropped` = `{scene, by}`, the active
+    scene or null), then deletes the original (`knNoLog`) and posts a public line (`Dropped.ChatIn` or `Chat`, flag
+    `droppedLine`, `messageMode: "public"`, spoken by the knave). `takeItem` (`takersFor`: a GM's Party characters, a
+    player's character and NPCs owned by name, `user.character` first; several get a chooser) creates on the taker,
+    then deletes from the pile. `KnaveryItem._preCreate` drops the `dropped` flag anywhere but a pile and unequips on
+    one. Guards, client-side: `stripPileChanges` (the Actor's `_preUpdate`) drops a non-GM's change to Dropped Items
+    itself, `_preDelete` refuses its deletion, the item sheet is read-only for a non-GM on a pile
+    (`Dropped.Protected`). `game.knavery` `dropItem`, `takeItem`, `findDroppedItems`. A pile (as any actor but a
+    character or NPC) is no Attack target (`rolls.js` `visibleTargets`), takes no damage (`applyDamage`), has no
+    abilities (`abilityBonus` 0), does not rest, and its weapons make no hotbar macro. A drop by a hidden token tells
+    only the GMs; the line and a player's pile sheet name a scene by its navigation name. A move re-reads the item
+    first (another user may have taken it while a chooser was open) and warns `Dropped.TwoNow` when a delete fails
+  - `sheets/pile-sheet.js` (2026-12-20): `KnaveryPileSheet`, every pile's sheet (Dropped Items and the GM's hand-made
+    piles from Create Actor): rows grouped by the scene they were dropped in (the active scene first, then the others,
+    a scene no longer here, No scene), each with Take, Edit and the GM's Delete; a row dragged onto a sheet moves as
+    any drag does; a drop onto the pile from an actor the user owns is a Drop (`dropItem`), anything else the GM's
   - `hirelings.js`: morale prompts at breaking points in a running combat (the active
     GM; once a battle each, flagged on the Combat), the leader's CHA rally once per side
     a battle, companions exempt (p59); hirelings' wages: `system.employer` pays, due
@@ -263,7 +288,8 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     character's users assigned it (`user.character`), else its players with Owner BY NAME (never the default level);
     an NPC's owners by name, else its `knaveOf` (the `system.employer` character) players (user's answer). Shown in
     the Party page's rows (`partyRows`, an NPC's "Alice · Hireling", tooltip "Belongs to" when through the knave),
-    the sheet's title bar (`actor-sheet.js` `get title`: "Alice: Mule"; `_configureRenderOptions` retitles on an
+    the sheet's title bar (`actor-sheet.js` `get title`: "Alice: Mule", else a character's "PC: Aldric",
+    `KNAVERY.TitlePc`, user 2026-12-20, and core's "NPC: Mule"; `_configureRenderOptions` retitles on an
     ownership or employer change; `redrawTitles` on user and character-ownership changes) and the Actors sidebar
     (`registerPlayerMarks`: `.kn-own-star` on what the viewing player owns by name; the GM sees `.kn-own-who` names;
     OWNERSHIP ONLY, no employer fallback, the builder's choice so a player's star means "yours")
@@ -426,6 +452,9 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   the actor's own items of kind rations (`isKind`), red on a character with none, shown on an NPC only when it carries
   some; the abilities line ("STR +2 · DEX 0") on characters and NPCs but animals and vehicles (`gm-dashboard.js`
   `partyRows`).
+  Put out (user, 2026-12-20, "The game master needs to be able to extinguish a player's light source from the game
+  master dashboard"): a lit light's flame on a row is a link (`data-action` `putOutLight`) that sets the item's
+  `system.lit` false, the GM's only; an unlit one stays a plain icon.
 - Melee or ranged weapons (user, 2026-12-13, "hand axes and daggers"): a weapon's `system.attackType` may be "both",
   shown as "Melee or ranged" (the user's words, not "thrown"). The user's answers: attacking with one, the player
   chooses Melee or Ranged in the Attack window (and the weapon's own d20 asks too), starting on the way last used with
@@ -718,6 +747,21 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   hits, so it must still beat the AC; one that misses every target is no critical hit, and the Attack card says only
   "A natural 20." (`rolls.js` `attackWith` `critMissed`, `KNAVERY.Roll.Natural20Miss`), as the Defend card already gives a
   1e crit only on a hit. With no target it reads as a hit, as the damage does.
+- Dropped Items (user, 2026-12-20, "look at how [Vaults of Varn] handles dropped items ... it should go in the party
+  folder"): a Dropped Items actor made ahead of time, in the Party folder. The user's answers: players drop and take
+  with no GM (everyone owns it); a drop with no active scene still goes, under "No scene"; players' rows keep both
+  Drop and Delete; the chat line goes to everyone. The builder's details: only the GM renames, deletes or edits its
+  things; a drop asks nothing (it can be taken back); a whole stack drops; Take has no capacity refusal, as a drag.
+- "PC: <name>" (user, 2026-12-20): a character's title bar with no player named reads "PC: Aldric", not core's
+  "Character: Aldric"; the players' names form ("Alice: Aldric") stays.
+- Readable on parchment (user, 2026-12-20, "fix anything else that is not readable on a light background"): the
+  Wounded and Overburdened banners had white text and no fill; every banner now has one (`--kn-banner`,
+  `--kn-banner-wound`, `--kn-banner-load`). The builder's details, from an audit against core's parchment (#dad8cd on
+  average): the dark tokens no longer apply inside `.chat-message` (core's chat tiles are parchment with dark text in
+  both schemes); text in the accents takes `--kn-accent-ink`, `--kn-amber-ink` and `--kn-gold-ink`, the bright ones
+  kept for glows, borders and fills; the light `--kn-faint`, `--kn-peril` and `--kn-warn` are darker; the wounds number
+  and an NPC's HP number stay ink over their fills; a row's equipped, lit and blessed controls are not dimmed; the
+  sidebar's ownership marks take `--kn-own` from the nearest `.themed` surface. Aim for 4.5:1 on #dad8cd for text.
 
 
 ## Foundry v14 gotchas met so far

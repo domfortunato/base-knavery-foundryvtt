@@ -46,7 +46,8 @@
           "description",
           "notes"
         ]
-      }
+      },
+      "pile": {}
     },
     "Item": {
       "item": {

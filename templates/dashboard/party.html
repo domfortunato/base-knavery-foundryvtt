@@ -33,7 +33,7 @@
       {{#if this.abilities}}<div class="dash-party-abilities" data-tooltip="KNAVERY.Party.AbilitiesTip">{{this.abilities}}</div>{{/if}}
       {{#if this.lights.length}}
       <div class="dash-party-lights">
-        {{#each this.lights}}<span class="dash-party-light{{#if this.lit}} lit{{/if}}"><i class="fas fa-fire"></i> {{this.label}}</span>{{/each}}
+        {{#each this.lights}}{{#if this.lit}}<a class="dash-party-light lit" data-action="putOutLight" data-actor-id="{{../id}}" data-item-id="{{this.id}}" data-tooltip="KNAVERY.Party.PutOutTip"><i class="fas fa-fire"></i> {{this.label}}</a>{{else}}<span class="dash-party-light"><i class="fas fa-fire"></i> {{this.label}}</span>{{/if}}{{/each}}
       </div>
       {{/if}}
     </div>

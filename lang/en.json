@@ -2,7 +2,8 @@
   "TYPES": {
     "Actor": {
       "character": "Character",
-      "npc": "NPC"
+      "npc": "NPC",
+      "pile": "Item pile"
     },
     "Item": {
       "item": "Item",
@@ -15,6 +16,7 @@
   },
   "KNAVERY": {
     "SheetLabel": "Base Knavery",
+    "PileSheetLabel": "Base Knavery item pile",
     "GameMaster": "Game Master",
     "Disclaimer": "Base Knavery is an independent production of Dom Bosco and is not affiliated with Questing Beast LLC.",
     "MadeForKnave": "Made for Knave",
@@ -58,6 +60,28 @@
       "SwitchOff": "Set this blessing aside. Knave 2e (p32) chooses the active blessings each morning; this switch works at any time, so the table keeps to the morning itself.",
       "Count": "Blessings {n} / {max}",
       "CountTip": "Relic blessings active now, out of as many as CHA allows at once (Knave 2e p4, p32). Red when CHA has fallen below the count: set one aside."
+    },
+    "Dropped": {
+      "Name": "Dropped Items",
+      "DropTip": "Drop this: it goes to Dropped Items, in the Party folder, where anyone can pick it up again.",
+      "Chat": "{knave} drops {item}.",
+      "ChatIn": "{knave} drops {item} in {scene}.",
+      "Take": "Take",
+      "TakeTip": "Take this into your inventory. You can also drag it onto your sheet.",
+      "TakeTitle": "Take {item}",
+      "TakeWho": "Who takes it?",
+      "By": "dropped by {name}",
+      "NoScene": "No scene",
+      "GoneScene": "A scene no longer here",
+      "Empty": "Nothing here.",
+      "Hint": "What the party dropped, by the scene it was dropped in. Take a thing, or drag it onto your sheet.",
+      "Missing": "There is no Dropped Items actor, and you may not make one. Ask the Game Master to log in once: nothing was changed.",
+      "CannotDrop": "You can only drop what your own knave or NPC carries.",
+      "Failed": "Could not drop {item}: nothing was changed.",
+      "TwoNow": "{item} reached Dropped Items, but could not be taken off {actor}: there are two now. Delete one.",
+      "NoTaker": "You have no knave to take it.",
+      "GmOnly": "Only the Game Master can put that in Dropped Items. Drop things from your own sheet.",
+      "Protected": "Only the Game Master can rename, change or delete Dropped Items itself."
     },
     "Transport": {
       "LeadOut": "Lead out",
@@ -408,7 +432,10 @@
     "ChooseImage": "Choose an image",
     "ShowPortrait": "Show to all",
     "LitLights": "Carrying a lit light: {names}. To the Inventory page.",
-    "ShowPortraitTip": "Show this portrait to everyone. Anyone who can't see this sheet gets the picture without the name.",
+    "ShowPortraitTip": "Show this portrait to everyone. You choose whether its name shows too.",
+    "ShowPortraitAsk": "Show {name}'s portrait to everyone?",
+    "ShowPortraitHideName": "Hide the name",
+    "TitlePc": "PC: {name}",
 
     "RollCharacter": "Roll Character",
     "RollNpc": "Roll NPC",
@@ -530,6 +557,7 @@
       "NoRations": "No rations carried. A rest eats from their own animal or vehicle, if it has some.",
       "AbilitiesTip": "The abilities' bonuses: a check rolls d20 + the bonus.",
       "OpenSheet": "Open the sheet",
+      "PutOutTip": "Lit. Click to put it out.",
       "BelongsTo": "Belongs to {name}",
       "FolderName": "Party",
       "FolderNote": "Only characters in the {folder} folder of the Actors tab (or a folder inside it) appear here, and only they count on the Time and XP pages. Drag a knave out to bench them; drag a hireling or another NPC in to bring them along.",

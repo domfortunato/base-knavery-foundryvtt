@@ -336,7 +336,8 @@ export const visibleTargets = (actor, keep = null) => {
   if (!canvas?.ready || !canvas.tokens) return null;
   const own = actor?.getActiveTokens?.() ?? [];
   const from = own[0] ?? null;
-  const tokens = canvas.tokens.placeables.filter((t) => t.actor && t.visible && !own.includes(t)
+  // Characters and NPCs only: an item pile's chest (dropped.js) or another module's actor is nothing to attack.
+  const tokens = canvas.tokens.placeables.filter((t) => ["character", "npc"].includes(t.actor?.type) && t.visible && !own.includes(t)
     && (game.user.isGM || !t.document.hidden) && (!keep || keep(t)));
   const away = (t) => (from ? Math.hypot(t.center.x - from.center.x, t.center.y - from.center.y) : 0);
   tokens.sort((a, b) => away(a) - away(b) || tokenName(a).localeCompare(tokenName(b), game.i18n.lang));

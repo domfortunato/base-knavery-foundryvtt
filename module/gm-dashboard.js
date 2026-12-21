@@ -158,6 +158,8 @@ export class GmDashboard extends HandlebarsApplicationMixin(ApplicationV2) {
       // The Party page: move the characters with a player into the Party folder, or make the folder again.
       moveIntoParty: async function () { await moveIntoParty(unfiledCharacters()); this.render({ parts: ["party", "xp"] }); },
       makePartyFolder: async function () { await createPartyFolder(); this.render({ parts: ["party", "xp"] }); },
+      // A lit light on the Party page put out by the GM (user, 2026-12-20); the page redraws on the item's update.
+      putOutLight: GmDashboard.#onPutOutLight,
       // The rail's Guide opens the dashboard's page at the open page's section.
       openGuide() {
         // The Guide's headings carry these ids (tools/content/build-content.mjs), so a translated heading keeps its anchor.
@@ -913,6 +915,13 @@ export class GmDashboard extends HandlebarsApplicationMixin(ApplicationV2) {
     showRulebookPage(page);
   }
 
+  /** The Party page: a party member's lit torch, candle or lantern put out, as its row's flame on the sheet does. */
+  static async #onPutOutLight(_e, target) {
+    if (!game.user.isGM) return;
+    const item = game.actors.get(target.dataset.actorId)?.items.get(target.dataset.itemId);
+    if (item && isLight(item) && item.system.lit) await item.update({ "system.lit": false });
+  }
+
   static async #onToggleSetting(_e, target) {
     const key = target.dataset.key;
     await setToggle(key, !game.settings.get(SETTINGS_NS, key));
@@ -999,6 +1008,7 @@ export const partyRows = () => {
         : F("KNAVERY.Party.Books", { ready, total: books.length }),
       // Lit as the token shows it (token-light.js givesLight): never a broken one, an emptied stack or a mule's.
       lights: a.items.filter((i) => isLight(i)).map((i) => ({
+        id: i.id,
         lit: givesLight(a, i),
         label: (i.system.quantity ?? 1) > 1 ? F("KNAVERY.NameQuantity", { name: i.name, n: i.system.quantity }) : i.name,
       })).sort((x, y) => Number(y.lit) - Number(x.lit)),

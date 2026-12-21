@@ -36,14 +36,16 @@
  * pair that carries BOTH its foreground and its background (the status banners,
  * the black label bars) and is therefore scheme-independent by construction.
  *
- * The light values are the ones this sheet has always shipped, unchanged, so the
- * default appearance is untouched. Only the dark block below is new.
+ * The light values are the ones this sheet has always shipped, except --kn-faint,
+ * --kn-peril and --kn-warn, darkened on 2026-12-20 so small text reads on core's
+ * parchment (#dad8cd on average); the -ink tokens are the text forms of the teal,
+ * amber and gold, which stay for glows, borders and fills.
  ******************************************************************************/
 :root {
     /* Text, darkest to faintest. */
     --kn-ink: #191813;              /* primary sheet text */
     --kn-muted: #4a4335;            /* secondary: hints, labels, disabled states */
-    --kn-faint: #6b6559;            /* tertiary: a counter's "/ max" */
+    --kn-faint: #5a5449;            /* tertiary: a counter's "/ max" (was #6b6559: 4.0:1 on parchment) */
     --kn-on-bar: #f5f5f5;           /* text sitting ON --kn-bar */
 
     /* Structure. */
@@ -68,16 +70,22 @@
     --kn-tick: black;
 
     /* Semantic accents. */
-    --kn-peril: #c62828;
+    --kn-peril: #a61e1e;            /* was #c62828: 3.9:1 on parchment, too faint for a 12px tag */
     --kn-peril-wash: rgba(198, 40, 40, 0.10);  /* a wounded inventory row */            /* an ability in peril, the crit-damage skull */
     --kn-error: #a11;               /* authoring-form errors */
     --kn-amber: #c07800;            /* a value below max, an armor override */
-    --kn-warn: #9a6a00;             /* authoring-form warnings, gold totals */
+    --kn-warn: #7a5a00;             /* authoring-form warnings, gold totals (was #9a6a00) */
     --kn-ok: #2a6;
     --kn-ok-strong: #1a7a3a;
     --kn-gold: #b8860b;             /* the coins-as-slots row icon */
     --kn-accent: #12a3b4;           /* teal: Die of Fate, fatigue, selection */
     --kn-accent-wash: rgba(18, 163, 180, 0.12);   /* fatigue-row tint */
+    /* Text and small glyphs in the accents: the bright teal, amber and gold read about 2:1 on parchment
+       (readability audit, 2026-12-20), so text takes these and the bright ones keep glows, borders and fills. */
+    --kn-accent-ink: #0b6470;
+    --kn-amber-ink: #8a5000;
+    --kn-gold-ink: #7a5a00;
+    --kn-on-accent: #000;           /* an icon ON a --kn-accent disc (the more-below arrow): either scheme */
     --kn-ok-wash: rgba(34, 170, 102, 0.18);       /* snapshot chip fill */
 
     /* The Vald calendar's season tints. FAINT on purpose: the grid has to stay
@@ -126,6 +134,10 @@
     --kn-hp-fill: rgba(18, 163, 180, 0.45);
     --kn-attack: #b3261e;             /* the Attack button's splat */
     --kn-defend: #1f5f99;             /* the rail's Defend shield: steel blue, Attack's cool opposite (user, 2026-12-20) */
+    /* The status banners' solid fills, under white text in either scheme (so declared once, here). */
+    --kn-banner: #4e342e;             /* any banner without a fill of its own */
+    --kn-banner-wound: #8e1f1f;       /* Wounded: a darker red than Critical's */
+    --kn-banner-load: #bf360c;        /* Overburdened: more items than slots */
     --kn-hp-fill-low: rgba(184, 134, 11, 0.5);   /* HP below max: --kn-gold, see-through */
     --kn-wound-fill: rgba(198, 40, 40, 0.45);
     --kn-xp-fill: rgba(18, 163, 180, 0.35);
@@ -147,9 +159,12 @@
    while still living inside a dark <body>. Tokens set on body would therefore
    leak into a sheet that is demonstrably still on parchment. The
    :not(.theme-light) guard is what keeps the half-migrated state honest, and it
-   can be dropped once no AppV1 sheet is left. */
-.theme-dark :is(.knavery, .application, .chat-message):not(.theme-light),
-:is(.knavery, .application, .chat-message).theme-dark {
+   can be dropped once no AppV1 sheet is left.
+   Never .chat-message: core paints every chat tile parchment with dark text in
+   both schemes (foundry2.css .chat-message), so the dark tokens there turned a
+   card's muted and accent text pale on parchment (audit, 2026-12-20). */
+.theme-dark :is(.knavery, .application):not(.theme-light),
+:is(.knavery, .application).theme-dark {
     --kn-ink: #efe6d8;
     --kn-muted: #b9ad99;
     --kn-faint: #8f8779;
@@ -175,6 +190,9 @@
     --kn-ok-strong: #4fd08a;
     --kn-gold: #d9a93a;
     --kn-accent: #35c8da;
+    --kn-accent-ink: #35c8da;
+    --kn-amber-ink: #e8a33c;
+    --kn-gold-ink: #d9a93a;
     /* Both washes go up: a 12% tint that reads as a wash on parchment is
        invisible against a near-black backdrop. */
     --kn-accent-wash: rgba(53, 200, 218, 0.18);
@@ -597,9 +615,9 @@
    `npm run dev:notes-editor`: it renders, it goes once there is content, and
    clicking it opens the editor. */
 .knavery prose-mirror .knavery-editor-placeholder {
-    opacity: 0.65;
     font-style: italic;
-    color: var(--kn-faint);
+    /* Muted, not faint at 65%: that read 2.2:1 on the inactive editor's wash (2026-12-20). */
+    color: var(--kn-muted);
 }
 
 /* The INACTIVE Notes editor reads as a FIELD (both actor sheets, 2026-08-08):
@@ -985,7 +1003,7 @@
     background-color: var(--kn-wash);
 }
 
-.knavery-items-list-row:hover .knavery-item-controls {
+.knavery-items-list-row:hover .knavery-item-controls > * {
     opacity: 1.0;
 }
 
@@ -1030,8 +1048,13 @@
 .knavery-item-controls {
     display: flex;
     height: 26px;
-    opacity: 0.7;
     gap: 4px;
+}
+
+/* The controls rest dimmed, but not one that shows a state (equipped, lit, blessed): a child cannot undo its parent's
+   opacity, and dimmed they read as off (2026-12-20). :where keeps the rule weak, so the row's hover wins. */
+.knavery-item-controls > :where(:not(.equipped, .lit, .blessed)) {
+    opacity: 0.7;
 }
 
 .knavery-item-controls a {
@@ -2234,6 +2257,8 @@ textarea.omen-input {
     align-items: center;
     gap: 8px;
     color: #fff;
+    /* A fill always: Wounded and Overburdened had none, white on the parchment (user, 2026-12-20). */
+    background: var(--kn-banner);
     padding: 6px 10px;
     border-radius: 4px;
     margin-bottom: 6px;
@@ -2250,6 +2275,8 @@ textarea.omen-input {
 .status-paralyzed { background: #1565c0; }
 .status-delirious { background: #6a1b9a; }
 .status-encumbered { background: #bf360c; }
+.status-wounded { background: var(--kn-banner-wound); }
+.status-overburdened { background: var(--kn-banner-load); }
 /* CHAT ONLY -- the sheet lists ACTIVE conditions and "not critical any more" is
    not one. Material green 800, the register the five above are drawn from, so
    the recovery bar sits in the same family as the wounds. These bars are all
@@ -2625,7 +2652,7 @@ ol.combat-tracker li.combatant.knavery-drop-below {
 }
 
 .knavery .portrait-show:hover {
-    color: var(--kn-accent);
+    color: var(--kn-accent-ink);
     text-shadow: none;
 }
 
@@ -4048,7 +4075,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-counter-row .resource-counter > a { width: 50%; padding: 0 2px; white-space: nowrap; overflow: hidden; }
 .knavery-counter-row .resource-input-wrapper { width: 50%; }
 .knavery .ac-counter input { width: 100%; text-align: center; background: none; border: none; }
-.knavery .ac-counter.armor-overridden input { color: var(--kn-amber); }
+.knavery .ac-counter.armor-overridden input { color: var(--kn-amber-ink); }
 
 /* ---- Abilities: two columns of three, value and defense -------------------- */
 .knavery .ability-defense { color: var(--kn-faint); font-size: 12px; padding-right: 4px; }
@@ -4074,7 +4101,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 /* Shared slots (user, 2026-12-13): the slot number is a link, and a bracket beside the numbers joins the rows of one
    slot, capped at its first and last. */
 .knavery a.kn-slot-link { cursor: pointer; }
-.knavery a.kn-slot-link:hover { color: var(--kn-accent); text-shadow: 0 0 4px var(--kn-accent); }
+.knavery a.kn-slot-link:hover { color: var(--kn-accent-ink); text-shadow: 0 0 4px var(--kn-accent); }
 .knavery .kn-shared { position: relative; }
 .knavery .kn-shared::before {
     content: ""; position: absolute; left: 33px; top: 0; bottom: 0; width: 4px;
@@ -4091,7 +4118,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery .wound-slot-icon { color: var(--kn-peril); align-self: center; margin-left: 32px; }
 .knavery .gold-slot-icon { margin-left: 32px; }
 .knavery .knavery-item-description { padding: 4px 8px 8px 36px; font-size: 13px; }
-.knavery .item-control.equipped { color: var(--kn-accent); opacity: 1; }
+.knavery .item-control.equipped { color: var(--kn-accent-ink); opacity: 1; }
 
 /* ---- Careers and their features ------------------------------------------ */
 /* Careers as cards side by side, not each the page's whole width (user, 2026-11-14). */
@@ -4122,7 +4149,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-career .career-feature input[type="text"],
 .knavery-career .career-feature input[type="number"] { flex: 1; min-width: 40px; }
 .knavery-career .feature-pip { cursor: pointer; }
-.knavery-career .effect-tag { color: var(--kn-accent); }
+.knavery-career .effect-tag { color: var(--kn-accent-ink); }
 .knavery-bio { margin-top: 12px; }
 .knavery-bio prose-mirror { min-height: 160px; height: auto; }
 
@@ -4467,10 +4494,13 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 /* The knave an NPC belongs to or works for: the pair takes the rest of its row, so a long name shows whole. */
 .knavery .npc-role-line .kn-field-wide { flex: 1 1 18em; }
 .knavery .npc-role-line .kn-field-wide select { flex: 1 1 auto; max-width: none; }
-/* The Actors sidebar (players.js): a star on what a player owns; the GM sees the players' names beside it. Gold
-   reads on the sidebar's dark and light themes alike (the sidebar gets none of this sheet's dark tokens). */
-.directory .entry .kn-own-star { flex: 0 0 auto; align-self: center; margin: 0 8px 0 4px; font-size: var(--font-size-14); color: var(--kn-gold); }
-.directory .entry .kn-own-who { flex: 0 1 auto; align-self: center; max-width: 40%; margin-left: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--font-size-11); color: var(--kn-gold); opacity: 0.85; }
+/* The Actors sidebar (players.js): a star on what a player owns; the GM sees the players' names beside it. The
+   sidebar gets none of this sheet's dark tokens, so its gold follows the nearest themed surface: the bright gold read
+   2:1 on the light parchment (2026-12-20). */
+.themed.theme-light { --kn-own: var(--kn-gold-ink); }
+.themed.theme-dark { --kn-own: var(--kn-gold); }
+.directory .entry .kn-own-star { flex: 0 0 auto; align-self: center; margin: 0 8px 0 4px; font-size: var(--font-size-14); color: var(--kn-own, var(--kn-gold)); }
+.directory .entry .kn-own-who { flex: 0 1 auto; align-self: center; max-width: 40%; margin-left: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--font-size-11); color: var(--kn-own, var(--kn-gold)); }
 .knavery-head-counters { grid-template-columns: 1fr 1fr; margin-top: auto; align-self: stretch; }
 /* The narrow character head: a smaller portrait, pronouns under the name, lines that wrap. */
 .knavery.sheet.actor:not(.knavery-npc-sheet) .knavery-head { grid-template-columns: 104px 1fr; }
@@ -4527,7 +4557,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-ability:not(.raised) .knavery-ability-circle { border: 1px solid var(--kn-rule); }
 .knavery .knavery-ability:not(.raised) .knavery-ability-circle input { color: var(--kn-muted); font-weight: normal; }
 .knavery-ability.raised .knavery-ability-circle { border: 2px solid var(--kn-gold); }
-.knavery .knavery-ability.raised .knavery-ability-circle input { color: var(--kn-gold); font-weight: bold; }
+.knavery .knavery-ability.raised .knavery-ability-circle input { color: var(--kn-gold-ink); font-weight: bold; }
 .knavery .knavery-ability.raised .ability-defense { color: var(--kn-ink); }
 .knavery .npc-no-abilities .hint { font-size: 13px; font-style: italic; color: var(--kn-muted); margin: 0; }
 
@@ -4551,7 +4581,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-ap { font-size: 12px; font-variant: small-caps; color: var(--kn-muted); margin-top: -2px; }
 /* The AC's − and + under the shield (user, 2026-12-13); an NPC's AC for now, in the override's amber. */
 .knavery .ac-steps { margin-top: -2px; }
-.knavery .knavery-ap.armor-overridden { color: var(--kn-amber); font-weight: bold; }
+.knavery .knavery-ap.armor-overridden { color: var(--kn-amber-ink); font-weight: bold; }
 .knavery-bars { display: flex; gap: 10px; align-items: flex-end; margin-top: 4px; }
 .knavery-bar-block { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 62px; }
 .knavery-bar-block > label { font-size: 10px; font-weight: bold; font-variant: small-caps; white-space: nowrap; }
@@ -4571,8 +4601,10 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery .knavery-bar input.bar-value:focus { box-shadow: none; }
 .knavery-bar-name { font-family: "Alegreya", Times, "Times New Roman", Georgia, serif; font-size: 13px; font-weight: bold; font-variant: small-caps; }
 .hp-bar.peril .knavery-bar, .wounds-bar.peril .knavery-bar { border-color: var(--kn-peril); }
-.knavery .hp-bar.peril input.bar-value, .knavery .wounds-bar.peril input.bar-value { color: var(--kn-peril); }
-.knavery .hp-bar.low:not(.peril) input.bar-value { color: var(--kn-amber); }
+/* The wounds number keeps the ink over its red fill, and an NPC's HP number over the gold (2026-12-20: red on red and
+   amber on gold read under 2:1); the bar's red border marks the peril. */
+.knavery .hp-bar.peril input.bar-value { color: var(--kn-peril); }
+.knavery .hp-bar.low:not(.peril) input.bar-value { color: var(--kn-ink); }
 .knavery-vital-buttons { display: flex; flex-direction: column; gap: 3px; width: 100%; margin-top: 4px; }
 .knavery-vital-buttons button { height: 28px; }
 .knavery-vital-buttons .strict-size-button:disabled { opacity: 0.45; }
@@ -4602,7 +4634,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
     font-size: 18px; font-weight: bold; color: var(--kn-ink);
 }
 .knavery.sheet.actor:not(.knavery-npc-sheet) .knavery-bar .bar-readout { font-size: 26px; }
-.knavery .hp-bar.peril .bar-readout, .knavery .wounds-bar.peril .bar-readout { color: var(--kn-peril); }
+.knavery .hp-bar.peril .bar-readout { color: var(--kn-peril); }
 /* The number keeps the ink colour over the gold fill, so it never washes out. */
 .knavery .hp-bar.low:not(.peril) .bar-readout { color: var(--kn-ink); }
 /* Below full HP the bar itself turns gold (user, 2026-11-14); at 0 it is empty and peril-red. */
@@ -4653,7 +4685,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery.knavery-railed > .window-content > nav.knavery-tab-rail button.knavery-rail-defend:disabled { opacity: 0.4; cursor: default; }
 /* A lit torch, candle or lantern carried (2026-12-12): the flame glows, and flickers unless motion is reduced. */
 .knavery.knavery-railed > .window-content > nav.knavery-tab-rail button.knavery-rail-light i {
-    color: var(--kn-amber); text-shadow: 0 0 4px var(--kn-amber), 0 0 10px var(--kn-amber);
+    color: var(--kn-amber-ink); text-shadow: 0 0 4px var(--kn-amber), 0 0 10px var(--kn-amber);
     animation: knavery-flicker 2.4s ease-in-out infinite;
 }
 @keyframes knavery-flicker { 0%, 100% { opacity: 1; } 40% { opacity: 0.8; } 55% { opacity: 1; } 70% { opacity: 0.88; } }
@@ -4800,7 +4832,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 /* The AI disclosure: no AI art, then no AI game text, then the code note. */
 .knavery-welcome-ai { display: flex; flex-direction: column; gap: 4px; }
 .knavery-welcome-noai { margin: 0; font-size: 13px; line-height: 1.4; }
-.knavery-welcome-noai i { color: var(--kn-accent); }
+.knavery-welcome-noai i { color: var(--kn-accent-ink); }
 
 
 /* Licensing: the 2e licence's disclaimer in view, then the editions' licences as folds. */
@@ -4828,10 +4860,10 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 }
 .knavery-welcome-fold > summary::-webkit-details-marker { display: none; }
 .knavery-welcome-fold > summary::before {
-    content: "▸"; display: inline-block; width: 10px; color: var(--kn-accent); font-variant: normal; transition: transform 0.15s;
+    content: "▸"; display: inline-block; width: 10px; color: var(--kn-accent-ink); font-variant: normal; transition: transform 0.15s;
 }
 .knavery-welcome-fold[open] > summary::before { transform: rotate(90deg); }
-.knavery-welcome-fold > summary:hover, .knavery-welcome-fold > summary:focus-visible { color: var(--kn-accent); }
+.knavery-welcome-fold > summary:hover, .knavery-welcome-fold > summary:focus-visible { color: var(--kn-accent-ink); }
 .knavery-welcome-fold > :not(summary) { margin: 2px 0 4px 16px; color: var(--kn-muted); font-size: 12px; line-height: 1.4; }
 .knavery-welcome-fold ul { padding-left: 16px; }
 .knavery-welcome-fold a { color: var(--kn-ink); text-decoration: underline; }
@@ -4849,10 +4881,10 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-gm-dashboard .dash-rulebook input[name="rulebook-page"] { width: 64px; }
 .knavery-gm-dashboard .dash-rulebook button { flex: 0 0 auto; width: auto; }
 .knavery-gm-dashboard .knavery-rulebook-unset { flex: 1 1 100%; margin: 0; color: var(--kn-peril); }
-.knavery-gm-dashboard .dash-table-book { color: var(--kn-accent); }
+.knavery-gm-dashboard .dash-table-book { color: var(--kn-accent-ink); }
 
 /* ---- Table importer: the line pointing at the table's page in the book -------- */
-.knavery-importer .knavery-importer-book a { color: var(--kn-accent); text-decoration: underline; cursor: pointer; }
+.knavery-importer .knavery-importer-book a { color: var(--kn-accent-ink); text-decoration: underline; cursor: pointer; }
 
 /* ---- Configure Rulebook: "Choose from this computer" under the server picker -- */
 .knavery-settings-menu .knavery-rulebook-local { width: auto; margin: 4px 0 0 auto; display: flex; align-items: center; gap: 6px; }
@@ -4873,7 +4905,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-rulebook-tables .rt-page, .knavery-rulebook-tables .rt-status { color: var(--kn-muted); font-size: 12px; }
 .knavery-rulebook-tables .rt-count { font-size: 12px; font-variant-numeric: tabular-nums; }
 .knavery-rulebook-tables .rt-count.rt-short { color: var(--kn-peril); font-weight: bold; }
-.knavery-rulebook-tables .rt-keep .rt-status, .knavery-rulebook-tables .rt-aside .rt-status { color: var(--kn-amber); }
+.knavery-rulebook-tables .rt-keep .rt-status, .knavery-rulebook-tables .rt-aside .rt-status { color: var(--kn-amber-ink); }
 .knavery-rulebook-tables .rt-table textarea { width: 100%; margin: 2px 0 6px; font-family: monospace; font-size: 12px; resize: vertical; }
 .knavery-rulebook-tables .rt-foot { display: flex; justify-content: flex-end; }
 .knavery-rulebook-tables .rt-foot button { width: auto; }
@@ -4884,7 +4916,8 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 /* ---- Configure submenus (settings.js): one column of core form groups --------- */
 
 /* ---- Inputs an Active Effect changes (actor-sheet.js effectAttrs) ------------- */
-.knavery input[data-kn-modified] { outline: 1px dashed var(--kn-accent); outline-offset: -2px; color: var(--kn-accent); }
+/* The outline alone: teal text read 1.7:1 on the input, 1.4 over a full HP bar (2026-12-20). */
+.knavery input[data-kn-modified] { outline: 1px dashed var(--kn-accent); outline-offset: -2px; }
 
 /* ---- A damage card already applied (damage.js) --------------------------------- */
 .knavery-roll-card .card-apply.applied button { opacity: 0.6; }
@@ -4904,7 +4937,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 
 /* Growth: what a new level brings, and the GM's notes. */
 .knavery .knavery-level-rule { margin: 6px 0 2px; font-size: 13px; font-style: italic; color: var(--kn-muted); }
-.knavery .knavery-level-rule i { color: var(--kn-accent); font-style: normal; margin-right: 4px; }
+.knavery .knavery-level-rule i { color: var(--kn-accent-ink); font-style: normal; margin-right: 4px; }
 .knavery .knavery-gm-notes { margin-top: 12px; }
 .knavery .knavery-gm-notes prose-mirror { min-height: 140px; height: auto; }
 .knavery .knavery-gm-notes-text { padding: 4px 2px; }
@@ -4945,7 +4978,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .application.knavery .form-group:has(> .form-fields > input[type="checkbox"]:only-child) > label { flex: 1 1 0; min-width: 0; }
 .application.knavery .form-group:has(> .form-fields > input[type="checkbox"]:only-child) > .form-fields { flex: 0 0 auto; width: auto; }
 /* Placeholders read as hints: muted, italic, gone once typing starts. */
-.application.knavery input::placeholder { color: var(--kn-muted); opacity: 0.75; font-style: italic; }
+.application.knavery input::placeholder { color: var(--kn-faint); opacity: 1; font-style: italic; }
 
 /* ---- Grouped settings windows: labels that fit ---------------------------------- */
 /* Core gives a form label a third of the row and one input's height per line
@@ -4967,7 +5000,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 
 /* Char Gen Mode's ability points: gold while some are left to place, red when over. */
 .knavery-ability-points { margin: 2px 4px 4px 0; text-align: right; font-size: 13px; font-weight: bold; color: var(--kn-muted); }
-.knavery-ability-points.left { color: var(--kn-gold); }
+.knavery-ability-points.left { color: var(--kn-gold-ink); }
 .knavery-ability-points.over { color: var(--kn-peril); }
 
 /* A rule between the traits and the Biography on the Description page. */
@@ -4984,9 +5017,9 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-gm-dashboard .dash-time-options { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
 .knavery-gm-dashboard .dash-time-now { font-size: 16px; font-weight: bold; margin: 4px 0; }
 .knavery-gm-dashboard .dash-time-now .hint { font-weight: normal; font-size: 12px; }
-.knavery-gm-dashboard .dash-end-turn i { color: var(--kn-accent); }
+.knavery-gm-dashboard .dash-end-turn i { color: var(--kn-accent-ink); }
 /* A lit light: the flame glows amber on the row and in its tag. */
-.knavery .item-toggle-lit.lit i, .knavery .knavery-item-tag.lit-tag i { color: var(--kn-amber); }
+.knavery .item-toggle-lit.lit i, .knavery .knavery-item-tag.lit-tag i { color: var(--kn-amber-ink); }
 .knavery .item-toggle-lit.lit i { text-shadow: 0 0 6px var(--kn-amber); }
 .knavery-roll-card .card-hazard-report { margin: 4px 0 2px; padding-left: 18px; }
 
@@ -5028,7 +5061,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery .knavery-item-badge.empty { border-color: transparent; background: none; }
 /* Weapons and armor: quiet ink. Spellbooks, scrolls, magic items, relics and potions: the accent. */
 .knavery .knavery-item-badge.plain { color: var(--kn-ink); }
-.knavery .knavery-item-badge.special { color: var(--kn-accent); border-color: var(--kn-accent); background: var(--kn-accent-wash); }
+.knavery .knavery-item-badge.special { color: var(--kn-accent-ink); border-color: var(--kn-accent); background: var(--kn-accent-wash); }
 /* Magic gear keeps its own icon, glowing. */
 .knavery .knavery-item-badge.glow i { text-shadow: 0 0 5px var(--kn-accent); }
 .knavery .knavery-item-badge.glow { box-shadow: 0 0 5px var(--kn-accent); }
@@ -5053,7 +5086,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
    the item sheet's Quality line, a hireling's wage period. */
 .knavery-roll-card .card-targets li .kn-wear-armor { flex: 0 0 auto; width: auto; line-height: 1.4; padding: 0 6px; font-size: 12px; }
 .knavery-roll-card .card-targets li .kn-wear-done { color: var(--kn-muted); font-size: 12px; }
-.knavery-roll-card .card-note.crit { color: var(--kn-accent); }
+.knavery-roll-card .card-note.crit { color: var(--kn-chat-accent); font-weight: bold; }
 .knavery-wear .kn-wear-list { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
 .knavery-wear .kn-wear-row { display: flex; align-items: center; gap: 8px; padding: 2px 0; border-bottom: 1px dotted var(--kn-line); }
 .knavery-wear .kn-wear-row img { border: none; flex: 0 0 auto; }
@@ -5080,13 +5113,16 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-gm-dashboard .dash-party-stat.coins i { color: var(--kn-gold); }
 /* AC after HP, amber and bold while changed for now, as the sheets flag it; rations red at none; the abilities line
    (user, 2026-12-13). */
-.knavery-gm-dashboard .dash-party-stat.ac.overridden, .knavery-gm-dashboard .dash-party-stat.ac.overridden i { color: var(--kn-amber); font-weight: bold; }
+.knavery-gm-dashboard .dash-party-stat.ac.overridden, .knavery-gm-dashboard .dash-party-stat.ac.overridden i { color: var(--kn-amber-ink); font-weight: bold; }
 .knavery-gm-dashboard .dash-party-stat.rations.none, .knavery-gm-dashboard .dash-party-stat.rations.none i { color: var(--kn-peril); font-weight: bold; }
 .knavery-gm-dashboard .dash-party-abilities { grid-column: 1 / -1; padding-left: 36px; font-size: 0.9em; color: var(--kn-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .knavery-gm-dashboard .dash-party-row.dead .dash-party-name { color: var(--kn-peril); text-decoration: line-through; }
 .knavery-gm-dashboard .dash-party-lights { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 10px; padding-left: 36px; font-size: 12px; color: var(--kn-faint); }
 .knavery-gm-dashboard .dash-party-light.lit { color: inherit; }
 .knavery-gm-dashboard .dash-party-light.lit i { color: var(--kn-amber); }
+/* A lit one is the GM's button to put it out (user, 2026-12-20). */
+.knavery-gm-dashboard a.dash-party-light.lit { cursor: pointer; border-radius: 3px; padding: 0 3px; }
+.knavery-gm-dashboard a.dash-party-light.lit:hover, .knavery-gm-dashboard a.dash-party-light.lit:focus-visible { background: var(--kn-wash-strong); text-shadow: none; }
 /* The XP tab's treasure mode. */
 .knavery-gm-dashboard .dash-xp-treasure-items { display: flex; flex-direction: column; gap: 2px; margin: 4px 0; }
 .knavery-gm-dashboard .dash-xp-treasure-item { display: flex; align-items: center; gap: 6px; }
@@ -5110,7 +5146,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery .kn-spell-gen-name { font-size: 16px; text-align: center; margin: 4px 0; }
 /* A GM request's set edge, and Requests' All. */
 .knavery-roll-prompt .roll-locked-edge { margin: 0 0 6px; font-weight: bold; color: var(--kn-muted); }
-.knavery-roll-prompt .roll-locked-edge i { color: var(--kn-accent); margin-right: 4px; }
+.knavery-roll-prompt .roll-locked-edge i { color: var(--kn-accent-ink); margin-right: 4px; }
 .knavery-gm-dashboard .dash-select-all { font-size: 12px; margin-left: 6px; }
 /* The GM's dashboard button, atop the left toolbar (knavery.js renderSceneControls): in the
    column's flow, so the controls move down for it rather than being covered. */
@@ -5221,7 +5257,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
     font-size: 12px; line-height: 16px; font-variant: normal; color: var(--kn-muted); white-space: nowrap; cursor: pointer;
 }
 .knavery .item-post-chat i { font-size: 11px; margin-right: 2px; }
-.knavery .item-post-chat:hover { color: var(--kn-accent); text-shadow: none; }
+.knavery .item-post-chat:hover { color: var(--kn-accent-ink); text-shadow: none; }
 .knavery-item-sheet .item-type-line { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 /* The card: the picture beside its type line and tags, then the description, in the pinned chat tokens. */
 .knavery-roll-card.kind-item .card-item-head { display: flex; align-items: flex-start; gap: 8px; margin: 4px 0; }
@@ -5238,7 +5274,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 /* ---- Relic blessings (relics.js, 1.0.0) --------------------------------------------------- */
 /* The row's switch and the Blessed tag in the accent, as relic badges are; on, the ankh glows like a lit flame. The
    strip's count turns red through the strip's own .peril when CHA has fallen below it. */
-.knavery .item-toggle-blessing.blessed i, .knavery .knavery-item-tag.blessed-tag i { color: var(--kn-accent); }
+.knavery .item-toggle-blessing.blessed i, .knavery .knavery-item-tag.blessed-tag i { color: var(--kn-accent-ink); }
 .knavery .item-toggle-blessing.blessed i { text-shadow: 0 0 6px var(--kn-accent); }
 .knavery .knavery-item-tag.blessed-tag { border-color: var(--kn-accent); }
 .knavery .knavery-item-blessing { margin: 0 0 4px; }
@@ -5292,7 +5328,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
     border: 2px solid var(--kn-surface);
     border-radius: 50%;
     background: var(--kn-accent);
-    color: var(--kn-on-bar);
+    color: var(--kn-on-accent);
     font-size: 16px;
     line-height: 1;
     box-shadow: 0 2px 6px var(--kn-shadow);
@@ -5348,3 +5384,39 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-roll-card.kind-defend .kn-wear-done,
 .knavery-roll-card.kind-defend .kn-defend-done { color: var(--kn-muted); font-size: 12px; }
 .knavery-roll-card.kind-defend .card-note.kn-defend-weapon-note { color: var(--kn-chat-accent); font-weight: bold; }
+
+/* ---- Show to all asks first (art.js askShowPortrait; user, 2026-12-20, after Pumpkin Coach) ---- */
+.kn-show-ask .kn-show-question { display: flex; align-items: center; gap: 8px; margin: 4px 0 8px; padding: 6px 8px;
+    border-left: 3px solid var(--kn-accent); background: var(--kn-accent-wash); color: var(--kn-ink); }
+.kn-show-ask .kn-show-hide { display: flex; align-items: center; gap: 8px; margin: 2px 2px 6px; color: var(--kn-ink); cursor: pointer; }
+.kn-show-ask .kn-show-hide input { flex: 0 0 auto; margin: 0; }
+
+/* ---- Item piles: Dropped Items and the GM's heaps (dropped.js, pile-sheet.js; user, 2026-12-20) ---- */
+.kn-pile-sheet .window-content { display: flex; flex-direction: column; }
+.kn-pile { display: flex; flex-direction: column; gap: 8px; flex: 1 1 auto; min-height: 0; color: var(--kn-ink); }
+.kn-pile-head { display: flex; align-items: center; gap: 10px; }
+.kn-pile-img { flex: 0 0 56px; width: 56px; height: 56px; object-fit: contain; border: 2px solid var(--kn-line); border-radius: 4px; }
+.kn-pile-title { flex: 1 1 auto; min-width: 0; }
+.kn-pile-title input[name="name"] { width: 100%; font-size: 18px; font-weight: bold; color: var(--kn-ink); }
+.kn-pile-title input[name="name"]:disabled { border-color: transparent; background: none; opacity: 1; }
+.kn-pile-title .hint { margin: 2px 0 0; font-size: 12px; color: var(--kn-muted); }
+.kn-pile-groups { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.kn-pile-empty { color: var(--kn-muted); font-style: italic; }
+.kn-pile-scene { display: flex; align-items: center; gap: 6px; margin: 6px 0 2px; padding-bottom: 2px; font-size: 14px;
+    border-bottom: 1px solid var(--kn-rule-strong); color: var(--kn-ink); }
+.kn-pile-scene i { color: var(--kn-muted); font-size: 12px; }
+.kn-pile-scene.active i { color: var(--kn-accent-ink); }
+.kn-pile-rows { list-style: none; margin: 0; padding: 0; }
+.kn-pile-row { display: flex; align-items: center; gap: 8px; padding: 3px 2px; border-bottom: 1px solid var(--kn-rule); }
+.kn-pile-row:hover { background: var(--kn-wash); }
+.kn-pile-row img { flex: 0 0 28px; width: 28px; height: 28px; object-fit: contain; border: none; }
+.kn-pile-name { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.kn-pile-qty { color: var(--kn-muted); }
+.kn-pile-by { color: var(--kn-muted); font-size: 11px; font-style: italic; }
+.kn-pile-controls { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; color: var(--kn-ink); }
+.kn-pile-controls a { color: var(--kn-ink); }
+.kn-pile-controls a:hover, .kn-pile-controls a:focus-visible { color: var(--kn-accent-ink); text-shadow: none; }
+.kn-pile-take { font-size: 12px; white-space: nowrap; }
+/* The chat line a drop posts (dropped.js). */
+.kn-dropped-line { margin: 0; }
+.kn-dropped-line i { color: var(--kn-chat-muted); margin-right: 2px; }
