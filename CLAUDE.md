@@ -434,7 +434,10 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
 - Wounds fill slots from the bottom up: empty slots first, then coin slots,
   then the lowest item. An item in a wounded slot is **Unusable**, not
   "dropped" as the book has it: the table decides later whether it was
-  dropped or broken (user ruling 2026-11-14).
+  dropped or broken (user ruling 2026-11-14). The Inventory draws a Wound row only for a wounded slot nothing fills,
+  numbered, and coin rows carry their numbers (user, 2026-12-21: each wound had also added a row at the bottom,
+  so a wound on an item showed twice; `actor-sheet.js` `woundRows`). An item with Slots 0 takes no slot, so no
+  wound reaches it.
 - Shared slots (user, 2026-12-13, "more than one inventory item in a single slot", Knave 2e p6): the user's answers:
   click a row's slot number to put it in the slot of the row above, again to take it out, the rows showing the same
   number joined by a bracket; plain gear only (type `item`, one slot or less: `actor.js` `canShareSlot`); offered only

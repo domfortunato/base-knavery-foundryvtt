@@ -4117,8 +4117,9 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery .wounded-tag, .knavery .broken-tag { border-color: var(--kn-peril); color: var(--kn-peril); }
 .knavery .broken-row .knavery-item-title { text-decoration: line-through; }
 .knavery .wound-slot-row .knavery-item-title { color: var(--kn-peril); font-style: italic; }
-.knavery .wound-slot-icon { color: var(--kn-peril); align-self: center; margin-left: 32px; }
-.knavery .gold-slot-icon { margin-left: 32px; }
+.knavery .wound-slot-icon { color: var(--kn-peril); align-self: center; }
+/* Coin and wound rows carry their slot number (2026-12-21), so the icon sits where an item's badge does. */
+.knavery :is(.wound-slot-row, .gold-slot-row) .knavery-slot-index + i { flex: 0 0 auto; width: 20px; margin-right: 4px; text-align: center; }
 .knavery .knavery-item-description { padding: 4px 8px 8px 36px; font-size: 13px; }
 .knavery .item-control.equipped { color: var(--kn-accent-ink); opacity: 1; }
 

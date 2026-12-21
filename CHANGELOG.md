@@ -38,6 +38,7 @@
 - A lantern's oil is its Uses, shown on its row (Oil 1/1): lighting takes one.
 - An empty lantern fills from an Oil Flask or Lamp Oil in your own pack; with none it won't light.
 - The hazard die's burn puts lit torches out without taking another (lighting already took it).
+- A wound adds a Wound row only where it fills an empty slot, numbered; on an item or coins it shows as their Unusable, not as a second row at the bottom.
 
 ## 1.0.0
 

@@ -800,6 +800,9 @@ await withSettings(gm, async () => {
           items: [...inv.querySelectorAll(".knavery-items-list-row.wounded-row:not(.gold-slot-row) .knavery-item-title")].map((e) => e.textContent.trim()),
           coin: inv.querySelectorAll(".gold-slot-row.wounded-row").length,
           tag: inv.querySelector(".wounded-tag")?.textContent.trim() ?? "",
+          // A Wound row only for an empty wounded slot, numbered (user, 2026-12-21); the coin row numbered too.
+          rows: [...inv.querySelectorAll(".wound-slot-row")].map((e) => `${e.dataset.slot}:${e.querySelector(".knavery-slot-index")?.textContent.trim()}`).join(),
+          coinSlot: inv.querySelector(".gold-slot-row .knavery-slot-index")?.textContent.trim() ?? null,
         };
       };
       out.slotsMax = pc.system.slotsMax;
@@ -823,6 +826,9 @@ await withSettings(gm, async () => {
     ok(r.slotsMax === 11 && r.oneWound.items.length === 0 && r.oneWound.coin === 0, "a wound goes into an empty slot first", JSON.stringify(r.oneWound));
     ok(r.twoWounds.items.length === 0 && r.twoWounds.coin === 1, "the next wound reaches the coin slot before any item", JSON.stringify(r.twoWounds));
     ok(r.threeWounds.items.join() === "Probe Rock 9" && r.threeWounds.tag === "Unusable", "then the lowest item, marked Unusable", JSON.stringify(r.threeWounds));
+    ok(r.oneWound.rows === "11:11" && r.twoWounds.rows === "11:11" && r.threeWounds.rows === "11:11" && r.threeWounds.coinSlot === "10",
+      "a wound gets a row of its own, numbered, only in the empty slot it fills (11); on the coins (10) or an item (9) it adds no row, the coin row numbered too",
+      JSON.stringify({ one: r.oneWound, two: r.twoWounds, three: r.threeWounds }));
   });
 
   /* ------------------------------------------------------------------ */

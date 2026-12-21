@@ -682,9 +682,23 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
       shareSlotHint: mayShare && items.some((i) => i.slotAction === "join"),
       // Coin slots follow the items, so a wound with no empty slot reaches them before any item.
       coinRows: Array.from({ length: s.coinSlots ?? 0 }, (_, i) => ({
+        n: coinSlotStart + i,
         wounded: isChar && (s.wounds ?? 0) > 0 && coinSlotStart + i >= (s.slotsMax ?? 0) - (s.wounds ?? 0) + 1,
       })),
-      woundRows: isChar ? Array.from({ length: s.wounds ?? 0 }, (_, i) => i) : [],
+      // A wound gets a row of its own only where it fills an empty slot, numbered; one on an item or coins shows as
+      // that row's Unusable (user, 2026-12-21: each wound used to add a row at the bottom as well).
+      woundRows: isChar ? (() => {
+        const max = s.slotsMax ?? 0;
+        const taken = new Set();
+        for (const pos of layout.values()) {
+          if (pos.first === null) continue;
+          for (let n = pos.first; n <= pos.last; n++) taken.add(n);
+        }
+        for (let i = 0; i < (s.coinSlots ?? 0); i++) taken.add(coinSlotStart + i);
+        const rows = [];
+        for (let n = Math.max(1, max - (s.wounds ?? 0) + 1); n <= max; n++) if (!taken.has(n)) rows.push({ n });
+        return rows;
+      })() : [],
       slotsUsed,
       slotsMax: s.slotsMax,
       overburdened,
