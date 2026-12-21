@@ -43,11 +43,14 @@ export const LIGHT_MARK = "knavery.carriedLight";
 
 /**
  * Whether `item` gives `actor` light now: a lit torch, candle or lantern of a character's or NPC's, never an animal's
- * or vehicle's, neither broken nor an emptied stack. The one test the tokens, the rail's flame and the Party page share
- * (the row's Lit tag shows the item's own state, so a light that gives none can still be put out).
+ * or vehicle's, nor a broken one. The one test the tokens, the rail's flame and the Party page share (the row's Lit tag
+ * shows the item's own state, so a light that gives none can still be put out). A lit torch or candle at ×0 still
+ * shines: lighting took the burning one off the count (lights.js; user, 2026-12-21). A lantern is not used up, so ×0
+ * is no lantern at all, and gives none.
  */
 export const givesLight = (actor, item) => (actor?.type === "character" || actor?.type === "npc") && !isTransport(actor)
-  && isLight(item) && item.system?.lit === true && !item.system.broken && (item.system.quantity ?? 1) > 0;
+  && isLight(item) && item.system?.lit === true && !item.system.broken
+  && (!isKind(item, "lantern") || (item.system.quantity ?? 1) > 0);
 
 /**
  * The light an actor's tokens show: among its own items that give light, the one that reaches furthest, or null (the

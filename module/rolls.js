@@ -20,6 +20,7 @@ import { cleanDescription } from "./clean-html.js";
 import { isTransport } from "./transport.js";
 import { ammoCount, spendAmmo } from "./ammo.js";
 import { isNatural } from "./natural.js";
+import { isLantern, lanternOil } from "./lights.js";
 import { damageText, signed, weaponMod, withDamageMod } from "./homebrew.js";
 import { F, L, P, listOf } from "./i18n.js";
 
@@ -763,6 +764,8 @@ export const itemTags = (item) => {
   if (item.type === "spellbook") tags.push(L(s.scroll ? "KNAVERY.Scroll" : "KNAVERY.Spellbook"));
   // An emptied stack (the last arrow shot, ammo.js) stays on the sheet as ×0, so its + can bring it back.
   if (s.quantity > 1 || (s.quantity === 0 && item.type === "item")) tags.push(F("KNAVERY.NQuantity", { n: s.quantity }));
+  // A lantern's oil, its Uses (lights.js; user, 2026-12-21): "Oil 1/1" even before they are set.
+  if (isLantern(item)) tags.push(F("KNAVERY.Lighting.OilTag", lanternOil(item)));
   return tags;
 };
 

@@ -36,6 +36,7 @@ import { placeRail, placeRailSoon } from "./tab-rail.js";
 import { weaponMod } from "../homebrew.js";
 import { enrichForSheet } from "../clean-html.js";
 import { givesLight, isLight } from "../token-light.js";
+import { lightItem, lightTip, putOutLight } from "../lights.js";
 import { blessingCount, blessingOn, hasBlessing, setBlessing } from "../relics.js";
 import { isCarrier, isTransport, mayLetGo, requestLeadOut, requestLetGo, withYou } from "../transport.js";
 import { F, L, listOf } from "../i18n.js";
@@ -539,6 +540,8 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
         // An animal or vehicle never lights one (token-light.js): its flame only puts out one lit before it became one.
         canLight: isLight(item) && (!carrier || item.system.lit === true),
         lit: isLight(item) && item.system.lit,
+        // Lighting uses one up (lights.js; user, 2026-12-21): the tooltip says what.
+        lightTip: isLight(item) && !item.system.lit ? lightTip(item) : null,
         // A character's relic with its Blessing written: the switch (owner, GM) and, once on, the Blessed tag (all
         // readers). NPCs, and so their animals and vehicles, get neither (user ruling 2026-12-12); an NPC's opened row
         // still shows the Blessing text below (user ruling 2026-12-13).
@@ -652,7 +655,7 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
       limitedView: actor.limited && !actor.isOwner,
       canShowPortrait: mayShowPortrait(actor),
       // A lit torch, candle or lantern carried: a glowing marker on the rail, gone once none is lit (user, 2026-12-12).
-      // The token's test (token-light.js givesLight): none for a broken one, an emptied stack or an animal's or vehicle's.
+      // The token's test (token-light.js givesLight): none for a broken one or an animal's or vehicle's.
       litLights: (() => {
         const lit = actor.items.filter((i) => givesLight(actor, i));
         return lit.length ? F("KNAVERY.LitLights", { names: listOf(lit.map((i) => i.name)) }) : "";
@@ -1255,11 +1258,15 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
     await item.update({ "system.equipped": !item.system.equipped });
   }
 
-  /** A torch, candle or lantern lit or put out. An animal or vehicle only puts one out (token-light.js). */
+  /**
+   * A torch, candle or lantern lit or put out (lights.js): lighting uses one up, a torch or candle off its stack, a
+   * lantern's oil; putting out gives nothing back. An animal or vehicle only puts one out (token-light.js).
+   */
   static async #onItemToggleLit(_event, target) {
     const item = this.#itemFrom(target);
-    if (!item || !isLight(item) || (isTransport(this.actor) && !item.system.lit)) return;
-    await item.update({ "system.lit": !item.system.lit });
+    if (!item || !isLight(item)) return;
+    if (item.system.lit) await putOutLight(item);
+    else if (!isTransport(this.actor)) await lightItem(item);
   }
 
   /**

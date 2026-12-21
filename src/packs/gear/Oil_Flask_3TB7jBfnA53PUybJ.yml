@@ -16,6 +16,7 @@ effects: []
 flags:
   base-knavery:
     key: oil-flask
+    kind: oil
 _stats:
   coreVersion: '14.365'
   systemId: base-knavery

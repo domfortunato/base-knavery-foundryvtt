@@ -41,6 +41,7 @@ import { placeRail, placeRailSoon } from "./sheets/tab-rail.js";
 import { openSpellGenerator } from "./spell-generator.js";
 import { isLight, party } from "./hazard.js";
 import { givesLight } from "./token-light.js";
+import { putOutLight } from "./lights.js";
 import { createPartyFolder, moveIntoParty, partyCharacters, partyFolder, partyMembers, unfiledCharacters } from "./party.js";
 import { customPortraitFolder, GALLERIES, galleryOn, getCustomPortraitPaths, randomPortraitSource, refreshCustomPortraits, setGalleries } from "./art.js";
 import { defendRolls, spellRule, usesQuality, usesWounds } from "./rules.js";
@@ -962,11 +963,14 @@ export class GmDashboard extends HandlebarsApplicationMixin(ApplicationV2) {
     showRulebookPage(page);
   }
 
-  /** The Party page: a party member's lit torch, candle or lantern put out, as its row's flame on the sheet does. */
+  /**
+   * The Party page: a party member's lit torch, candle or lantern put out, as its row's flame on the sheet does
+   * (lights.js: nothing comes back, and an empty torch or candle row goes).
+   */
   static async #onPutOutLight(_e, target) {
     if (!game.user.isGM) return;
     const item = game.actors.get(target.dataset.actorId)?.items.get(target.dataset.itemId);
-    if (item && isLight(item) && item.system.lit) await item.update({ "system.lit": false });
+    if (item && isLight(item) && item.system.lit) await putOutLight(item);
   }
 
   static async #onToggleSetting(_e, target) {

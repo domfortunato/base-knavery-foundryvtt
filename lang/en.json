@@ -610,8 +610,15 @@
     "UnusableTip": "A wound fills this slot: the item can't be used until the wound heals. Whether it was dropped or broken is the table's call.",
     "CastToday": "Cast today",
     "Lit": "Lit",
-    "Light": "Light it",
     "PutOut": "Put it out",
+    "Lighting": {
+      "LightOne": "Light one: one fewer left",
+      "LightLantern": "Light it: one use of its oil",
+      "NoneLeft": "No {item} left to light.",
+      "NoOil": "The {item} has no oil left, and you carry no lamp oil.",
+      "Refilled": "Filled the {item} from your {oil}.",
+      "OilTag": "Oil {value}/{max}"
+    },
     "CastHint": "Cast this spell",
     "Scroll": "Scroll",
     "Spellbook": "Spellbook",
@@ -918,7 +925,7 @@
         "encounter": "Roll the area's encounter table, then its reaction and distance.",
         "fatigue": "Everyone takes 1 damage, except those who rest through the next turn or watch.",
         "depletion": "Each ration, or other food that spoils, is rolled on a d6 and spoils on a 1.",
-        "burn": "Each lit torch is used up.",
+        "burn": "Each lit torch goes out.",
         "shift": "The weather turns, or something in the area changes.",
         "sign": "A clue: tracks, a sound or a smell that hints at something close by or hidden.",
         "free": "The time passes quietly."

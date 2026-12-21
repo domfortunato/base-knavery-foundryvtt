@@ -17,10 +17,18 @@
  *   it (`stripPileChanges`, from KnaveryActor._preUpdate); its items' sheets are read-only for players
  *   (KnaveryItemSheet). A player still owns the pile's items: a known limit, as in Vaults of Varn.
  */
-import { FLAG_SCOPE } from "./config.js";
+import { FLAG_SCOPE, SYS_PATH } from "./config.js";
 import { isDutyGM } from "./duty.js";
 import { F, L } from "./i18n.js";
 import { partyCharacters, partyFolder } from "./party.js";
+
+/**
+ * A pile's picture: the system's chest, a white glyph on a black square, readable on the parchment sidebar and on a dark
+ * map alike (core's icons/svg/chest.svg is white on nothing, lost on parchment: user, 2026-12-21).
+ */
+export const PILE_IMG = `${SYS_PATH}/icons/chest.svg`;
+/** Core's chest, the picture piles had before 2026-12-21; `stampDroppedItems` replaces it. */
+const OLD_PILE_IMG = "icons/svg/chest.svg";
 
 /** The pile's flag, on the one world actor that is Dropped Items. */
 const PILE_FLAG = "droppedItems";
@@ -57,7 +65,7 @@ export const findDroppedItems = () => {
 export const createDroppedItems = async () => Actor.implementation.create({
   name: L("KNAVERY.Dropped.Name"),
   type: "pile",
-  img: "icons/svg/chest.svg",
+  img: PILE_IMG,
   folder: partyFolder()?.id ?? null,
   // A new object (CLAUDE.md: on 14.368 to 14.370 core shares one initial ownership object between documents).
   ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER },
@@ -65,9 +73,20 @@ export const createDroppedItems = async () => Actor.implementation.create({
   flags: { [FLAG_SCOPE]: { [PILE_FLAG]: true } },
 }, { knNoLog: true });
 
-/** At the duty GM's login: Dropped Items made when it is missing (run after the Party folder's stamp). */
+/**
+ * At the duty GM's login: Dropped Items made when it is missing (run after the Party folder's stamp), and any pile still
+ * showing core's white chest given the system's (and its prototype token, while that shows core's chest too).
+ */
 export const stampDroppedItems = async () => {
-  if (!isDutyGM() || !game.user.can("ACTOR_CREATE") || findDroppedItems()) return null;
+  if (!isDutyGM()) return null;
+  const old = game.actors?.filter((a) => isPile(a) && a.img === OLD_PILE_IMG) ?? [];
+  if (old.length) {
+    await Actor.implementation.updateDocuments(old.map((a) => ({
+      _id: a.id, img: PILE_IMG,
+      ...(a.prototypeToken?.texture?.src === OLD_PILE_IMG ? { "prototypeToken.texture.src": PILE_IMG } : {}),
+    })), { knNoLog: true }).catch((err) => console.error("Base Knavery | a pile's picture stayed core's chest", err));
+  }
+  if (!game.user.can("ACTOR_CREATE") || findDroppedItems()) return null;
   return createDroppedItems();
 };
 

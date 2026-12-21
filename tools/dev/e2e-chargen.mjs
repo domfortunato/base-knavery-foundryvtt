@@ -1448,7 +1448,7 @@ await withSettings(gm, async () => {
   });
 
   /* ------------------------------------------------------------------ */
-  await section("22. Time: dungeon turns and travel watches; hazard cards apply fatigue, burn and depletion on a click; lit lights.", async () => {
+  await section("22. Time: dungeon turns and travel watches; hazard cards apply fatigue, burn and depletion on a click; lit lights, and lighting uses one up (a torch or candle off its stack, a lantern's oil, filled from a flask; user, 2026-12-21).", async () => {
     // The Time tab ends a turn: the clock counts it, the world clock moves 10 minutes, the die rolls.
     const t = await writeInPage(gm, async () => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
@@ -1517,8 +1517,9 @@ await withSettings(gm, async () => {
         { name: "Candles", type: "item", system: { quantity: 10, bundle: 10 } },
         { name: "Rations", type: "item", system: { quantity: 6 } },
       ]);
-      // A light arrives unlit (token-light.js, 2026-12-20): lit once it is there. Found by content, never by position
-      // (createEmbeddedDocuments may hand the new items back in another order, 8891182).
+      // A light arrives unlit (token-light.js, 2026-12-20): lit once it is there, by a plain write that uses nothing up
+      // (3 left and one burning). Found by content, never by position (createEmbeddedDocuments may hand the new items
+      // back in another order, 8891182).
       await made.find((d) => d.name === "Torch" && d.system.quantity === 3)?.update({ "system.lit": true });
     }, ids.a, { label: "torches, candles and rations given to Alice's knave" });
     const lit = await writeInPage(alice, async (pcId) => {
@@ -1529,15 +1530,21 @@ await withSettings(gm, async () => {
       await pc.sheet.changeTab("inventory", "primary");
       await wait(300);
       const candleRow = [...pc.sheet.element.querySelectorAll(".knavery-items-list-row")].find((r) => r.textContent.includes("Candles"));
-      candleRow?.querySelector('[data-action="itemToggleLit"]')?.click();
+      const flame = candleRow?.querySelector('[data-action="itemToggleLit"]');
+      const tip = flame?.dataset.tooltip ?? null;
+      flame?.click();
       await wait(900);
       const candle = pc.items.find((i) => i.name === "Candles");
       const row = [...pc.sheet.element.querySelectorAll(".knavery-items-list-row")].find((r) => r.textContent.includes("Candles"));
-      const out = { candleLit: candle?.system.lit, tag: !!row?.querySelector(".lit-tag"), ropeToggle: false };
+      const out = {
+        candleLit: candle?.system.lit, candleQty: candle?.system.quantity, tag: !!row?.querySelector(".lit-tag"),
+        tip, tipWanted: game.i18n.localize("KNAVERY.Lighting.LightOne"),
+      };
       await pc.sheet.close();
       return out;
     }, ids.a, { label: "Alice lights a candle" });
-    ok(lit.candleLit === true && lit.tag, "a player lights a candle from the Inventory row; the row says Lit", JSON.stringify(lit));
+    ok(lit.candleLit === true && lit.tag && lit.candleQty === 9 && lit.tip === lit.tipWanted,
+      "a player lights a candle from the Inventory row (its flame's tooltip: one fewer left): the row says Lit and the stack of 10 holds 9", JSON.stringify(lit));
 
     const apply = await writeInPage(gm, async (pcId) => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
@@ -1576,9 +1583,111 @@ await withSettings(gm, async () => {
       await report.delete();
       return out;
     }, ids.a, { label: "a burn card applied, then depletion" });
-    ok(apply.untouched && apply.button && apply.after === "2,2" && apply.applied,
-      "a burn card changes nothing until the GM clicks; then the lit stack of 3 torches loses one and goes dark, the unlit 2 kept", JSON.stringify(apply));
+    ok(apply.untouched && apply.button && apply.before === "2,3L" && apply.after === "2,3" && apply.applied,
+      "a burn card changes nothing until the GM clicks; then the lit torch goes out and nothing more is taken (lighting took it), its stack still 3, the unlit 2 kept", JSON.stringify(apply));
     ok(apply.rations === apply.expected, "depletion rolls a d6 per ration and each 1 spoils", JSON.stringify(apply));
+
+    // Lighting uses one up (lights.js; user, 2026-12-21): a torch or candle off its stack, a lantern's oil (its Uses,
+    // 0/0 read as one fill), an empty lantern filled from a flask in the pack; putting one out gives nothing back.
+    const use = await writeInPage(gm, async ([pcId, sys, scale]) => {
+      const wait = (ms) => new Promise((res) => setTimeout(res, ms * scale));
+      const { itemTags } = await import(`${sys}/rolls.js`);
+      const H = await import(`${sys}/hazard.js`);
+      const K = game.knavery;
+      const pc = game.actors.get(pcId);
+      const said = [];
+      const { warn, info } = ui.notifications;
+      ui.notifications.warn = function (m, o) { said.push(m); return warn.call(this, m, o); };
+      ui.notifications.info = function (m, o) { said.push(m); return info.call(this, m, o); };
+      const byName = (n) => pc.items.find((i) => i.name === n);
+      const state = (i) => (i ? { qty: i.system.quantity, lit: i.system.lit, uses: `${i.system.uses.value}/${i.system.uses.max}` } : null);
+      const shines = (i) => pc.carriedLight?.item?.id === i?.id;
+      const oilTag = (i) => itemTags(i).find((t) => /^Oil /.test(t)) ?? null;
+      const out = {};
+      const before = game.messages.map((m) => m.id);
+      try {
+        for (const i of pc.items.contents) await i.delete();
+        const lanternSrc = (await game.packs.get("base-knavery.gear").getDocument("9AhALzm1VsG3BuV6")).toObject();
+        const flaskSrc = (await game.packs.get("base-knavery.gear").getDocument("3TB7jBfnA53PUybJ")).toObject();
+        await pc.createEmbeddedDocuments("Item", [
+          { name: "Torch", type: "item", system: { quantity: 1 } },
+          { name: "Torch", type: "item", system: { quantity: 3 } },
+          lanternSrc,
+          { name: "Olive oil", type: "item", system: { quantity: 1 } },
+        ]);
+        // The last torch: lit at ×0 it still shines; put out, its empty row goes. A torch at ×0 cannot be lit.
+        const last = pc.items.find((i) => i.name === "Torch" && i.system.quantity === 1);
+        const three = pc.items.find((i) => i.name === "Torch" && i.system.quantity === 3);
+        out.lastLit = { r: !!(await K.lightItem(last)), ...state(last) };
+        await wait(300);
+        out.lastLit.shines = shines(last);
+        out.lastOut = await K.putOutLight(last);
+        out.lastGone = !pc.items.has(last.id);
+        const [none] = await pc.createEmbeddedDocuments("Item", [{ name: "Torch", type: "item", system: { quantity: 0 } }]);
+        said.length = 0;
+        out.none = { r: await K.lightItem(none), ...state(none), said: [...said] };
+        await none.delete();
+        // A stack of 3: lit, 2 left; put out, still 2.
+        await K.lightItem(three);
+        out.threeLit = state(three);
+        await K.putOutLight(three);
+        out.threeOut = state(three);
+        // The shipped lantern: Oil 1/1 before its Uses are set; lit, Oil 0/1; out, still 0/1.
+        const lantern = byName("Lantern");
+        out.lanternTag = oilTag(lantern);
+        await K.lightItem(lantern);
+        out.lanternLit = { ...state(lantern), tag: oilTag(lantern) };
+        await K.putOutLight(lantern);
+        out.lanternOut = state(lantern);
+        // Empty, with only olive oil: it will not light.
+        said.length = 0;
+        out.noOil = { r: await K.lightItem(lantern), ...state(lantern), said: [...said], olive: state(byName("Olive oil")) };
+        // Two Oil Flasks: lit, one flask poured, the lantern 0/1 again.
+        await pc.createEmbeddedDocuments("Item", [{ ...flaskSrc, system: { ...flaskSrc.system, quantity: 2 } }]);
+        said.length = 0;
+        await K.lightItem(lantern);
+        out.flask = { lantern: state(lantern), flask: state(byName("Oil Flask")), said: [...said] };
+        await K.putOutLight(lantern);
+        // The flasks gone; a world-made "Lamp oil" counts by its name, and its last flask's row goes.
+        await byName("Oil Flask")?.delete();
+        await pc.createEmbeddedDocuments("Item", [{ name: "Lamp oil", type: "item", system: { quantity: 1 } }]);
+        await K.lightItem(lantern);
+        out.lampOil = { lantern: state(lantern), gone: !byName("Lamp oil") };
+        await K.putOutLight(lantern);
+        // The hazard die's burn on a lit torch at ×0: out, and its empty row goes.
+        await K.lightItem(three);
+        const [single] = await pc.createEmbeddedDocuments("Item", [{ name: "Probe Burn Torch", type: "item", system: { quantity: 1 }, flags: { "base-knavery": { kind: "torch" } } }]);
+        await K.lightItem(single);
+        out.burnBefore = { single: state(single), three: state(three) };
+        await H.applyBurn();
+        await wait(500);
+        out.burn = { singleGone: !pc.items.has(single.id), three: state(three) };
+        return out;
+      } finally {
+        ui.notifications.warn = warn;
+        ui.notifications.info = info;
+        for (const i of pc.items.contents) await i.delete();
+        const fresh = game.messages.filter((m) => !before.includes(m.id)).map((m) => m.id);
+        if (fresh.length) await ChatMessage.implementation.deleteDocuments(fresh);
+      }
+    }, [ids.a, SYS, TIME_SCALE], { label: "lighting uses one up" });
+    ok(use.lastLit?.r && use.lastLit.qty === 0 && use.lastLit.lit === true && use.lastLit.shines && use.lastOut?.gone === true && use.lastGone
+      && use.none?.r === null && use.none.lit === false && use.none.said?.includes("KNAVERY.Lighting.NoneLeft"),
+      "lighting the last torch takes it off its stack: at ×0 it still shines; put out, the empty row goes; a torch at ×0 will not light, and says so", JSON.stringify(use));
+    ok(use.threeLit?.qty === 2 && use.threeLit.lit === true && use.threeOut?.qty === 2 && use.threeOut.lit === false,
+      "a stack of 3 torches lit holds 2; put out it still holds 2 (nothing comes back)", JSON.stringify({ lit: use.threeLit, out: use.threeOut }));
+    ok(use.lanternTag === "Oil 1/1" && use.lanternLit?.lit === true && use.lanternLit.uses === "0/1" && use.lanternLit.tag === "Oil 0/1"
+      && use.lanternOut?.lit === false && use.lanternOut.uses === "0/1"
+      && use.noOil?.r === null && use.noOil.lit === false && use.noOil.said?.includes("KNAVERY.Lighting.NoOil") && use.noOil.olive?.qty === 1,
+      "the shipped lantern reads Oil 1/1; lit, Oil 0/1; put out, still 0/1; empty with only olive oil it will not light, says so, and the olive oil is untouched",
+      JSON.stringify({ tag: use.lanternTag, lit: use.lanternLit, out: use.lanternOut, noOil: use.noOil }));
+    ok(use.flask?.lantern?.lit === true && use.flask.lantern.uses === "0/1" && use.flask.flask?.qty === 1 && use.flask.said?.includes("KNAVERY.Lighting.Refilled")
+      && use.lampOil?.lantern?.lit === true && use.lampOil.gone,
+      "an empty lantern is filled from a flask in the pack, then lit (Oil Flask ×2 → ×1, the lantern 0/1, the owner told); an item named Lamp oil counts too, and its last flask's row goes",
+      JSON.stringify({ flask: use.flask, lampOil: use.lampOil }));
+    ok(use.burnBefore?.single?.qty === 0 && use.burnBefore.single.lit === true && use.burn?.singleGone && use.burn.three?.qty === 1 && use.burn.three.lit === false,
+      "the hazard die's burn puts every lit torch out, taking nothing more: a lit stack keeps its count, and a lit torch at ×0 leaves no empty row",
+      JSON.stringify({ before: use.burnBefore, after: use.burn }));
 
     // Fatigue: resting sets it aside; otherwise the GM's ticks take 1 damage.
     const fat = await writeInPage(gm, async (pcId) => {
@@ -7540,7 +7649,7 @@ await withSettings(gm, async () => {
   });
 
   /* ------------------------------------------------------------------ */
-  await section("45. Lit lights shine on tokens (user, 2026-12-20): a character's or NPC's lit torch lights its tokens 40 feet (10 bright), a candle or lantern 20 (5), in daylight, on the GM's and both players' screens, with nothing written to a token; the furthest reach wins, a lantern before a candle; a token's own light wins when it reaches further, and is back when the carried one goes out; Token Config shows and saves only the token's own; metres, yards and squares; a token dropped later shines at once; an unlinked hireling token's own torch shines, also on a page loaded again, and burns out on the hazard die, the card naming the token; a light arriving on an actor arrives unlit; an animal or vehicle never shines and offers no flame; a broken light or an emptied stack gives none, one in a wounded slot still does; the switch in Configure General turns them all off and on; the token class is the system's; the Guide says so.", async () => {
+  await section("45. Lit lights shine on tokens (user, 2026-12-20): a character's or NPC's lit torch lights its tokens 40 feet (10 bright), a candle or lantern 20 (5), in daylight, on the GM's and both players' screens, with nothing written to a token; the furthest reach wins, a lantern before a candle; a token's own light wins when it reaches further, and is back when the carried one goes out; Token Config shows and saves only the token's own; metres, yards and squares; a token dropped later shines at once; an unlinked hireling token's own torch shines, also on a page loaded again, and burns out on the hazard die, the card naming the token (the lit torch put out, nothing more taken: lighting used it up, 2026-12-21); a light arriving on an actor arrives unlit; an animal or vehicle never shines and offers no flame; a broken light or a lantern at ×0 gives none, one in a wounded slot still does; the switch in Configure General turns them all off and on; the token class is the system's; the Guide says so.", async () => {
     const ns = "base-knavery";
     let s = null;
     let restored = null;
@@ -7686,7 +7795,8 @@ await withSettings(gm, async () => {
         });
         const kind = (k) => ({ [ns]: { kind: k } });
         const made = await knave.createEmbeddedDocuments("Item", [
-          { name: "Probe Torch", type: "item", system: { quantity: 2 }, flags: kind("torch") },
+          // Five: lighting uses one up (lights.js), and Alice lights it three times below.
+          { name: "Probe Torch", type: "item", system: { quantity: 5 }, flags: kind("torch") },
           { name: "Probe Candles", type: "item", system: { quantity: 10, bundle: 10 }, flags: kind("candle") },
           { name: "Probe Lantern", type: "item", system: { quantity: 1 }, flags: kind("lantern") },
         ], { knNoLog: true });
@@ -7823,7 +7933,8 @@ await withSettings(gm, async () => {
         r.hire = await writeInPage(gm, async ([sceneId, id, hireId, ns]) => {
           const t = game.scenes.get(sceneId)?.tokens.get(id);
           const [item] = await t.actor.createEmbeddedDocuments("Item", [
-            { name: "Probe Torch", type: "item", system: { quantity: 1, lit: true }, flags: { [ns]: { kind: "torch" } } },
+            // At ×0: its last one burning (lights.js), so the burn below leaves no empty row.
+            { name: "Probe Torch", type: "item", system: { quantity: 0, lit: true }, flags: { [ns]: { kind: "torch" } } },
           ], { knNoLog: true });
           const arrived = item.system.lit;
           await item.update({ "system.lit": true });
@@ -8038,9 +8149,9 @@ await withSettings(gm, async () => {
       JSON.stringify(r.hire ?? null));
     ok(live && match(r.reload, "a", { dim: 40 }) && match(r.reload, "h", { dim: 40 }) && r.reload.a.shining === true && r.reload.h.shining === true,
       "Alice's page loaded again draws her knave's linked token and the hireling's unlinked token lit from the start", JSON.stringify(r.reload ?? null));
-    ok(live && r.burn?.torch?.qty === 1 && r.burn.torch.lit === false && r.burn.hireTorches === 0 && r.burn.card?.scene && r.burn.card.knave
+    ok(live && r.burn?.torch?.qty === 2 && r.burn.torch.lit === false && r.burn.hireTorches === 0 && r.burn.card?.scene && r.burn.card.knave
       && everywhere(r.burn.views, "a", { dim: 20, anim: null }) && everywhere(r.burn.views, "h", { dim: 0 }),
-      "the hazard die's burn takes one torch from the knave's lit stack (the lit lantern's 20 feet show) and the hireling token's own torch (its token goes dark); the card names the token and its scene",
+      "the hazard die's burn puts out the knave's lit torch, its stack still 2 (lighting took it; the lit lantern's 20 feet show), and the hireling token's own last torch, whose empty row goes (its token goes dark); the card names the token and its scene",
       JSON.stringify(r.burn ?? null));
     ok(live && r.arrive?.lit === false && everywhere(r.arrive.views, "b", { dim: 0 }),
       "a torch made lit on Bob's knave arrives unlit, and his token stays dark", JSON.stringify(r.arrive ?? null));
@@ -8056,7 +8167,7 @@ await withSettings(gm, async () => {
       JSON.stringify({ broken: r.broken, mended: r.mended }));
     ok(live && everywhere(r.empty?.views, "a", { dim: 0 }) && r.empty.rail === false && r.wounded?.wounded === true && r.wounded.lit === true
       && everywhere(r.wounded.views, "a", { dim: 20, anim: null }),
-      "an emptied lit stack gives none; a lantern in a wounded (Unusable) slot still shines", JSON.stringify({ empty: r.empty, wounded: r.wounded }));
+      "a lit lantern at ×0 (no lantern) gives none; a lantern in a wounded (Unusable) slot still shines", JSON.stringify({ empty: r.empty, wounded: r.wounded }));
     ok(live && everywhere(r.off, "a", { dim: 0 }) && everywhere(r.on, "a", { dim: 20, anim: null }),
       "the switch off darkens the token on every screen at once; on, it shines again", JSON.stringify({ off: r.off, on: r.on }));
     ok(live && r.cls?.ours === true && r.cls.bob === "KnaveryTokenDocument",

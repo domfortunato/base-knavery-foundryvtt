@@ -6,7 +6,7 @@
  *
  *   fatigue    1 damage to each party member who isn't resting (the GM unticks the
  *              ones who will rest); ignored while the party rests
- *   burn       every lit torch burns out: one torch of the stack is used up
+ *   burn       every lit torch burns out: it goes out, nothing more taken (lighting used it up: lights.js)
  *   depletion  a d6 for each ration; on a 1 it has gone bad
  *   travel     each watch of travel after the third in a day: 1 direct damage
  *              unless a CON check is passed (a note on the card; the GM asks)
@@ -21,6 +21,7 @@ import { FLAG_SCOPE, SETTINGS_NS } from "./config.js";
 import { isRations, isTorch } from "./documents/actor.js";
 import { partyMembers } from "./party.js";
 import { isTransport } from "./transport.js";
+import { putOutLight } from "./lights.js";
 import { esc, F, L } from "./i18n.js";
 
 const { DialogV2 } = foundry.applications.api;
@@ -125,7 +126,8 @@ export const applyFatigue = async () => {
 };
 
 /**
- * Burn: each lit torch burns out. A stack loses one torch and goes dark. The party's own first; then the torches lit on
+ * Burn: each lit torch burns out (Knave 2e p13). It goes out and nothing more is taken: lighting it took it off its stack
+ * (lights.js; user, 2026-12-21), so a row left empty (×0) goes. The party's own first; then the torches lit on
  * a party member's unlinked token (a hireling opened from its token keeps its own copy of its gear, and its token
  * shines by it: token-light.js), the card naming the token and its scene. A token whose copy follows the world actor's
  * already shows the burn, so nothing burns twice.
@@ -134,10 +136,8 @@ export const applyBurn = async () => {
   const lines = [];
   const burn = async (actor, line) => {
     for (const torch of actor.items.filter((i) => isTorch(i) && i.system.lit)) {
-      const qty = torch.system.quantity ?? 1;
-      if (qty > 1) await torch.update({ "system.quantity": qty - 1, "system.lit": false });
-      else await torch.delete();
-      lines.push(line(torch, Math.max(0, qty - 1)));
+      const left = Math.max(0, Number(torch.system.quantity) || 0);
+      if (await putOutLight(torch)) lines.push(line(torch, left));
     }
   };
   const members = party();

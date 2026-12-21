@@ -102,6 +102,9 @@ export const KIND_PATTERNS = {
   // "Bolts" or "crossbow bolt", never a lone "bolt" (a bolt of silk, a door bolt).
   "sling-stones": /\bsling[- ]?stones?\b/i,
   bolts: /\b(crossbow[- ]?bolts?|bolts)\b/i,
+  // A lantern's fuel (lights.js; user, 2026-12-21): the 2e Oil Flask, the 1e Lamp Oil (4 hours), a career's "lamp oil".
+  // Never a lone "oil": careers carry olive, hair and linseed oil.
+  oil: /\b(lamp[- ]?oil|oil[- ]?flasks?|flasks? of (lamp )?oil)\b/i,
 };
 
 /** The kind an English item name implies, or null (the content generator stamps it). */

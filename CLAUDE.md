@@ -193,7 +193,8 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     depletion, applied only when the GM clicks (user ruling 2026-11-14); the party
     is the Party folder (`party.js`, 2026-12-12); light items carry `system.lit`. Burn (2026-12-20) also walks every
     scene's unlinked tokens of Party members (`token.actor`, the delta's own copy), the card naming the token and scene
-    (`Time.BurntOutToken`); a copy that follows the world actor already shows the world burn, so none burns twice
+    (`Time.BurntOutToken`); a copy that follows the world actor already shows the world burn, so none burns twice.
+    Burn puts each lit torch out through `lights.js` `putOutLight` and takes nothing more (2026-12-21)
   - `token-light.js` (user, 2026-12-20): a carried lit torch, candle or lantern lights the actor's tokens, nothing written
     to a token. `KnaveryActor.applyActiveEffects("final")` sets `carriedLight` (`burningLight`: of the actor's own items
     passing `givesLight`, the one that reaches furthest, torch > lantern > candle; null for other types or with world
@@ -203,12 +204,21 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     `registerTokenLight`) lays the light on "final" through `ActiveEffect.applyChange` into prepared data and
     `overrides`, in the scene's units (`feetToUnits`: ft, m ×0.3, yd, mi, km; else a grid space is 5 feet), every field
     of `LIGHT_LOOK` (darkness 0 to 1: at any time of day), unless the token's own light (Token Config or an effect)
-    reaches as far or is a darkness source. Reach `config.js` `LIGHT_REACH`. `givesLight` (lit, not broken, quantity
-    above 0, a character or NPC, never a transport) is also the rail flame's and the Party page's test; the row's Lit tag
+    reaches as far or is a darkness source. Reach `config.js` `LIGHT_REACH`. `givesLight` (lit, not broken, a character
+    or NPC, never a transport; a lantern also needs quantity above 0, while a torch or candle shines lit at ×0, its burning
+    one already off the count: `lights.js`) is also the rail flame's and the Party page's test; the row's Lit tag
     keeps the item's own state. The setting's `onChange`: `reprepareActors` then `refreshTokens` (`refreshCarriedLight`,
     core's `_onRelatedUpdate`). A scene's grid change needs no hook (its tokens are prepared again). `checkTokenClass`
     at ready warns the duty GM once (and the console) when a module replaced the token class. `isLight` lives here,
     re-exported by `hazard.js`. `KnaveryItem._preCreate` sets `system.lit` false on an item created on an actor
+  - `lights.js` (user, 2026-12-21): lighting uses one up. `lightItem` (the row's flame, `game.knavery.lightItem`; owner,
+    on an actor, never a transport's): a torch or candle's `system.quantity` −1 and `lit` in one update, refused at ×0
+    (`KNAVERY.Lighting.NoneLeft`); a lantern's oil is its `system.uses` (`lanternOil`: 0/0 reads 1/1), −1, and an empty
+    one first pours one flask (`oilFlasks`: the actor's own `inventory` of kind `oil`, keys.js, with any left; the last
+    flask's row deleted) filling it to its max (`Refilled`), refused with none (`NoOil`). `putOutLight` (the flame, the
+    Party page's Put out, `hazard.js` burn, `game.knavery.putOutLight`): `lit` false, nothing back; a torch or candle
+    row at ×0 is deleted. All `knNoLog`. A plain `update({"system.lit"})` stays a raw write (macros, probes' set-up).
+    The row's tooltip `lightTip` (`LightOne`, `LightLantern`); the lantern's "Oil n/m" tag is `rolls.js` `itemTags`
   - `party.js` (2026-12-12): the Party folder (flag `party`, else named Party), made once at the duty GM's
     login (setting `party-folder-made`); characters and NPCs in it (subfolders too) are the Party, Time and
     XP pages' party; a new character is filed in it unless it brings a folder (`fileInParty`, the Actor's
@@ -217,7 +227,8 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     type `pile` ("Item pile", `PileData`, an empty schema; never `character` or `npc`, so the Party, Time and XP pages,
     the change log, token light, initiative and morale leave it out with no exception of their own). `findDroppedItems`
     by the flag `droppedItems` and the type, never the name, the lowest id of two; `stampDroppedItems` (the duty GM, at
-    every login after `stampParty`) makes it when missing: chest icon, linked token, `{default: OWNER}` (a new object),
+    every login after `stampParty`) makes it when missing: the system's chest (`PILE_IMG`, `icons/chest.svg`; a pile
+    still wearing core's white `icons/svg/chest.svg` gets it at that login, 2026-12-21), linked token, `{default: OWNER}` (a new object),
     in the Party folder. `dropItem` (the row's Drop, `data-action` `itemDrop`; `canDropItem`: the owner's world actor,
     gear types Give offers, never a pile) creates the copy first (unequipped, flag `dropped` = `{scene, by}`, the active
     scene or null), then deletes the original (`knNoLog`) and posts a public line (`Dropped.ChatIn` or `Chat`, flag
@@ -795,6 +806,23 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   kept for glows, borders and fills; the light `--kn-faint`, `--kn-peril` and `--kn-warn` are darker; the wounds number
   and an NPC's HP number stay ink over their fills; a row's equipped, lit and blessed controls are not dimmed; the
   sidebar's ownership marks take `--kn-own` from the nearest `.themed` surface. Aim for 4.5:1 on #dad8cd for text.
+  Pictures too (user, 2026-12-21, "you can't read a white on transparent image on a parchment background"): Dropped
+  Items wears the system's chest (white on a black square, as every icon in `icons/` and `art/game-icons/`), and core's
+  white `icons/svg/*` (not `-black`) get a black tile (`--kn-icon-tile`) in the sidebar's and compendiums' lists, the
+  combat tracker, chat cards and `.knavery` windows, and on the printed portrait (its own rule, kept in print). The
+  canvas and the token HUD are left alone; no pack picture changed.
+- Lighting uses one up (user, 2026-12-21, "when a player lights a torch or a candle the number of torches, candles or
+  lantern oil uses should decrease by 1"; "a torch or candle with a zero count should not light either"). The user's
+  answers: a lantern's oil is "Both", its own count (its Uses) and, empty, a refill from a flask in the pack; a light put
+  out by hand is gone, lighting again takes another; the last torch or candle burns at ×0 and its row shows ×0 and Lit
+  (the user's pick over hiding the ×0). The design's details, not the user's: the hazard die's burn puts lit torches out
+  and takes nothing more; an empty torch or candle row goes once it is out; a lantern whose Uses were never set holds
+  one fill (so a career's or shop's lantern lights once with no oil); a flask fills the lantern to its max; a flask is
+  kind `oil` (the 2e Oil Flask, the 1e Lamp Oil (4 hours), anything named lamp oil, oil flask or flask of oil, never a
+  lone "oil": careers carry olive, hair and linseed oil); the writes are `knNoLog` like a spent arrow's; characters and
+  NPCs alike, both editions; existing lit stacks left alone (one free torch at most). Neither book counts lightings
+  (Knave 2e p13: a candle 8 hours, a lantern a whole expedition, the burn puts lit torches out; Knave 1e p3 sells torches
+  by the hour, candles and lamp oil by the 4 hours): the Guide calls it this system's house rule.
 
 
 ## Foundry v14 gotchas met so far

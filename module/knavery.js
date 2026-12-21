@@ -46,6 +46,7 @@ import { bindHazardCard, endTurn, registerClockSetting } from "./hazard.js";
 import { bindMoraleCard, checkBreakingPoints, payWage, rally, registerRally } from "./hirelings.js";
 import { registerTransport } from "./transport.js";
 import { checkTokenClass, registerTokenLight } from "./token-light.js";
+import { lightItem, putOutLight } from "./lights.js";
 import { stampNaturalAttacks } from "./natural.js";
 import { bindDefendCard, openDefend } from "./defend.js";
 
@@ -120,6 +121,9 @@ Hooks.once("init", () => {
     payWage,
     // Dropped Items (dropped.js): for macros and the probes.
     dropItem,
+    // Lighting uses one up (lights.js; user, 2026-12-21): a torch or candle off its stack, a lantern's oil.
+    lightItem,
+    putOutLight,
     takeItem,
     findDroppedItems,
     rally,

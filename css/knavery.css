@@ -138,6 +138,8 @@
     --kn-banner: #4e342e;             /* any banner without a fill of its own */
     --kn-banner-wound: #8e1f1f;       /* Wounded: a darker red than Critical's */
     --kn-banner-load: #bf360c;        /* Overburdened: more items than slots */
+    /* The tile behind Foundry's white icons (icons/svg/*) on a light surface: the black of the system's own icons. */
+    --kn-icon-tile: #000;
     --kn-hp-fill-low: rgba(184, 134, 11, 0.5);   /* HP below max: --kn-gold, see-through */
     --kn-wound-fill: rgba(198, 40, 40, 0.45);
     --kn-xp-fill: rgba(18, 163, 180, 0.35);
@@ -5431,3 +5433,15 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 /* The chat line a drop posts (dropped.js). */
 .kn-dropped-line { margin: 0; }
 .kn-dropped-line i { color: var(--kn-chat-muted); margin-right: 2px; }
+
+/* ---- Foundry's white icons on parchment (user, 2026-12-21: "you can't read a white on transparent image on a
+   parchment background") ----
+   Core's icons/svg/* are white glyphs on nothing: Dropped Items' old chest, the blank portrait, a table's or macro's
+   icon, whatever a GM picks from them. Wherever a Base Knavery world shows a picture on a light surface (the sidebar's
+   and compendiums' lists, the combat tracker, chat cards, the system's windows) one of those sits on a black tile, as
+   the system's own icons do. Core's few dark icons (-black) keep none; the canvas and the token HUD are left alone.
+   On a dark theme the tile barely shows. The printed sheet has its own rule (templates/print). */
+:is(.directory-item, .document-match, .combat-tracker, .chat-message, .knavery) img[src*="icons/svg/"]:not([src*="-black"]) {
+    background-color: var(--kn-icon-tile);
+    border-radius: 3px;
+}

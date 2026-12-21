@@ -11,7 +11,7 @@ import { healingRule, setting, usesWounds } from "../rules.js";
 import { isKind } from "../keys.js";
 import { isDutyGM } from "../duty.js";
 import { fileInParty } from "../party.js";
-import { isDroppedItems, stripPileChanges } from "../dropped.js";
+import { isDroppedItems, PILE_IMG, stripPileChanges } from "../dropped.js";
 import { carriersOf, isTransport } from "../transport.js";
 import { burningLight, LIGHT_MARK } from "../token-light.js";
 import { priceForOf } from "../treasure.js";
@@ -109,9 +109,9 @@ export class KnaveryActor extends Actor {
     if (this.type === "pile") {
       const pile = {};
       if (!data.img) {
-        pile.img = "icons/svg/chest.svg";
+        pile.img = PILE_IMG;
         const tex = this.prototypeToken.texture.src;
-        if (!tex || tex === CONST.DEFAULT_TOKEN) pile["prototypeToken.texture.src"] = "icons/svg/chest.svg";
+        if (!tex || tex === CONST.DEFAULT_TOKEN) pile["prototypeToken.texture.src"] = PILE_IMG;
       }
       if (data.prototypeToken?.disposition === undefined) pile["prototypeToken.disposition"] = CONST.TOKEN_DISPOSITIONS.NEUTRAL;
       this.updateSource(pile);

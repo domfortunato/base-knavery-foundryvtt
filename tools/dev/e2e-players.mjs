@@ -1492,12 +1492,36 @@ try {
       pile: pile ? {
         id: pile.id, name: pile.name, type: pile.type, inParty: !!pile.folder && pile.folder.id === partyFolder()?.id,
         owner: pile.ownership.default === CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER, linked: pile.prototypeToken.actorLink === true,
+        // The system's chest, white on a black square, never core's white-on-nothing chest (user, 2026-12-21).
+        img: pile.img, token: pile.prototypeToken.texture.src,
       } : null,
       scene: scene.id, dagger: dagger.id, chalk: chalk.id, equipped: dagger.system.equipped,
     };
   }, [PILE, PARTY, ids.a], { label: "the drop step's scene and items made" });
   if (!drop.pile) throw new Error("the world has no Dropped Items");
   const pileId = drop.pile.id;
+  // Foundry's white icons on parchment (user, 2026-12-21): a world item with core's chest sits on a black tile in the
+  // Items sidebar; the pile's own picture, the system's chest, needs none.
+  drop.tile = await writeInPage(gm, async ([pileId, scale]) => {
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms * scale));
+    const item = await Item.implementation.create({ name: "Probe Core Icon", type: "item", img: "icons/svg/chest.svg" });
+    try {
+      ui.sidebar.changeTab("items", "primary");
+      await wait(600);
+      const thumb = document.querySelector(`#items .directory-item[data-entry-id="${item.id}"] img.thumbnail`);
+      ui.sidebar.changeTab("actors", "primary");
+      await wait(600);
+      const pileThumb = document.querySelector(`#actors .directory-item[data-entry-id="${pileId}"] img.thumbnail`);
+      return {
+        core: thumb ? getComputedStyle(thumb).backgroundColor : null,
+        pile: pileThumb ? getComputedStyle(pileThumb).backgroundColor : null,
+        pileSrc: pileThumb?.getAttribute("src") ?? null,
+      };
+    } finally {
+      await item.delete();
+      ui.sidebar.changeTab("chat", "primary");
+    }
+  }, [pileId, TIME_SCALE], { label: "the sidebar's core-icon tile" }).catch((e) => ({ error: String(e?.message ?? e) }));
   // Alice drops the dagger from her own sheet, once her client has it and the scene.
   await alice.waitForFunction(([a, d, s]) => !!game.actors.get(a)?.items.get(d) && game.scenes.active?.id === s,
     [ids.a, drop.dagger, drop.scene], { timeout: T(15000) });
@@ -1640,6 +1664,10 @@ try {
 const dr = dropStep ?? {};
 ok(drop?.pile?.type === "pile" && drop.pile.inParty && drop.pile.owner && drop.pile.linked && drop.pile.name === "Dropped Items",
   "the world has Dropped Items: an item pile in the Party folder, Owner for everyone, its token linked", JSON.stringify({ error: dr.error, pile: drop?.pile }));
+ok(drop?.pile?.img === "systems/base-knavery/icons/chest.svg" && drop.pile.token === drop.pile.img
+  && drop.tile?.core === "rgb(0, 0, 0)" && drop.tile.pileSrc === drop.pile.img && drop.tile.pile !== "rgb(0, 0, 0)",
+  "Dropped Items wears the system's chest (white on a black square, its token too), readable on the parchment sidebar; a world item with Foundry's white chest sits on a black tile there",
+  JSON.stringify({ error: dr.error, pile: drop?.pile, tile: drop?.tile }));
 ok(drop?.equipped === true && dr.lined && dr.landed?.copy && dr.landed.copy.equipped === false && dr.landed.copy.flag?.scene === drop.scene
   && dr.landed.copy.flag.by === "Probe Alice PC" && dr.landed.left === false,
 "Alice's Drop puts her equipped dagger on Dropped Items, unequipped, stamped with the active scene and her knave, and takes it off her knave",

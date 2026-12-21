@@ -51,7 +51,7 @@
       {{/if}}
       {{#if (and @root.editable item.canLight)}}
       <a class="item-control item-toggle-lit {{#if item.lit}}lit{{/if}}" data-action="itemToggleLit"
-        data-tooltip="{{#if item.lit}}KNAVERY.PutOut{{else}}KNAVERY.Light{{/if}}"><i class="fas fa-fire"></i></a>
+        data-tooltip="{{#if item.lit}}KNAVERY.PutOut{{else}}{{item.lightTip}}{{/if}}"><i class="fas fa-fire"></i></a>
       {{/if}}
       {{#if (and @root.editable item.canBless)}}
       <a class="item-control item-toggle-blessing {{#if item.blessed}}blessed{{/if}}" data-action="itemToggleBlessing"
