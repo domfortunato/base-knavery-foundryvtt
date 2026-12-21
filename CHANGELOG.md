@@ -26,6 +26,11 @@
 - The Game Master can put out a party member's lit light from the Dashboard's Party page.
 - The Wounded and Overburdened banners were white on the parchment: they have their own colours now.
 - Easier to read on the light parchment: chat cards' grey and teal notes under a dark interface, the wounds and NPC HP numbers, raised abilities, the AC for now, equipped, lit and blessed controls, badges, placeholders and small red tags.
+- The Defend window's edge buttons say the attacker's edge: Attacker has Advantage, Straight Roll, Attacker has Disadvantage.
+- The Defend window no longer starts on another player's knave or a hireling; with no other creature in view it starts on Not on the map.
+- The Game Master can send a player the Defend window from the Dashboard's Requests page (Defend roll), picking the attacker and the edge.
+- From a monster's Attack window, Let the player defend sends the knave's player a Defend window set to that monster, its weapon and its edge.
+- A GM's request that sets the edge leaves one button across the whole window.
 
 ## 1.0.0
 

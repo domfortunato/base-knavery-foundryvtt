@@ -58,6 +58,12 @@
  *      under the scene, takes it onto his knave, has no Delete, reads its
  *      sheet only, and cannot rename or delete the pile; a drop with no active
  *      scene lands under "No scene"; the GM's Delete removes it.
+ *  17. The GM sends the Defend window (user, 2026-12-20): from the Requests
+ *      page (Defend roll, the goblin, Attacker has Advantage) Alice's window
+ *      opens on the goblin with one button and the reason, and the log takes
+ *      her result; from the goblin's Attack window, Let the player defend
+ *      sends her a window locked to its spear with the GM's +2 as −2 and no
+ *      attack card; unticked, the GM rolls; Bob's forged request opens nothing.
  */
 import path from "node:path";
 import fs from "node:fs";
@@ -77,7 +83,7 @@ const ok = (cond, label, extra = "") => {
 };
 
 const browser = await chromium.launch();
-watchdog(660000, "e2e-players", () => browser.close());
+watchdog(780000, "e2e-players", () => browser.close());
 const ctx = () => browser.newContext({ viewport: VIEWPORT });
 const gm = await (await ctx()).newPage();
 const alice = await (await ctx()).newPage();
@@ -1653,6 +1659,226 @@ ok(dr.taken && dr.onBob && dr.onBob.flag === null, "Bob's Take moves the dagger 
 ok(dr.noScene?.group === "No scene" && dr.noScene.qty === "×3" && dr.chalkFlag && dr.chalkFlag.scene === null && dr.gmDeleted,
   "with no active scene Alice's drop lands under No scene, its whole stack, and the GM's Delete removes it",
   JSON.stringify({ error: dr.error, noScene: dr.noScene, chalkFlag: dr.chalkFlag, gmDeleted: dr.gmDeleted }));
+
+// 17. The GM sends the Defend window (user, 2026-12-20): from the dashboard's Requests page, Defend roll for Alice's knave
+// against the goblin with Attacker has Advantage, her window opens on the goblin (which she may change) with that one
+// button and the reason, her card says Attacker has advantage and the log takes its result. From the goblin's Attack
+// window, the GM's: Let the player defend shows ticked, naming Alice; Roll with Advantage and a +2 post no attack card,
+// and Alice's window opens locked to the goblin's spear, its edge Attacker has advantage and −2; her roll lands in the log.
+// Unticked, the GM's roll posts the usual attack card and Alice gets no window. Bob's forged request opens nothing.
+const defKeep = await gm.evaluate(() => ({
+  messages: game.messages.map((m) => m.id), scene: game.scenes.active?.id ?? null,
+  settings: Object.fromEntries(["defend-roll", "roll-damage-default"].map((k) => [k, game.settings.get("base-knavery", k)])),
+}));
+// Alice's chat mode, public for the step (a blind roll would hide her own card's content), put back after.
+const aliceMode = await alice.evaluate(() => game.settings.get("core", "messageMode"));
+let def = null;
+let defStep = null;
+try {
+  def = await writeInPage(gm, async (a) => {
+    const ns = "base-knavery";
+    if (!game.settings.get(ns, "defend-roll")) await game.settings.set(ns, "defend-roll", true);
+    if (game.settings.get(ns, "roll-damage-default")) await game.settings.set(ns, "roll-damage-default", false);
+    const goblin = await Actor.create({
+      name: "Probe Defend Goblin", type: "npc", ownership: { default: 0 }, prototypeToken: { actorLink: true },
+      system: { role: "monster", level: 2, hp: { value: 6, max: 6 } },
+    });
+    const [spear] = await goblin.createEmbeddedDocuments("Item", [
+      { name: "Probe Defend Spear", type: "weapon", system: { damage: "d6", attackType: "melee", hands: 1, equipped: true } },
+    ], { knNoLog: true });
+    const scene = await Scene.create({ name: "Probe Defend Request Scene", width: 1000, height: 800, grid: { size: 100 }, tokenVision: false });
+    const { HOSTILE, FRIENDLY } = CONST.TOKEN_DISPOSITIONS;
+    const knaveTok = (await game.actors.get(a).getTokenDocument({ x: 100, y: 100, disposition: FRIENDLY, actorLink: true })).toObject();
+    const goblinTok = (await goblin.getTokenDocument({ x: 300, y: 100, disposition: HOSTILE, displayName: CONST.TOKEN_DISPLAY_MODES.HOVER })).toObject();
+    const placed = await scene.createEmbeddedDocuments("Token", [knaveTok, goblinTok]);
+    await scene.activate();
+    return {
+      scene: scene.id, goblin: goblin.id, spear: spear.id,
+      knaveTok: placed.find((t) => t.actorId === a)?.id ?? null, goblinTok: placed.find((t) => t.actorId === goblin.id)?.id ?? null,
+      aliceId: game.users.getName("Alice").id,
+    };
+  }, ids.a, { label: "the defend request step's scene made" });
+  for (const page of [gm, alice]) {
+    await page.waitForFunction(([s, toks]) => canvas.ready && canvas.scene?.id === s && toks.every((t) => canvas.tokens.get(t)),
+      [def.scene, [def.knaveTok, def.goblinTok]], { timeout: T(30000) });
+  }
+  await alice.waitForFunction(() => game.settings.get("base-knavery", "defend-roll") === true, null, { timeout: T(10000) });
+  await writeInPage(alice, () => game.settings.set("core", "messageMode", "public"), null, { label: "Alice's chat mode public for the defend requests" });
+  // Alice presses one of her Defend window's buttons, its d20 fixed at 15: the card it posts.
+  const aliceDefends = (action) => writeInPage(alice, async ([act, scale]) => {
+    const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await new Promise((r) => setTimeout(r, 100)); v = fn(); } return v; };
+    const dlg = await until(() => document.querySelector(".knavery-defend-prompt"), 15000);
+    if (!dlg) return { open: false };
+    const form = dlg.querySelector("form") ?? dlg;
+    const out = {
+      open: true, reason: form.querySelector(".roll-reason")?.textContent.trim() ?? "", locked: form.querySelector(".roll-locked-edge")?.textContent.trim() ?? "",
+      footer: [...dlg.querySelectorAll("footer button")].map((b) => ({ action: b.dataset.action, text: b.textContent.trim() })),
+      attacker: form.querySelector('select[name="attacker"]')?.value ?? null, attackerLocked: form.querySelector('select[name="attacker"]')?.disabled ?? null,
+      rows: [...form.querySelectorAll('input[name="defendAttack"]')].map((i) => ({ value: i.value, checked: i.checked, disabled: i.disabled })),
+      modifier: form.querySelector('input[name="modifier"]')?.value ?? null, modifierLocked: form.querySelector('input[name="modifier"]')?.readOnly ?? null,
+    };
+    const before = new Set(game.messages.map((m) => m.id));
+    const real = CONFIG.Dice.randomUniform;
+    CONFIG.Dice.randomUniform = () => (20.5 - 15) / 20;
+    let m = null;
+    try {
+      dlg.querySelector(`footer button[data-action="${act}"]`)?.click();
+      m = await until(() => game.messages.contents.findLast((x) => !before.has(x.id) && x.getFlag("base-knavery", "defend")), 8000);
+    } finally { CONFIG.Dice.randomUniform = real; }
+    const f = m?.getFlag("base-knavery", "defend") ?? null;
+    const card = m ? (await m.renderHTML()).querySelector(".knavery-roll-card") : null;
+    out.card = m ? {
+      edge: card?.querySelector(".card-edge")?.textContent.trim() ?? "", formula: card?.querySelector(".dice-formula")?.textContent.trim() ?? "",
+      requestId: f?.requestId ?? null, attacker: f?.attacker ?? null, attack: f?.attack ?? null, success: f?.success ?? null,
+    } : null;
+    return out;
+  }, [action, TIME_SCALE], { label: "Alice's defend from the GM's request" });
+  // The newest entry on the dashboard's Results, once it is this request's (its head with or without the reason) and has
+  // a result: an earlier entry that already has one is never read for it.
+  const logged = async (reason) => {
+    await gm.waitForFunction((why) => {
+      const req = document.querySelector("#knavery-gm-dashboard .request-log .request");
+      const head = req?.querySelector(".request-head")?.textContent ?? "";
+      return /Defend against/.test(head) && head.includes("lunges") === !!why && !!req.querySelector("li:is(.state-success, .state-failure)");
+    }, reason, { timeout: T(15000) }).catch(() => {});
+    return gm.evaluate(() => {
+      const req = document.querySelector("#knavery-gm-dashboard .request-log .request");
+      const li = req?.querySelector("li");
+      return { head: req?.querySelector(".request-head")?.textContent.replace(/\s+/g, " ").trim() ?? "", state: li?.className ?? "", note: li?.querySelector(".request-note")?.textContent.trim() ?? "" };
+    });
+  };
+
+  // A. The Requests page.
+  await writeInPage(gm, () => game.knavery.openDashboard("requests"), null, { label: "the dashboard opened on Requests for a defend roll" });
+  await gm.waitForSelector("#knavery-gm-dashboard select[name=\"check\"]", { timeout: T(10000) });
+  await gm.evaluate((a) => {
+    for (const b of document.querySelectorAll('#knavery-gm-dashboard input[name="pc"]')) b.checked = b.value === a;
+  }, ids.a);
+  await gm.locator('#knavery-gm-dashboard select[name="check"]').selectOption("defend:roll");
+  const page = await gm.evaluate(() => {
+    const root = document.querySelector("#knavery-gm-dashboard");
+    const shown = (sel) => [...root.querySelectorAll(sel)].some((el) => !el.closest("[hidden]"));
+    return {
+      difficulty: shown(".dash-request-difficulty"), edge: shown(".dash-request-edge"), defend: shown(".dash-request-defend"),
+      attackers: [...root.querySelectorAll('select[name="defendAttacker"] option')].map((o) => o.textContent.trim()),
+      edges: [...root.querySelectorAll('select[name="defendEdge"] option')].map((o) => o.textContent.trim()),
+    };
+  });
+  // Set as a choice would (the Attacker list refills itself on focus, which a scripted pick need not wait for).
+  await gm.evaluate((tok) => {
+    for (const [name, value] of [["defendAttacker", tok], ["defendEdge", "disadvantage"]]) {
+      const sel = document.querySelector(`#knavery-gm-dashboard select[name="${name}"]`);
+      if (sel) { sel.value = value; sel.dispatchEvent(new Event("change", { bubbles: true })); }
+    }
+  }, def.goblinTok);
+  await gm.locator('#knavery-gm-dashboard input[name="reason"]').fill("Probe: the goblin lunges");
+  await gm.locator("#knavery-gm-dashboard").screenshot({ path: path.join(OUT, "dashboard-defend.png") }).catch(() => {});
+  await gm.locator('#knavery-gm-dashboard button[data-action="sendRequest"]').click();
+  const fromPage = await aliceDefends("attackerAdvantage");
+  const pageLog = await logged(true);
+  const gmCard = await gm.evaluate((keep) => {
+    const m = game.messages.contents.findLast((x) => !keep.includes(x.id) && /kind-request/.test(x.content) && /Defend against/.test(x.content));
+    return m ? m.content.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() : null;
+  }, defKeep.messages);
+
+  // B. The goblin's Attack window, the GM's, its target Alice's knave.
+  const openAttack = () => writeInPage(gm, async ([g, w, tok, scale]) => {
+    canvas.tokens.setTargets([tok], { mode: "replace" });
+    const actor = game.actors.get(g);
+    globalThis.knProbeAttack = game.knavery.rollAttack(actor, actor.items.get(w));
+    const end = Date.now() + 10000 * scale;
+    while (!document.querySelector(".knavery-roll-prompt") && Date.now() < end) await new Promise((r) => setTimeout(r, 100));
+    const dlg = document.querySelector(".knavery-roll-prompt");
+    const box = dlg?.querySelector(".kn-let-defend");
+    return {
+      open: !!dlg, target: dlg?.querySelector('select[name="target"]')?.value ?? null,
+      box: box ? { shown: !box.hidden, checked: box.querySelector('input[name="letDefend"]')?.checked ?? null, hint: box.querySelector(".kn-let-defend-hint")?.textContent.trim() ?? "" } : null,
+    };
+  }, [def.goblin, def.spear, def.knaveTok, TIME_SCALE], { label: "the goblin's Attack window opened" });
+  const attackCards = () => gm.evaluate((keep) => game.messages.filter((m) => !keep.includes(m.id) && m.getFlag("base-knavery", "attack")).length, defKeep.messages);
+  const atk = await openAttack();
+  await gm.locator(".knavery-roll-prompt").screenshot({ path: path.join(OUT, "attack-let-defend.png") }).catch(() => {});
+  const cardsBefore = await attackCards();
+  await gm.locator('.knavery-roll-prompt input[name="modifier"]').fill("2");
+  await gm.locator('.knavery-roll-prompt footer button[data-action="advantage"]').click();
+  await alice.waitForSelector(".knavery-defend-prompt", { timeout: T(15000) }).catch(() => {});
+  await alice.locator(".knavery-defend-prompt").screenshot({ path: path.join(OUT, "defend-request.png") }).catch(() => {});
+  const fromAttack = await aliceDefends("attackerAdvantage");
+  const attackLog = await logged(false);
+  const noCard = (await attackCards()) === cardsBefore;
+  await writeInPage(gm, async () => { await globalThis.knProbeAttack; delete globalThis.knProbeAttack; return true; }, null, { label: "the GM's attack finished" });
+
+  // C. Unticked: the GM rolls the attack.
+  const atk2 = await openAttack();
+  await gm.locator('.knavery-roll-prompt input[name="letDefend"]').uncheck();
+  await gm.locator('.knavery-roll-prompt footer button[data-action="normal"]').click();
+  const rolled = await gm.waitForFunction(([keep, n]) => game.messages.filter((m) => !keep.includes(m.id) && m.getFlag("base-knavery", "attack")).length > n,
+    [defKeep.messages, cardsBefore], { timeout: T(10000) }).then(() => true, () => false);
+  await writeInPage(gm, async () => { await globalThis.knProbeAttack; delete globalThis.knProbeAttack; return true; }, null, { label: "the GM's own attack finished" });
+  await alice.waitForTimeout(T(1500));
+  const quiet = await alice.evaluate(() => !document.querySelector(".knavery-defend-prompt"));
+
+  // D. Bob's forged request for Alice's knave.
+  await bob.evaluate(([a, tok, s, alc]) => game.socket.emit("system.base-knavery", {
+    action: "requestRoll", kind: "defend", actorId: a, requestId: "probeForged", attackerId: tok, sceneId: s, edge: "normal", lock: true, recipients: [alc],
+  }), [ids.a, def.goblinTok, def.scene, def.aliceId]);
+  await alice.waitForTimeout(T(2000));
+  const forgedQuiet = await alice.evaluate(() => !document.querySelector(".knavery-defend-prompt"));
+  defStep = { page, fromPage, pageLog, gmCard, atk, fromAttack, attackLog, noCard, atk2, rolled, quiet, forgedQuiet };
+} catch (e) {
+  defStep = { error: String(e?.message ?? e).split("\n")[0] };
+} finally {
+  await writeInPage(alice, (mode) => game.settings.set("core", "messageMode", mode), aliceMode, { label: "Alice's chat mode put back" }).catch(() => {});
+  for (const p of [alice, bob, gm]) {
+    await writeInPage(p, async () => {
+      for (const app of [...foundry.applications.instances.values()]) {
+        if (app.element?.classList?.contains("knavery-roll-prompt")) await app.close();
+      }
+      canvas.tokens?.setTargets([], { mode: "replace" });
+      delete globalThis.knProbeAttack;
+    }, null, { label: "the defend request step's windows closed" }).catch(() => {});
+  }
+  await writeInPage(gm, async ([d, keep, scale]) => {
+    const ns = "base-knavery";
+    for (const [k, v] of Object.entries(keep.settings)) if (game.settings.get(ns, k) !== v) await game.settings.set(ns, k, v);
+    if (keep.scene && !game.scenes.get(keep.scene)?.active) await game.scenes.get(keep.scene)?.activate();
+    if (d?.scene) await game.scenes.get(d.scene)?.delete();
+    else for (const s of game.scenes.filter((x) => x.name === "Probe Defend Request Scene")) await s.delete();
+    for (const a of game.actors.filter((x) => x.name === "Probe Defend Goblin")) await a.delete();
+    for (let i = 0; i < 2; i++) {
+      const fresh = game.messages.filter((x) => !keep.messages.includes(x.id)).map((x) => x.id);
+      if (fresh.length) await ChatMessage.implementation.deleteDocuments(fresh);
+      await new Promise((res) => setTimeout(res, 500 * scale));
+    }
+  }, [def, defKeep, TIME_SCALE], { label: "the defend request step cleaned up" }).catch(() => {});
+}
+const df = defStep ?? {};
+const oneButton = (w) => w?.footer?.length === 1 && w.footer[0].action === "attackerAdvantage" && w.footer[0].text === "Attacker has Advantage";
+ok(df.page?.defend && !df.page.difficulty && !df.page.edge && JSON.stringify(df.page.attackers) === JSON.stringify(["The player chooses", "Probe Defend Goblin"])
+  && JSON.stringify(df.page.edges) === JSON.stringify(["The player chooses", "Attacker has Advantage", "Straight Roll", "Attacker has Disadvantage"]),
+"the Requests page's Defend roll hides the difficulty and the check's edge, and shows the Attacker (the scene's goblin, or the player's choice) and the edge in the attacker's words",
+JSON.stringify({ error: df.error, page: df.page }));
+ok(df.fromPage?.open && df.fromPage.reason === "Probe: the goblin lunges" && df.fromPage.locked === "The GM set this roll: Attacker has advantage."
+  && oneButton(df.fromPage) && df.fromPage.attacker === def?.goblinTok && df.fromPage.attackerLocked === false
+  && df.fromPage.card?.edge === "Attacker has advantage" && !!df.fromPage.card.requestId && df.fromPage.card.attacker === "Probe Defend Goblin",
+"sent from the Requests page, Alice's Defend window opens on the goblin, which she may change, with the GM's reason and the one button Attacker has Advantage; her card says Attacker has advantage and answers the request",
+JSON.stringify({ error: df.error, fromPage: df.fromPage }));
+ok(/Defend against Probe Defend Goblin \(Attacker has advantage\)/.test(df.pageLog?.head ?? "") && /state-(success|failure)/.test(df.pageLog?.state ?? "")
+  && /The attack (misses|hits)/.test(df.pageLog?.note ?? "") && /Defend against Probe Defend Goblin/.test(df.gmCard ?? "") && /Probe Alice PC: roll to defend\. Attacker has advantage\./.test(df.gmCard ?? ""),
+"the dashboard's Results show the defend request with its edge and whether the attack missed or hit, and the table's card names the goblin, the knave and the edge",
+JSON.stringify({ error: df.error, log: df.pageLog, card: df.gmCard }));
+ok(df.atk?.open && df.atk.target === def?.knaveTok && df.atk.box?.shown && df.atk.box.checked === true && /^Alice will roll to defend instead\./.test(df.atk.box.hint),
+"the goblin's Attack window, the GM's, aimed at Alice's knave, shows Let the player defend ticked, naming Alice",
+JSON.stringify({ error: df.error, atk: df.atk }));
+ok(df.noCard === true && df.fromAttack?.open && df.fromAttack.attackerLocked === true && df.fromAttack.attacker === def?.goblinTok
+  && df.fromAttack.rows?.length === 1 && df.fromAttack.rows[0].value === def?.spear && df.fromAttack.rows[0].disabled === true
+  && df.fromAttack.modifier === "-2" && df.fromAttack.modifierLocked === true && oneButton(df.fromAttack) && df.fromAttack.card?.edge === "Attacker has advantage"
+  && df.fromAttack.card.attack === "Probe Defend Spear" && /Attacker has advantage/.test(df.attackLog?.head ?? "") && /state-(success|failure)/.test(df.attackLog?.state ?? ""),
+"Roll with Advantage and a +2 from it post no attack card; Alice's window opens locked to the goblin's spear with the GM's −2 fixed and the one button Attacker has Advantage, and her roll lands in the log",
+JSON.stringify({ error: df.error, noCard: df.noCard, fromAttack: df.fromAttack, log: df.attackLog }));
+ok(df.atk2?.box?.shown && df.rolled === true && df.quiet === true,
+  "unticked, the GM's roll posts the usual attack card and Alice gets no window", JSON.stringify({ error: df.error, atk2: df.atk2, rolled: df.rolled, quiet: df.quiet }));
+ok(df.forgedQuiet === true, "Bob's forged defend request for Alice's knave opens nothing", JSON.stringify({ error: df.error, forgedQuiet: df.forgedQuiet }));
 
 // Cleanup.
 await writeInPage(gm, async () => {

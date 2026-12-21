@@ -2,9 +2,16 @@
  * Defend rolls (user, 2026-12-20): the player rolls when their knave is attacked, in place of the attacker, behind the
  * world setting `defend-roll` (rules.js defendRolls). Both books allow it: Knave 1e p4 (d20 + the armor bonus of p1
  * against the defense of the attacker's ability) and Knave 2e p7 (d20 + armor points against 11 + the attacker's level).
- * The rail's Defend opens the window (templates/dialog/defend-prompt.html): the attacker and its attack. The card
- * (roll-card.html kind "defend", flag `defend`) says whether the attack hits, in the user's words: "beat 10 + its bonus"
- * (above it, the attack misses: the same as reaching 11 + bonus).
+ * The rail's Defend opens the window (templates/dialog/defend-prompt.html): the attacker and its attack, then the edge
+ * in the attacker's words (user, 2026-12-20): Attacker has Advantage | Straight Roll | Attacker has Disadvantage, the
+ * attacker's advantage rolling the knave's d20 with disadvantage (`defendButtons`). The card (roll-card.html kind
+ * "defend", flag `defend`) says whether the attack hits, in the user's words: "beat 10 + its bonus" (above it, the
+ * attack misses: the same as reaching 11 + bonus).
+ *
+ * The GM may send the window to a knave's players (user, 2026-12-20, "the point is to make the players feel like they
+ * are defending themselves"): from the dashboard's Requests page (the attacker the GM picks, which the player may change)
+ * or from an NPC's Attack window (locked to that NPC and its weapon, the GM's button the attacker's edge). The request
+ * (gm-dashboard.js requestDefend, socket action requestRoll, kind "defend") opens `openDefend(actor, {request})`.
  *
  * The roll is the exact complement of the attacker's own (rolls.js attackWith), edges included: the attacker's d20 x is
  * the defender's 21 - x, its edge the defender's opposite one and its modifiers the defender's turned round, so the
@@ -20,17 +27,16 @@
  * Only the weapon's owner (the GM for a monster) wears or breaks it, from the card, once (`bindDefendCard`): a claw or a
  * bite can be left alone, and no GM needs to be online when the player rolls.
  */
-import { AC_BASE, CHECK_BASE, FLAG_SCOPE, MANEUVER_THRESHOLD, SETTINGS_NS, SYS_PATH } from "./config.js";
-import { defendRolls, rangedAbility, usesQuality } from "./rules.js";
+import { AC_BASE, ADVANTAGE_BONUS, CHECK_BASE, FLAG_SCOPE, MANEUVER_THRESHOLD, SETTINGS_NS, SYS_PATH } from "./config.js";
+import { defendRolls, rangedAbility, rule, usesQuality } from "./rules.js";
 import { markWorn, qualityOf, wearItem, wearTaken } from "./quality.js";
 import { isNatural } from "./natural.js";
 import { isTransport } from "./transport.js";
 import { onPcSide } from "./initiative.js";
 import { signed, weaponMod, withDamageMod } from "./homebrew.js";
 import {
-  abilityFor, addDie, attackModeOf, attackRow, bindHidePcs, d20Formula, edgeButtons, edgeLabel, edgeTips,
-  improvisedWeapon, isRollable, naturalOf, normalizeDice, postRolls, renderCard, rollDamage, speakerFor, tokenName,
-  visibleTargets,
+  abilityFor, addDie, attackModeOf, attackRow, bindHidePcs, d20Formula, improvisedWeapon, isRollable, naturalOf,
+  normalizeDice, postRolls, renderCard, rollDamage, speakerFor, tokenName, visibleTargets,
 } from "./rolls.js";
 import { actorFromUuid } from "./damage.js";
 import { esc, F, L } from "./i18n.js";
@@ -82,15 +88,20 @@ const lastAttack = new Map();
 /**
  * The attacker the window starts on: the user's one target, else the attacker this knave last faced, else the nearest
  * hostile token, else the nearest foe still standing in a started combat on this scene (never the combat's turn
- * holder: under side initiative that is only core's), else the first in the list, else Not on the map.
+ * holder: under side initiative that is only core's), else the nearest NPC whose token is not Friendly, else Not on the
+ * map. At every step never another player's character or a Friendly token, a hireling or a companion (user,
+ * 2026-12-20): the user picks one from the list when it does attack.
  */
 const defaultAttacker = (defender, list) => {
-  const listed = new Set(list.map((e) => e.id));
+  const { FRIENDLY, HOSTILE } = CONST.TOKEN_DISPOSITIONS;
+  const doc = (id) => canvas.tokens?.get(id)?.document;
+  const startable = new Set(list.filter((e) => !e.pc && doc(e.id)?.disposition !== FRIENDLY).map((e) => e.id));
   const targets = [...game.user.targets];
-  if (targets.length === 1 && listed.has(targets[0].id)) return targets[0].id;
+  if (targets.length === 1 && startable.has(targets[0].id)) return targets[0].id;
   const last = lastAttacker.get(defender.id);
-  if (last && listed.has(last)) return last;
-  const hostile = list.find((e) => canvas.tokens?.get(e.id)?.document.disposition === CONST.TOKEN_DISPOSITIONS.HOSTILE);
+  if (last && startable.has(last)) return last;
+  list = list.filter((e) => startable.has(e.id));
+  const hostile = list.find((e) => doc(e.id)?.disposition === HOSTILE);
   if (hostile) return hostile.id;
   const foes = new Set();
   for (const combat of game.combats) {
@@ -101,8 +112,52 @@ const defaultAttacker = (defender, list) => {
   }
   const foe = list.find((e) => foes.has(e.id));
   if (foe) return foe.id;
-  return list[0]?.id ?? MANUAL;
+  return list.find((e) => doc(e.id)?.actor?.type === "npc")?.id ?? MANUAL;
 };
+
+/* -------------------------------------------- */
+/*  The edge, in the attacker's words            */
+/* -------------------------------------------- */
+
+/** The defender's edge for an attacker's: its advantage is the defender's disadvantage, and the other way round. */
+export const flipEdge = (edge) => ({ advantage: "disadvantage", disadvantage: "advantage" })[edge] ?? "normal";
+
+/**
+ * The Defend window's buttons (user, 2026-12-20), keyed by the defender's own edge, which `read` and the card take:
+ * Attacker has Advantage rolls the knave's d20 with disadvantage, Attacker has Disadvantage with advantage.
+ */
+const DEFEND_BUTTONS = {
+  disadvantage: { action: "attackerAdvantage", label: "KNAVERY.DefendRoll.AttackerAdvantage", icon: "fas fa-angles-up" },
+  normal: { action: "normal", label: "KNAVERY.Roll.Straight", icon: "fas fa-dice-d20" },
+  advantage: { action: "attackerDisadvantage", label: "KNAVERY.DefendRoll.AttackerDisadvantage", icon: "fas fa-angles-down" },
+};
+
+/**
+ * Attacker has Advantage | Straight Roll | Attacker has Disadvantage (the user's order), each calling `read(edge)`'s
+ * callback with the defender's edge; with `lockEdge` (a GM's request) only that one. Only Straight Roll submits, as in
+ * rolls.js edgeButtons: Enter in a field submits through the first submit button.
+ */
+const defendButtons = (read, lockEdge = null) => (lockEdge ? [lockEdge] : ["disadvantage", "normal", "advantage"])
+  .map((edge) => ({ ...DEFEND_BUTTONS[edge], callback: read(edge), ...(lockEdge || edge === "normal" ? { default: true } : { type: "button" }) }));
+
+/** Each button's tooltip says what it does to the knave's roll, by the GM's paradigm (±5, or two d20s). */
+const defendTips = (root) => {
+  const twoD20 = rule("advantage-mode") === "2d20";
+  const tips = {
+    attackerAdvantage: twoD20 ? "KNAVERY.DefendRoll.TipAttackerAdv2d20" : "KNAVERY.DefendRoll.TipAttackerAdvRaw",
+    normal: "KNAVERY.Roll.TipStraight",
+    attackerDisadvantage: twoD20 ? "KNAVERY.DefendRoll.TipAttackerDis2d20" : "KNAVERY.DefendRoll.TipAttackerDisRaw",
+  };
+  for (const [action, key] of Object.entries(tips)) {
+    const button = root?.querySelector(`footer button[data-action="${action}"]`);
+    if (button) button.dataset.tooltip = F(key, { n: ADVANTAGE_BONUS });
+  }
+};
+
+/** The card's and the Requests log's edge, in the attacker's words, from the defender's edge ("" for a straight roll). */
+export const attackerEdgeLabel = (edge) => ({
+  disadvantage: L("KNAVERY.DefendRoll.EdgeAttackerAdvantage"), advantage: L("KNAVERY.DefendRoll.EdgeAttackerDisadvantage"),
+})[edge] ?? "";
 
 /** "Melee STR +2": a way of attacking as the Attack window writes it. */
 const wayText = (mode, ability, bonus) => F("KNAVERY.AttackWay", {
@@ -113,9 +168,10 @@ const wayText = (mode, ability, bonus) => F("KNAVERY.AttackWay", {
  * An attacker's attacks, as the window lists them: its equipped weapons (the Attack window's rows: name, damage with
  * a weapon's Damage, the way it attacks with its To hit), Improvised for a character, then Another attack (its damage
  * typed in; its STR, or for a ranged attack the ability a ranged weapon rolls, offered as a pair when they differ).
- * Each row: {id, name, item, damage, bonus: {melee, ranged}, mode, both, tag, ...}.
+ * `extra`: one of its weapons a GM's request names, listed first when it is not equipped (an NPC's attacks column
+ * attacks with any). Each row: {id, name, item, damage, bonus: {melee, ranged}, mode, both, tag, ...}.
  */
-const attacksOf = (attacker) => {
+const attacksOf = (attacker, extra = null) => {
   const bonusFor = (w, mode) => attacker.abilityBonus(abilityFor(w, mode)) + weaponMod(w).hit;
   const rowFor = (w, extra = {}) => {
     const shown = attackRow(attacker, w);
@@ -132,6 +188,7 @@ const attacksOf = (attacker) => {
   };
   const rows = attacker.items.filter((i) => i.type === "weapon" && i.system.equipped).sort((a, b) => a.sort - b.sort)
     .map((w) => rowFor(w));
+  if (extra?.type === "weapon" && extra.parent === attacker && !rows.some((r) => r.id === extra.id)) rows.unshift(rowFor(extra));
   if (attacker.type === "character") rows.push(rowFor(improvisedWeapon(), { improvised: true, hint: L("KNAVERY.ImprovisedHint") }));
   // Another attack: a bite, a gaze, a stat block's line with no weapon item.
   // Its ranged line rolls what a ranged weapon rolls: WIS, or DEX under the Homebrew rule, for every attacker (user,
@@ -153,12 +210,73 @@ const attacksOf = (attacker) => {
  * name only while every player's nameplate shows it, else "Unknown creature" (a GM rolling for an absent player must
  * not post the name they hid). The GM's own window still lists the real names.
  */
-const cardName = (t) => {
+export const cardName = (t) => {
   if (!game.user.isGM) return tokenName(t);
   const M = CONST.TOKEN_DISPLAY_MODES;
   const mode = t.document.displayName;
   const open = t.document.disposition !== CONST.TOKEN_DISPOSITIONS.SECRET && (mode === M.ALWAYS || mode === M.HOVER);
   return open ? t.document.name : L("KNAVERY.Roll.UnknownTarget");
+};
+
+/**
+ * An attacker's name as a GM's request sends it to the table (its chat card, the player's fallback): `cardName`, and
+ * "Unknown creature" for a token the GM keeps hidden; with no token, the name only while its prototype's nameplate shows
+ * it to everyone.
+ */
+export const requestName = (t, actor = t?.actor) => {
+  if (t) return t.document.hidden ? L("KNAVERY.Roll.UnknownTarget") : cardName(t);
+  const M = CONST.TOKEN_DISPLAY_MODES;
+  const proto = actor?.prototypeToken;
+  const open = proto?.disposition !== CONST.TOKEN_DISPOSITIONS.SECRET && [M.ALWAYS, M.HOVER].includes(proto?.displayName);
+  return open ? actor.name : L("KNAVERY.Roll.UnknownTarget");
+};
+
+/**
+ * What a GM's request says of its attacker (gm-dashboard.js requestDefend): its token on its scene, the attack and the
+ * way, and for a player whose canvas lacks the token (another scene, deleted) the name, bonus and damage the window falls
+ * back to under Not on the map. `token` a placeable or null; `weapon` one of the attacker's weapons, else its first attack.
+ */
+export const defendSpec = (attacker, { token = null, weapon = null, mode = null } = {}) => {
+  const rows = attacksOf(attacker, weapon);
+  const row = (weapon && rows.find((r) => r.id === weapon.id)) ?? rows[0];
+  const way = row.both ? (mode === "ranged" ? "ranged" : "melee") : row.mode;
+  return {
+    attackerId: token?.id ?? "", sceneId: token?.document.parent?.id ?? "",
+    attackId: row.id, mode: way, otherDamage: "",
+    // The damage with a weapon's Damage modifier in it: off the token's canvas the window has no weapon to read it from.
+    fallback: {
+      name: requestName(token, attacker), attack: row.other ? "" : row.name, bonus: row.bonus[way],
+      damage: row.damage ? withDamageMod(normalizeDice(row.damage), weaponMod(row.item).damage) : "",
+    },
+  };
+};
+
+/** A request as the socket brought it, every field checked (only a GM sends one; gm-dashboard.js checks the sender). */
+const cleanRequest = (r) => ({
+  requestId: String(r.requestId ?? "").slice(0, 32),
+  sceneId: String(r.sceneId ?? ""),
+  attackerId: String(r.attackerId ?? ""),
+  attackId: r.attackId ? String(r.attackId) : null,
+  mode: ["melee", "ranged"].includes(r.mode) ? r.mode : null,
+  otherDamage: String(r.otherDamage ?? "").slice(0, 100),
+  fallback: {
+    name: String(r.fallback?.name ?? "").slice(0, 100), attack: String(r.fallback?.attack ?? "").slice(0, 100),
+    bonus: Math.trunc(Number(r.fallback?.bonus)) || 0,
+    damage: String(r.fallback?.damage ?? "").slice(0, 100),
+  },
+  edge: ["disadvantage", "normal", "advantage"].includes(r.edge) ? r.edge : null,
+  modifier: Math.trunc(Number(r.modifier)) || 0,
+  rollDamage: typeof r.rollDamage === "boolean" ? r.rollDamage : null,
+  ideal: r.ideal === true,
+  reason: String(r.reason ?? "").slice(0, 300),
+  lock: r.lock === true,
+});
+
+/** The request's attacker on this user's canvas: its token, when the scene shown is the request's and it may attack. */
+const requestToken = (defender, request) => {
+  if (!request.attackerId || canvas.scene?.id !== request.sceneId) return null;
+  const token = canvas.tokens?.get(request.attackerId);
+  return token?.actor && mayAttack(defender)(token) ? token : null;
 };
 
 /**
@@ -171,17 +289,20 @@ const resolveChoice = (defender, choice) => {
     const m = choice.manual ?? {};
     return {
       attacker: String(m.name ?? "").trim() || L("KNAVERY.DefendRoll.NameDefault"), attackerUuid: null, tokenId: null,
-      attack: null, attackId: null, item: null, damage: String(m.damage ?? "").trim(),
-      bonus: Math.max(0, Math.trunc(Number(m.level)) || 0), mode: null, both: false,
+      // A GM's request names the attack too (defendSpec); a typed-in attacker has none.
+      attack: String(m.attack ?? "").trim() || null, attackId: null, item: null, damage: String(m.damage ?? "").trim(),
+      // A GM's locked request brings the attacker's own bonus, which may be below 0; a level typed in may not.
+      bonus: Number.isFinite(m.bonus) ? Math.trunc(m.bonus) : Math.max(0, Math.trunc(Number(m.level)) || 0), mode: null, both: false,
     };
   }
   const token = canvas.tokens?.get(choice.attackerId);
   if (!token?.actor || !mayAttack(defender)(token)) return null;
-  const rows = attacksOf(token.actor);
+  const rows = attacksOf(token.actor, token.actor.items.get(choice.attackId ?? ""));
   const row = rows.find((r) => r.id === choice.attackId) ?? rows[0];
   const mode = row.both ? (choice.mode === "ranged" ? "ranged" : "melee") : row.mode;
   return {
-    attacker: cardName(token), attackerUuid: token.actor.uuid, tokenId: token.id,
+    // A token the GM hid (reached only through a GM's request) reads "Unknown creature", whoever rolls.
+    attacker: requestName(token), attackerUuid: token.actor.uuid, tokenId: token.id,
     attack: row.name, attackId: row.id, item: row.item, damage: row.other ? String(choice.otherDamage ?? "").trim() : row.damage,
     bonus: row.bonus[mode], mode, both: row.both,
   };
@@ -198,6 +319,8 @@ const resolveChoice = (defender, choice) => {
  * @param {object} [preset]  for macros and probes; with `edge` given no window opens:
  *   {attackerId (a token id, or MANUAL), manual: {name, level, damage}, attackId (an item id, rolls.js IMPROVISED_ID
  *   or OTHER_ID), mode, otherDamage, edge, modifier, rollDamage, ideal}
+ *   or a GM's request, `{request}` (gm-dashboard.js requestDefend): the window opens on its attacker, attack, edge and
+ *   modifier, locked to them when it came from an Attack window, and its card answers the request.
  * @returns {Promise<object|null>}
  */
 export const openDefend = async (actor, preset = null) => {
@@ -207,59 +330,94 @@ export const openDefend = async (actor, preset = null) => {
     return null;
   }
   const quality = usesQuality();
-  const list = visibleTargets(actor, mayAttack(actor)) ?? [];
-  const chosen = defaultAttacker(actor, list);
+  const request = preset?.request ? cleanRequest(preset.request) : null;
+  let list = visibleTargets(actor, mayAttack(actor)) ?? [];
+  let chosen;
+  if (request) {
+    // The GM's attacker, listed even when this user cannot see its token (the GM sent it on purpose), under the name
+    // its nameplate shows them; off their canvas, Not on the map with the request's name, bonus and damage.
+    const token = requestToken(actor, request);
+    if (token && !list.some((e) => e.id === token.id)) {
+      list = [...list, { id: token.id, name: token.document.hidden ? L("KNAVERY.Roll.UnknownTarget") : tokenName(token), pc: false, selected: false }];
+    }
+    if (token) chosen = token.id;
+    else chosen = request.attackerId || request.lock ? MANUAL : defaultAttacker(actor, list);
+  } else chosen = defaultAttacker(actor, list);
   let choice;
   if (preset?.edge) {
     choice = {
       attackerId: chosen, modifier: 0, rollDamage: game.settings.get(SETTINGS_NS, "roll-damage-default"), ideal: false, ...preset,
     };
   } else {
-    choice = await promptDefend(actor, { list, chosen, quality });
+    choice = await promptDefend(actor, { list, chosen, quality, request });
   }
   if (!choice) return null;
-  const picked = resolveChoice(actor, choice);
-  if (!picked) return null;
-  return defendWith(actor, picked, choice);
+  let picked = resolveChoice(actor, choice);
+  // The attacker gone while the window was open (deleted, dead, another scene shown): a GM's request falls back to its
+  // own numbers, under Not on the map; otherwise the user is told.
+  if (!picked && request?.fallback.name) picked = resolveChoice(actor, { ...choice, attackerId: MANUAL, manual: { ...request.fallback } });
+  if (!picked) {
+    ui.notifications.warn("KNAVERY.DefendRoll.RequestGone", { localize: true });
+    return null;
+  }
+  return defendWith(actor, picked, { ...choice, requestId: request?.requestId || null, reason: request?.reason ?? "" });
 };
 
 /** The Defend window itself. Resolves to the choice, or null when closed. */
-const promptDefend = async (actor, { list, chosen, quality }) => {
+const promptDefend = async (actor, { list, chosen, quality, request = null }) => {
   const ac = actor.system.ac;
   const pc = list.find((e) => e.id === chosen)?.pc ?? false;
-  const hidePcsBox = list.some((e) => e.pc);
+  // A request from an Attack window keeps its attacker, attack and way: the player only rolls.
+  const lock = !!request?.lock;
+  const hidePcsBox = !lock && list.some((e) => e.pc);
+  // Not on the map from a request: the GM's name, the attacker's bonus standing for its level, and its damage.
+  const fallback = request && chosen === MANUAL && request.fallback.name ? request.fallback : null;
   const content = await foundry.applications.handlebars.renderTemplate(`${SYS_PATH}/templates/dialog/defend-prompt.html`, {
     idp: foundry.utils.randomID(), // ids unique to this window
+    reason: request?.reason ?? "",
+    lockedEdge: request?.edge
+      ? F("KNAVERY.Roll.EdgeSetByGm", { edge: attackerEdgeLabel(request.edge) || L("KNAVERY.Roll.Straight") }) : "",
+    lock,
     yourRoll: F(quality ? "KNAVERY.DefendRoll.YourRoll1e" : "KNAVERY.DefendRoll.YourRoll", { ac, bonus: signed(defendBonus(ac, quality)) }),
     attackers: list.map((e) => ({ ...e, selected: e.id === chosen })),
     manualId: MANUAL,
     manualSelected: chosen === MANUAL,
-    manualName: L("KNAVERY.DefendRoll.NameDefault"),
+    manualName: fallback?.name ?? L("KNAVERY.DefendRoll.NameDefault"),
+    manualLevel: fallback ? Math.max(0, fallback.bonus) : 1,
+    manualDamage: fallback ? fallback.damage : "d6",
+    otherDamage: request?.otherDamage || "d6",
     hidePcsBox,
     // An attacker chosen on purpose (the user's target, the last faced) stays in the list, as in the Attack window.
     hidePcs: hidePcsBox && !pc,
-    rollDamage: game.settings.get(SETTINGS_NS, "roll-damage-default"),
+    modifier: request?.modifier ?? 0,
+    rollDamage: request?.rollDamage ?? game.settings.get(SETTINGS_NS, "roll-damage-default"),
+    ideal: !!request?.ideal,
     quality,
   });
-  // Each attacker's attacks, built when it is chosen (and kept for the window), so the lists never mix.
+  // Each attacker's attacks, built when it is chosen (and kept for the window), so the lists never mix. The request's
+  // attacker lists the weapon it names even when it is not equipped.
   const cache = new Map();
   const rowsFor = (id) => {
     if (!cache.has(id)) {
       const token = canvas.tokens?.get(id);
-      cache.set(id, token?.actor ? attacksOf(token.actor) : []);
+      const extra = request && id === request.attackerId ? token?.actor?.items.get(request.attackId ?? "") : null;
+      cache.set(id, token?.actor ? attacksOf(token.actor, extra) : []);
     }
     return cache.get(id);
   };
   const read = (edge) => (_event, button) => {
     const form = button.form;
     const f = form.elements;
+    const attackerId = f.attacker?.value || MANUAL;
     return {
       edge,
-      attackerId: f.attacker?.value || MANUAL,
+      attackerId,
       attackId: form.querySelector('.kn-defend-attack-list input[name="defendAttack"]:checked')?.value ?? null,
       mode: form.querySelector('.kn-defend-mode input[name="defendMode"]:checked')?.value ?? null,
       otherDamage: f.otherDamage?.value ?? "",
-      manual: { name: f.manualName?.value ?? "", level: f.manualLevel?.value ?? 0, damage: f.manualDamage?.value ?? "" },
+      // A locked request's attacker off this canvas keeps the GM's numbers, its bonus below 0 included.
+      manual: lock && fallback && attackerId === MANUAL ? { ...fallback }
+        : { name: f.manualName?.value ?? "", level: f.manualLevel?.value ?? 0, damage: f.manualDamage?.value ?? "" },
       modifier: Number(f.modifier?.value) || 0,
       rollDamage: !!f.rollDamage?.checked,
       ideal: quality && !!f.ideal?.checked,
@@ -273,7 +431,7 @@ const promptDefend = async (actor, { list, chosen, quality }) => {
     render: (_event, dialog) => {
       const root = dialog.element;
       const form = root.querySelector("form") ?? root;
-      edgeTips(root);
+      defendTips(root);
       const select = form.querySelector('select[name="attacker"]');
       const box = form.querySelector('input[name="hidePcs"]');
       const attacks = form.querySelector(".kn-defend-attacks");
@@ -285,6 +443,15 @@ const promptDefend = async (actor, { list, chosen, quality }) => {
       if (!select || !listEl) return;
       // A hidden player character chosen falls back to the first attacker still listed, else Not on the map.
       bindHidePcs(select, box, (s) => [...s.options].find((o) => !o.disabled)?.value ?? MANUAL);
+      // A request's attack (and way) starts chosen while its attacker is; locked, nothing else is offered.
+      const asked = (id) => !!request && select.value === request.attackerId && id === request.attackId;
+      if (lock) {
+        select.disabled = true;
+        // The GM's numbers from the Attack window: its modifier (turned round) and, under Knave 1e, the ideal weapon.
+        for (const el of form.querySelectorAll('[name="otherDamage"], [name="modifier"], .kn-defend-manual input')) el.readOnly = true;
+        const ideal = form.querySelector('input[name="ideal"]');
+        if (ideal) ideal.disabled = true;
+      }
       const chosenRow = () => {
         const rows = rowsFor(select.value);
         const id = listEl.querySelector('input[name="defendAttack"]:checked')?.value;
@@ -293,8 +460,9 @@ const promptDefend = async (actor, { list, chosen, quality }) => {
       // The live line: "Beat 12 and the attack misses."
       const update = () => {
         let bonus;
-        if (select.value === MANUAL) bonus = Math.max(0, Math.trunc(Number(form.elements.manualLevel?.value)) || 0);
-        else {
+        if (select.value === MANUAL) {
+          bonus = lock && fallback ? fallback.bonus : Math.max(0, Math.trunc(Number(form.elements.manualLevel?.value)) || 0);
+        } else {
           const row = chosenRow();
           const mode = row?.both ? (modeBox.querySelector('input[name="defendMode"]:checked')?.value === "ranged" ? "ranged" : "melee") : row?.mode;
           bonus = row ? row.bonus[mode] : 0;
@@ -309,14 +477,15 @@ const promptDefend = async (actor, { list, chosen, quality }) => {
         if (!row?.both) return;
         modeBox.querySelector(".kn-mode-melee").textContent = row.melee;
         modeBox.querySelector(".kn-mode-ranged").textContent = row.ranged;
-        const start = modeBox.querySelector('input[value="melee"]');
+        const start = modeBox.querySelector(`input[value="${asked(row.id) && request.mode === "ranged" ? "ranged" : "melee"}"]`);
         if (start) start.checked = true;
+        for (const input of modeBox.querySelectorAll("input")) input.disabled = lock;
       };
       const rowEl = (r, checked) => {
         const label = document.createElement("label");
         label.className = `kn-attack-weapon${r.broken ? " broken" : ""}${r.improvised ? " improvised" : ""}${r.other ? " kn-defend-other-row" : ""}`;
         if (r.hint) label.dataset.tooltipText = r.hint;
-        const input = Object.assign(document.createElement("input"), { type: "radio", name: "defendAttack", value: r.id, checked });
+        const input = Object.assign(document.createElement("input"), { type: "radio", name: "defendAttack", value: r.id, checked, disabled: lock });
         const tag = (text, cls = "") => Object.assign(document.createElement("span"), { className: `knavery-item-tag${cls}`, textContent: text });
         label.append(input, " ", Object.assign(document.createElement("strong"), { textContent: r.name }), " ", tag(r.tag));
         if (r.damageText) label.append(" ", tag(r.damageText));
@@ -332,8 +501,8 @@ const promptDefend = async (actor, { list, chosen, quality }) => {
         if (!isManual) {
           const rows = rowsFor(select.value);
           const last = lastAttack.get(select.value);
-          const start = rows.some((r) => r.id === last) ? last : rows[0]?.id;
-          for (const r of rows) listEl.append(rowEl(r, r.id === start));
+          const start = rows.find((r) => asked(r.id))?.id ?? (rows.some((r) => r.id === last) ? last : rows[0]?.id);
+          for (const r of rows) if (!lock || r.id === start) listEl.append(rowEl(r, r.id === start));
         }
         syncMode();
         update();
@@ -345,7 +514,7 @@ const promptDefend = async (actor, { list, chosen, quality }) => {
       form.elements.manualLevel?.addEventListener("input", update);
       fill();
     },
-    buttons: edgeButtons(read),
+    buttons: defendButtons(read, request?.edge ?? null),
     rejectClose: false,
   });
 };
@@ -404,7 +573,9 @@ const defendWith = async (actor, picked, choice) => {
   const content = await renderCard({
     kind: "defend",
     title,
-    edge: edgeLabel(choice.edge),
+    reason: choice.reason ?? "",
+    // In the attacker's words, as the buttons were (user, 2026-12-20).
+    edge: attackerEdgeLabel(choice.edge),
     rollHtml: await roll.render(),
     success: out.success,
     resultLabel: L(out.success ? "KNAVERY.DefendRoll.Misses" : "KNAVERY.DefendRoll.Hits"),
@@ -426,7 +597,7 @@ const defendWith = async (actor, picked, choice) => {
       attacker: picked.attacker, attackerUuid: picked.attackerUuid, attack: picked.attack, weaponUuid: weapon?.uuid ?? null,
       mode: picked.mode, bonus: picked.bonus, beat: out.beat, total: roll.total, natural, success: out.success, crit, ideal,
       wear, breaks, maneuver: out.maneuver, damage: damage?.total ?? null, damageFormula: rollable ? base : null, damageMod,
-      damageLabel, defenderUuid,
+      damageLabel, defenderUuid, requestId: choice.requestId ?? null,
     },
   });
   return { roll, ...out, natural, damage, picked };

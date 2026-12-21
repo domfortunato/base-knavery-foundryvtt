@@ -43,7 +43,8 @@ import { isLight, party } from "./hazard.js";
 import { givesLight } from "./token-light.js";
 import { createPartyFolder, moveIntoParty, partyCharacters, partyFolder, partyMembers, unfiledCharacters } from "./party.js";
 import { customPortraitFolder, GALLERIES, galleryOn, getCustomPortraitPaths, randomPortraitSource, refreshCustomPortraits, setGalleries } from "./art.js";
-import { spellRule, usesQuality, usesWounds } from "./rules.js";
+import { defendRolls, spellRule, usesQuality, usesWounds } from "./rules.js";
+import { attackerEdgeLabel, defendSpec, openDefend } from "./defend.js";
 import { esc, F, L, P, listOf } from "./i18n.js";
 import { knaveOf, ownerUsersOf, playerNamesOf } from "./players.js";
 import { companionsOf, treasureCarried, treasureSplit, treasureXpOn, treasureXpRule, xpForTreasure } from "./treasure.js";
@@ -266,6 +267,7 @@ export class GmDashboard extends HandlebarsApplicationMixin(ApplicationV2) {
       difficulty: DEFAULT_DIFFICULTY,
       target: CHECK_BASE + DEFAULT_DIFFICULTY,
       log: requestLog.slice(0, 20),
+      defendAttackers: defendAttackers(),
       time: (() => {
         const c = clock();
         const travel = c.mode === "travel";
@@ -383,15 +385,27 @@ export class GmDashboard extends HandlebarsApplicationMixin(ApplicationV2) {
     const out = this.element.querySelector(".request-target");
     const showTarget = () => { if (diff && out) out.textContent = CHECK_BASE + (Number(diff.value) || 0); };
     showTarget();
-    // A spell request has no difficulty.
+    // A spell request has no difficulty; a defend roll (defend.js) none either, but its attacker and its edge in the
+    // attacker's words.
     const what = this.element.querySelector('[name="check"]');
     const showDifficulty = () => {
-      for (const el of this.element.querySelectorAll(".dash-request-difficulty, .dash-request-edge")) el.toggleAttribute("hidden", what?.value === "spell:generate");
+      const defend = what?.value === "defend:roll";
+      for (const el of this.element.querySelectorAll(".dash-request-difficulty, .dash-request-edge")) el.toggleAttribute("hidden", what?.value === "spell:generate" || defend);
+      for (const el of this.element.querySelectorAll(".dash-request-defend")) el.toggleAttribute("hidden", !defend);
     };
     showDifficulty();
+    // The attackers are the scene's as the GM opens the list: another scene viewed or a token added since counts.
+    const attackerSelect = this.element.querySelector('select[name="defendAttacker"]');
+    const fillAttackers = () => {
+      const keep = attackerSelect.value;
+      const list = defendAttackers();
+      attackerSelect.replaceChildren(new Option(L("KNAVERY.DefendRoll.RequestAttackerPlayer"), ""), ...list.map((e) => new Option(e.name, e.id)));
+      attackerSelect.value = !keep || list.some((e) => e.id === keep) ? keep : "";
+    };
     if (this.#freshPage("requests")) {
       diff?.addEventListener("input", showTarget);
       what?.addEventListener("change", showDifficulty);
+      attackerSelect?.addEventListener("focus", fillAttackers);
     }
     // XP: one amount for "same to each" and "split", a box per character for "different to each".
     const mode = this.element.querySelector('[name="xpMode"]');
@@ -550,6 +564,8 @@ export class GmDashboard extends HandlebarsApplicationMixin(ApplicationV2) {
     const reason = root.querySelector('[name="reason"]').value.trim().slice(0, 300);
     // Knave 2e p27: the player generates a spell (spell-generator.js); no roll against a target.
     if (kind === "spell") return this.#sendSpellRequest(ids, reason);
+    // A defend roll (defend.js): the knave's players roll against the attacker the GM picks.
+    if (kind === "defend") return this.#sendDefendRequest(ids, reason);
     const label = kind === "save"
       ? F("KNAVERY.Roll.SaveTitle", { save: L(`KNAVERY.Save.${key}`), ability: L(`KNAVERY.Ability.${SAVE_CATEGORIES[key]}`) })
       : F("KNAVERY.Roll.CheckTitle", { ability: L(`KNAVERY.Ability.${key}`) });
@@ -596,12 +612,31 @@ export class GmDashboard extends HandlebarsApplicationMixin(ApplicationV2) {
     this.render({ parts: ["requests"] });
   }
 
+  /**
+   * Ask the chosen characters' players for a defend roll (user, 2026-12-20): against the attacker picked (one of the
+   * viewed scene's NPCs, or the player's choice), with the edge in the attacker's words. The player may change the
+   * attacker and its attack; only the edge, when set, is fixed.
+   */
+  async #sendDefendRequest(ids, reason) {
+    if (!defendRolls()) return ui.notifications.warn("KNAVERY.DefendRoll.RequestOff", { localize: true });
+    const root = this.#form();
+    const attackerId = root.querySelector('[name="defendAttacker"]')?.value ?? "";
+    const token = attackerId ? canvas.tokens?.get(attackerId) : null;
+    if (attackerId && !token?.actor) return ui.notifications.warn("KNAVERY.DefendRoll.RequestGone", { localize: true });
+    const edge = root.querySelector('[name="defendEdge"]')?.value ?? "";
+    // The player starts on the attacker's first attack (or the one they last chose against it); the request's numbers
+    // stand only for a window whose canvas lacks the token.
+    const spec = token ? { ...defendSpec(token.actor, { token }), attackId: null, mode: null, attackerName: token.document.name } : {};
+    await requestDefend(ids.map((id) => game.actors.get(id)), { ...spec, edge, reason, lock: false });
+  }
+
   /** Roll a request on behalf of a character whose player is away. */
   static async #onRollForThem(_e, target) {
     const req = requestLog.find((r) => r.id === target.dataset.request);
     const actor = game.actors.get(target.dataset.actor);
     if (!req || !actor) return;
     if (req.kind === "spell") return openSpellGenerator(actor, { requestId: req.id, reason: req.reason });
+    if (req.kind === "defend") return openDefend(actor, { request: { ...req.defend, requestId: req.id } });
     const opts = { difficulty: req.difficulty, reason: req.reason, requestId: req.id, lockEdge: req.edge || null };
     if (req.kind === "save") await rollSave(actor, req.key, opts);
     else await rollCheck(actor, req.key, opts);
@@ -631,6 +666,18 @@ export class GmDashboard extends HandlebarsApplicationMixin(ApplicationV2) {
         found = true;
       }
       if (found) foundry.applications.instances.get("knavery-gm-dashboard")?.render({ parts: ["requests"] });
+      return;
+    }
+    // A defend roll a GM asked for (defend.js): the attack misses (the knave's success) or hits.
+    const defend = message.getFlag?.(FLAG_SCOPE, "defend");
+    if (defend?.requestId) {
+      const e = requestLog.find((r) => r.id === defend.requestId)?.entries.find((x) => x.actorId === message.speaker?.actor);
+      if (!e) return;
+      Object.assign(e, {
+        state: defend.success ? "success" : "failure", total: defend.total,
+        note: L(defend.success ? "KNAVERY.DefendRoll.Misses" : "KNAVERY.DefendRoll.Hits"),
+      });
+      foundry.applications.instances.get("knavery-gm-dashboard")?.render({ parts: ["requests"] });
       return;
     }
     const check = message.getFlag?.(FLAG_SCOPE, "check");
@@ -1104,11 +1151,85 @@ export const openMarketplaceManager = () => openGmDashboard("market");
 /*  The player side of a request                 */
 /* -------------------------------------------- */
 
+/**
+ * The Requests page's Defend roll attackers: the viewed scene's NPC tokens (no animals, vehicles or the dead), nearest the
+ * GM's selected token first (select the monster that attacks and it comes first), Friendly ones (hirelings,
+ * companions) last, a second of one name numbered. The first is chosen unless it is Friendly: never a hireling by
+ * default (user, 2026-12-20).
+ */
+const defendAttackers = () => {
+  if (!canvas?.ready || !canvas.tokens) return [];
+  const from = canvas.tokens.controlled[0] ?? null;
+  const away = (t) => (from ? Math.hypot(t.center.x - from.center.x, t.center.y - from.center.y) : 0);
+  const friendly = (t) => (t.document.disposition === CONST.TOKEN_DISPOSITIONS.FRIENDLY ? 1 : 0);
+  const tokens = canvas.tokens.placeables.filter((t) => t.actor?.type === "npc" && !isTransport(t.actor) && !t.actor.system?.dead);
+  tokens.sort((a, b) => friendly(a) - friendly(b) || away(a) - away(b) || a.document.name.localeCompare(b.document.name, game.i18n.lang));
+  const seen = new Map();
+  return tokens.map((t, i) => {
+    const n = (seen.get(t.document.name) ?? 0) + 1;
+    seen.set(t.document.name, n);
+    return { id: t.id, name: n > 1 ? `${t.document.name} ${n}` : t.document.name, selected: i === 0 && !friendly(t) };
+  });
+};
+
+/**
+ * Ask knaves' players for a defend roll (defend.js; user, 2026-12-20), from the Requests page or an NPC's Attack window
+ * (rolls.js rollAttack). One entry in the log; each knave's active players get socket action requestRoll, kind
+ * "defend", and the table a short card naming the attacker as the table may read it. `spec`: defend.js defendSpec's
+ * fields (none for the player's choice of attacker), `edge` (the defender's own, "" for the player's choice),
+ * `modifier` (the defender's), rollDamage, ideal, reason, lock, and `attackerName`, the GM's own reading for the log.
+ * @param {Actor[]} actors  characters; anything else is left out
+ * @returns {Promise<object|null>} the log entry
+ */
+export const requestDefend = async (actors, spec = {}) => {
+  if (!game.user.isGM) return null;
+  const request = {
+    sceneId: String(spec.sceneId ?? ""), attackerId: String(spec.attackerId ?? ""), attackId: spec.attackId ?? null,
+    mode: spec.mode ?? null, otherDamage: String(spec.otherDamage ?? ""),
+    fallback: {
+      name: String(spec.fallback?.name ?? ""), attack: String(spec.fallback?.attack ?? ""),
+      bonus: Math.trunc(Number(spec.fallback?.bonus)) || 0, damage: String(spec.fallback?.damage ?? ""),
+    },
+    edge: EDGES.includes(spec.edge) ? spec.edge : "", modifier: Math.trunc(Number(spec.modifier)) || 0,
+    rollDamage: typeof spec.rollDamage === "boolean" ? spec.rollDamage : null, ideal: spec.ideal === true,
+    reason: String(spec.reason ?? "").trim().slice(0, 300), lock: spec.lock === true,
+  };
+  const named = !!(request.attackerId || request.fallback.name);
+  const edgeLabel = request.edge ? attackerEdgeLabel(request.edge) || L("KNAVERY.Roll.Straight") : "";
+  const entry = {
+    id: foundry.utils.randomID(), kind: "defend", key: "roll", target: null, difficulty: 0, reason: request.reason,
+    label: named ? F("KNAVERY.DefendRoll.RequestTitle", { attacker: spec.attackerName || request.fallback.name }) : L("KNAVERY.DefendRoll.Request"),
+    edge: request.edge, edgeLabel, defend: request, entries: [],
+  };
+  for (const actor of actors) {
+    if (actor?.type !== "character") continue;
+    const players = game.users.filter((u) => !u.isGM && u.active && actor.testUserPermission(u, "OWNER"));
+    entry.entries.push({ actorId: actor.id, name: actor.name, state: players.length ? "waiting" : "offline" });
+    if (players.length) {
+      emit("requestRoll", { ...request, requestId: entry.id, actorId: actor.id, kind: "defend" }, { recipients: players.map((u) => u.id) });
+    }
+  }
+  if (!entry.entries.length) return null;
+  requestLog.unshift(entry);
+  const title = named ? F("KNAVERY.DefendRoll.RequestTitle", { attacker: request.fallback.name || L("KNAVERY.Roll.UnknownTarget") }) : L("KNAVERY.DefendRoll.Request");
+  const names = listOf(entry.entries.map((e) => e.name));
+  await ChatMessage.create({
+    speaker: { alias: L("KNAVERY.GameMaster") },
+    content: `<div class="knavery-roll-card kind-request"><header class="card-title"><h3><i class="fas fa-shield-halved"></i> ${esc(title)}</h3></header>`
+      + `<p>${esc(F(edgeLabel ? "KNAVERY.DefendRoll.RequestLineEdge" : "KNAVERY.DefendRoll.RequestLine", { names, edge: edgeLabel }))}</p>`
+      + (request.reason ? `<p class="roll-reason"><i class="fas fa-bullhorn"></i> ${esc(request.reason)}</p>` : "") + "</div>",
+  });
+  foundry.applications.instances.get("knavery-gm-dashboard")?.render({ parts: ["requests"] });
+  return entry;
+};
+
 export const registerRequestSocket = () => {
   onSocket("requestRoll", async (msg, senderId) => {
     if (!game.users.get(senderId)?.isGM) return;
     const actor = game.actors.get(String(msg.actorId ?? ""));
     if (!actor?.isOwner) return;
+    // A defend roll (defend.js): a character's window, opened on the GM's attacker; openDefend checks the switch.
+    if (msg.kind === "defend") return actor.type === "character" ? openDefend(actor, { request: msg }) : null;
     const reason = String(msg.reason ?? "").slice(0, 300);
     const difficulty = Math.max(0, Number(msg.difficulty) || 0);
     const opts = { difficulty, reason, requestId: String(msg.requestId ?? ""), lockEdge: EDGES.includes(msg.edge) ? msg.edge : null };

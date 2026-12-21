@@ -18,7 +18,7 @@
     <select name="check">
       <optgroup label="{{localize 'KNAVERY.Dashboard.Checks'}}">{{#each abilities}}<option value="{{this.value}}">{{this.label}}</option>{{/each}}</optgroup>
       <optgroup label="{{localize 'KNAVERY.Saves'}}">{{#each saves}}<option value="{{this.value}}">{{this.label}}</option>{{/each}}</optgroup>
-      <optgroup label="{{localize 'KNAVERY.Dashboard.Other'}}"><option value="spell:generate">{{localize "KNAVERY.SpellGen.RequestLabel"}}</option></optgroup>
+      <optgroup label="{{localize 'KNAVERY.Dashboard.Other'}}"><option value="spell:generate">{{localize "KNAVERY.SpellGen.RequestLabel"}}</option><option value="defend:roll">{{localize "KNAVERY.DefendRoll.Request"}}</option></optgroup>
     </select>
   </div>
   <div class="form-group dash-request-edge">
@@ -28,6 +28,25 @@
       <option value="disadvantage">{{localize "KNAVERY.Roll.Disadvantage"}}</option>
       <option value="normal">{{localize "KNAVERY.Roll.Normal"}}</option>
       <option value="advantage">{{localize "KNAVERY.Roll.Advantage"}}</option>
+    </select>
+  </div>
+  {{!-- A defend roll (defend.js; user, 2026-12-20): the attacker the GM picks, which the player may change, and the edge
+        in the attacker's words (each value the knave's own edge: the attacker's advantage is its disadvantage). --}}
+  <div class="form-group dash-request-defend" hidden>
+    <label>{{localize "KNAVERY.DefendRoll.RequestAttacker"}}</label>
+    <select name="defendAttacker">
+      <option value="">{{localize "KNAVERY.DefendRoll.RequestAttackerPlayer"}}</option>
+      {{#each defendAttackers}}<option value="{{this.id}}"{{#if this.selected}} selected{{/if}}>{{this.name}}</option>{{/each}}
+    </select>
+  </div>
+  <p class="hint dash-request-defend" hidden>{{localize "KNAVERY.DefendRoll.RequestAttackerHint"}}</p>
+  <div class="form-group dash-request-defend" hidden>
+    <label>{{localize "KNAVERY.Dashboard.Edge"}}</label>
+    <select name="defendEdge">
+      <option value="">{{localize "KNAVERY.Dashboard.EdgePlayer"}}</option>
+      <option value="disadvantage">{{localize "KNAVERY.DefendRoll.AttackerAdvantage"}}</option>
+      <option value="normal">{{localize "KNAVERY.Roll.Straight"}}</option>
+      <option value="advantage">{{localize "KNAVERY.DefendRoll.AttackerDisadvantage"}}</option>
     </select>
   </div>
   <div class="form-group dash-request-difficulty">
@@ -51,13 +70,14 @@
   <div class="request-log">
     {{#each log as |req|}}
     <div class="request">
-      <div class="request-head"><strong>{{req.label}}</strong>{{#if req.target}} <span>({{localize "KNAVERY.Roll.VsTarget" target=req.target}}{{#if req.edgeLabel}}, {{req.edgeLabel}}{{/if}})</span>{{/if}}{{#if req.reason}} — <em>{{req.reason}}</em>{{/if}}</div>
+      <div class="request-head"><strong>{{req.label}}</strong>{{#if req.target}} <span>({{localize "KNAVERY.Roll.VsTarget" target=req.target}}{{#if req.edgeLabel}}, {{req.edgeLabel}}{{/if}})</span>{{else if req.edgeLabel}} <span>({{req.edgeLabel}})</span>{{/if}}{{#if req.reason}} — <em>{{req.reason}}</em>{{/if}}</div>
       <ul>
         {{#each req.entries}}
         <li class="state-{{this.state}}">
           <span class="request-name">{{this.name}}</span>
           {{#if (eq this.state "success")}}<i class="fas fa-check"></i> {{this.total}}{{/if}}
           {{#if (eq this.state "failure")}}<i class="fas fa-xmark"></i> {{this.total}}{{/if}}
+          {{#if this.note}}<em class="request-note">{{this.note}}</em>{{/if}}
           {{#if (eq this.state "done")}}<i class="fas fa-wand-sparkles"></i> {{this.total}}{{/if}}
           {{#if (eq this.state "waiting")}}<i class="fas fa-hourglass-half"></i> {{localize "KNAVERY.Dashboard.Waiting"}}{{/if}}
           {{#if (eq this.state "offline")}}<i class="fas fa-plug-circle-xmark"></i> {{localize "KNAVERY.Dashboard.Offline"}}{{/if}}

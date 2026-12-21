@@ -26,6 +26,17 @@
     </div>
   </div>
   {{/if}}
+  {{#if defendBox}}
+  {{!-- The GM's NPC attack while players roll to defend (defend.js; user, 2026-12-20): shown while the Target is a knave
+        whose player is online; rolls.js names the player, and sends them the Defend window instead of rolling. --}}
+  <div class="form-group kn-let-defend" hidden>
+    <label for="kn-roll-let-defend-{{idp}}">{{localize "KNAVERY.DefendRoll.LetDefend"}}</label>
+    <div class="form-fields">
+      <input type="checkbox" id="kn-roll-let-defend-{{idp}}" name="letDefend" checked />
+    </div>
+    <p class="hint kn-let-defend-hint"></p>
+  </div>
+  {{/if}}
   {{/if}}
   {{#if weapons}}
   <fieldset class="kn-attack-weapons">

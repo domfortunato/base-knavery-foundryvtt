@@ -8066,7 +8066,7 @@ await withSettings(gm, async () => {
     ok(live && restored === true, "the setting and the scene that was active are put back; every actor, scene, folder and chat card the part made is deleted", JSON.stringify({ restored }));
   });
 
-  await section("46. Defend rolls (user, 2026-12-20): a switch in Configure Rules as Written, off by default, right after A natural 1 breaks the weapon and outside the edition; on, a steel-blue Defend under Attack on a character's rail, live for its owner, disabled for a reader, its line following the attack rule; the window lists the attackers Alice can see (never her own token, a mule, the dead or a hidden token; a hidden name as Unknown creature), starting on her target, the attacker last faced or the nearest hostile, each with its own attacks, and Not on the map; d20 + armor must beat 10 + the attacker's bonus, the exact complement of its own roll in both editions, edges turned round; its damage on the card with Apply, or Roll its damage for the author and the GM; Knave 1e's natural 1 a critical hit with one more die, its natural 20 Wear its weapon for the GM only, once; under Knave 2e (the user's house ruling) a natural 20 Break its weapon and a low total the free maneuver; a weapon's To hit and Damage count; a forged card offers nothing; off, nothing; the Guide says so.", async () => {
+  await section("46. Defend rolls (user, 2026-12-20): a switch in Configure Rules as Written, off by default, right after A natural 1 breaks the weapon and outside the edition; on, a steel-blue Defend under Attack on a character's rail, live for its owner, disabled for a reader, its line following the attack rule; the window lists the attackers Alice can see (never her own token, a mule, the dead or a hidden token; a hidden name as Unknown creature), starting on her target, the attacker last faced or the nearest hostile, else the nearest NPC that is not friendly, never a PC or a friendly NPC (with none, Not on the map), each with its own attacks, and Not on the map; no hints, and the buttons in the attacker's words (Attacker has Advantage | Straight Roll | Attacker has Disadvantage, the attacker's advantage the knave's disadvantage, the card saying so); d20 + armor must beat 10 + the attacker's bonus, the exact complement of its own roll in both editions, edges turned round; its damage on the card with Apply, or Roll its damage for the author and the GM; Knave 1e's natural 1 a critical hit with one more die, its natural 20 Wear its weapon for the GM only, once; under Knave 2e (the user's house ruling) a natural 20 Break its weapon and a low total the free maneuver; a weapon's To hit and Damage count; a forged card offers nothing; off, nothing; the Guide says so.", async () => {
     let s = null;
     let restored = null;
     let keepMode = null;
@@ -8315,6 +8315,39 @@ await withSettings(gm, async () => {
           return out;
         }, s.ids.knave, { label: "Bob's view of Alice's Defend" });
 
+        // V. Where the window starts with no target and no attacker faced yet (user, 2026-12-20): never a player's knave
+        // or a friendly NPC. The goblin, the shade and the person made friendly: Not on the map; the person neutral
+        // again: the person. Then the goblin and the shade hostile again.
+        const dispose = async (changes) => {
+          await writeInPage(gm, async ([sceneId, ch]) => {
+            await game.scenes.get(sceneId)?.updateEmbeddedDocuments("Token", ch.map(([_id, disposition]) => ({ _id, disposition })));
+            return true;
+          }, [s.scene, changes], { label: "the tokens' dispositions set" });
+          await alice.waitForFunction((ch) => ch.every(([id, d]) => canvas.tokens.get(id)?.document.disposition === d), changes, { timeout: T(8000) }).catch(() => {});
+        };
+        const startsOn = (target = null) => writeInPage(alice, async ([id, target]) => {
+          const K = globalThis.knDefend;
+          const a = game.actors.get(id);
+          canvas.tokens.setTargets(target ? [target] : [], { mode: "replace" });
+          if (!a.sheet.rendered) await a.sheet.render({ force: true });
+          await K.until(() => !document.querySelector(".knavery-defend-prompt"), 4000);
+          (await K.until(() => a.sheet.element?.querySelector(".knavery-rail-defend"), 6000))?.click();
+          const dlg = await K.until(() => document.querySelector(".knavery-defend-prompt"), 6000);
+          const out = { value: dlg?.querySelector('select[name="attacker"]')?.value ?? null, manual: dlg?.querySelector(".kn-defend-manual")?.hidden === false };
+          await [...foundry.applications.instances.values()].find((x) => x.element === dlg)?.close();
+          await K.until(() => !document.querySelector(".knavery-defend-prompt"), 4000);
+          canvas.tokens.setTargets([], { mode: "replace" });
+          return out;
+        }, [s.ids.knave, target], { label: "where Alice's Defend window starts" });
+        const DISP = { HOSTILE: -1, NEUTRAL: 0, FRIENDLY: 1 };
+        await dispose([[s.tok.goblin, DISP.FRIENDLY], [s.tok.shade, DISP.FRIENDLY], [s.tok.person, DISP.FRIENDLY]]);
+        r.startNone = await startsOn();
+        // Bob's knave targeted (to heal it, say) is no start either.
+        r.startBob = await startsOn(s.tok.bob);
+        await dispose([[s.tok.person, DISP.NEUTRAL]]);
+        r.startNeutral = await startsOn();
+        await dispose([[s.tok.goblin, DISP.HOSTILE], [s.tok.shade, DISP.HOSTILE]]);
+
         // D and E. Alice's Defend opens the window: what it lists, each attacker's own attacks, then a roll from it.
         r.win = await writeInPage(alice, async ([id, tok]) => {
           const K = globalThis.knDefend;
@@ -8345,6 +8378,9 @@ await withSettings(gm, async () => {
               manualHidden: form.querySelector(".kn-defend-manual")?.hidden ?? null,
             },
             leak: /Probe Defend (Shade|Lurker|Corpse|Mule)/.test(dlg.innerHTML),
+            // The buttons in the attacker's words, in the user's order, their tooltips by the GM's paradigm (2e: ±5).
+            footer: [...dlg.querySelectorAll("footer button")].map((b) => ({ action: b.dataset.action, text: b.textContent.trim(), tip: b.dataset.tooltip ?? "" })),
+            hints: /Turn its modifiers|If the attacker would have/.test(dlg.textContent),
           };
           pick(tok.shade);
           out.shade = { rows: rows(), beat: beat(), other: form.querySelector(".kn-defend-other")?.hidden === false };
@@ -8405,6 +8441,34 @@ await withSettings(gm, async () => {
           await K.until(() => !document.querySelector(".knavery-defend-prompt"), 4000);
           return { chosen, card: m ? await K.sum(m.id) : null, after, last };
         }, [s.ids.knave, s.tok], { label: "the window on Alice's target" });
+
+        // W. The attacker's edges from the window, Knave 2e (±5): Attacker has Advantage takes 5 off the knave's roll, a
+        // natural 15 + 2 − 5 = 12, which does not beat 12; Attacker has Disadvantage adds 5, a natural 5 + 2 + 5 = 12.
+        r.edges = await writeInPage(alice, async ([id, tok, spearId]) => {
+          const K = globalThis.knDefend;
+          const a = game.actors.get(id);
+          const once = async (action, face) => {
+            await K.until(() => !document.querySelector(".knavery-defend-prompt"), 4000);
+            a.sheet.element?.querySelector(".knavery-rail-defend")?.click();
+            const dlg = await K.until(() => document.querySelector(".knavery-defend-prompt"), 6000);
+            const form = dlg?.querySelector("form") ?? dlg;
+            const select = form?.querySelector('select[name="attacker"]');
+            if (select) { select.value = tok.goblin; select.dispatchEvent(new Event("change", { bubbles: true })); }
+            const spear = form?.querySelector(`input[name="defendAttack"][value="${spearId}"]`);
+            if (spear) { spear.checked = true; spear.dispatchEvent(new Event("change", { bubbles: true })); }
+            const before = new Set(game.messages.map((m) => m.id));
+            const real = CONFIG.Dice.randomUniform;
+            CONFIG.Dice.randomUniform = () => (20.5 - face) / 20;
+            let m = null;
+            try {
+              dlg?.querySelector(`footer button[data-action="${action}"]`)?.click();
+              m = await K.until(() => K.newDefend(before), 8000);
+            } finally { CONFIG.Dice.randomUniform = real; }
+            await K.until(() => !document.querySelector(".knavery-defend-prompt"), 4000);
+            return m ? K.sum(m.id) : null;
+          };
+          return { adv: await once("attackerAdvantage", 15), dis: await once("attackerDisadvantage", 5) };
+        }, [s.ids.knave, s.tok, s.ids.spear], { label: "the attacker's edges from the window" });
 
         // E. Knave 2e from the API: a natural 10 + 2 = 12 does not beat 12.
         r.e2hit = await roll(spear(), [10]);
@@ -8666,8 +8730,9 @@ await withSettings(gm, async () => {
           const rolling = under(toc("Rolling and Fighting (players)")["rolling-defending"]);
           const combat = under(toc("Combat, Damage and Morale (GM)")["combat-defend-rolls"]);
           return {
-            rolling: /10 \+ the attacker's bonus/.test(rolling) && /house rule of this system/.test(rolling),
-            combat: /Wear its weapon/.test(combat) && /Break its weapon/.test(combat),
+            rolling: /10 \+ the attacker's bonus/.test(rolling) && /house rule of this system/.test(rolling)
+              && /Attacker has Advantage/.test(rolling) && !/Turn the attacker's edge round/.test(rolling),
+            combat: /Wear its weapon/.test(combat) && /Break its weapon/.test(combat) && /Let the player defend/.test(combat),
             rules: /Players roll to defend/.test(page("Rules: Knave, Knave 2e or a Mix (GM)")?.text.content ?? ""),
           };
         }, SYS, { label: "part 46's Guide" });
@@ -8738,6 +8803,19 @@ await withSettings(gm, async () => {
       && w.start.opts.at(-1)?.value === "manual" && w.start.opts.at(-1)?.text === "Not on the map" && w.leak === false,
       "Alice's Defend opens its window on her knave (AC 13: d20 +2): the tokens she can see, Bob's knave hidden while the box is ticked and the shade's hidden name as Unknown creature, never her own token, the mule, the dead or a token the GM hid, then Not on the map; it starts on the goblin, the nearest hostile, though the neutral person stands nearer",
       JSON.stringify({ title: w.title, you: w.you, start: w.start, leak: w.leak }));
+    ok(live && r.startNone?.value === "manual" && r.startNone.manual === true && r.startBob?.value === "manual" && r.startNeutral?.value === s.tok.person,
+      "with no attacker faced, and the goblin, the shade and the person all friendly, the window starts on Not on the map, never Bob's knave or a friendly NPC, even with Bob's knave her one target; with the person neutral again it starts on the person, the nearest NPC that is not friendly",
+      JSON.stringify({ none: r.startNone, bob: r.startBob, neutral: r.startNeutral }));
+    ok(live && JSON.stringify(w.footer?.map((b) => b.action)) === JSON.stringify(["attackerAdvantage", "normal", "attackerDisadvantage"])
+      && JSON.stringify(w.footer?.map((b) => b.text)) === JSON.stringify(["Attacker has Advantage", "Straight Roll", "Attacker has Disadvantage"])
+      && w.footer?.[0]?.tip === "The attacker has advantage: −5 to your roll" && w.footer?.[2]?.tip === "The attacker has disadvantage: +5 to your roll"
+      && w.hints === false,
+      "the window's buttons read Attacker has Advantage | Straight Roll | Attacker has Disadvantage, in that order, their tooltips saying what each does to the knave's roll (Knave 2e: −5, +5); the two old hints are gone",
+      JSON.stringify({ footer: w.footer, hints: w.hints }));
+    ok(live && /- 5$/.test(r.edges?.adv?.formula ?? "") && r.edges.adv.flags?.total === 12 && r.edges.adv.flags.success === false && r.edges.adv.edge === "Attacker has advantage"
+      && /\+ 5$/.test(r.edges?.dis?.formula ?? "") && r.edges.dis.flags?.total === 12 && r.edges.dis.edge === "Attacker has disadvantage",
+      "from the window, Attacker has Advantage takes 5 off the knave's roll (15 + 2 − 5 = 12, the attack hits) and its card says Attacker has advantage; Attacker has Disadvantage adds 5 and says so",
+      JSON.stringify(r.edges ?? null));
     const sp = row(w.start?.rows, "Probe Defend Spear");
     const sl = row(w.start?.rows, "Probe Defend Sling");
     ok(live && w.start?.rows?.length === 3 && /Melee STR \+2/.test(sp?.text ?? "") && /\bd6\b/.test(sp?.text ?? "")
@@ -8791,8 +8869,9 @@ await withSettings(gm, async () => {
       "Knave 1e: d20 + 3, the armor bonus (AC 13 − 10): a natural 10 makes 13 and beats 12; a natural 9 does not", JSON.stringify({ f10: r.f10, f9: r.f9 }));
     ok(live && r.dis1e?.formula === "2d20kl + 3" && r.dis1e.flags?.natural === 1 && r.dis1e.flags.crit === true && r.dis1e.damage === "2d6"
       && r.adv1e?.formula === "2d20kh + 3" && r.adv1e.flags?.natural === 15
-      && /- 5$/.test(r.dis2e?.formula ?? "") && r.dis2e.edge !== "" && r.dis2e.flags?.total === 9,
-      "edges: Knave 1e's disadvantage rolls 2d20kl + 3 and reads the kept die (15 and 1: a natural 1, a critical hit with 2d6), its advantage the higher (1 and 15: 15); Knave 2e's disadvantage takes 5 off",
+      && /- 5$/.test(r.dis2e?.formula ?? "") && r.dis2e.edge === "Attacker has advantage" && r.dis2e.flags?.total === 9
+      && r.adv1e.edge === "Attacker has disadvantage",
+      "edges: Knave 1e's disadvantage rolls 2d20kl + 3 and reads the kept die (15 and 1: a natural 1, a critical hit with 2d6), its advantage the higher (1 and 15: 15); Knave 2e's disadvantage takes 5 off; the cards name the attacker's edge, advantage for the knave's disadvantage",
       JSON.stringify({ dis1e: r.dis1e, adv1e: r.adv1e, dis2e: r.dis2e }));
     ok(live && r.crit?.crit && r.crit.flags?.crit === true && r.crit.damage === "2d6" && r.crit.wearArmor === s.uuids.knave
       && r.critBare?.rollBtn && r.critPress?.formula === "2d6",
@@ -8816,7 +8895,7 @@ await withSettings(gm, async () => {
       "the defend roll is the exact complement of the attacker's own in both editions: for every face, AC 9-18, bonus 0-10 and modifier −5/0/+5 it misses exactly when the attack would, and the free maneuver comes exactly when the attack would total 21",
       JSON.stringify(r.pure ?? null));
     ok(live && r.guide?.rolling && r.guide.combat && r.guide.rules,
-      "the Guide has Defending on Rolling and Fighting and Defend rolls on Combat (GM), and the Rules page lists the switch", JSON.stringify(r.guide ?? null));
+      "the Guide has Defending on Rolling and Fighting (the attacker's edge buttons, no turning it round) and Defend rolls on Combat (GM) with Let the player defend, and the Rules page lists the switch", JSON.stringify(r.guide ?? null));
     ok(live && restored === true, "the settings, Alice's chat mode and the scene that was active are put back; every actor, scene and chat card the part made is deleted",
       JSON.stringify({ restored }));
   });

@@ -13,7 +13,7 @@ import {
   ADVANTAGE_BONUS, CHECK_BASE, DEFAULT_DIFFICULTY, FLAG_SCOPE, HAZARD_DICE, ITEM_KINDS, MANEUVER_THRESHOLD,
   SAVE_CATEGORIES, SETTINGS_NS, SYS_PATH,
 } from "./config.js";
-import { rule, spellRule, usesQuality, usesWounds } from "./rules.js";
+import { defendRolls, rule, spellRule, usesQuality, usesWounds } from "./rules.js";
 import { qualityOf, wearItem } from "./quality.js";
 import { blessingOn, hasBlessing } from "./relics.js";
 import { cleanDescription } from "./clean-html.js";
@@ -49,11 +49,13 @@ const advantageMode = () => rule("advantage-mode");
  * @param {boolean} [o.difficulty] show the difficulty field (checks)
  * @param {number} [o.defaultDifficulty]
  * @param {object} [o.modePick]    one "Melee or ranged" weapon's choice: {mode, melee, ranged} (rollAttack)
- * @returns {Promise<null|{edge:string, modifier:number, difficulty:number, rollDamage:boolean, power:boolean, mode:string|null}>}
+ * @param {boolean} [o.defendFrom] the GM's NPC attack while players roll to defend: offer "Let the player defend"
+ * @returns {Promise<null|{edge:string, modifier:number, difficulty:number, rollDamage:boolean, power:boolean, mode:string|null, letDefend:boolean}>}
  */
 export const promptEdge = async ({
   title, reason = "", attack = false, melee = false, difficulty = false,
   defaultDifficulty = DEFAULT_DIFFICULTY, lockDifficulty = false, weapons = null, actor = null, lockEdge = null, modePick = null,
+  defendFrom = false,
 } = {}) => {
   const mode = advantageMode();
   // The Attack window's Target list: the tokens this user can see on the viewed scene.
@@ -62,6 +64,17 @@ export const promptEdge = async ({
   const preset = current.length === 1 ? targetList?.find((t) => t.id === current[0].id) : null;
   if (preset) preset.selected = true;
   const hidePcsBox = !!targetList && actor?.type === "character" && targetList.some((t) => t.pc);
+  // The GM's NPC attack while players roll to defend (defend.js): the players who may defend for each Target choice
+  // ("current" for the user's own targets), so the box shows only while one of theirs is chosen.
+  const defendNames = {};
+  if (defendFrom && targetList) {
+    for (const t of targetList) {
+      const names = listOf(defendingPlayers(canvas.tokens?.get(t.id)?.document.actor).map((u) => u.name));
+      if (names) defendNames[t.id] = names;
+    }
+    const names = [...new Set(current.flatMap((t) => defendingPlayers(t.document.actor).map((u) => u.name)))];
+    if (current.length > 1 && names.length) defendNames.current = listOf(names);
+  }
   const content = await foundry.applications.handlebars.renderTemplate(`${SYS_PATH}/templates/dialog/roll-prompt.html`, {
     idp: foundry.utils.randomID(), // ids unique to this window
     reason,
@@ -85,10 +98,12 @@ export const promptEdge = async ({
     hidePcsBox,
     // A player character already targeted on purpose stays in the list.
     hidePcs: hidePcsBox && !preset?.pc,
+    defendBox: Object.keys(defendNames).length > 0,
   });
   const read = (edge) => (_event, button) => {
     const f = button.form.elements;
     return {
+      letDefend: !!f.letDefend?.checked && !!button.form.querySelector(".kn-let-defend:not([hidden])"),
       edge,
       modifier: Number(f.modifier?.value) || 0,
       difficulty: difficulty ? Math.max(0, Number(f.difficulty?.value) || 0) : defaultDifficulty,
@@ -111,6 +126,19 @@ export const promptEdge = async ({
       edgeTips(dialog.element, mode);
       // "Hide other player characters" takes them out of the Target list; a hidden choice falls back to No target.
       bindHidePcs(form.querySelector('select[name="target"]'), form.querySelector('input[name="hidePcs"]'), "");
+      // "Let the player defend" shows while the Target is a knave whose player is online, naming them.
+      const letBox = form.querySelector(".kn-let-defend");
+      const targetSelect = form.querySelector('select[name="target"]');
+      if (letBox && targetSelect) {
+        const syncDefend = () => {
+          const names = defendNames[targetSelect.value];
+          letBox.hidden = !names;
+          const hint = letBox.querySelector(".kn-let-defend-hint");
+          if (names && hint) hint.textContent = F("KNAVERY.DefendRoll.LetDefendHint", { names });
+        };
+        targetSelect.addEventListener("change", syncDefend);
+        syncDefend();
+      }
       // The Attack window: Power attack shows only while a melee attack is chosen; a "Melee or ranged" weapon's pair
       // shows while it is chosen, starting on the way last used with it.
       const modeBox = form.querySelector(".kn-attack-mode");
@@ -353,6 +381,10 @@ export const visibleTargets = (actor, keep = null) => {
   });
 };
 
+/** A character's players online, who may roll to defend in place of its attacker (defend.js); none for anything else. */
+const defendingPlayers = (actor) => (actor?.type === "character"
+  ? game.users.filter((u) => !u.isGM && u.active && actor.testUserPermission(u, "OWNER")) : []);
+
 /**
  * The Target chosen in the Attack window. `null` (no list was shown) or
  * "current" keeps the user's own targets; a token is targeted on the canvas
@@ -377,12 +409,49 @@ export const rollAttack = async (actor, weapon, { reason = "" } = {}) => {
   const melee = weapon.system.attackType !== "ranged";
   // A "Melee or ranged" weapon asks which way, starting on the way last used with it (user, 2026-12-13).
   const both = weapon.system.attackType === "both" ? attackRow(actor, weapon).both : null;
+  // The GM attacking with an NPC while players roll to defend: a knave's players may roll it instead (user, 2026-12-20).
+  const defendFrom = game.user.isGM && actor.type === "npc" && !isTransport(actor) && defendRolls();
   const choice = await promptEdge({
     title: F("KNAVERY.Roll.AttackTitle", { weapon: weapon.name }), reason, attack: true, melee: melee && canPowerAttack(actor), actor,
     modePick: both ? { mode: lastMode.get(weapon.uuid) ?? "melee", melee: both.melee, ranged: both.ranged } : null,
+    defendFrom,
   });
   if (!choice) return null;
+  if (defendFrom && choice.letDefend) return letThemDefend(actor, weapon, choice, { reason });
   return attackWith(actor, weapon, choice, { reason });
+};
+
+/**
+ * An NPC's attack the GM leaves to its targets' players (user, 2026-12-20: "the point is to make the players feel like
+ * they are defending themselves"). Each knave with a player online gets a locked Defend window (gm-dashboard.js
+ * requestDefend): this NPC's token, the weapon and its way, the button pressed as the attacker's edge (Roll with
+ * Advantage is the knave's disadvantage) and the modifier turned round, with the window's Roll damage and ideal ticks.
+ * Any other target is attacked as usual; with none, no attack card is posted.
+ */
+const letThemDefend = async (actor, weapon, choice, { reason = "" } = {}) => {
+  const targets = chosenTargets(choice.targetId);
+  const defenders = new Map();
+  const others = [];
+  for (const t of targets) {
+    const knave = fromUuidSync(t.uuid, { strict: false })?.actor;
+    if (defendingPlayers(knave).length) defenders.set(knave.id, game.actors.get(knave.id) ?? knave);
+    else others.push(t);
+  }
+  if (!defenders.size) return attackWith(actor, weapon, choice, { reason, targets });
+  // Switched off while the window was open: the attack goes as usual.
+  if (!defendRolls()) return attackWith(actor, weapon, choice, { reason, targets });
+  const way = attackModeOf(weapon, choice.mode);
+  if (weapon.system.attackType === "both" && weapon.uuid) lastMode.set(weapon.uuid, way);
+  // Loaded here: defend.js and gm-dashboard.js import this module.
+  const [{ defendSpec, flipEdge }, { requestDefend }] = await Promise.all([import("./defend.js"), import("./gm-dashboard.js")]);
+  // The attacking token: the actor's own (an unlinked token's sheet), else the one the GM has selected, else its first.
+  const token = actor.token?.object ?? canvas.tokens?.controlled.find((t) => t.actor === actor) ?? actor.getActiveTokens()[0] ?? null;
+  await requestDefend([...defenders.values()], {
+    ...defendSpec(actor, { token, weapon, mode: way }), attackerName: token?.document.name ?? actor.name,
+    edge: flipEdge(choice.edge), modifier: -(Number(choice.modifier) || 0), rollDamage: !!choice.rollDamage, ideal: !!choice.ideal,
+    reason, lock: true,
+  });
+  return others.length ? attackWith(actor, weapon, choice, { reason, targets: others }) : { requested: defenders.size };
 };
 
 /** The way an attack with `weapon` goes: the player's choice for a "Melee or ranged" weapon (melee unless "ranged"), else
@@ -473,8 +542,11 @@ export const openAttack = async (actor, { reason = "" } = {}) => {
 /** A character's power attack is Knave 2e's; Knave 1e has none (p4). */
 const canPowerAttack = (actor) => actor.type === "character" && !usesQuality();
 
-/** Roll an attack whose edge and options are chosen: the card, damage, targets and breakage. */
-const attackWith = async (actor, weapon, choice, { reason = "" } = {}) => {
+/**
+ * Roll an attack whose edge and options are chosen: the card, damage, targets and breakage. `targets` (target infos)
+ * replaces the window's Target choice: the knaves left after some roll to defend (letThemDefend).
+ */
+const attackWith = async (actor, weapon, choice, { reason = "", targets: given = null } = {}) => {
   // A "Melee or ranged" weapon goes the way the player chose (user, 2026-12-13); the card's title names it.
   const both = weapon.system.attackType === "both";
   const way = attackModeOf(weapon, choice.mode);
@@ -491,7 +563,7 @@ const attackWith = async (actor, weapon, choice, { reason = "" } = {}) => {
   const natural = naturalOf(roll);
   // Knave 1e (p4) hits only above the armor defense; Knave 2e (p7) on equalling the AC.
   const quality = usesQuality();
-  const targets = chosenTargets(choice.targetId).map((t) => ({
+  const targets = (given ?? chosenTargets(choice.targetId)).map((t) => ({
     ...t, hit: t.ac === null ? null : (quality ? roll.total > t.ac : roll.total >= t.ac),
   }));
   const anyHit = targets.length ? targets.some((t) => t.hit) : true;

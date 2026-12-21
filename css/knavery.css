@@ -4171,6 +4171,8 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-roll-prompt footer.form-footer { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 /* "Roll with Disadvantage" may need two lines at large text sizes. */
 .knavery-roll-prompt footer.form-footer button { min-width: 0; padding: 4px 6px; white-space: normal; line-height: 1.2; height: auto; min-height: 2.6em; }
+/* A GM's request that sets the edge leaves one button: the whole row. */
+.knavery-roll-prompt footer.form-footer button:only-child { grid-column: 1 / -1; }
 /* Core gives a form label one input's height per line, so a wrapped label gaped. Normal line height,
    and a checkbox sits right beside its label. */
 .knavery-roll-prompt .form-group { align-items: center; }
@@ -5374,7 +5376,16 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
     margin: 4px 0 6px; padding: 2px 8px; font-weight: bold; font-size: 15px;
     border-left: 3px solid var(--kn-defend); background: var(--kn-wash);
 }
-.knavery-defend-prompt .kn-defend-edge-hint { margin: 4px 0 0; }
+/* A request from an Attack window (user, 2026-12-20): the attacker, its attack and way are the GM's; the player rolls. */
+.knavery-defend-prompt .kn-defend-locked select:disabled { opacity: 1; color: var(--kn-ink); }
+.knavery-defend-prompt .kn-defend-locked .kn-attack-weapon,
+.knavery-defend-prompt .kn-defend-locked .kn-attack-way { cursor: default; }
+/* An NPC's Attack window, the GM's: "Let the player defend", in Defend's steel blue. */
+.knavery-roll-prompt .kn-let-defend {
+    flex-wrap: wrap; column-gap: 8px; margin: 4px 0 6px; padding: 4px 8px;
+    border-left: 3px solid var(--kn-defend); background: var(--kn-wash);
+}
+.knavery-roll-prompt .kn-let-defend > p.hint { flex: 0 0 100%; margin: 0; }
 /* The Defend card's buttons sit on their own line at their own size, not as core's full-width chat buttons
    (the attack card's Wear armor is styled inside its target list only). */
 .knavery-roll-card.kind-defend .kn-defend-wear,

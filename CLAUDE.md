@@ -126,8 +126,20 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     `edge` skips the window): `templates/dialog/defend-prompt.html`, the attacker (`visibleTargets` with a filter, or
     Not on the map) and its attacks (`attacksOf`), the live "Beat" line; the card is `roll-card.html` kind `defend`
     (flag `defend`), its Roll its damage and weapon buttons bound by `bindDefendCard`. `defendBonus`, `defendOutcome`
-    (beat, success, the attacker's mirrored total, maneuver). It shares `rolls.js` `edgeButtons`, `edgeTips` and
-    `bindHidePcs` (a fallback for a hidden choice) with the Attack window.
+    (beat, success, the attacker's mirrored total, maneuver). Its buttons are its own (`defendButtons`, `defendTips`:
+    Attacker has Advantage | Straight Roll | Attacker has Disadvantage, actions `attackerAdvantage`, `normal`,
+    `attackerDisadvantage`), keyed by the defender's own edge (`flipEdge`), the card's edge in the attacker's words
+    (`attackerEdgeLabel`); it shares `rolls.js` `bindHidePcs` (a fallback for a hidden choice) with the Attack window.
+    A GM's request (2026-12-20): `gm-dashboard.js` `requestDefend(actors, spec)` (one Requests log entry, socket
+    action `requestRoll` kind `defend` to each knave's active players, a public card naming the attacker by
+    `requestName`); `spec` is `defendSpec(attacker, {token, weapon, mode})` (token and scene ids, attack, way, and a
+    `fallback` name, attack, bonus and damage for a canvas without the token) plus the defender's edge and modifier,
+    rollDamage, ideal, reason and `lock`. The player's side (`registerRequestSocket`) opens `openDefend(actor,
+    {request})` (`cleanRequest`; `requestToken`: the token only on the request's scene; locked, the select, rows and way
+    are disabled); the card's flag carries `requestId`, which `noteResult` reads. Sent from the Requests page (Defend
+    roll, value `defend:roll`; `defendAttackers`, refilled on focus; the attacker changeable) and from an NPC's Attack
+    window (`rolls.js` `promptEdge` `defendFrom`, the box `.kn-let-defend` / `letDefend`, `letThemDefend`; `attackWith`
+    takes the targets left).
   - `item-offer.js`, `marketplace.js`, `character-generator.js`, `level-up.js`. `createCharacter` stamps
     `flags.base-knavery.builtFor` ("1e"/"2e", `buildEdition`: the world's edition, else in a mixed world careers →
     2e); the character sheet's footer shows "1e sheet"/"2e sheet" from it (`sheetEdition`), nothing when unflagged.
@@ -721,10 +733,31 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   (Break its weapon while `weapon-breaks-on-1` is on) and a total low enough that its own roll would reach 21 gives it the
   free maneuver. Knave 2e p7 gives only the reversal: never write as if the book covered naturals. Knave 1e follows p5
   (the defender's 1 is the attacker's critical hit, its 20 wears the weapon). The design's recommended answers, taken:
-  the player rolls the damage on the card (or Roll its damage later), the GM may press too; the usual edge buttons with
-  a reminder to turn the attacker's edge round; players see the attacker's numbers; wear and breakage wait for the
-  weapon owner's click; characters only; Not on the map for an attacker with no token; the rail only; no Requests-page
-  ask; targets left alone; a monster's stat-block bonus goes in its weapon's To hit.
+  the player rolls the damage on the card (or Roll its damage later), the GM may press too; players see the attacker's
+  numbers; wear and breakage wait for the weapon owner's click; characters only; Not on the map for an attacker with no
+  token; targets left alone; a monster's stat-block bonus goes in its weapon's To hit.
+  - The window made plainer and sent by the GM (user, 2026-12-20, "This window is very confusing"): the Attacker never
+    starts on another PC, and with no NPC present on Not on the map; a friendly NPC (a hireling, a companion) is never
+    the default either (user's answer). The two hints ("Turn its modifiers round", "If the attacker would have
+    advantage") are gone. The buttons read "Attacker has Advantage" and "Attacker has Disadvantage" and behave so (the
+    attacker's advantage is the knave's disadvantage), in the order Attacker has Advantage | Straight Roll | Attacker
+    has Disadvantage (user's answer). The GM pops the window up for a player from the dashboard, setting the edge (or
+    leaving it to the player); there the GM picks the attacker and the player may change it (user's answer). The GM
+    also sends it from an NPC's Attack window while the switch is on, "The point is to make the players feel like they
+    are defending themselves".
+  - The design's details, not the user's: the Attack window's box "Let the player defend" is the GM's, ticked by
+    default, shown only while the Target is a character with a non-GM owner online (the hint names them); a button
+    pressed with it ticked posts no attack card for those knaves, sends a locked request (this NPC's token, the weapon
+    and way, the button as the attacker's edge, the modifier turned round, the Roll damage and ideal ticks) and rolls
+    any other target as usual; a knave with no player online is attacked as usual. A request's window shows its reason
+    and "The GM set this roll: Attacker has advantage" with one button, the whole row wide; off the request's scene the
+    attacker falls back to Not on the map with the GM's numbers (a token the GM hid reads "Unknown creature"). The
+    Requests page warns and sends nothing while the switch is off. The log reads the attack misses or hits. No step of the
+    start (the user's one target, the attacker last faced, the nearest hostile, a foe in combat, the nearest NPC) is a
+    player's character or a Friendly token; the Requests page lists Friendly NPCs last and never preselects one. A
+    locked window also fixes the GM's modifier and the ideal weapon (the player only rolls); an attacker gone by the
+    time the player rolls falls back to the request's numbers (its damage carries the weapon's Damage); a hidden token
+    reads "Unknown creature" on the card too (`resolveChoice` uses `requestName`).
   - The design's and critique's details, not the user's rulings: the bonus is the attacker's `abilityBonus` for the
     attack's ability plus a weapon's To hit (as `attackRow`), the defender's d20 + AC − 11 (2e) or AC − 10 (1e), so the
     odds are exactly the attacker's own roll's (`defendOutcome`, probe part 46 checks every case); the list is
