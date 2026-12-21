@@ -1,7 +1,9 @@
 {{!-- The inventory, slot by slot. Wounds fill slots from the bottom up, so a
       row in a wounded slot is marked unusable (user ruling 2026-11-14); a wounded
-      slot nothing fills gets a numbered Wound row of its own, and a wound on an item
-      or coins adds no row (user, 2026-12-21). An opened
+      slot nothing fills gets a numbered Wound row of its own, washed red as the others,
+      and a wound on an item or coins adds no row (user, 2026-12-21). While the knave
+      has a wound, every row has a column right of its number, a broken heart on each
+      wounded slot (user, 2026-12-21, "Own column"). An opened
       row's description offers Post to chat to the item's owner and the GM. A
       character's relic with its Blessing written gets the blessing switch and,
       once on, the Blessed tag (relics.js; user ruling 2026-12-12); on an NPC's
@@ -28,7 +30,9 @@
       {{!-- Shared slots (Knave 2e p6; user, 2026-12-13): the number joins the slot above or leaves a shared one. --}}
       {{#if item.slotAction}}<a class="knavery-slot-index kn-slot-link" data-action="itemShareSlot" data-share="{{item.slotAction}}" data-tooltip-text="{{item.slotTip}}">{{item.slotLabel}}</a>
       {{else}}<span class="knavery-slot-index" data-tooltip="KNAVERY.SlotIndexTip">{{item.slotLabel}}</span>{{/if}}
+      {{#if @root.woundColumn}}<span class="kn-wound-mark">{{#if item.wounded}}<i class="fas fa-heart-crack" data-tooltip="KNAVERY.UnusableTip"></i>{{/if}}</span>{{/if}}
       {{#if item.badge}}<span class="knavery-item-badge {{item.badge.cls}}" data-tooltip-text="{{item.badge.tip}}"><i class="fa-solid {{item.badge.icon}}" inert></i></span>{{else}}<span class="knavery-item-badge empty"></span>{{/if}}
+      <span class="kn-name-line">
       <a class="knavery-item-title" data-action="itemDescription">
         {{#if item.system.equipped}}<strong>{{item.name}}</strong>{{else}}{{item.name}}{{/if}}
       </a>
@@ -39,6 +43,7 @@
       {{#if item.lit}}<span class="knavery-item-tag lit-tag"><i class="fas fa-fire"></i> {{localize "KNAVERY.Lit"}}</span>{{/if}}
       {{#if item.blessed}}<span class="knavery-item-tag blessed-tag" data-tooltip-text="{{item.blessingText}}"><i class="fas fa-ankh"></i> {{localize "KNAVERY.Blessing.Blessed"}}</span>{{/if}}
       {{#if item.treasure}}<span class="knavery-item-tag treasure-tag" data-tooltip="KNAVERY.TreasureTip"><i class="fas fa-gem"></i> {{localize "KNAVERY.Treasure"}}</span>{{/if}}
+      </span>
     </div>
     <div class="knavery-item-controls">
       {{#if (and @root.editable item.system.hasPlusMinus)}}
@@ -97,20 +102,24 @@
   <div class="knavery-items-list-row-header">
     <div class="knavery-item-name-and-tags">
       <span class="knavery-slot-index">{{this.n}}</span>
+      {{#if @root.woundColumn}}<span class="kn-wound-mark">{{#if this.wounded}}<i class="fas fa-heart-crack" data-tooltip="KNAVERY.UnusableTip"></i>{{/if}}</span>{{/if}}
       <i class="fas fa-coins gold-slot-icon"></i>
+      <span class="kn-name-line">
       <span class="knavery-item-title">{{localize "KNAVERY.CoinSlot"}}</span>
       {{#if this.wounded}}<span class="knavery-item-tag wounded-tag" data-tooltip="KNAVERY.UnusableTip">{{localize "KNAVERY.Unusable"}}</span>{{/if}}
+      </span>
     </div>
   </div>
 </div>
 {{/each}}
 {{#each woundRows}}
-<div class="knavery-items-list-row wound-slot-row" data-slot="{{this.n}}">
+<div class="knavery-items-list-row wound-slot-row wounded-row" data-slot="{{this.n}}">
   <div class="knavery-items-list-row-header">
     <div class="knavery-item-name-and-tags">
       <span class="knavery-slot-index">{{this.n}}</span>
-      <i class="fas fa-heart-crack wound-slot-icon"></i>
-      <span class="knavery-item-title">{{localize "KNAVERY.WoundSlot"}}</span>
+      <span class="kn-wound-mark"><i class="fas fa-heart-crack wound-slot-icon"></i></span>
+      <span class="knavery-item-badge empty"></span>
+      <span class="kn-name-line"><span class="knavery-item-title">{{localize "KNAVERY.WoundSlot"}}</span></span>
     </div>
   </div>
 </div>

@@ -24,7 +24,7 @@ export const registerChangeLogTab = () => {
   Hooks.on("preUpdateItem", (_doc, _changes, options) => mark(options));
   Hooks.on("preDeleteItem", (_doc, options) => mark(options));
 };
-const fromThisTab = (options, userId) => userId === game.user.id && (options.knaveryTab ?? TAB_ID) === TAB_ID;
+export const fromThisTab = (options, userId) => userId === game.user.id && (options.knaveryTab ?? TAB_ID) === TAB_ID;
 
 /** Tracked scalar fields: source path -> label thunk. */
 export const AUDIT_LABELS = {

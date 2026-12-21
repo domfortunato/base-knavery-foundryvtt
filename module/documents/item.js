@@ -1,13 +1,16 @@
 /**
  * The Item document: default art per type, a few derived display flags, where an arriving row goes, and a relic's
  * blessing switched off when it arrives or loses its Blessing (relics.js); gear landing on an animal or vehicle arrives
- * unequipped (transport.js); a light arriving on an actor arrives unlit (token-light.js).
+ * unequipped (transport.js); a light arriving on an actor arrives unlit (token-light.js), and one that breaks while lit
+ * goes out (lights.js).
  */
 import { FLAG_SCOPE, SYS_PATH } from "../config.js";
 import { DROPPED_FLAG, isPile } from "../dropped.js";
 import { rangedAbility } from "../rules.js";
 import { hackBundle, INVENTORY_TYPES } from "./actor.js";
 import { stripLockedItemChanges } from "../edit-gates.js";
+import { clearEmptyBroken, goOutWhenBroken } from "../lights.js";
+import { fromThisTab } from "../change-log.js";
 
 /**
  * Where an arriving item goes on a character's list (user, 2026-11-14, on every
@@ -110,7 +113,8 @@ export class KnaveryItem extends Item {
 
   /**
    * A blessing whose Blessing line is cleared, or whose item stops being a relic, is switched off in the same write
-   * (relics.js counts only written ones), so writing it again later never brings it back on past CHA.
+   * (relics.js counts only written ones), so writing it again later never brings it back on past CHA. A light that
+   * breaks while lit goes out in the same write.
    */
   async _preUpdate(changed, options, user) {
     if ((await super._preUpdate(changed, options, user)) === false) return false;
@@ -123,7 +127,15 @@ export class KnaveryItem extends Item {
       const text = foundry.utils.getProperty(changed, "system.blessing") ?? src.blessing;
       if (kind !== "relic" || !String(text ?? "").trim()) foundry.utils.setProperty(changed, "system.blessingActive", false);
     }
+    // A light that breaks while lit goes out in the same write (lights.js; user, 2026-12-21).
+    goOutWhenBroken(this, changed);
     return true;
+  }
+
+  /** A torch or candle that went out by breaking with none left: its empty row goes, from the tab that broke it. */
+  _onUpdate(changed, options, userId) {
+    super._onUpdate(changed, options, userId);
+    if (fromThisTab(options, userId)) clearEmptyBroken(this, changed);
   }
 
   prepareDerivedData() {

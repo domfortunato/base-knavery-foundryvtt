@@ -791,13 +791,23 @@ await withSettings(gm, async () => {
       // Wounds: empty slots first, then the coin slot, then the lowest item, marked Unusable.
       await pc.deleteEmbeddedDocuments("Item", pc.items.filter((i) => i.type !== "career").map((i) => i.id));
       await pc.update({ "system.abilities.CON.value": 1, "system.coins": 500, "system.wounds": 0 }, { knCreation: true });
-      await pc.createEmbeddedDocuments("Item", Array.from({ length: 9 }, (_, i) => ({ name: `Probe Rock ${i + 1}`, type: "item", sort: (i + 1) * 1000, system: { slots: 1, quantity: 1 } })));
+      // Rock 9 is a magic item, so a wounded row with a badge is measured too (a weapon would sort to the top).
+      await pc.createEmbeddedDocuments("Item", Array.from({ length: 9 }, (_, i) => ({ name: `Probe Rock ${i + 1}`, type: "item", sort: (i + 1) * 1000, system: { slots: 1, quantity: 1, ...(i === 8 ? { kind: "magic" } : {}) } })));
       const marks = async (wounds) => {
         await pc.update({ "system.wounds": wounds });
         await wait(600);
+        el().querySelector('nav.knavery-tab-rail button[data-tab="inventory"]').click();
+        await wait(400);
         const inv = el().querySelector(".knavery-page-inventory");
+        const all = [...inv.querySelectorAll(".knavery-items-list-row")];
         return {
-          items: [...inv.querySelectorAll(".knavery-items-list-row.wounded-row:not(.gold-slot-row) .knavery-item-title")].map((e) => e.textContent.trim()),
+          items: [...inv.querySelectorAll(".knavery-items-list-row.wounded-row:not(.gold-slot-row):not(.wound-slot-row) .knavery-item-title")].map((e) => e.textContent.trim()),
+          // The broken heart's column (user, 2026-12-21, "Own column"): on every row while wounded, a heart on each
+          // wounded slot, the Wound rows washed as the others, and every name at one left edge.
+          hearts: all.filter((e) => e.querySelector(".kn-wound-mark .fa-heart-crack")).map((e) => e.querySelector(".knavery-slot-index")?.textContent.trim()).join(),
+          column: `${all.filter((e) => e.querySelector(".kn-wound-mark")).length}/${all.length}`,
+          washed: [...inv.querySelectorAll(".wound-slot-row")].every((e) => e.classList.contains("wounded-row")),
+          lefts: [...new Set(all.map((e) => Math.round(e.querySelector(".knavery-item-title")?.getBoundingClientRect().left ?? -1)))],
           coin: inv.querySelectorAll(".gold-slot-row.wounded-row").length,
           tag: inv.querySelector(".wounded-tag")?.textContent.trim() ?? "",
           // A Wound row only for an empty wounded slot, numbered (user, 2026-12-21); the coin row numbered too.
@@ -806,9 +816,26 @@ await withSettings(gm, async () => {
         };
       };
       out.slotsMax = pc.system.slotsMax;
+      out.noWound = await marks(0);
       out.oneWound = await marks(1);
       out.twoWounds = await marks(2);
       out.threeWounds = await marks(3);
+      // A row whose tags wrap keeps them under its name, never under the slot number (the narrow sheet).
+      {
+        const rock9 = pc.items.find((i) => i.name === "Probe Rock 9");
+        await rock9.update({ name: "Probe Rock 9 with a name long enough to wrap its tags", "system.broken": true });
+        await wait(600);
+        const row = el().querySelector(`.knavery-page-inventory [data-item-id="${rock9.id}"]`);
+        const title = row?.querySelector(".knavery-item-title")?.getBoundingClientRect();
+        const tags = [...(row?.querySelectorAll(".knavery-item-tag") ?? [])].map((t) => t.getBoundingClientRect());
+        out.wrap = {
+          title: title ? Math.round(title.left) : null,
+          tagLeft: tags.length ? Math.round(Math.min(...tags.map((t) => t.left))) : null,
+          tagRight: tags.length ? Math.round(Math.max(...tags.map((t) => t.right))) : null,
+          rowRight: row ? Math.round(row.getBoundingClientRect().right) : null,
+          wrapped: !!title && tags.some((t) => t.top >= title.bottom - 2),
+        };
+      }
       await pc.deleteEmbeddedDocuments("Item", pc.items.filter((i) => i.name.startsWith("Probe Rock")).map((i) => i.id));
       await pc.update({ "system.coins": 0, "system.abilities.CON.value": 0 }, { knCreation: true });
       await pc.update({ "system.wounds": 0, "system.hp.value": 3 });
@@ -826,6 +853,15 @@ await withSettings(gm, async () => {
     ok(r.slotsMax === 11 && r.oneWound.items.length === 0 && r.oneWound.coin === 0, "a wound goes into an empty slot first", JSON.stringify(r.oneWound));
     ok(r.twoWounds.items.length === 0 && r.twoWounds.coin === 1, "the next wound reaches the coin slot before any item", JSON.stringify(r.twoWounds));
     ok(r.threeWounds.items.join() === "Probe Rock 9" && r.threeWounds.tag === "Unusable", "then the lowest item, marked Unusable", JSON.stringify(r.threeWounds));
+    const oneLeft = (m) => m?.lefts?.length === 1 && m.lefts[0] > 0;
+    ok(r.noWound?.column === "0/10" && oneLeft(r.noWound)
+      && r.oneWound.hearts === "11" && r.oneWound.column === "11/11" && r.oneWound.washed && oneLeft(r.oneWound)
+      && r.twoWounds.hearts === "10,11" && r.twoWounds.column === "11/11" && oneLeft(r.twoWounds)
+      && r.threeWounds.hearts === "9,10,11" && r.threeWounds.column === "11/11" && r.threeWounds.washed && oneLeft(r.threeWounds),
+      "while wounded every row has the heart column, a broken heart on each wounded slot (the item, the coins, the Wound row), the Wound row washed red as the others, every name at one left edge; unwounded, no column",
+      JSON.stringify({ none: r.noWound, one: r.oneWound, two: r.twoWounds, three: r.threeWounds }));
+    ok(r.wrap?.wrapped && r.wrap.tagLeft >= r.wrap.title - 1 && r.wrap.tagRight <= r.wrap.rowRight + 1,
+      "a row whose tags wrap keeps them under its name, inside the row, never under the slot number", JSON.stringify(r.wrap));
     ok(r.oneWound.rows === "11:11" && r.twoWounds.rows === "11:11" && r.threeWounds.rows === "11:11" && r.threeWounds.coinSlot === "10",
       "a wound gets a row of its own, numbered, only in the empty slot it fills (11); on the coins (10) or an item (9) it adds no row, the coin row numbered too",
       JSON.stringify({ one: r.oneWound, two: r.twoWounds, three: r.threeWounds }));
@@ -1454,7 +1490,7 @@ await withSettings(gm, async () => {
   });
 
   /* ------------------------------------------------------------------ */
-  await section("22. Time: dungeon turns and travel watches; hazard cards apply fatigue, burn and depletion on a click; lit lights, and lighting uses one up (a torch or candle off its stack, a lantern's oil, filled from a flask; user, 2026-12-21).", async () => {
+  await section("22. Time: dungeon turns and travel watches; hazard cards apply fatigue, burn and depletion on a click; lit lights, and lighting uses one up (a torch or candle off its stack, a lantern's oil, filled from a flask; a light that breaks goes out; user, 2026-12-21).", async () => {
     // The Time tab ends a turn: the clock counts it, the world clock moves 10 minutes, the die rolls.
     const t = await writeInPage(gm, async () => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
@@ -1668,6 +1704,34 @@ await withSettings(gm, async () => {
         await H.applyBurn();
         await wait(500);
         out.burn = { singleGone: !pc.items.has(single.id), three: state(three) };
+        // A light that breaks while lit goes out (user, 2026-12-21). A lit stack, broken in a batch as Hard-mode wounds
+        // breaks it: out, its count kept; it will not light, and its row has no flame. A lit torch at ×0, broken: its row
+        // goes. A lit lantern, broken: out, kept.
+        const [brk] = await pc.createEmbeddedDocuments("Item", [{ name: "Torch", type: "item", system: { quantity: 3 } }]);
+        await K.lightItem(brk);
+        const brkLit = state(brk);
+        await pc.updateEmbeddedDocuments("Item", [{ _id: brk.id, "system.broken": true }]);
+        out.broken = { before: brkLit, after: { ...state(brk), broken: brk.system.broken } };
+        said.length = 0;
+        out.broken.relight = await K.lightItem(brk);
+        out.broken.said = [...said];
+        await pc.sheet.render({ force: true });
+        await wait(800);
+        out.broken.flame = !!pc.sheet.element?.querySelector(`[data-item-id="${brk.id}"] .item-toggle-lit`);
+        out.broken.rowShown = !!pc.sheet.element?.querySelector(`[data-item-id="${brk.id}"]`);
+        await pc.sheet.close();
+        const [brk0] = await pc.createEmbeddedDocuments("Item", [{ name: "Torch", type: "item", system: { quantity: 1 } }]);
+        await K.lightItem(brk0);
+        out.broken.emptyLit = state(brk0);
+        await brk0.update({ "system.broken": true });
+        await wait(600);
+        out.broken.emptyGone = !pc.items.has(brk0.id);
+        await pc.createEmbeddedDocuments("Item", [{ name: "Lamp oil", type: "item", system: { quantity: 1 } }]);
+        await K.lightItem(lantern);
+        const lanternWasLit = lantern.system.lit;
+        await lantern.update({ "system.broken": true });
+        await wait(300);
+        out.broken.lantern = { before: lanternWasLit, kept: pc.items.has(lantern.id), lit: lantern.system.lit };
         return out;
       } finally {
         ui.notifications.warn = warn;
@@ -1694,6 +1758,13 @@ await withSettings(gm, async () => {
     ok(use.burnBefore?.single?.qty === 0 && use.burnBefore.single.lit === true && use.burn?.singleGone && use.burn.three?.qty === 1 && use.burn.three.lit === false,
       "the hazard die's burn puts every lit torch out, taking nothing more: a lit stack keeps its count, and a lit torch at ×0 leaves no empty row",
       JSON.stringify({ before: use.burnBefore, after: use.burn }));
+    const brk = use.broken;
+    ok(brk?.before?.lit === true && brk.before.qty === 2 && brk.after?.broken === true && brk.after.lit === false && brk.after.qty === 2
+      && brk.relight === null && brk.said?.includes("KNAVERY.Lighting.Broken") && brk.rowShown && brk.flame === false
+      && brk.emptyLit?.qty === 0 && brk.emptyLit.lit === true && brk.emptyGone
+      && brk.lantern?.before === true && brk.lantern.kept && brk.lantern.lit === false,
+      "a light that breaks while lit goes out: a lit stack broken as Hard-mode wounds breaks it is out and keeps its count, will not light (and says so) and shows no flame; a lit torch at ×0 broken leaves no row; a lit lantern broken stays, out",
+      JSON.stringify(brk));
 
     // Fatigue: resting sets it aside; otherwise the GM's ticks take 1 damage.
     const fat = await writeInPage(gm, async (pcId) => {

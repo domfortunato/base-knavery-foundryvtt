@@ -218,7 +218,11 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     flask's row deleted) filling it to its max (`Refilled`), refused with none (`NoOil`). `putOutLight` (the flame, the
     Party page's Put out, `hazard.js` burn, `game.knavery.putOutLight`): `lit` false, nothing back; a torch or candle
     row at ×0 is deleted. All `knNoLog`. A plain `update({"system.lit"})` stays a raw write (macros, probes' set-up).
-    The row's tooltip `lightTip` (`LightOne`, `LightLantern`); the lantern's "Oil n/m" tag is `rolls.js` `itemTags`
+    The row's tooltip `lightTip` (`LightOne`, `LightLantern`); the lantern's "Oil n/m" tag is `rolls.js` `itemTags`.
+    A broken light will not light (`KNAVERY.Lighting.Broken`; the row's `canLight` hides the flame unless it is lit), and
+    one that breaks while lit goes out: `goOutWhenBroken` (from `KnaveryItem._preUpdate`, every way it breaks) adds
+    `lit` false to the write, and `clearEmptyBroken` (from `_onUpdate`, the writing tab: change-log.js `fromThisTab`)
+    deletes a torch or candle row so left at ×0
   - `party.js` (2026-12-12): the Party folder (flag `party`, else named Party), made once at the duty GM's
     login (setting `party-folder-made`); characters and NPCs in it (subfolders too) are the Party, Time and
     XP pages' party; a new character is filed in it unless it brings a folder (`fileInParty`, the Actor's
@@ -437,7 +441,11 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   dropped or broken (user ruling 2026-11-14). The Inventory draws a Wound row only for a wounded slot nothing fills,
   numbered, and coin rows carry their numbers (user, 2026-12-21: each wound had also added a row at the bottom,
   so a wound on an item showed twice; `actor-sheet.js` `woundRows`). An item with Slots 0 takes no slot, so no
-  wound reaches it.
+  wound reaches it. The Wound row is washed red as the other wounded rows are, and while the knave has a wound every
+  row has a column right of its number, a broken heart on each wounded slot (user, 2026-12-21: "All wounded slots should
+  also have the cracked heart ... to the right of their slot number"; the user's answer "Own column", so names stay lined
+  up; `woundColumn`, `.kn-wound-mark`). The builder's detail: a row's name and tags sit in `.kn-name-line`, which wraps
+  them under the name on the narrow sheet (they had dropped under the slot number, cut off).
 - Shared slots (user, 2026-12-13, "more than one inventory item in a single slot", Knave 2e p6): the user's answers:
   click a row's slot number to put it in the slot of the row above, again to take it out, the rows showing the same
   number joined by a bracket; plain gear only (type `item`, one slot or less: `actor.js` `canShareSlot`); offered only
@@ -826,6 +834,9 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   NPCs alike, both editions; existing lit stacks left alone (one free torch at most). Neither book counts lightings
   (Knave 2e p13: a candle 8 hours, a lantern a whole expedition, the burn puts lit torches out; Knave 1e p3 sells torches
   by the hour, candles and lamp oil by the 4 hours): the Guide calls it this system's house rule.
+  A light that breaks while lit goes out (user, 2026-12-21, "Torches that are broken while lit should be extinguished").
+  The builder's details: candles and lanterns too; a torch or candle row left at ×0 goes with it, as one put out; a
+  broken light will not light until repaired; a lit broken one from before keeps its flame to be put out, no migration.
 
 
 ## Foundry v14 gotchas met so far

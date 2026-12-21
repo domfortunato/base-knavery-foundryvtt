@@ -19,6 +19,8 @@
  * - Every write is `knNoLog`, as ammo's: the row shows it. These are the only paths that use anything up; a plain
  *   `update({"system.lit": ...})` (a macro, a probe's set-up) still writes the flag alone.
  * - An animal or vehicle never lights one (token-light.js); it may still put out one lit before it became one.
+ * - A light that breaks while lit goes out (user, 2026-12-21, "Torches that are broken while lit should be
+ *   extinguished"), torches, candles and lanterns alike, and a broken light will not light until it is repaired.
  */
 import { isKind } from "./keys.js";
 import { isLight } from "./token-light.js";
@@ -62,6 +64,10 @@ export const lightItem = async (item) => {
   const actor = item?.parent;
   if (!(actor instanceof Actor) || actor.pack || !item.isOwner || !isLight(item) || item.system.lit === true) return null;
   if (isTransport(actor)) return null;
+  if (item.system.broken) {
+    ui.notifications.warn("KNAVERY.Lighting.Broken", { format: { item: item.name } });
+    return null;
+  }
   if (isLantern(item)) {
     const oil = lanternOil(item);
     let value = oil.value;
@@ -105,4 +111,31 @@ export const putOutLight = async (item) => {
   }
   await item.update({ "system.lit": false }, { knNoLog: true });
   return { gone: false };
+};
+
+/**
+ * A light that breaks while lit goes out in the same write (user, 2026-12-21): called from KnaveryItem._preUpdate, so it
+ * covers every way one breaks (Hard mode wounds, Knave 1e wear, the item sheet's Broken box, a macro). A write that sets
+ * `system.lit` itself is left as it is.
+ * @param {Item} item
+ * @param {object} changed  the update's changes, amended in place
+ */
+export const goOutWhenBroken = (item, changed) => {
+  const src = item._source.system ?? {};
+  if (src.lit !== true || src.broken === true || !isLight(item)) return;
+  if (foundry.utils.getProperty(changed, "system.broken") !== true || foundry.utils.hasProperty(changed, "system.lit")) return;
+  foundry.utils.setProperty(changed, "system.lit", false);
+};
+
+/**
+ * After a light went out by breaking: a torch or candle row with none left (×0) goes, as putOutLight's does; a lantern
+ * stays. Called from KnaveryItem._onUpdate on the tab that made the write.
+ * @param {Item} item
+ * @param {object} changed  the applied changes
+ */
+export const clearEmptyBroken = (item, changed) => {
+  if (changed.system?.broken !== true || changed.system?.lit !== false) return;
+  const onActor = item.parent instanceof Actor && !item.parent.pack;
+  if (!onActor || !item.isOwner || !isLight(item) || isLantern(item) || countOf(item) >= 1) return;
+  item.delete({ knNoLog: true }).catch((err) => console.error("Base Knavery | an empty broken light was not removed", err));
 };

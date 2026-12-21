@@ -39,6 +39,10 @@
 - An empty lantern fills from an Oil Flask or Lamp Oil in your own pack; with none it won't light.
 - The hazard die's burn puts lit torches out without taking another (lighting already took it).
 - A wound adds a Wound row only where it fills an empty slot, numbered; on an item or coins it shows as their Unusable, not as a second row at the bottom.
+- A Wound row is washed red like the other wounded rows.
+- While a knave is wounded, every wounded slot shows a broken heart beside its number, and the names stay lined up.
+- On a narrow sheet, a row's tags wrap under its name, no longer under the slot number and cut off.
+- A torch, candle or lantern that breaks while lit goes out, and a broken one will not light until it is repaired.
 
 ## 1.0.0
 

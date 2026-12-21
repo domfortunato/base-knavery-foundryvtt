@@ -4118,8 +4118,13 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery .broken-row .knavery-item-title { text-decoration: line-through; }
 .knavery .wound-slot-row .knavery-item-title { color: var(--kn-peril); font-style: italic; }
 .knavery .wound-slot-icon { color: var(--kn-peril); align-self: center; }
-/* Coin and wound rows carry their slot number (2026-12-21), so the icon sits where an item's badge does. */
-.knavery :is(.wound-slot-row, .gold-slot-row) .knavery-slot-index + i { flex: 0 0 auto; width: 20px; margin-right: 4px; text-align: center; }
+/* Coin rows carry their slot number (2026-12-21), so the coin sits where an item's badge does. */
+.knavery .gold-slot-row .gold-slot-icon { flex: 0 0 auto; width: 20px; margin-right: 4px; text-align: center; }
+/* While the knave has a wound, every row has a column right of its number: a broken heart on each wounded slot, blank
+   on the others, so the names stay lined up (user, 2026-12-21, "Own column"). */
+.knavery .kn-wound-mark { flex: 0 0 auto; width: 16px; font-size: 12px; text-align: center; color: var(--kn-peril); }
+/* The name and its tags: on a narrow sheet they wrap here, under the name, never under the slot number. */
+.knavery .kn-name-line { display: flex; flex: 1 1 auto; min-width: 0; align-items: center; gap: 2px 4px; }
 .knavery .knavery-item-description { padding: 4px 8px 8px 36px; font-size: 13px; }
 .knavery .item-control.equipped { color: var(--kn-accent-ink); opacity: 1; }
 
@@ -4478,7 +4483,8 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
     }
     .knavery-items-list-header > div:first-child i { display: block; font-weight: normal; font-size: 12px; color: var(--kn-muted); }
     .items-header-controls { white-space: nowrap; margin-left: auto; }
-    .knavery-item-name-and-tags { flex-wrap: wrap; height: auto; min-height: 26px; }
+    .knavery-item-name-and-tags { flex: 1 1 auto; min-width: 0; height: auto; min-height: 26px; }
+    .knavery .kn-name-line { flex-wrap: wrap; }
 }
 .knavery-pages > .tab.active { display: flex; flex-direction: column; flex: 1 0 auto; height: auto; }
 

@@ -538,7 +538,8 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
         castToday: item.type === "spellbook" && item.system.castToday,
         badge: itemBadge(item),
         // An animal or vehicle never lights one (token-light.js): its flame only puts out one lit before it became one.
-        canLight: isLight(item) && (!carrier || item.system.lit === true),
+        // A broken light will not light (lights.js; user, 2026-12-21): its flame shows only while it is lit (an old one).
+        canLight: isLight(item) && (item.system.lit === true || (!carrier && !item.system.broken)),
         lit: isLight(item) && item.system.lit,
         // Lighting uses one up (lights.js; user, 2026-12-21): the tooltip says what.
         lightTip: isLight(item) && !item.system.lit ? lightTip(item) : null,
@@ -699,6 +700,9 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
         for (let n = Math.max(1, max - (s.wounds ?? 0) + 1); n <= max; n++) if (!taken.has(n)) rows.push({ n });
         return rows;
       })() : [],
+      // While the knave has a wound, every row gets a column right of its number, a broken heart on each wounded slot,
+      // so the names stay lined up (user, 2026-12-21, "Own column").
+      woundColumn: isChar && (s.wounds ?? 0) > 0,
       slotsUsed,
       slotsMax: s.slotsMax,
       overburdened,
