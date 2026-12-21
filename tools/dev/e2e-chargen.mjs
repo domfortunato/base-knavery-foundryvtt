@@ -7779,8 +7779,9 @@ await withSettings(gm, async () => {
       return { clicked: !!btn, lit: item.system.lit };
     }, [actorId, itemId, TIME_SCALE], { timeout: 20000, label: "Alice's flame click" });
     const setItem = (actorId, itemId, data) => writeInPage(gm, async ([a, i, d]) => {
-      await game.actors.get(a)?.items.get(i)?.update(d);
-      return true;
+      const item = game.actors.get(a)?.items.get(i);
+      await item?.update(d);
+      return { lit: item?.system.lit ?? null };
     }, [actorId, itemId, data], { label: "an item's update" });
     // The rail's flame on Alice's sheet of her knave, and the lit mark on the GM's Party page, waited for a moment.
     const railFlame = (want) => writeInPage(alice, async ([id, want, scale]) => {
@@ -8097,11 +8098,14 @@ await withSettings(gm, async () => {
         await writeInPage(gm, async (id) => { await game.actors.get(id)?.update({ "system.role": "transport" }); return true; }, s.ids.person, { label: "the person made a transport" });
         r.personTransport = await seen({ p: 0 });
 
-        // The knave's lit lantern broken, mended, emptied, refilled, then in a wounded slot.
-        await setItem(s.ids.knave, s.ids.lantern, { "system.broken": true });
-        r.broken = { views: await seen({ a: 0 }), rail: await railFlame(false), party: await partyLit(false) };
+        // The knave's lit lantern broken: it goes out (user, 2026-12-21); mended, it stays out until it is lit again (here
+        // by a plain write, the set-up's way); then emptied, refilled, and in a wounded slot.
+        const brokeOut = await setItem(s.ids.knave, s.ids.lantern, { "system.broken": true });
+        r.broken = { lit: brokeOut.lit, views: await seen({ a: 0 }), rail: await railFlame(false), party: await partyLit(false) };
         await setItem(s.ids.knave, s.ids.lantern, { "system.broken": false });
-        r.mended = { views: await seen({ a: { dim: 20, anim: null } }), rail: await railFlame(true), party: await partyLit(true) };
+        r.mended = { views: await seen({ a: 0 }), rail: await railFlame(false) };
+        await setItem(s.ids.knave, s.ids.lantern, { "system.lit": true });
+        r.relit = { views: await seen({ a: { dim: 20, anim: null } }), rail: await railFlame(true), party: await partyLit(true) };
         await setItem(s.ids.knave, s.ids.lantern, { "system.quantity": 0 });
         r.empty = { views: await seen({ a: 0 }), rail: await railFlame(false) };
         await setItem(s.ids.knave, s.ids.lantern, { "system.quantity": 1 });
@@ -8238,10 +8242,11 @@ await withSettings(gm, async () => {
       JSON.stringify({ mule: r.mule, before: r.muleBefore, views: r.muleViews, lit: r.muleLit, out: r.muleOut }));
     ok(live && everywhere(r.person, "p", { dim: 40, anim: "torch" }) && everywhere(r.personTransport, "p", { dim: 0 }),
       "an NPC's lit torch shines 40 feet; once the NPC is an animal or vehicle its token goes dark", JSON.stringify({ person: r.person, transport: r.personTransport }));
-    ok(live && everywhere(r.broken?.views, "a", { dim: 0 }) && r.broken.rail === false && r.broken.party === false
-      && everywhere(r.mended?.views, "a", { dim: 20 }) && r.mended.rail === true && r.mended.party === true,
-      "a broken lit lantern gives no light: the token goes dark and the rail's flame and the Party page's lit mark go; mended, all three are back",
-      JSON.stringify({ broken: r.broken, mended: r.mended }));
+    ok(live && r.broken?.lit === false && everywhere(r.broken.views, "a", { dim: 0 }) && r.broken.rail === false && r.broken.party === false
+      && everywhere(r.mended?.views, "a", { dim: 0 }) && r.mended.rail === false
+      && everywhere(r.relit?.views, "a", { dim: 20 }) && r.relit.rail === true && r.relit.party === true,
+      "a lit lantern that breaks goes out: the token goes dark and the rail's flame and the Party page's lit mark go; mended it stays out; lit again, all three are back",
+      JSON.stringify({ broken: r.broken, mended: r.mended, relit: r.relit }));
     ok(live && everywhere(r.empty?.views, "a", { dim: 0 }) && r.empty.rail === false && r.wounded?.wounded === true && r.wounded.lit === true
       && everywhere(r.wounded.views, "a", { dim: 20, anim: null }),
       "a lit lantern at ×0 (no lantern) gives none; a lantern in a wounded (Unusable) slot still shines", JSON.stringify({ empty: r.empty, wounded: r.wounded }));
