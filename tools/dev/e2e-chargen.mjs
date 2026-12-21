@@ -21,7 +21,7 @@
  */
 import fs from "node:fs";
 import { chromium } from "playwright";
-import { SHOTS, TIME_SCALE, VIEWPORT, dismissChrome, joinAs, joinAsGM, watchErrors, watchdog, withSettings } from "./lib.mjs";
+import { SHOTS, TIME_SCALE, VIEWPORT, dismissChrome, joinAs, joinAsGM, watchErrors, watchdog, withSettings, writeInPage } from "./lib.mjs";
 
 fs.mkdirSync(SHOTS, { recursive: true });
 let failures = 0;
@@ -79,11 +79,16 @@ const section = async (name, fn) => {
   });
   try { await Promise.race([fn(), hang]); } catch (e) {
     failures++;
-    console.error(`  FAIL  ${name}: threw ${String(e?.message ?? e).split("\n")[0]}`);
+    // Playwright appends the probe's own call sites to its errors' stacks: they name the call that threw (and, in a
+    // Promise.all, the page by its column), so a flake that strikes once says where.
+    const at = String(e?.stack ?? "").split("\n").filter((l) => /e2e-chargen\.mjs:\d+/.test(l)).slice(0, 4)
+      .map((l) => l.trim().replace(/^at /, "")).join(" <- ");
+    console.error(`  FAIL  ${name}: threw ${String(e?.message ?? e).split("\n")[0]}${at ? `\n          at ${at}` : ""}`);
     await closeDialogs();
   } finally { clearTimeout(timer); }
 };
-const SET = (page, key, value) => page.evaluate(([k, v]) => game.settings.set("base-knavery", k, v), [key, value]);
+// A setting written through writeInPage (lib.mjs): an evaluate awaiting the write could lose it (the collected-promise flake).
+const SET = (page, key, value) => writeInPage(page, ([k, v]) => game.settings.set("base-knavery", k, v), [key, value], { label: `the setting ${key}` });
 const sheet = ".knavery.sheet.actor";
 
 await joinAsGM(gm);
@@ -7569,8 +7574,10 @@ await withSettings(gm, async () => {
       const [g, a, b] = await Promise.all([look(gm, want), look(alice, want), look(bob, want)]);
       return { gm: g, alice: a, bob: b };
     };
+    // The page calls below that await a write, a window or a compendium load go through writeInPage (lib.mjs: an
+    // evaluate awaiting one can lose it, the collected-promise flake that struck this part once); the reads stay plain.
     // Alice clicks an item's flame on its Inventory row (her own sheet of that actor); waits for the change.
-    const toggle = (actorId, itemId) => alice.evaluate(async ([actorId, itemId, scale]) => {
+    const toggle = (actorId, itemId) => writeInPage(alice, async ([actorId, itemId, scale]) => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
       const a = game.actors.get(actorId);
       const item = a?.items.get(itemId);
@@ -7583,13 +7590,13 @@ await withSettings(gm, async () => {
       btn?.click();
       for (let i = 0; btn && i < 40 && item.system.lit === before; i++) await wait(100 * scale);
       return { clicked: !!btn, lit: item.system.lit };
-    }, [actorId, itemId, TIME_SCALE]);
-    const setItem = (actorId, itemId, data) => gm.evaluate(async ([a, i, d]) => {
+    }, [actorId, itemId, TIME_SCALE], { timeout: 20000, label: "Alice's flame click" });
+    const setItem = (actorId, itemId, data) => writeInPage(gm, async ([a, i, d]) => {
       await game.actors.get(a)?.items.get(i)?.update(d);
       return true;
-    }, [actorId, itemId, data]);
+    }, [actorId, itemId, data], { label: "an item's update" });
     // The rail's flame on Alice's sheet of her knave, and the lit mark on the GM's Party page, waited for a moment.
-    const railFlame = (want) => alice.evaluate(async ([id, want, scale]) => {
+    const railFlame = (want) => writeInPage(alice, async ([id, want, scale]) => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
       const a = game.actors.get(id);
       if (!a.sheet.rendered) await a.sheet.render({ force: true });
@@ -7597,8 +7604,8 @@ await withSettings(gm, async () => {
       let got = read();
       for (let i = 0; i < 30 && got !== want; i++) { await wait(150 * scale); got = read(); }
       return got;
-    }, [s.ids.knave, want, TIME_SCALE]);
-    const partyLit = (want) => gm.evaluate(async ([sys, id, want, scale]) => {
+    }, [s.ids.knave, want, TIME_SCALE], { timeout: 20000, label: "the rail's flame" });
+    const partyLit = (want) => writeInPage(gm, async ([sys, id, want, scale]) => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
       let app = foundry.applications.instances.get("knavery-gm-dashboard");
       if (!app?.rendered) {
@@ -7615,9 +7622,9 @@ await withSettings(gm, async () => {
       let got = read();
       for (let i = 0; i < 30 && got !== want; i++) { await wait(150 * scale); got = read(); }
       return got;
-    }, [SYS, s.ids.knave, want, TIME_SCALE]);
+    }, [SYS, s.ids.knave, want, TIME_SCALE], { timeout: 20000, label: "the Party page's light" });
     try {
-      s = await gm.evaluate(async ([sys, scale]) => {
+      s = await writeInPage(gm, async ([sys, scale]) => {
         const ns = "base-knavery";
         const wait = (ms) => new Promise((res) => setTimeout(res, ms));
         const TL = await import(`${sys}/token-light.js`).catch(() => null);
@@ -7709,7 +7716,7 @@ await withSettings(gm, async () => {
         const tokOf = (actor) => [scene.id, placed.find((t) => t.actorId === actor.id)?.id ?? null];
         out.tok = { a: tokOf(knave), h: tokOf(hire), b: tokOf(bobs), p: tokOf(person), m: tokOf(mule) };
         return out;
-      }, [SYS, TIME_SCALE]);
+      }, [SYS, TIME_SCALE], { timeout: 90000, label: "part 45's setup" });
       Object.assign(tok, s?.tok ?? {});
 
       if (s?.live) {
@@ -7751,10 +7758,10 @@ await withSettings(gm, async () => {
         }), s.ids.knave);
 
         // The token's own light (Token Config): 10 gives way to the torch's 40 and is back after; 60 (blue) wins.
-        const own = (light) => gm.evaluate(async ([sceneId, id, light]) => {
+        const own = (light) => writeInPage(gm, async ([sceneId, id, light]) => {
           await game.scenes.get(sceneId)?.tokens.get(id)?.update({ light });
           return true;
-        }, [s.scene, tok.a[1], light]);
+        }, [s.scene, tok.a[1], light], { label: "the token's own light" });
         await own({ dim: 10, bright: 5 });
         r.own10 = await seen({ a: { dim: 10, stored: 10 } });
         await toggle(s.ids.knave, s.ids.torch);
@@ -7768,7 +7775,7 @@ await withSettings(gm, async () => {
         r.ownGone = await seen({ a: { dim: 40, stored: 0, anim: "torch" } });
 
         // Token Config, with the torch burning: it shows the token's own 0, and saving it stores no carried light.
-        r.config = await gm.evaluate(async ([sceneId, id, scale]) => {
+        r.config = await writeInPage(gm, async ([sceneId, id, scale]) => {
           const wait = (ms) => new Promise((res) => setTimeout(res, ms));
           const t = game.scenes.get(sceneId)?.tokens.get(id);
           const app = t?.sheet;
@@ -7782,13 +7789,13 @@ await withSettings(gm, async () => {
           out.stored = t._source.light.dim;
           out.after = t.light.dim;
           return out;
-        }, [s.scene, tok.a[1], TIME_SCALE]);
+        }, [s.scene, tok.a[1], TIME_SCALE], { timeout: 30000, label: "Token Config" });
 
         // The scene's units, changed by the GM on a scene already in play.
-        const grid = (g) => gm.evaluate(async ([sceneId, g]) => {
+        const grid = (g) => writeInPage(gm, async ([sceneId, g]) => {
           await game.scenes.get(sceneId)?.update({ grid: g });
           return true;
-        }, [s.scene, g]);
+        }, [s.scene, g], { label: "the scene's grid" });
         await grid({ units: "m", distance: 1.5 });
         r.metres = await seen({ a: { dim: 12, bright: 3 } });
         await grid({ units: "yd", distance: 2 });
@@ -7799,18 +7806,18 @@ await withSettings(gm, async () => {
         r.feet = await seen({ a: { dim: 40, bright: 10 } });
 
         // A token dropped while the torch burns.
-        r.dropped = await gm.evaluate(async ([sceneId, actorId]) => {
+        r.dropped = await writeInPage(gm, async ([sceneId, actorId]) => {
           const a = game.actors.get(actorId);
           const [t] = await game.scenes.get(sceneId).createEmbeddedDocuments("Token", [(await a.getTokenDocument({ x: 700, y: 100 })).toObject()]);
           return { id: t.id, proto: a._source.prototypeToken?.light?.dim ?? null };
-        }, [s.scene, s.ids.knave]);
+        }, [s.scene, s.ids.knave], { label: "a token dropped" });
         tok.d = [s.scene, r.dropped.id];
         r.dropped.views = await seen({ d: { dim: 40, stored: 0 } });
-        await gm.evaluate(async ([sceneId, id]) => { await game.scenes.get(sceneId)?.tokens.get(id)?.delete(); return true; }, tok.d);
+        await writeInPage(gm, async ([sceneId, id]) => { await game.scenes.get(sceneId)?.tokens.get(id)?.delete(); return true; }, tok.d, { label: "the dropped token's delete" });
         delete tok.d;
 
         // A torch on the unlinked hireling token's own copy of its gear.
-        r.hire = await gm.evaluate(async ([sceneId, id, hireId, ns]) => {
+        r.hire = await writeInPage(gm, async ([sceneId, id, hireId, ns]) => {
           const t = game.scenes.get(sceneId)?.tokens.get(id);
           const [item] = await t.actor.createEmbeddedDocuments("Item", [
             { name: "Probe Torch", type: "item", system: { quantity: 1, lit: true }, flags: { [ns]: { kind: "torch" } } },
@@ -7821,18 +7828,18 @@ await withSettings(gm, async () => {
             arrived, world: game.actors.get(hireId)?.items.size ?? null, token: t.actor.items.size,
             lit: t.actor.items.get(item.id)?.system.lit ?? null,
           };
-        }, [s.scene, tok.h[1], s.ids.hire, ns]);
+        }, [s.scene, tok.h[1], s.ids.hire, ns], { label: "the hireling token's torch" });
         r.hire.views = await seen({ h: { dim: 40, anim: "torch" } });
 
         // Alice's page loaded again draws both lights from the start.
-        await alice.reload({ waitUntil: "domcontentloaded", timeout: 60000 });
+        await alice.reload({ waitUntil: "domcontentloaded", timeout: T(60000) });
         await alice.waitForFunction(() => globalThis.game?.ready === true, null, { timeout: T(90000) });
         await dismissChrome(alice);
         await alice.waitForFunction((id) => canvas.ready && canvas.scene?.id === id, s.scene, { timeout: T(30000) }).catch(() => {});
         r.reload = await look(alice, { a: { dim: 40 }, h: { dim: 40 } });
 
         // The hazard die's burn, with the knave's lantern lit beside the torch.
-        r.burn = await gm.evaluate(async ([sys, sceneId, ids, hTok, scale]) => {
+        r.burn = await writeInPage(gm, async ([sys, sceneId, ids, hTok, scale]) => {
           const H = await import(`${sys}/hazard.js`);
           const knave = game.actors.get(ids.knave);
           await knave.items.get(ids.lantern)?.update({ "system.lit": true });
@@ -7847,27 +7854,27 @@ await withSettings(gm, async () => {
             hireTorches: t?.actor?.items.filter((i) => i.name === "Probe Torch").length ?? null,
             card: card ? { scene: card.content.includes("Probe Light Scene"), knave: card.content.includes("Probe Light Alice") } : null,
           };
-        }, [SYS, s.scene, s.ids, tok.h[1], TIME_SCALE]);
+        }, [SYS, s.scene, s.ids, tok.h[1], TIME_SCALE], { timeout: 30000, label: "the burn" });
         r.burn.views = await seen({ a: { dim: 20, anim: null }, h: 0 });
 
         // A lit torch made on Bob's knave arrives unlit.
-        r.arrive = await gm.evaluate(async ([id, ns]) => {
+        r.arrive = await writeInPage(gm, async ([id, ns]) => {
           const [item] = await game.actors.get(id).createEmbeddedDocuments("Item", [
             { name: "Probe Torch", type: "item", system: { quantity: 3, lit: true }, flags: { [ns]: { kind: "torch" } } },
           ], { knNoLog: true });
           return { lit: item.system.lit };
-        }, [s.ids.bob, ns]);
+        }, [s.ids.bob, ns], { label: "a lit torch made on Bob's knave" });
         await gm.waitForTimeout(T(700));
         r.arrive.views = await seen({ b: 0 });
 
         // A lantern packed on the mule: arrives unlit, no flame on its row or rail; forced lit, its token stays dark.
-        r.mule = await gm.evaluate(async ([id, ns]) => {
+        r.mule = await writeInPage(gm, async ([id, ns]) => {
           const [item] = await game.actors.get(id).createEmbeddedDocuments("Item", [
             { name: "Probe Lantern", type: "item", system: { quantity: 1, lit: true }, flags: { [ns]: { kind: "lantern" } } },
           ], { knNoLog: true });
           return { id: item.id, lit: item.system.lit };
-        }, [s.ids.mule, ns]);
-        const muleSheet = (itemId) => alice.evaluate(async ([actorId, itemId, scale]) => {
+        }, [s.ids.mule, ns], { label: "a lantern packed on the mule" });
+        const muleSheet = (itemId) => writeInPage(alice, async ([actorId, itemId, scale]) => {
           const a = game.actors.get(actorId);
           if (!a.sheet.rendered) await a.sheet.render({ force: true });
           if (a.sheet.tabGroups?.primary !== "inventory") await a.sheet.changeTab("inventory", "primary");
@@ -7878,25 +7885,25 @@ await withSettings(gm, async () => {
             toggle: !!el?.querySelector(`.knavery-items-list-row[data-item-id="${itemId}"] [data-action="itemToggleLit"]`),
             flame: !!el?.querySelector(".knavery-rail-light"),
           };
-        }, [s.ids.mule, itemId, TIME_SCALE]);
+        }, [s.ids.mule, itemId, TIME_SCALE], { timeout: 20000, label: "the mule's sheet" });
         r.muleBefore = await muleSheet(r.mule.id);
         await setItem(s.ids.mule, r.mule.id, { "system.lit": true });
         await gm.waitForTimeout(T(700));
         r.muleViews = await seen({ m: 0 });
         r.muleLit = await muleSheet(r.mule.id);
         r.muleOut = await toggle(s.ids.mule, r.mule.id);
-        await alice.evaluate((id) => game.actors.get(id)?.sheet?.close(), s.ids.mule);
+        await writeInPage(alice, (id) => game.actors.get(id)?.sheet?.close(), s.ids.mule, { label: "the mule's sheet closed" });
 
         // An NPC's lit torch, until the NPC becomes an animal or vehicle.
-        await gm.evaluate(async ([id, ns]) => {
+        await writeInPage(gm, async ([id, ns]) => {
           const [item] = await game.actors.get(id).createEmbeddedDocuments("Item", [
             { name: "Probe Torch", type: "item", system: { quantity: 1 }, flags: { [ns]: { kind: "torch" } } },
           ], { knNoLog: true });
           await item.update({ "system.lit": true });
           return true;
-        }, [s.ids.person, ns]);
+        }, [s.ids.person, ns], { label: "the person's torch" });
         r.person = await seen({ p: { dim: 40, anim: "torch" } });
-        await gm.evaluate(async (id) => { await game.actors.get(id)?.update({ "system.role": "transport" }); return true; }, s.ids.person);
+        await writeInPage(gm, async (id) => { await game.actors.get(id)?.update({ "system.role": "transport" }); return true; }, s.ids.person, { label: "the person made a transport" });
         r.personTransport = await seen({ p: 0 });
 
         // The knave's lit lantern broken, mended, emptied, refilled, then in a wounded slot.
@@ -7907,16 +7914,16 @@ await withSettings(gm, async () => {
         await setItem(s.ids.knave, s.ids.lantern, { "system.quantity": 0 });
         r.empty = { views: await seen({ a: 0 }), rail: await railFlame(false) };
         await setItem(s.ids.knave, s.ids.lantern, { "system.quantity": 1 });
-        r.wounded = await gm.evaluate(async (ids) => {
+        r.wounded = await writeInPage(gm, async (ids) => {
           const a = game.actors.get(ids.knave);
           await a.items.get(ids.lantern)?.update({ sort: 9999999 });
           const first = a.slotLayout().get(ids.lantern)?.first ?? null;
           const max = a.system.slotsMax;
           if (first > 1) await a.update({ "system.wounds": max - first + 1 }, { knNoLog: true });
           return { first, max, wounds: a.system.wounds, wounded: a.slotLayout().get(ids.lantern)?.wounded ?? null, lit: a.items.get(ids.lantern)?.system.lit };
-        }, s.ids);
+        }, s.ids, { label: "the lantern in a wounded slot" });
         r.wounded.views = await seen({ a: { dim: 20, anim: null } });
-        await gm.evaluate(async (id) => { await game.actors.get(id)?.update({ "system.wounds": 0 }, { knNoLog: true }); return true; }, s.ids.knave);
+        await writeInPage(gm, async (id) => { await game.actors.get(id)?.update({ "system.wounds": 0 }, { knNoLog: true }); return true; }, s.ids.knave, { label: "the wounds healed" });
 
         // The switch: off darkens every screen at once, on lights them again.
         await SET(gm, "token-light", false);
@@ -7930,7 +7937,7 @@ await withSettings(gm, async () => {
           return { ours: TL?.checkTokenClass?.() ?? null };
         }, SYS);
         r.cls.bob = await bob.evaluate(() => CONFIG.Token.documentClass?.name ?? null);
-        r.guide = await gm.evaluate(async (sys) => {
+        r.guide = await writeInPage(gm, async (sys) => {
           const keys = await import(`${sys}/keys.js`);
           const guide = await game.packs.get("base-knavery.guide").getDocuments();
           const text = (title, id) => {
@@ -7950,14 +7957,14 @@ await withSettings(gm, async () => {
             items: /40 feet/.test(items) && /token\.light\.dim/.test(items),
             time: /own copy of its gear/.test(time),
           };
-        }, SYS);
+        }, SYS, { timeout: 30000, label: "the Guide" });
       }
     } finally {
       // The setting and the scene that was active put back; every actor, scene, folder and chat card the part made, gone.
       for (const page of [alice, bob]) {
         await page.evaluate(() => { for (const app of [...foundry.applications.instances.values()]) if (app.document) app.close(); }).catch(() => {});
       }
-      restored = await gm.evaluate(async (scale) => {
+      restored = await writeInPage(gm, async (scale) => {
         const ns = "base-knavery";
         const keep = globalThis.knProbeLight;
         if (!keep) return false;
@@ -7983,7 +7990,7 @@ await withSettings(gm, async () => {
           && keep.folders.every((id) => !game.folders.has(id)) && game.messages.every((m) => keep.messages.includes(m.id))
           && (keep.value === null || game.settings.get(ns, "token-light") === keep.value)
           && (!keep.before || game.scenes.get(keep.before)?.active === true);
-      }, TIME_SCALE).catch(() => false);
+      }, TIME_SCALE, { timeout: 60000, label: "part 45's cleanup" }).catch(() => false);
     }
     const live = s?.live === true;
     // A token's light as a page drew it, on all three pages.

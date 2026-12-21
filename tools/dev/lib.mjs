@@ -238,6 +238,57 @@ export async function withHookOff(page, hook, fnName, fn) {
 }
 
 /**
+ * Run a write in the page WITHOUT awaiting it across the protocol, and return its plain result.
+ *
+ * A `page.evaluate` that awaits a document write (or a window's render or close, or a compendium load) can be dropped
+ * mid-await with "Execution context was destroyed, most likely because of a navigation" when nothing navigated, no
+ * socket dropped and nothing crashed: Playwright's wording for the inspector's "Promise was collected", the awaited
+ * promise taken by a garbage collection. The probe fleet calls it the collected-promise flake and reruns any probe whose
+ * log carries the sentence. DB Mythic and Air Bladder met it first and contain it with this helper, mechanism for
+ * mechanism; the root cause is still unknown. Here it struck e2e-chargen's part 12 (2026-12-13) and part 45
+ * (2026-12-20).
+ *
+ * `fn(arg)` is started by one short evaluate that returns at once, its promise held by the page in
+ * `globalThis.__knWrites[token]`, where no collection can reach it, and the result is read back by polling. `fn` is sent
+ * as SOURCE and takes ONE serialisable argument, as `page.evaluate` does: it closes over nothing from Node. Its resolved
+ * value comes back when it is plain data (a Document, an Application or anything circular comes back as undefined).
+ * A throw inside is rethrown here with `label`. Never retried: a write runs once.
+ *
+ * @param {import("playwright").Page} page
+ * @param {Function} fn
+ * @param {*} arg
+ * @param {{timeout?: number, label?: string}} [options]  timeout in ms, scaled by MB_TIME_SCALE
+ */
+export async function writeInPage(page, fn, arg, { timeout = 15000, label = "a write in the page" } = {}) {
+  const token = `w${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  await page.evaluate(({ src, arg, token }) => {
+    const store = (globalThis.__knWrites ??= {});
+    store[token] = { state: "pending" };
+    const run = new Function(`return (${src})`)();
+    Promise.resolve().then(() => run(arg)).then(
+      (value) => {
+        let plain;
+        try { plain = value?.documentName ? undefined : JSON.parse(JSON.stringify(value ?? null)); } catch { plain = undefined; }
+        store[token] = { state: "settled", value: plain };
+      },
+      (error) => { store[token] = { state: "threw", message: error?.message ?? String(error) }; });
+  }, { src: fn.toString(), arg, token });
+  let done = null;
+  const ms = timeout * TIME_SCALE;
+  for (const deadline = Date.now() + ms; !done && Date.now() < deadline;) {
+    done = await page.evaluate((token) => {
+      const w = globalThis.__knWrites?.[token];
+      return w && w.state !== "pending" ? w : null;
+    }, token);
+    if (!done) await page.waitForTimeout(100);
+  }
+  await page.evaluate((token) => { delete globalThis.__knWrites?.[token]; }, token).catch(() => {});
+  if (!done) throw new Error(`${label}: still pending after ${ms} ms`);
+  if (done.state === "threw") throw new Error(`${label}: ${done.message}`);
+  return done.value;
+}
+
+/**
  * Collect real console errors. Two known-irrelevant messages are filtered:
  * the viewport warning (an artifact of the headless window size) and the
  * hardware-acceleration warning (headless Chromium has no GPU).
