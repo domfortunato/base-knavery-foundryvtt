@@ -24,7 +24,7 @@
  */
 import fs from "node:fs";
 import { chromium } from "playwright";
-import { SHOTS, VIEWPORT, joinAsGM, watchErrors, watchdog } from "./lib.mjs";
+import { SHOTS, VIEWPORT, joinAsGM, watchErrors, watchdog, writeInPage } from "./lib.mjs";
 
 const SYS = "/systems/base-knavery/module";
 fs.mkdirSync(SHOTS, { recursive: true });
@@ -41,7 +41,7 @@ const errors = [watchErrors(gm)];
 await joinAsGM(gm);
 await gm.waitForFunction(() => globalThis.game?.ready, null, { timeout: 60000 });
 await gm.waitForTimeout(2000);
-await gm.evaluate(() => foundry.applications.instances.get("knavery-welcome")?.close());
+await writeInPage(gm, () => foundry.applications.instances.get("knavery-welcome")?.close(), null, { label: "the welcome window closed" });
 
 // 1. The stamp.
 const stamp = await gm.evaluate(async (sys) => {
@@ -58,7 +58,7 @@ ok(stamp.stamp === "1e" && stamp.rules === "1e" && stamp.off.length === 0 && sta
   "a world no GM had opened is stamped Knave 1e, every rule at the 1e preset", JSON.stringify(stamp));
 
 // 2. A knave the 1e way.
-const knave = await gm.evaluate(async (sys) => {
+const knave = await writeInPage(gm, async (sys) => {
   const ns = "base-knavery";
   const cg = await import(`${sys}/character-generator.js`);
   const { spellTableName } = await import(`${sys}/compendium.js`);
@@ -85,7 +85,7 @@ const knave = await gm.evaluate(async (sys) => {
   out.initiative = combat.getFlag(ns, "groupInitiative")?.how ?? null;
   await combat.delete();
   return out;
-}, SYS);
+}, SYS, { label: "the 1e knave made and checked" });
 const abilityValues = Object.values(knave.abilities);
 ok(knave.twoWords && knave.coins === 0 && knave.careers === 0 && knave.rations === 2 && knave.weapons >= 1,
   "a random knave: a name from the system's list, no coins, no careers, two rations and a weapon of choice", JSON.stringify(knave));
@@ -95,7 +95,7 @@ ok(knave.spellTable === knave.spells1e && knave.initiative === "d6", "Knave 1e's
 ok(knave.builtFor === "1e" && knave.label === knave.wantLabel, "the knave is stamped as built for Knave 1e, and its sheet's footer reads \"1e sheet\"", JSON.stringify({ builtFor: knave.builtFor, label: knave.label }));
 
 // 3. The book.
-const book = await gm.evaluate(async (sys) => {
+const book = await writeInPage(gm, async (sys) => {
   const ns = "base-knavery";
   const FP = foundry.applications.apps.FilePicker.implementation;
   const listing = await FP.browse("data", "knavery-rulebook").catch(() => ({ files: [] }));
@@ -114,14 +114,14 @@ const book = await gm.evaluate(async (sys) => {
   const spellPack = game.packs.get("world.rulebook-spells");
   const spellItems = spellPack ? (await spellPack.getIndex()).size : 0;
   return { pdf, pages, read, ms: Date.now() - t0, tables: tables.length, created: report.created.length, kept: report.kept.length, sizes, spellItems, digests };
-}, SYS);
+}, SYS, { label: "the book's tables built", timeout: 900000 });
 ok(book.pdf && book.pages > 50, "the GM's own PDF sits in knavery-rulebook/ and is set as the rulebook", JSON.stringify({ pdf: book.pdf, pages: book.pages }));
 ok(book.created >= 40 && book.sizes.Careers === 100 && book.sizes.Spells === 100 && book.sizes.Names >= 100 && book.sizes.Weather === 11,
   "the book's tables are built: Careers and Spells with 100 rows, Names, Weather", JSON.stringify({ created: book.created, kept: book.kept, sizes: book.sizes, ms: book.ms }));
 ok(book.spellItems >= 100, "a spellbook and a scroll per spell in the world's compendium", String(book.spellItems));
 
 // 3b. Every PDF in the folder reads as the same book.
-const editions = await gm.evaluate(async ([sys, first, digests]) => {
+const editions = await writeInPage(gm, async ([sys, first, digests]) => {
   const FP = foundry.applications.apps.FilePicker.implementation;
   const m = await import(`${sys}/rulebook-import.js`);
   const r = await import(`${sys}/rulebook.js`);
@@ -141,7 +141,7 @@ const editions = await gm.evaluate(async ([sys, first, digests]) => {
     });
   }
   return out;
-}, [SYS, book.pdf, book.digests]);
+}, [SYS, book.pdf, book.digests], { label: "the other PDFs read", timeout: 900000 });
 ok(editions.length >= 2, "the other editions are staged beside it (DriveThruRPG's Pages and Spreads)", JSON.stringify(editions.map((e) => e.file)));
 for (const e of editions) {
   ok(e.pages === book.pages && e.layoutPages === book.pages && e.complete === e.tables && e.tables === book.tables && !e.differ.length,
@@ -152,12 +152,12 @@ ok(editions.some((e) => e.pdfPages < e.pages), "one of them is a spreads PDF (tw
   JSON.stringify(editions.map((e) => [e.file, e.pdfPages, e.pages])));
 
 // 4. The offer.
-const offerPromise = gm.evaluate(async (sys) => (await import(`${sys}/rules.js`)).offerRulesSwitch(), SYS);
+const offerPromise = writeInPage(gm, async (sys) => (await import(`${sys}/rules.js`)).offerRulesSwitch(), SYS, { label: "the Knave 2e rules offer" });
 await gm.waitForSelector('.knavery-rules-switch button[data-action="yes"]', { timeout: 20000 });
 await gm.screenshot({ path: `${SHOTS}/fresh-offer.png` });
 await gm.locator('.knavery-rules-switch button[data-action="yes"]').click();
 const switched = await offerPromise;
-const after = await gm.evaluate(async ([sys, id]) => {
+const after = await writeInPage(gm, async ([sys, id]) => {
   const ns = "base-knavery";
   const R = await import(`${sys}/rules.js`);
   const cg = await import(`${sys}/character-generator.js`);
@@ -173,7 +173,7 @@ const after = await gm.evaluate(async ([sys, id]) => {
   };
   await b.delete();
   return out;
-}, [SYS, knave.id]);
+}, [SYS, knave.id], { label: "the 2e knave made after the switch" });
 ok(switched === true && after.rules === "2e" && after.stamp === "1e" && after.initiative === "2e-leaders" && after.advantage === "raw",
   "Yes to the offer: the world plays Knave 2e (leaders' initiative, ±5 advantage); the stamp stays 1e", JSON.stringify({ switched, rules: after.rules, stamp: after.stamp, initiative: after.initiative, advantage: after.advantage }));
 ok(after.old.coins === 0 && after.old.careers === 0 && JSON.stringify(after.old.abilities) === JSON.stringify(knave.abilities),
@@ -184,7 +184,7 @@ ok(after.fresh.careers === 2 && after.fresh.coins > 0 && after.spellTable === "S
 // 4b. Career items become the shop's items (user, 2026-12-20). The careers built from the book whose items read as a
 // count of candles or arrows, or as a length, are granted to a probe knave. The report holds only counts and the
 // shop's own item names: never a career's name or any other row text from the book.
-const careerItems = await gm.evaluate(async (sys) => {
+const careerItems = await writeInPage(gm, async (sys) => {
   const ns = "base-knavery";
   const G = await import(`${sys}/character-generator.js`);
   const keys = await import(`${sys}/keys.js`);
@@ -216,7 +216,7 @@ const careerItems = await gm.evaluate(async (sys) => {
   } finally {
     await knave.delete();
   }
-}, SYS);
+}, SYS, { label: "the careers' items granted" });
 const ci = careerItems ?? {};
 ok(ci.helpers && ci.counts?.candle >= 1 && ci.counts.arrows >= 1 && ci.candles?.length >= 1 && ci.candles.every((i) => i.name === "Candles" && i.qty === 10 && i.slots === 1)
   && ci.arrows?.length >= 1 && ci.arrows.every((i) => i.name === "Arrows" && i.qty === 20 && i.slots === 1),
@@ -225,7 +225,7 @@ ok(ci.helpers && ci.counts?.length >= 1 && ci.lengths?.length >= 1 && ci.lengths
   "a career's length gives the shop's item of that length", JSON.stringify({ counts: ci.counts, lengths: ci.lengths }));
 
 // 5. A rebuild keeps the GM's edit.
-const rebuild = await gm.evaluate(async (sys) => {
+const rebuild = await writeInPage(gm, async (sys) => {
   const m = await import(`${sys}/rulebook-import.js`);
   const weather = game.tables.getName("Weather");
   const row = weather.results.contents[1];
@@ -234,11 +234,11 @@ const rebuild = await gm.evaluate(async (sys) => {
   const report = await m.writeRulebookTables(tables);
   const kept = game.tables.getName("Weather").results.contents[1];
   return { kept: report.kept.includes("Weather"), replaced: report.replaced.includes("Signs"), edit: kept.name === "Probe edit" || kept.description === "Probe edit", status: m.tableStatus("Weather") };
-}, SYS);
+}, SYS, { label: "the tables rebuilt", timeout: 900000 });
 ok(rebuild.kept && rebuild.replaced && rebuild.edit, "a rebuild keeps the table the GM edited and replaces an untouched one", JSON.stringify(rebuild));
 
 // Cleanup: the probe's knave; the tables stay (the box returns to pristine before the next run).
-await gm.evaluate(async (id) => { await game.actors.get(id)?.delete(); }, knave.id);
+await writeInPage(gm, async (id) => { await game.actors.get(id)?.delete(); }, knave.id, { label: "the probe's knave deleted" });
 const real = errors.flat().filter((e) => !/favicon|DEPRECATED/i.test(e));
 ok(real.length === 0, "no console errors", `\n    ${real.join("\n    ")}`);
 await browser.close();

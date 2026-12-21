@@ -14,7 +14,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright";
-import { SHOTS, VIEWPORT, joinAsGM, watchErrors, watchdog, withSettings } from "./lib.mjs";
+import { SHOTS, VIEWPORT, joinAsGM, watchErrors, watchdog, withSettings, writeInPage } from "./lib.mjs";
 
 const OUT = path.join(SHOTS, "listing");
 fs.mkdirSync(OUT, { recursive: true });
@@ -41,8 +41,8 @@ const shot = async (selector, name) => {
 };
 
 await withSettings(page, async () => {
-  await page.evaluate(() => game.settings.set("core", "uiConfig", foundry.utils.mergeObject(game.settings.get("core", "uiConfig"), { colorScheme: { applications: "dark", interface: "dark" } })));
-  const id = await page.evaluate(async () => {
+  await writeInPage(page, () => game.settings.set("core", "uiConfig", foundry.utils.mergeObject(game.settings.get("core", "uiConfig"), { colorScheme: { applications: "dark", interface: "dark" } })), null, { label: "the dark colour scheme set" });
+  const id = await writeInPage(page, async () => {
     for (const a of game.actors.filter((x) => x.name.startsWith("Probe"))) await a.delete();
     const a = await game.knavery.createCharacter({ mode: "random", level: 3, name: "Probe Mirela Ashgrove" });
     // Played, not being made: Char Gen Mode off.
@@ -56,16 +56,16 @@ await withSettings(page, async () => {
     // position (createEmbeddedDocuments may reorder, 8891182), and never the kit's own torch.
     await made.find((d) => d.name === "Torch")?.update({ "system.lit": true });
     return a.id;
-  });
+  }, null, { label: "the listing's knave made" });
   // Creation opens the new sheet: close it, so each shot finds one window.
   await page.evaluate(() => { for (const app of [...foundry.applications.instances.values()]) if (app.document) app.close(); });
   await page.waitForTimeout(500);
 
   // The character sheet's Knave page.
-  await page.evaluate(async (x) => { const s = game.actors.get(x).sheet; await s.render(true); s.setPosition({ height: 790 }); }, id);
+  await writeInPage(page, async (x) => { const s = game.actors.get(x).sheet; await s.render(true); s.setPosition({ height: 790 }); }, id, { label: "the character sheet opened" });
   await page.waitForSelector(".knavery.sheet.actor", { timeout: 15000 });
   await shot(".knavery.sheet.actor", "character-sheet");
-  await page.evaluate((x) => game.actors.get(x).sheet.close(), id);
+  await writeInPage(page, (x) => game.actors.get(x).sheet.close(), id, { label: "the character sheet closed" });
 
   // The Attack window.
   await page.evaluate((x) => { import("/systems/base-knavery/module/rolls.js").then((m) => m.openAttack(game.actors.get(x))); }, id);
@@ -74,21 +74,21 @@ await withSettings(page, async () => {
   await page.evaluate(() => { for (const app of [...foundry.applications.instances.values()]) if (app.element?.classList?.contains("knavery-roll-prompt")) app.close(); });
 
   // The welcome window: a Knave 1e world with no rulebook PDF chosen.
-  await page.evaluate(async () => {
+  await writeInPage(page, async () => {
     const R = await import("/systems/base-knavery/module/rules.js");
     await R.applyRules("1e");
     await game.settings.set("base-knavery", "rulebook-pdf", "");
     game.knavery.openWelcome();
-  });
+  }, null, { label: "the world set to 1e and the welcome opened" });
   await page.waitForSelector("#knavery-welcome .knavery-welcome-rulebook", { timeout: 15000 });
   const world = await page.locator("#knavery-welcome .knavery-welcome-world").innerText();
   ok(/first edition\)\.$/.test(world.trim()), `the welcome says the world plays Knave 1e ("${world.trim()}")`);
   const box = await page.locator("#knavery-welcome .knavery-welcome-rulebook p").innerText();
   ok(/switch this world to 2e rules/.test(box), `the upload box offers the move to 2e ("${box.trim()}")`);
   await shot("#knavery-welcome", "welcome");
-  await page.evaluate(() => foundry.applications.instances.get("knavery-welcome")?.close());
+  await writeInPage(page, () => foundry.applications.instances.get("knavery-welcome")?.close(), null, { label: "the welcome window closed" });
 
-  await page.evaluate(async (x) => { await game.actors.get(x)?.delete(); }, id);
+  await writeInPage(page, async (x) => { await game.actors.get(x)?.delete(); }, id, { label: "the listing's knave deleted" });
 });
 
 ok(taken.length === 3, `the listing's 3 screenshots were taken (${OUT})`, `only: ${taken.join(", ")}`);

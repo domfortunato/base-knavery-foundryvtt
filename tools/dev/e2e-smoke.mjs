@@ -11,7 +11,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright";
-import { FOUNDRY_URL, SHOTS, VIEWPORT, joinAsGM, watchErrors, watchdog } from "./lib.mjs";
+import { FOUNDRY_URL, SHOTS, VIEWPORT, joinAsGM, watchErrors, watchdog, writeInPage } from "./lib.mjs";
 
 const OUT = SHOTS;
 fs.mkdirSync(OUT, { recursive: true });
@@ -30,18 +30,18 @@ await joinAsGM(page);
 ok(await page.evaluate(() => game.system.id === "base-knavery"), "system is base-knavery");
 
 // 1. Players for later probes.
-await page.evaluate(async () => {
+await writeInPage(page, async () => {
   for (const name of ["Alice", "Bob"]) {
     if (!game.users.getName(name)) await User.create({ name, role: CONST.USER_ROLES.PLAYER });
   }
-});
+}, null, { label: "the players Alice and Bob made" });
 
 // 2. A random level-3 character.
-const actorId = await page.evaluate(async () => {
+const actorId = await writeInPage(page, async () => {
   for (const a of game.actors.filter((x) => x.name.startsWith("Probe"))) await a.delete();
   const a = await game.knavery.createCharacter({ mode: "random", level: 3, name: "Probe Knave" });
   return a.id;
-});
+}, null, { label: "the probe knave made" });
 const char = await page.evaluate((id) => {
   const a = game.actors.get(id);
   const s = a.system;
@@ -58,7 +58,7 @@ ok(char.hp.max >= 1 && char.hp.value === char.hp.max, "HP rolled and full", JSON
 ok(char.coins >= 30 && char.coins <= 180, "starting coins 3d6×10");
 
 // 3. Sheet renders.
-await page.evaluate((id) => game.actors.get(id).sheet.render(true), actorId);
+await writeInPage(page, (id) => game.actors.get(id).sheet.render(true), actorId, { label: "the knave's sheet opened" });
 await page.waitForSelector(".knavery.sheet.actor .knavery-page-knave", { timeout: 15000 });
 ok(await page.locator('.knavery.sheet.actor nav.knavery-tab-rail button[data-tab]').count() === 4, "four pages on the thumb-tab rail");
 await page.waitForTimeout(800);
@@ -68,7 +68,7 @@ ok(await page.locator(".knavery.sheet.actor .pronouns-input").count() === 1, "pr
 ok(await page.locator(".knavery.sheet.actor .resource-roll[data-ability]").count() === 6, "six ability roll buttons");
 
 // 4. Armor and weapons.
-const gear = await page.evaluate(async (id) => {
+const gear = await writeInPage(page, async (id) => {
   const a = game.actors.get(id);
   const pack = game.packs.get("base-knavery.gear");
   const docs = await pack.getDocuments();
@@ -80,13 +80,13 @@ const gear = await page.evaluate(async (id) => {
   await mail.update({ "system.equipped": true });
   await sword.update({ "system.equipped": true });
   return { ac: a.system.ac, ap: a.system.ap, swordId: sword.id };
-}, actorId);
+}, actorId, { label: "the armor and weapon equipped" });
 ok(gear.ac === 13 && gear.ap === 2, "two armor pieces: AP 2, AC 13", JSON.stringify(gear));
 await page.waitForTimeout(500);
 ok(await page.locator(".knavery.sheet.actor #attack-button:not([disabled])").count() === 1, "the Attack button is on the sheet");
 
 // 5. Advantage formulas in both modes.
-const formulas = await page.evaluate(async () => {
+const formulas = await writeInPage(page, async () => {
   const { d20Formula } = await import("/systems/base-knavery/module/rolls.js");
   const prev = game.settings.get("base-knavery", "advantage-mode");
   await game.settings.set("base-knavery", "advantage-mode", "raw");
@@ -95,7 +95,7 @@ const formulas = await page.evaluate(async () => {
   const two = [d20Formula(3, "advantage"), d20Formula(3, "disadvantage")];
   await game.settings.set("base-knavery", "advantage-mode", prev);
   return { raw, two };
-});
+}, null, { label: "the advantage formulas in both modes" });
 ok(formulas.raw[0] === "1d20 + 3 + 5" && formulas.raw[1] === "1d20 + 3 - 5", "RAW mode: ±5", JSON.stringify(formulas));
 ok(formulas.two[0] === "2d20kh + 3" && formulas.two[1] === "2d20kl + 3", "2d20 mode: keep high/low", JSON.stringify(formulas));
 
@@ -115,16 +115,16 @@ const card = await page.evaluate(() => {
 ok(card.rolls === 2 && card.attack && card.html, "attack card carries the attack and damage rolls", JSON.stringify(card));
 
 // 7. A check and a save without the prompt.
-const check = await page.evaluate(async (id) => {
+const check = await writeInPage(page, async (id) => {
   const a = game.actors.get(id);
   const r = await game.knavery.rollCheck(a, "STR", { edge: "normal", difficulty: 5 });
   const s = await game.knavery.rollSave(a, "poison", { edge: "normal", difficulty: 5 });
   return { target: r.target, ok: typeof r.success === "boolean", saveTarget: s.target };
-}, actorId);
+}, actorId, { label: "a check and a save rolled" });
 ok(check.target === 16 && check.ok && check.saveTarget === 16, "checks and saves resolve vs 11 + difficulty");
 
 // 8. Damage past HP becomes wounds; direct damage on a monster is tripled.
-const dmg = await page.evaluate(async (id) => {
+const dmg = await writeInPage(page, async (id) => {
   const a = game.actors.get(id);
   const hp = a.system.hp.value;
   await a.applyDamage(hp + 2);
@@ -136,13 +136,13 @@ const dmg = await page.evaluate(async (id) => {
   await a.rest();
   await a.healWound();
   return { pc, woundedItems: layout, mon, afterRest: { hp: a.system.hp.value, max: a.system.hp.max, wounds: a.system.wounds } };
-}, actorId);
+}, actorId, { label: "the damage, rest and healed wound" });
 ok(dmg.pc.hp === 0 && dmg.pc.wounds === 2, "damage beyond HP fills 2 wound slots", JSON.stringify(dmg));
 ok(dmg.mon === 3, "direct damage on a monster is tripled (12 − 9)", JSON.stringify(dmg));
 ok(dmg.afterRest.hp === dmg.afterRest.max && dmg.afterRest.wounds === 1, "rest heals HP; heal wound removes one");
 
 // 9. Level Up visibility: enough XP, Char Gen Mode on or off (user, 2026-12-12).
-const lvl = await page.evaluate(async (id) => {
+const lvl = await writeInPage(page, async (id) => {
   const a = game.actors.get(id);
   const noXp = !!a.sheet.element.querySelector(".level-up-button");
   await a.update({ "system.generationEnabled": false, "system.xp": 8000 });
@@ -156,33 +156,33 @@ const lvl = await page.evaluate(async (id) => {
   await applyLevelUp(a, ["STR", "DEX", "CON"].filter((k) => a.system.abilities[k].value < 10));
   const sumAfter = Object.values(a.system.abilities).reduce((n, x) => n + x.value, 0);
   return { offBtn, onBtn, level: a.system.level, gained: sumAfter - sumBefore };
-}, actorId);
+}, actorId, { label: "the Level Up button checked and a level gained" });
 ok(lvl.offBtn && lvl.onBtn, "Level Up shows with the XP, Char Gen Mode on or off, and not without it", JSON.stringify(lvl));
 ok(lvl.level === 4 && lvl.gained >= 1, "level-up raises the level and abilities", JSON.stringify(lvl));
 
 // 10. Dashboard, marketplace, marketplace manager.
-await page.evaluate(() => game.knavery.openDashboard());
+await writeInPage(page, () => game.knavery.openDashboard(), null, { label: "the dashboard opened" });
 await page.waitForSelector("#knavery-gm-dashboard", { timeout: 10000 });
 await page.waitForTimeout(500);
 await page.locator("#knavery-gm-dashboard").screenshot({ path: path.join(OUT, "dashboard.png") });
 ok(true, "GM dashboard opens");
-await page.evaluate((id) => game.knavery.openMarketplace(game.actors.get(id)), actorId);
+await writeInPage(page, (id) => game.knavery.openMarketplace(game.actors.get(id)), actorId, { label: "the marketplace opened" });
 await page.waitForSelector(".knavery-marketplace .mkt-row", { timeout: 10000 });
 ok(await page.locator(".knavery-marketplace .mkt-cat").count() >= 4, "marketplace shows the shipped aisles");
 await page.locator(".knavery-marketplace").screenshot({ path: path.join(OUT, "marketplace.png") });
-await page.evaluate(() => game.knavery.openMarketplaceManager());
+await writeInPage(page, () => game.knavery.openMarketplaceManager(), null, { label: "the marketplace manager opened" });
 await page.waitForSelector('#knavery-gm-dashboard section[data-tab="market"].active .mm-aisle', { timeout: 10000 });
 await page.locator("#knavery-gm-dashboard").screenshot({ path: path.join(OUT, "market-manager.png") });
 ok(true, "marketplace manager opens");
 
 // 11. Table importer: a world copy overrides the shell.
-const imported = await page.evaluate(async () => {
+const imported = await writeInPage(page, async () => {
   const rows = game.knavery.parseRows("01-50 Alpha\n51-00 Beta");
   const t = await game.knavery.importRows("Probe Table", rows);
   const res = { n: t.results.size, formula: t.formula, ranges: t.results.map((r) => r.range.join("-")) };
   await t.delete();
   return res;
-});
+}, null, { label: "a table imported and deleted" });
 ok(imported.n === 2 && imported.formula === "1d100" && imported.ranges.includes("51-100"), "importer parses ranges (00 = 100)", JSON.stringify(imported));
 
 // 12. Rulebook reader, without a book: the viewer URL, and the no-book path.
@@ -212,7 +212,7 @@ ok(rb.more.join() === "22,54,55,56,59,19,38,40",
   JSON.stringify(rb.more));
 
 // 12b. A book table the GM edited is kept; renamed, it is set aside and the book's is built beside it (2026-12-07).
-const aside = await page.evaluate(async () => {
+const aside = await writeInPage(page, async () => {
   const m = await import("/systems/base-knavery/module/rulebook-import.js");
   const { keyOf, worldTable } = await import("/systems/base-knavery/module/keys.js");
   const name = "Probe Aside Table";
@@ -241,7 +241,7 @@ const aside = await page.evaluate(async () => {
     if (!hadFolder) await game.folders.find((f) => f.type === "RollTable" && f.getFlag("base-knavery", "rulebookFolder"))?.delete();
   }
   return out;
-});
+}, null, { label: "the book table set aside and rebuilt" });
 ok(aside.first === "new" && aside.built === "replace" && aside.edited === "keep",
   "book table: new, then rebuilt while unchanged, kept once the GM edits it", JSON.stringify(aside));
 ok(aside.renamed === "aside" && aside.stillUsed,
@@ -250,7 +250,7 @@ ok(aside.created?.length === 1 && aside.bookName === "Probe Aside Table" && asid
   "building beside it: the book's table takes over, the GM's keeps its new name's key", JSON.stringify(aside));
 
 // 13. Every Configure submenu renders (its template was missing until 2026-11-13).
-const menus = await page.evaluate(async () => {
+const menus = await writeInPage(page, async () => {
   const out = {};
   for (const id of ["general", "generation", "inventory", "hacks", "rulebook", "printing"]) {
     const Menu = game.settings.menus.get(`base-knavery.${id}`)?.type;
@@ -262,12 +262,12 @@ const menus = await page.evaluate(async () => {
     await app.close();
   }
   return out;
-});
+}, null, { label: "the six Configure submenus rendered" });
 ok(Object.values(menus).every((m) => m.rows > 0), "the six Configure submenus render their rows", JSON.stringify(menus));
 ok(menus.rulebook?.picker && menus.generation?.picker, "path settings get core's file picker", JSON.stringify(menus));
 
 // 14. Welcome window and the Settings sidebar's buttons.
-await page.evaluate(() => game.knavery.openWelcome());
+await writeInPage(page, () => game.knavery.openWelcome(), null, { label: "the welcome window opened" });
 await page.waitForSelector("#knavery-welcome .knavery-welcome-links a", { timeout: 10000 });
 const welcome = await page.evaluate(() => {
   const el = document.getElementById("knavery-welcome");
@@ -283,18 +283,18 @@ ok(welcome.links.length === 4 && welcome.links[0] === "https://questingbeast.itc
 ok(welcome.disclaimer?.startsWith("Base Knavery is an independent production of Dom Bosco") && welcome.logo, "welcome: the licence disclaimer and the Made for Knave logo", JSON.stringify(welcome));
 ok(welcome.onStart, "welcome: the GM's show-on-start box");
 await page.locator("#knavery-welcome").screenshot({ path: path.join(OUT, "welcome.png") });
-await page.evaluate(() => foundry.applications.instances.get("knavery-welcome")?.close());
-const sidebar = await page.evaluate(async () => {
+await writeInPage(page, () => foundry.applications.instances.get("knavery-welcome")?.close(), null, { label: "the welcome window closed" });
+const sidebar = await writeInPage(page, async () => {
   await ui.settings.render({ force: true });
   return [...document.querySelectorAll("#settings .knavery-sidebar-tools button")].map((b) => b.textContent.trim());
-});
+}, null, { label: "the Settings sidebar rendered" });
 ok(sidebar.length === 4 && sidebar.some((t) => /guide/i.test(t)), "Settings sidebar: welcome, rulebook, guide and dashboard buttons", JSON.stringify(sidebar));
 
 // Cleanup.
-await page.evaluate(async () => {
+await writeInPage(page, async () => {
   for (const a of game.actors.filter((x) => x.name.startsWith("Probe"))) await a.delete();
   for (const app of [...foundry.applications.instances.values()]) if (app.id !== "sidebar") app.close?.();
-});
+}, null, { label: "the probe's actors deleted and windows closed" });
 
 const real = errors.filter((e) => !/favicon|DEPRECATED/i.test(e));
 ok(real.length === 0, "no console errors", `\n    ${real.join("\n    ")}`);

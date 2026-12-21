@@ -54,7 +54,7 @@ import path from "node:path";
 import fs from "node:fs";
 import { chromium } from "playwright";
 import {
-  SHOTS, TIME_SCALE, VIEWPORT, joinAs, joinAsGM, useProbeRulebook, waitForRulebook, watchErrors, watchdog,
+  SHOTS, TIME_SCALE, VIEWPORT, joinAs, joinAsGM, useProbeRulebook, waitForRulebook, watchErrors, watchdog, writeInPage,
 } from "./lib.mjs";
 
 const OUT = SHOTS;
@@ -76,7 +76,7 @@ const bob = await (await ctx()).newPage();
 const errors = [...[gm, alice, bob].map(watchErrors)];
 
 await joinAsGM(gm);
-const ids = await gm.evaluate(async () => {
+const ids = await writeInPage(gm, async () => {
   for (const a of game.actors.filter((x) => x.name.startsWith("Probe"))) await a.delete();
   const A = game.users.getName("Alice"); const B = game.users.getName("Bob");
   const O = CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER;
@@ -85,12 +85,12 @@ const ids = await gm.evaluate(async () => {
   const [lamp] = await a.createEmbeddedDocuments("Item", [{ name: "Probe Lantern", type: "item", system: { slots: 1, cost: 20 } }]);
   for (const m of game.messages.contents.slice(-50)) if (m.speaker?.alias === "Probe") await m.delete();
   return { a: a.id, b: b.id, lamp: lamp.id };
-});
+}, null, { label: "the probe actors made" });
 await joinAs(alice, "Alice");
 await joinAs(bob, "Bob");
 
 // 1. Roll request with a reason.
-await gm.evaluate(() => game.knavery.openDashboard("requests"));
+await writeInPage(gm, () => game.knavery.openDashboard("requests"), null, { label: "the dashboard opened on Requests" });
 await gm.waitForSelector("#knavery-gm-dashboard .dash-pc", { timeout: 10000 });
 await gm.locator(`#knavery-gm-dashboard input[name="pc"][value="${ids.a}"]`).check();
 await gm.locator('#knavery-gm-dashboard select[name="check"]').selectOption("save:poison");
@@ -139,10 +139,10 @@ const edgeCards = await gm.evaluate(([a, b]) => {
 }, [ids.a, ids.b]);
 ok(edgeCards.n === 2 && edgeCards.edge && edgeCards.who && /vs 14, Advantage/.test(edgeCards.head ?? ""),
   "both roll with Advantage against 14 (difficulty 3), and the results list says so", JSON.stringify(edgeCards));
-await gm.evaluate(() => foundry.applications.instances.get("knavery-gm-dashboard")?.close());
+await writeInPage(gm, () => foundry.applications.instances.get("knavery-gm-dashboard")?.close(), null, { label: "the dashboard closed" });
 
 // 2. Alice gives the lantern to Bob's character; Bob accepts.
-await alice.evaluate((id) => game.actors.get(id).sheet.render(true), ids.a);
+await writeInPage(alice, (id) => game.actors.get(id).sheet.render(true), ids.a, { label: "Alice's sheet opened" });
 // The sheet opens on the Knave page; the item list is on the rail's Inventory page.
 await alice.waitForSelector('.knavery.sheet.actor nav.knavery-tab-rail button[data-tab="inventory"]', { timeout: 15000 });
 await alice.locator('.knavery.sheet.actor nav.knavery-tab-rail button[data-tab="inventory"]').click();
@@ -213,24 +213,24 @@ await useProbeRulebook(gm, { forPlayers: false });
 await alice.waitForFunction(() => game.settings.get("base-knavery", "rulebook-pdf") !== "", null, { timeout: 10000 });
 const closed = await alice.evaluate(() => game.knavery.openRulebook() === null);
 ok(closed, "Alice cannot open the rulebook while players may not read it");
-await gm.evaluate(() => game.settings.set("base-knavery", "rulebook-for-players", true));
+await writeInPage(gm, () => game.settings.set("base-knavery", "rulebook-for-players", true), null, { label: "the rulebook opened to players" });
 await alice.waitForFunction(() => game.settings.get("base-knavery", "rulebook-for-players"), null, { timeout: 10000 });
 await gm.evaluate(() => game.knavery.showRulebookPage(1));
 await waitForRulebook(alice);
 ok(true, "the GM's \"show this page\" opens the rulebook on Alice's client");
 await alice.locator("#knavery-rulebook").screenshot({ path: path.join(OUT, "rulebook-shown.png") });
-await alice.evaluate(() => foundry.applications.instances.get("knavery-rulebook")?.close());
+await writeInPage(alice, () => foundry.applications.instances.get("knavery-rulebook")?.close(), null, { label: "the rulebook closed" });
 
 // 7. Show to all: the link under a sheet's portrait puts it on every other user's screen (2026-12-12).
 const popouts = (page) => page.evaluate(() => [...foundry.applications.instances.values()]
   .filter((a) => a instanceof foundry.applications.apps.ImagePopout && a.rendered)
   .map((a) => ({ src: a.options.src, title: a.options.window.title ?? "" })));
-const closePopouts = (page) => page.evaluate(() => Promise.all([...foundry.applications.instances.values()]
-  .filter((a) => a instanceof foundry.applications.apps.ImagePopout).map((a) => a.close())));
+const closePopouts = (page) => writeInPage(page, () => Promise.all([...foundry.applications.instances.values()]
+  .filter((a) => a instanceof foundry.applications.apps.ImagePopout).map((a) => a.close())), null, { label: "the picture windows closed" });
 const waitPopout = (page, src) => page.waitForFunction((s) => [...foundry.applications.instances.values()]
   .some((a) => a instanceof foundry.applications.apps.ImagePopout && a.rendered && a.options.src === s), src, { timeout: 15000 });
 const openSheet = async (page, id) => {
-  const sheetId = await page.evaluate(async (x) => { const s = game.actors.get(x).sheet; await s.render({ force: true }); return s.id; }, id);
+  const sheetId = await writeInPage(page, async (x) => { const s = game.actors.get(x).sheet; await s.render({ force: true }); return s.id; }, id, { label: "the sheet opened" });
   // The sheet keeps the page it was last on (the lit-torch step leaves Alice's on Inventory), so the Knave page's
   // head may be rendered but hidden: wait for the window, and for the head to exist.
   await page.waitForSelector(`[id="${sheetId}"]`, { state: "visible", timeout: T(15000) });
@@ -239,9 +239,9 @@ const openSheet = async (page, id) => {
 };
 const SKULL = "icons/svg/skull.svg";
 const ALICE_IMG = "systems/base-knavery/art/jon-aspeheim/portraits/dwarf_02.webp";
-const monsterId = await gm.evaluate(async (img) => (await Actor.create({
+const monsterId = await writeInPage(gm, async (img) => (await Actor.create({
   name: "Probe Portrait Monster", type: "npc", img, ownership: { default: 0 }, system: { role: "monster" },
-})).id, SKULL);
+})).id, SKULL, { label: "the portrait monster made" });
 const monsterSheet = await openSheet(gm, monsterId);
 const place = await gm.evaluate((sel) => {
   const root = document.querySelector(sel);
@@ -261,10 +261,10 @@ ok(mA.length === 1 && mB.length === 1 && mA[0].title === "" && mB[0].title === "
 ok(mG.length === 0, "the GM, who clicked, gets no picture", JSON.stringify(mG));
 await alice.locator(".image-popout").screenshot({ path: path.join(OUT, "portrait-shown.png") }).catch(() => {});
 await Promise.all([alice, bob, gm].map(closePopouts));
-await gm.evaluate((id) => game.actors.get(id).sheet.close(), monsterId);
+await writeInPage(gm, (id) => game.actors.get(id).sheet.close(), monsterId, { label: "the monster's sheet closed" });
 
 const aliceSheet = await openSheet(alice, ids.a);
-await alice.evaluate(([id, img]) => game.actors.get(id).update({ img }), [ids.a, ALICE_IMG]);
+await writeInPage(alice, ([id, img]) => game.actors.get(id).update({ img }), [ids.a, ALICE_IMG], { label: "Alice's portrait set" });
 await alice.waitForSelector(`${aliceSheet} [data-action="showPortrait"]`, { timeout: 15000 });
 await alice.locator(`${aliceSheet} [data-action="showPortrait"]`).click();
 await waitPopout(gm, ALICE_IMG);
@@ -285,12 +285,12 @@ ok(fG.length === 0 && fA.length === 0, "a Show to all Bob forges for Alice's cha
 const bobSheet = await openSheet(bob, ids.b);
 const blank = await bob.evaluate((sel) => document.querySelectorAll(`${sel} [data-action="showPortrait"]`).length, bobSheet);
 ok(blank === 0, "Bob's character, still on the blank portrait, has no Show to all", String(blank));
-await bob.evaluate((id) => game.actors.get(id).sheet.close(), ids.b);
+await writeInPage(bob, (id) => game.actors.get(id).sheet.close(), ids.b, { label: "Bob's sheet closed" });
 
 // 8. The Party folder, Observer, the lit-light flame, one starting level (user, 2026-12-12).
 const PARTY = "/systems/base-knavery/module/party.js";
 await gm.waitForFunction(() => game.settings.get("base-knavery", "party-folder-made"), null, { timeout: 20000 });
-const made = await gm.evaluate(async ([p, a, b]) => {
+const made = await writeInPage(gm, async ([p, a, b]) => {
   const { partyFolder, partyMembers } = await import(p);
   const folder = partyFolder();
   const relay = game.actors.getName("Probe Relay");
@@ -308,14 +308,14 @@ const made = await gm.evaluate(async ([p, a, b]) => {
     } : null,
     hireBefore: before.includes(hire.id), hireAfter: after.includes(hire.id), hire: hire.id,
   };
-}, [PARTY, ids.a, ids.b]);
+}, [PARTY, ids.a, ids.b], { label: "the hireling made and filed in the Party folder" });
 ok(made.folder && made.filed.every(Boolean), "the world has a Party folder, and the new characters were filed in it", JSON.stringify(made));
 ok(made.relay?.observer && made.relay.friendly && made.relay.gen === false,
   "the character the GM made for Alice is Friendly, Observer for everyone, and out of Char Gen Mode", JSON.stringify(made.relay));
 ok(!made.hireBefore && made.hireAfter, "a hireling joins the party once dragged into the folder", JSON.stringify(made));
 
 // The Party page: the note, the hireling's row with its role, a knave moved out and back in.
-await gm.evaluate(() => game.knavery.openDashboard("party"));
+await writeInPage(gm, () => game.knavery.openDashboard("party"), null, { label: "the dashboard opened on Party" });
 const D = "#knavery-gm-dashboard";
 await gm.waitForSelector(`${D} .dash-party-note`, { timeout: 10000 });
 const row = (id) => `${D} .dash-party-row[data-actor-id="${id}"]`;
@@ -327,7 +327,7 @@ const page = await gm.evaluate(([D, a, h]) => ({
 }), [D, ids.a, made.hire]);
 ok(/Only characters in the Party folder/.test(page.note) && page.alice && /Hireling/.test(page.hire),
   "the Party page says only the Party folder counts, and lists Alice's knave and the hireling with its role", JSON.stringify(page));
-await gm.evaluate((id) => game.actors.get(id).update({ folder: null }), ids.b);
+await writeInPage(gm, (id) => game.actors.get(id).update({ folder: null }), ids.b, { label: "Bob's knave moved out of the Party folder" });
 await gm.waitForSelector(`${D} .dash-party-unfiled`, { timeout: 10000 });
 const out = await gm.evaluate(([D, b]) => ({
   line: document.querySelector(`${D} .dash-party-unfiled`)?.textContent.trim() ?? "",
@@ -368,11 +368,11 @@ ok(!read.limited && read.rail >= 3 && read.nameLocked === true && read.attack ==
 
 // A lit torch hangs a flame on the rail; putting it out takes it away.
 const aliceOwn = await openSheet(alice, ids.a);
-const torchId = await gm.evaluate(async (a) => (await game.actors.get(a).createEmbeddedDocuments("Item", [
-  { name: "Torch", type: "item", system: { slots: 1, lit: false } }]))[0].id, ids.a);
+const torchId = await writeInPage(gm, async (a) => (await game.actors.get(a).createEmbeddedDocuments("Item", [
+  { name: "Torch", type: "item", system: { slots: 1, lit: false } }]))[0].id, ids.a, { label: "a torch given to Alice's knave" });
 await alice.waitForTimeout(1000);
 const flameUnlit = await alice.evaluate((sel) => !!document.querySelector(`${sel} .knavery-rail-light`), aliceOwn);
-await gm.evaluate(([a, t]) => game.actors.get(a).items.get(t).update({ "system.lit": true }), [ids.a, torchId]);
+await writeInPage(gm, ([a, t]) => game.actors.get(a).items.get(t).update({ "system.lit": true }), [ids.a, torchId], { label: "the torch lit" });
 await alice.waitForSelector(`${aliceOwn} .knavery-rail-light`, { timeout: 10000 });
 const flame = await alice.evaluate((sel) => document.querySelector(`${sel} .knavery-rail-light`)?.dataset.tooltipText ?? "", aliceOwn);
 await bob.waitForSelector(`${readSheet} .knavery-rail-light`, { timeout: 10000 });
@@ -382,11 +382,11 @@ const tab = await alice.evaluate((id) => game.actors.get(id).sheet.tabGroups.pri
 await alice.locator(aliceOwn).screenshot({ path: path.join(OUT, "sheet-lit-light.png") }).catch(() => {});
 ok(!flameUnlit && /Torch/.test(flame) && bobFlame === false && tab === "inventory",
   "a lit torch puts a flame on the rail (Bob sees it too), and the flame turns to the Inventory page", JSON.stringify({ flameUnlit, flame, bobFlame, tab }));
-await gm.evaluate(([a, t]) => game.actors.get(a).items.get(t).delete(), [ids.a, torchId]);
+await writeInPage(gm, ([a, t]) => game.actors.get(a).items.get(t).delete(), [ids.a, torchId], { label: "the torch deleted" });
 await alice.waitForFunction((sel) => !document.querySelector(`${sel} .knavery-rail-light`), aliceOwn, { timeout: 10000 });
 ok(true, "dropping the torch takes the flame away");
-await alice.evaluate((id) => game.actors.get(id).sheet.close(), ids.a);
-await bob.evaluate((id) => game.actors.get(id).sheet.close(), ids.a);
+await writeInPage(alice, (id) => game.actors.get(id).sheet.close(), ids.a, { label: "Alice's sheet closed" });
+await writeInPage(bob, (id) => game.actors.get(id).sheet.close(), ids.a, { label: "Bob's view of Alice's sheet closed" });
 
 // One starting level, on the Toggles page, for every new character.
 const keepLevel = await gm.evaluate(() => game.settings.get("base-knavery", "min-creation-level"));
@@ -412,18 +412,18 @@ const started = await gm.evaluate(() => {
 });
 ok(/level 2/.test(win.line) && !win.select && started?.level === 2 && started.gen === false,
   "the GM's starting level reaches Alice's Create Character (no level to choose), and her knave starts there", JSON.stringify({ win, started }));
-await gm.evaluate((lvl) => game.settings.set("base-knavery", "min-creation-level", lvl), keepLevel);
-await gm.evaluate(() => foundry.applications.instances.get("knavery-gm-dashboard")?.close());
+await writeInPage(gm, (lvl) => game.settings.set("base-knavery", "min-creation-level", lvl), keepLevel, { label: "the starting level put back" });
+await writeInPage(gm, () => foundry.applications.instances.get("knavery-gm-dashboard")?.close(), null, { label: "the dashboard closed" });
 
 // 9. Post to chat (1.0.0, issue #2): the item's owner or the GM only; a card Alice posts reaches Bob.
 const ROLLS = "/systems/base-knavery/module/rolls.js";
-const charm = await gm.evaluate(async (a) => {
+const charm = await writeInPage(gm, async (a) => {
   const [it] = await game.actors.get(a).createEmbeddedDocuments("Item", [{
     name: "Probe Chat Charm", type: "item",
     system: { description: '<p>Hums near silver.</p><section class="secret" id="secret-probe-charm"><p>Probe secret: it lies.</p></section>' },
   }], { knNoLog: true });
   return { id: it.id, uuid: it.uuid };
-}, ids.a);
+}, ids.a, { label: "the chat charm given to Alice's knave" });
 const charmRow = (sel) => `${sel} .knavery-items-list-row[data-item-id="${charm.id}"]`;
 /** Open the charm's row (its name) on the Inventory page of the sheet at `sel`; true once its description shows. */
 const openCharm = async (page, sel) => {
@@ -442,7 +442,7 @@ await bob.waitForTimeout(T(1000));
 const bobId = await bob.evaluate(() => game.user.id);
 const posted = (id) => game.messages.filter((m) => m.author?.id === id || m.getFlag("base-knavery", "itemCard")).length;
 const postsBefore = await gm.evaluate(posted, bobId);
-const forged = await bob.evaluate(async ([s, a, itemId, rolls]) => {
+const forged = await writeInPage(bob, async ([s, a, itemId, rolls]) => {
   const desc = document.querySelector(`${s} .knavery-item-description`);
   const link = document.createElement("a");
   link.dataset.action = "itemShowChat";
@@ -454,7 +454,7 @@ const forged = await bob.evaluate(async ([s, a, itemId, rolls]) => {
     call = typeof postItemCard === "function" ? await postItemCard(game.actors.get(a).items.get(itemId)) : "missing";
   } catch (e) { call = `threw: ${e?.message ?? e}`; }
   return { clicked: !!desc, call: call === null ? null : String(call) };
-}, [charmRow(bobCharm), ids.a, charm.id, ROLLS]);
+}, [charmRow(bobCharm), ids.a, charm.id, ROLLS], { label: "Bob's forged Post to chat" });
 await bob.waitForTimeout(T(1500));
 const postsAfter = await gm.evaluate(posted, bobId);
 ok(bobOpened && bobLinks === 0 && forged.clicked && forged.call === null && postsAfter === postsBefore,
@@ -462,7 +462,7 @@ ok(bobOpened && bobLinks === 0 && forged.clicked && forged.call === null && post
 // Alice posts it from her own sheet, in public: the card reaches Bob, without the secret text.
 const aliceCharm = await openSheet(alice, ids.a);
 const keepMode = await alice.evaluate(() => game.settings.get("core", "messageMode"));
-await alice.evaluate(() => game.settings.set("core", "messageMode", "public"));
+await writeInPage(alice, () => game.settings.set("core", "messageMode", "public"), null, { label: "Alice's message mode set to public" });
 const aliceOpened = await openCharm(alice, aliceCharm);
 const aliceLink = await alice.evaluate((s) => {
   const link = document.querySelector(`${s} .knavery-item-description [data-action="itemShowChat"]`);
@@ -480,21 +480,21 @@ const seenCard = reached ? await bob.evaluate((uuid) => {
     text: /Hums near silver/.test(card?.textContent ?? ""), secret: /Probe secret/.test(m.content), whisper: m.whisper.length,
   };
 }, charm.uuid) : null;
-await alice.evaluate((mode) => game.settings.set("core", "messageMode", mode), keepMode);
+await writeInPage(alice, (mode) => game.settings.set("core", "messageMode", mode), keepMode, { label: "Alice's message mode put back" });
 ok(aliceOpened && aliceLink && seenCard?.card && seenCard.name === "Probe Chat Charm" && seenCard.text && !seenCard.secret && seenCard.whisper === 0,
   "Alice posts her item's card from its opened row, and it reaches Bob without its secret text", JSON.stringify({ aliceOpened, aliceLink, seenCard }));
-await gm.evaluate(async ([a, itemId, uuid]) => {
+await writeInPage(gm, async ([a, itemId, uuid]) => {
   for (const m of game.messages.filter((x) => x.getFlag("base-knavery", "itemCard")?.uuid === uuid)) await m.delete();
   await game.actors.get(a).items.get(itemId)?.delete({ knNoLog: true });
-}, [ids.a, charm.id, charm.uuid]);
-await alice.evaluate((id) => game.actors.get(id).sheet.close(), ids.a);
-await bob.evaluate((id) => game.actors.get(id).sheet.close(), ids.a);
+}, [ids.a, charm.id, charm.uuid], { label: "the chat charm and its cards removed" });
+await writeInPage(alice, (id) => game.actors.get(id).sheet.close(), ids.a, { label: "Alice's sheet closed" });
+await writeInPage(bob, (id) => game.actors.get(id).sheet.close(), ids.a, { label: "Bob's view of Alice's sheet closed" });
 
 // 10. Relic blessings (1.0.0, issue #2): Alice, her knave's CHA set to 1 for the step, switches one blessing on from
 // her own client and is refused the second, with a warning naming CHA; her switch reaches the change log; Bob, reading
 // her sheet, sees the Blessed tag but no switch. Her CHA and the relics are put back afterwards.
 const LAMP = "Probe Relic Lamp";
-const relics = await gm.evaluate(async ([a, lampName]) => {
+const relics = await writeInPage(gm, async ([a, lampName]) => {
   const actor = game.actors.get(a);
   const cha = actor._source.system.abilities.CHA.value;
   await actor.update({ "system.abilities.CHA.value": 1 }, { knNoLog: true });
@@ -506,7 +506,7 @@ const relics = await gm.evaluate(async ([a, lampName]) => {
   const lamp = madeLamp.find((i) => i.name === lampName);
   const key = madeLamp.find((i) => i.name === "Probe Relic Key");
   return { cha, lamp: lamp.id, key: key.id };
-}, [ids.a, LAMP]);
+}, [ids.a, LAMP], { label: "two relics given and CHA set to 1" });
 const relicRow = (sel, id) => `${sel} .knavery-items-list-row[data-item-id="${id}"]`;
 let relicStep = null;
 try {
@@ -553,14 +553,14 @@ try {
   relicStep = { first, lampOn, second, keyOn, warned, logged, bobView };
 } finally {
   await alice.evaluate(() => { globalThis.knProbeWarnRestore?.(); delete globalThis.knProbeWarnRestore; delete globalThis.knProbeWarns; }).catch(() => {});
-  await gm.evaluate(async ([a, r, names]) => {
+  await writeInPage(gm, async ([a, r, names]) => {
     const actor = game.actors.get(a);
     for (const m of game.messages.filter((x) => (x.getFlag("base-knavery", "changeLog")?.entries ?? []).some((e) => e.k === "bless" && names.includes(e.name)))) await m.delete();
     await actor.deleteEmbeddedDocuments("Item", [r.lamp, r.key].filter((id) => actor.items.has(id)), { knNoLog: true });
     await actor.update({ "system.abilities.CHA.value": r.cha }, { knNoLog: true });
-  }, [ids.a, relics, [LAMP, "Probe Relic Key"]]).catch(() => {});
-  await alice.evaluate((id) => game.actors.get(id).sheet.close(), ids.a).catch(() => {});
-  await bob.evaluate((id) => game.actors.get(id).sheet.close(), ids.a).catch(() => {});
+  }, [ids.a, relics, [LAMP, "Probe Relic Key"]], { label: "the relics and Alice's CHA put back" }).catch(() => {});
+  await writeInPage(alice, (id) => game.actors.get(id).sheet.close(), ids.a, { label: "Alice's sheet closed after the relics" }).catch(() => {});
+  await writeInPage(bob, (id) => game.actors.get(id).sheet.close(), ids.a, { label: "Bob's view of Alice's sheet closed after the relics" }).catch(() => {});
 }
 const rs = relicStep ?? {};
 ok(rs.first && rs.lampOn && rs.second && rs.keyOn === false && rs.warned?.some((t) => /CHA/.test(t) && /blessing/i.test(t)),
@@ -573,7 +573,7 @@ ok(rs.bobView?.toggles === 0 && rs.bobView.tag, "Bob, reading Alice's sheet, see
 // it; Bob's forged Lead out for a cart on her knave makes nothing, and her own Lead out then makes it. Her coins and
 // the shop switch are put back; every animal, row and chat card the step made is deleted.
 const MODS = "/systems/base-knavery/module";
-const haul = await gm.evaluate(async (a) => {
+const haul = await writeInPage(gm, async (a) => {
   const ns = "base-knavery";
   const actor = game.actors.get(a);
   const keep = { coins: actor._source.system.coins, shop: game.settings.get(ns, "allow-player-marketplace"), messages: game.messages.map((m) => m.id) };
@@ -587,14 +587,14 @@ const haul = await gm.evaluate(async (a) => {
   const ration = madeRation.find((i) => i.name === "Probe Mule Ration");
   const cart = madeRation.find((i) => i.name === "Probe Cart");
   return { keep, ration: ration.id, cart: cart.id, cartUuid: cart.uuid };
-}, ids.a);
+}, ids.a, { label: "the haul step set up" });
 /** The animals and vehicles that belong to Alice's knave and carry `name`, as the GM's client sees them. */
 const carriersNamed = (name) => gm.evaluate(([a, n]) => game.actors.filter((x) => x.type === "npc" && x.system.role === "transport"
   && x.system.employer === a && x.name === n).map((x) => x.id), [ids.a, name]);
 let haulStep = null;
 try {
   // Alice's shop, opened from her client once the switch has reached it: the window her step opened, its Buy button.
-  const bought = await alice.evaluate(async ([a, scale, mods]) => {
+  const bought = await writeInPage(alice, async ([a, scale, mods]) => {
     const wait = (ms) => new Promise((res) => setTimeout(res, ms));
     const until = async (fn, ms) => {
       const end = Date.now() + ms * scale;
@@ -617,7 +617,7 @@ try {
     const freed = !!(await until(() => !btn.isConnected || !btn.disabled, 15000));
     await shop.close();
     return { shop: true, row: true, name, clicked: true, freed };
-  }, [ids.a, TIME_SCALE, MODS]);
+  }, [ids.a, TIME_SCALE, MODS], { label: "Alice buys a mule from her shop" });
   // The duty GM makes the animal, then deletes the row: the last write.
   const made = bought.name ? await gm.waitForFunction(([a, n]) => game.actors.some((x) => x.type === "npc" && x.system.role === "transport"
     && x.system.employer === a && x.name === n) && !game.actors.get(a).items.some((i) => i.name === n),
@@ -634,7 +634,7 @@ try {
     .then(() => alice.evaluate((id) => ({ open: true, tab: game.actors.get(id).sheet.tabGroups.primary ?? null }), mule.id), () => ({ open: false })) : { open: false };
   // Alice drags the ration from her knave onto the mule, from her own client. Only once she owns it, and bounded: a
   // drop on a sheet she does not own becomes an offer whose window nobody answers.
-  const dragged = mule?.aliceOwns ? await alice.evaluate(async ([a, muleId, rationId, scale]) => {
+  const dragged = mule?.aliceOwns ? await writeInPage(alice, async ([a, muleId, rationId, scale]) => {
     const m = game.actors.get(muleId);
     const ration = game.actors.get(a)?.items.get(rationId);
     if (!m || !ration) return { dragged: false, found: { mule: !!m, ration: !!ration } };
@@ -649,7 +649,7 @@ try {
       }
     }
     return { dragged: res === "done", res };
-  }, [ids.a, mule.id, haul.ration, TIME_SCALE]) : { dragged: false, skipped: "Alice does not own the mule" };
+  }, [ids.a, mule.id, haul.ration, TIME_SCALE], { label: "Alice drags a ration onto the mule" }) : { dragged: false, skipped: "Alice does not own the mule" };
   const rationMoved = dragged.dragged ? await gm.waitForFunction(([a, muleId]) => game.actors.get(muleId)?.items.getName("Probe Mule Ration")
     && !game.actors.get(a).items.getName("Probe Mule Ration"), [ids.a, mule.id], { timeout: T(10000) }).then(() => true, () => false) : false;
   // Bob, reading Alice's sheet: no Lead out on her cart's row; the control forged into it, the call, and the request
@@ -658,7 +658,7 @@ try {
   const bobSheet = await openSheet(bob, ids.a);
   await bob.evaluate((id) => game.actors.get(id).sheet.changeTab("inventory", "primary"), ids.a);
   await bob.waitForSelector(cartRow(bobSheet), { state: "attached", timeout: T(15000) }).catch(() => null);
-  const forged = await bob.evaluate(async ([s, row, uuid, mods]) => {
+  const forged = await writeInPage(bob, async ([s, row, uuid, mods]) => {
     const links = document.querySelectorAll(`${s} [data-action="itemLeadOut"]`).length;
     const el = document.querySelector(row);
     const link = document.createElement("a");
@@ -672,7 +672,7 @@ try {
     } catch (e) { call = `threw: ${e?.message ?? e}`; }
     game.socket.emit("system.base-knavery", { action: "leadOutTransport", itemUuid: uuid });
     return { links, clicked: !!el, call };
-  }, [bobSheet, cartRow(bobSheet), haul.cartUuid, MODS]);
+  }, [bobSheet, cartRow(bobSheet), haul.cartUuid, MODS], { label: "Bob's forged Lead out for the cart" });
   await bob.waitForTimeout(T(3000));
   const afterForge = { carts: (await carriersNamed("Probe Cart")).length,
     rowStays: await gm.evaluate(([a, c]) => game.actors.get(a).items.has(c), [ids.a, haul.cart]) };
@@ -695,7 +695,7 @@ try {
   // A wait that timed out fails the step's checks (with the reason) instead of ending the probe.
   haulStep = { error: String(e?.message ?? e).split("\n")[0] };
 } finally {
-  await gm.evaluate(async ([a, b, keep]) => {
+  await writeInPage(gm, async ([a, b, keep]) => {
     const ns = "base-knavery";
     const actor = game.actors.get(a);
     for (const x of game.actors.filter((y) => y.type === "npc" && y.system.role === "transport" && [a, b].includes(y.system.employer))) {
@@ -711,12 +711,12 @@ try {
       if (fresh.length) await ChatMessage.implementation.deleteDocuments(fresh);
       await new Promise((res) => setTimeout(res, 500));
     }
-  }, [ids.a, ids.b, haul.keep]).catch(() => {});
+  }, [ids.a, ids.b, haul.keep], { label: "the haul step cleaned up" }).catch(() => {});
   for (const page of [alice, bob]) {
     await page.evaluate(() => {
       for (const app of [...foundry.applications.instances.values()]) if (app.element?.classList.contains("knavery-marketplace")) app.close();
     }).catch(() => {});
-    await page.evaluate((id) => game.actors.get(id).sheet.close(), ids.a).catch(() => {});
+    await writeInPage(page, (id) => game.actors.get(id).sheet.close(), ids.a, { label: "a player's view of Alice's sheet closed after the haul" }).catch(() => {});
   }
 }
 const hs = haulStep ?? {};
@@ -733,7 +733,7 @@ JSON.stringify({ forged: hs.forged, afterForge: hs.afterForge, aliceLink: hs.ali
 // 12. Animals and vehicles (1.0.0, issue #2): Alice's mule, which Bob only observes. Bob's Give window lists it under
 // "Animals and vehicles"; his drop of an item onto it becomes an offer, which Alice accepts from her own client, and the
 // item lands on the mule. The mule, the item and every chat card the step made are deleted.
-const gift = await gm.evaluate(async ([a, b]) => {
+const gift = await writeInPage(gm, async ([a, b]) => {
   const { OBSERVER, OWNER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
   const al = game.users.getName("Alice");
   const messages = game.messages.map((m) => m.id);
@@ -744,14 +744,14 @@ const gift = await gm.evaluate(async ([a, b]) => {
   const [item] = await game.actors.get(b).createEmbeddedDocuments("Item", [
     { name: "Probe Mule Gift", type: "item", system: { slots: 1 } }], { knNoLog: true });
   return { messages, alice: al.id, mule: mule.id, muleUuid: mule.uuid, item: item.id };
-}, [ids.a, ids.b]);
+}, [ids.a, ids.b], { label: "the offer mule and Bob's gift made" });
 let giftStep = null;
 try {
   // Bob's client has the mule and his gift before the step starts.
   await bob.waitForFunction(([m, b, i]) => !!game.actors.get(m) && !!game.actors.get(b)?.items.get(i),
     [gift.mule, ids.b, gift.item], { timeout: T(10000) });
   // Bob's Give window for his gift (the window his step opened): the group the mule is listed under. Closed unanswered.
-  const picker = await bob.evaluate(async ([b, itemId, muleUuid, scale, mods]) => {
+  const picker = await writeInPage(bob, async ([b, itemId, muleUuid, scale, mods]) => {
     const wait = (ms) => new Promise((res) => setTimeout(res, ms));
     const until = async (fn, ms) => {
       const end = Date.now() + ms * scale;
@@ -776,9 +776,9 @@ try {
       dialog: !!win, res, want: game.i18n.localize("KNAVERY.Offer.GroupTransport"),
       group: groups.find((g) => g.targets.includes(muleUuid))?.label ?? null, groups: groups.map((g) => `${g.label} (${g.targets.length})`),
     };
-  }, [ids.b, gift.item, gift.muleUuid, TIME_SCALE, MODS]);
+  }, [ids.b, gift.item, gift.muleUuid, TIME_SCALE, MODS], { label: "Bob's Give window read and closed" });
   // Bob drops the gift on the mule: not his, so the drop asks to offer it; he answers the window his drop opened.
-  const dropped = await bob.evaluate(async ([b, itemId, muleId, scale]) => {
+  const dropped = await writeInPage(bob, async ([b, itemId, muleId, scale]) => {
     const wait = (ms) => new Promise((res) => setTimeout(res, ms));
     const until = async (fn, ms) => {
       const end = Date.now() + ms * scale;
@@ -799,7 +799,7 @@ try {
     const res = await Promise.race([pending, wait(10000 * scale).then(() => "timeout")]);
     if (res !== "done") for (const x of fresh(before)) await x.close();
     return { owner: mule.isOwner, confirm: !!yes, res, dropped: res === "done" && !!yes };
-  }, [ids.b, gift.item, gift.mule, TIME_SCALE]);
+  }, [ids.b, gift.item, gift.mule, TIME_SCALE], { label: "Bob drops his gift on the mule" });
   // The offer card for the mule, then Alice's Accept on it, from her client.
   const cardId = dropped.dropped ? await gm.waitForFunction((mu) => game.messages.contents
     .find((m) => m.getFlag("base-knavery", "itemOffer")?.targetActorUuid === mu)?.id ?? false, gift.muleUuid, { timeout: T(10000) })
@@ -839,7 +839,7 @@ try {
       for (const app of [...foundry.applications.instances.values()]) if (app instanceof foundry.applications.api.DialogV2) app.close();
     }).catch(() => {});
   }
-  await gm.evaluate(async ([mu, b, keep, scale]) => {
+  await writeInPage(gm, async ([mu, b, keep, scale]) => {
     const mule = game.actors.get(mu);
     await mule?.sheet?.close();
     await mule?.delete();
@@ -851,7 +851,7 @@ try {
       if (fresh.length) await ChatMessage.implementation.deleteDocuments(fresh);
       await new Promise((res) => setTimeout(res, 500 * scale));
     }
-  }, [gift.mule, ids.b, gift.messages, TIME_SCALE]).catch(() => {});
+  }, [gift.mule, ids.b, gift.messages, TIME_SCALE], { label: "the offer step cleaned up" }).catch(() => {});
 }
 const gs = giftStep ?? {};
 ok(gs.picker?.dialog && gs.picker.res === "closed" && gs.picker.group === gs.picker.want
@@ -863,7 +863,7 @@ JSON.stringify(gs));
 // 13. Ammo (1.0.0, issue #2): Alice's bow shot, from her own client, spends one of her three arrows and says 2 are left.
 // Bob, who only observes her knave, calls the attack and the API for it: no window opens, nothing posts, nothing is
 // spent. The items, the setting and every chat card the step made are put back.
-const quiver = await gm.evaluate(async (a) => {
+const quiver = await writeInPage(gm, async (a) => {
   const ns = "base-knavery";
   const messages = game.messages.map((m) => m.id);
   // Before 1.0.0 the setting does not exist: the step's checks fail instead of the probe ending.
@@ -885,13 +885,13 @@ const quiver = await gm.evaluate(async (a) => {
     throw e;
   }
   return { messages, registered, was, bow: bow.id, arrows: arrows.id };
-}, ids.a);
+}, ids.a, { label: "the bow, arrows and ammo switch set up" });
 let ammoStep = null;
 try {
   // Alice's client has the bow, the arrows and the switch on before she shoots.
   await alice.waitForFunction(([a, b, q]) => !!game.actors.get(a)?.items.get(b) && game.actors.get(a).items.get(q)?.system.quantity === 3,
     [ids.a, quiver.bow, quiver.arrows], { timeout: T(10000) });
-  const shot = await alice.evaluate(async ([a, bowId, scale, mods]) => {
+  const shot = await writeInPage(alice, async ([a, bowId, scale, mods]) => {
     const ns = "base-knavery";
     const wait = (ms) => new Promise((res) => setTimeout(res, ms));
     const until = async (fn, ms) => {
@@ -933,7 +933,7 @@ try {
       msg: !!msg, note: card?.querySelector(".card-note.kn-ammo-note")?.textContent.trim() ?? null,
       wantNote: P("KNAVERY.Ammo.Spent", 2, { ammo: label }),
     };
-  }, [ids.a, quiver.bow, TIME_SCALE, MODS]);
+  }, [ids.a, quiver.bow, TIME_SCALE, MODS], { label: "Alice shoots her bow" });
   // The spend is written before the card posts: the card reaching the GM with 2 left is the last write.
   const spentTo2 = shot.msg ? await gm.waitForFunction(([a, q]) => game.actors.get(a)?.items.get(q)?.system.quantity === 2,
     [ids.a, quiver.arrows], { timeout: T(10000) }).then(() => true, () => false) : false;
@@ -942,7 +942,7 @@ try {
     [ids.a, quiver.arrows], { timeout: T(10000) }).catch(() => null);
   // Bob: the attack and the API for Alice's knave. A window that opens is followed through (the old way posted a card
   // as her knave), and bounded.
-  const forged = await bob.evaluate(async ([a, bowId, scale, mods]) => {
+  const forged = await writeInPage(bob, async ([a, bowId, scale, mods]) => {
     const ns = "base-knavery";
     const wait = (ms) => new Promise((res) => setTimeout(res, ms));
     const until = async (fn, ms) => {
@@ -972,7 +972,7 @@ try {
       api: await tryOne(() => game.knavery.rollAttack(actor, bow)),
       left: bow ? actor.items.find((i) => i.name === "Probe Arrows")?.system.quantity ?? null : null,
     };
-  }, [ids.a, quiver.bow, TIME_SCALE, MODS]);
+  }, [ids.a, quiver.bow, TIME_SCALE, MODS], { label: "Bob's forged attacks for Alice's knave" });
   await gm.waitForTimeout(T(2000));
   const after = await gm.evaluate(([a, q, keep]) => ({
     left: game.actors.get(a)?.items.get(q)?.system.quantity ?? null,
@@ -988,7 +988,7 @@ try {
       for (const app of [...foundry.applications.instances.values()]) if (app instanceof foundry.applications.api.DialogV2) app.close();
     }).catch(() => {});
   }
-  await gm.evaluate(async ([a, q, scale]) => {
+  await writeInPage(gm, async ([a, q, scale]) => {
     const ns = "base-knavery";
     const actor = game.actors.get(a);
     const rows = [q.bow, q.arrows].filter((id) => actor?.items.has(id));
@@ -999,7 +999,7 @@ try {
       if (fresh.length) await ChatMessage.implementation.deleteDocuments(fresh);
       await new Promise((res) => setTimeout(res, 500 * scale));
     }
-  }, [ids.a, quiver, TIME_SCALE]).catch(() => {});
+  }, [ids.a, quiver, TIME_SCALE], { label: "the ammo step cleaned up" }).catch(() => {});
 }
 const am = ammoStep ?? {};
 ok(quiver.registered && am.shot?.msg && am.shot.tag === am.shot.wantTag && am.shot.note === am.shot.wantNote && am.spentTo2,
@@ -1019,7 +1019,7 @@ let handed = null;
 let handStep = null;
 try {
   // Inside the try: a setup that throws fails the step's checks, and the finally still cleans up.
-  handed = await gm.evaluate(async ([a, b]) => {
+  handed = await writeInPage(gm, async ([a, b]) => {
     const { OBSERVER, OWNER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
     const { isRations } = await import("/systems/base-knavery/module/documents/actor.js");
     const al = game.users.getName("Alice");
@@ -1034,9 +1034,9 @@ try {
     const [ration] = await bobPc.createEmbeddedDocuments("Item", [
       { name: "Probe Handed Rations", type: "item", system: { slots: 1, quantity: 1 } }], { knNoLog: true });
     return { mule: mule.id, ration: ration.id };
-  }, [ids.a, ids.b]);
+  }, [ids.a, ids.b], { label: "the handed mule and Bob's ration made" });
   // The GM hands it to Bob's knave; the ownership rewrite on the duty GM is the last write.
-  await gm.evaluate(([m, b]) => game.actors.get(m).update({ "system.employer": b }), [handed.mule, ids.b]);
+  await writeInPage(gm, ([m, b]) => game.actors.get(m).update({ "system.employer": b }), [handed.mule, ids.b], { label: "the mule handed to Bob's knave" });
   const bobOwnsIt = await gm.waitForFunction(([m]) => {
     const mule = game.actors.get(m);
     const al = game.users.getName("Alice"); const bo = game.users.getName("Bob");
@@ -1046,7 +1046,7 @@ try {
   const bobSees = bobOwnsIt ? await bob.waitForFunction(([m, b, q]) => game.actors.get(m)?.isOwner === true && !!game.actors.get(b)?.items.get(q),
     [handed.mule, ids.b, handed.ration], { timeout: T(10000) }).then(() => true, () => false) : false;
   // Bob drags the ration onto the mule from his own client: a move, bounded (a drop he did not own would ask to offer it).
-  const loaded = bobSees ? await bob.evaluate(async ([b, m, q, scale]) => {
+  const loaded = bobSees ? await writeInPage(bob, async ([b, m, q, scale]) => {
     const mule = game.actors.get(m);
     const ration = game.actors.get(b)?.items.get(q);
     if (!mule || !ration) return { dragged: false, found: { mule: !!mule, ration: !!ration } };
@@ -1061,7 +1061,7 @@ try {
       }
     }
     return { dragged: res === "done", res, owner: mule.isOwner };
-  }, [ids.b, handed.mule, handed.ration, TIME_SCALE]) : { dragged: false, skipped: "Bob does not own the mule" };
+  }, [ids.b, handed.mule, handed.ration, TIME_SCALE], { label: "Bob drags his ration onto the mule" }) : { dragged: false, skipped: "Bob does not own the mule" };
   // The delete on his knave is the move's last write; his own client must see it too before he rests.
   const moved = loaded.dragged ? await gm.waitForFunction(([b, m]) => game.actors.get(m)?.items.getName("Probe Handed Rations")
     && !game.actors.get(b)?.items.getName("Probe Handed Rations"), [ids.b, handed.mule], { timeout: T(10000) }).then(() => true, () => false) : false;
@@ -1070,14 +1070,14 @@ try {
       && !game.actors.get(b)?.items.getName("Probe Handed Rations"), [ids.b, handed.mule], { timeout: T(10000) }).catch(() => null);
   }
   // Bob rests from his own client, bounded: no ration on his knave, so one comes off the mule.
-  const rested = moved ? await bob.evaluate(async ([b, m, scale]) => {
+  const rested = moved ? await writeInPage(bob, async ([b, m, scale]) => {
     const knave = game.actors.get(b);
     const res = await Promise.race([
       knave.rest({ slept: true, ate: true }).then(() => "done", (e) => `threw: ${e?.message ?? e}`),
       new Promise((r) => setTimeout(() => r("timeout"), 10000 * scale)),
     ]);
     return { res, want: game.i18n.format("KNAVERY.RestCard.AteFrom", { item: "Probe Handed Rations", left: 0, carrier: game.actors.get(m)?.name }) };
-  }, [ids.b, handed.mule, TIME_SCALE]) : { res: "skipped" };
+  }, [ids.b, handed.mule, TIME_SCALE], { label: "Bob rests" }) : { res: "skipped" };
   // On the GM's client: the mule's ration gone (one of one: deleted), then the rest card, the last message.
   const eaten = rested.res === "done" ? await gm.waitForFunction(([m]) => !game.actors.get(m)?.items.getName("Probe Handed Rations"),
     [handed.mule], { timeout: T(10000) }).then(() => true, () => false) : false;
@@ -1103,7 +1103,7 @@ try {
       for (const app of [...foundry.applications.instances.values()]) if (app instanceof foundry.applications.api.DialogV2) app.close();
     }).catch(() => {});
   }
-  await gm.evaluate(async ([m, b, keep, scale]) => {
+  await writeInPage(gm, async ([m, b, keep, scale]) => {
     // By id, else by name (a setup that threw after making it).
     const mules = m ? [game.actors.get(m)].filter(Boolean) : game.actors.filter((x) => x.name === "Probe Handed Mule");
     for (const mule of mules) {
@@ -1118,7 +1118,7 @@ try {
       if (fresh.length) await ChatMessage.implementation.deleteDocuments(fresh);
       await new Promise((res) => setTimeout(res, 500 * scale));
     }
-  }, [handed?.mule ?? null, ids.b, handKeep, TIME_SCALE]).catch(() => {});
+  }, [handed?.mule ?? null, ids.b, handKeep, TIME_SCALE], { label: "the handed-over step cleaned up" }).catch(() => {});
 }
 const hd = handStep ?? {};
 ok(hd.bobOwnsIt && hd.bobSees && hd.loaded?.dragged && hd.loaded.owner && hd.moved,
@@ -1139,7 +1139,7 @@ let locked = null;
 let lockStep = null;
 try {
   // Inside the try: a setup that throws fails the step's checks, and the finally still cleans up.
-  locked = await gm.evaluate(async (a) => {
+  locked = await writeInPage(gm, async (a) => {
     const { OBSERVER, OWNER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
     const al = game.users.getName("Alice");
     const mule = await Actor.create({
@@ -1151,7 +1151,7 @@ try {
       system: { role: "hireling", level: 1, hp: { value: 3, max: 3 }, morale: 7 },
     });
     return { mule: mule.id, hire: hire.id };
-  }, ids.a);
+  }, ids.a, { label: "the locked mule and hireling made" });
   /** The mule's four GM-only fields and its Max HP, as the GM's client reads them. */
   const gmReads = (id) => gm.evaluate((m) => {
     const s = game.actors.get(m)?.system;
@@ -1161,7 +1161,7 @@ try {
   const aliceOwns = await alice.waitForFunction(([m, h]) => game.actors.get(m)?.isOwner === true && game.actors.get(h)?.isOwner === true,
     [locked.mule, locked.hire], { timeout: T(10000) }).then(() => true, () => false);
   // Her writes, each awaited and bounded: flat keys, then expanded ones with her Max HP, which may change, riding along.
-  const writes = aliceOwns ? await alice.evaluate(async ([m, scale]) => {
+  const writes = aliceOwns ? await writeInPage(alice, async ([m, scale]) => {
     const mule = game.actors.get(m);
     const bounded = (p) => Promise.race([
       p.then(() => "done", (e) => `threw: ${e?.message ?? e}`),
@@ -1180,7 +1180,7 @@ try {
       if (hadOwn) ui.notifications.warn = prevWarn;
       else delete ui.notifications.warn;
     }
-  }, [locked.mule, TIME_SCALE]) : { skipped: "Alice's client does not own the mule" };
+  }, [locked.mule, TIME_SCALE], { label: "Alice's writes to the mule's locked fields" }) : { skipped: "Alice's client does not own the mule" };
   // Her Max HP is the last write that may land: once the GM's client has it, nothing of hers is still on the way.
   const hpLanded = writes.expanded === "done" ? await gm.waitForFunction((m) => game.actors.get(m)?.system.hp.max === 4,
     locked.mule, { timeout: T(10000) }).then(() => true, () => false) : false;
@@ -1198,10 +1198,10 @@ try {
     };
   }, muleSheet);
   // The GM's own write to its slots goes through, and reaches Alice's open sheet (its input still disabled).
-  const gmRes = await gm.evaluate(([m, scale]) => Promise.race([
+  const gmRes = await writeInPage(gm, ([m, scale]) => Promise.race([
     game.actors.get(m).update({ "system.capacity": 60 }).then(() => "done", (e) => `threw: ${e?.message ?? e}`),
     new Promise((r) => setTimeout(() => r("timeout"), 10000 * scale)),
-  ]), [locked.mule, TIME_SCALE]);
+  ]), [locked.mule, TIME_SCALE], { label: "the GM's write to the mule's slots" });
   const gmWrite = { res: gmRes, ...(await gmReads(locked.mule)) };
   const reached = await alice.waitForFunction((s) => {
     const el = document.querySelector(`${s} [name="system.capacity"]`);
@@ -1215,14 +1215,14 @@ try {
     const sel = document.querySelector(`${s} select[name="system.role"]`);
     return sel ? { disabled: sel.disabled, transport: !!sel.querySelector('option[value="transport"]'), n: sel.options.length } : null;
   }, hireSheet);
-  const hireWrite = await alice.evaluate(async ([h, scale]) => {
+  const hireWrite = await writeInPage(alice, async ([h, scale]) => {
     const res = await Promise.race([
       game.actors.get(h).update({ "system.role": "transport", "system.capacity": 40, "system.morale": 8 })
         .then(() => "done", (e) => `threw: ${e?.message ?? e}`),
       new Promise((r) => setTimeout(() => r("timeout"), 10000 * scale)),
     ]);
     return { res };
-  }, [locked.hire, TIME_SCALE]);
+  }, [locked.hire, TIME_SCALE], { label: "Alice's write to the hireling's role" });
   const moraleLanded = hireWrite.res === "done" ? await gm.waitForFunction((h) => game.actors.get(h)?.system.morale === 8,
     locked.hire, { timeout: T(10000) }).then(() => true, () => false) : false;
   await gm.waitForTimeout(T(1000));
@@ -1238,7 +1238,7 @@ try {
   await alice.evaluate((list) => {
     for (const id of list) game.actors.get(id)?.sheet?.close();
   }, [locked?.mule, locked?.hire].filter(Boolean)).catch(() => {});
-  await gm.evaluate(async ([list, keep, scale]) => {
+  await writeInPage(gm, async ([list, keep, scale]) => {
     // By id, else by name (a setup that threw after making them).
     const made = list.length ? list.map((id) => game.actors.get(id)).filter(Boolean)
       : game.actors.filter((x) => ["Probe Locked Mule", "Probe Locked Hireling"].includes(x.name));
@@ -1251,7 +1251,7 @@ try {
       if (fresh.length) await ChatMessage.implementation.deleteDocuments(fresh);
       await new Promise((res) => setTimeout(res, 500 * scale));
     }
-  }, [[locked?.mule, locked?.hire].filter(Boolean), lockKeep, TIME_SCALE]).catch(() => {});
+  }, [[locked?.mule, locked?.hire].filter(Boolean), lockKeep, TIME_SCALE], { label: "the locked-fields step cleaned up" }).catch(() => {});
 }
 const lk = lockStep ?? {};
 ok(lk.aliceOwns && lk.writes?.flat === "done" && lk.writes.expanded === "done" && lk.hpLanded
@@ -1279,19 +1279,19 @@ const waitKeep = await gm.evaluate(() => game.messages.map((m) => m.id));
 let waiting = null;
 let waitStep = null;
 try {
-  waiting = await gm.evaluate(async (a) => {
+  waiting = await writeInPage(gm, async (a) => {
     const [row] = await game.actors.get(a).createEmbeddedDocuments("Item", [
       { name: "Probe Waiting Cart", type: "transport", system: { capacity: 200, crew: 1, speed: "30'" } },
     ], { knNoLog: true });
     return row.id;
-  }, ids.a);
+  }, ids.a, { label: "the waiting cart row made" });
   const rowReads = () => gm.evaluate(([a, r]) => {
     const it = game.actors.get(a)?.items.get(r);
     return it ? { name: it.name, capacity: it.system.capacity, crew: it.system.crew, speed: it.system.speed } : null;
   }, [ids.a, waiting]);
   const aliceHas = await alice.waitForFunction(([a, r]) => game.actors.get(a)?.items.get(r)?.isOwner === true,
     [ids.a, waiting], { timeout: T(10000) }).then(() => true, () => false);
-  const write = aliceHas ? await alice.evaluate(async ([a, r, scale]) => {
+  const write = aliceHas ? await writeInPage(alice, async ([a, r, scale]) => {
     const warns = [];
     const hadOwn = Object.hasOwn(ui.notifications, "warn");
     const prevWarn = ui.notifications.warn;
@@ -1307,35 +1307,35 @@ try {
       if (hadOwn) ui.notifications.warn = prevWarn;
       else delete ui.notifications.warn;
     }
-  }, [ids.a, waiting, TIME_SCALE]) : { skipped: "Alice's client does not own the row" };
+  }, [ids.a, waiting, TIME_SCALE], { label: "Alice's write to the waiting cart" }) : { skipped: "Alice's client does not own the row" };
   // The name is the last write that may land: once the GM's client has it, nothing of hers is still on the way.
   const nameLanded = write.res === "done" ? await gm.waitForFunction(([a, r]) => game.actors.get(a)?.items.get(r)?.name === "Probe Waiting Wagon",
     [ids.a, waiting], { timeout: T(10000) }).then(() => true, () => false) : false;
   await gm.waitForTimeout(T(1000));
   const afterAlice = await rowReads();
   // Its item sheet in Alice's client: the three inputs disabled, its name not.
-  const sheetSel = await alice.evaluate(async ([a, r]) => {
+  const sheetSel = await writeInPage(alice, async ([a, r]) => {
     const s = game.actors.get(a).items.get(r).sheet;
     await s.render({ force: true });
     return `[id="${s.id}"]`;
-  }, [ids.a, waiting]);
+  }, [ids.a, waiting], { label: "the waiting cart's sheet opened" });
   await alice.waitForSelector(`${sheetSel} [name="system.capacity"]`, { state: "attached", timeout: T(15000) });
   const inputs = await alice.evaluate((sel) => {
     const root = document.querySelector(sel);
     const off = (name) => { const el = root?.querySelector(`[name="${name}"]`); return el ? el.disabled : null; };
     return { capacity: off("system.capacity"), crew: off("system.crew"), speed: off("system.speed"), name: off("name") };
   }, sheetSel);
-  const gmRes = await gm.evaluate(([a, r, scale]) => Promise.race([
+  const gmRes = await writeInPage(gm, ([a, r, scale]) => Promise.race([
     game.actors.get(a).items.get(r).update({ "system.capacity": 150 }).then(() => "done", (e) => `threw: ${e?.message ?? e}`),
     new Promise((done) => setTimeout(() => done("timeout"), 10000 * scale)),
-  ]), [ids.a, waiting, TIME_SCALE]);
+  ]), [ids.a, waiting, TIME_SCALE], { label: "the GM's write to the waiting cart" });
   const gmWrite = { res: gmRes, ...(await rowReads()) };
   waitStep = { aliceHas, write, nameLanded, afterAlice, inputs, gmWrite };
 } catch (e) {
   waitStep = { error: String(e?.message ?? e).split("\n")[0] };
 } finally {
-  await alice.evaluate(([a, r]) => game.actors.get(a)?.items.get(r)?.sheet?.close(), [ids.a, waiting]).catch(() => {});
-  await gm.evaluate(async ([a, r, keep, scale]) => {
+  await writeInPage(alice, ([a, r]) => game.actors.get(a)?.items.get(r)?.sheet?.close(), [ids.a, waiting], { label: "the waiting cart's sheet closed" }).catch(() => {});
+  await writeInPage(gm, async ([a, r, keep, scale]) => {
     const actor = game.actors.get(a);
     const rows = r ? [actor?.items.get(r)].filter(Boolean)
       : (actor?.items.filter((i) => ["Probe Waiting Cart", "Probe Waiting Wagon"].includes(i.name)) ?? []);
@@ -1345,7 +1345,7 @@ try {
       if (fresh.length) await ChatMessage.implementation.deleteDocuments(fresh);
       await new Promise((res) => setTimeout(res, 500 * scale));
     }
-  }, [ids.a, waiting, waitKeep, TIME_SCALE]).catch(() => {});
+  }, [ids.a, waiting, waitKeep, TIME_SCALE], { label: "the waiting-cart step cleaned up" }).catch(() => {});
 }
 const wt = waitStep ?? {};
 ok(wt.aliceHas && wt.write?.res === "done" && wt.nameLanded && wt.afterAlice?.name === "Probe Waiting Wagon"
@@ -1358,12 +1358,12 @@ ok(wt.inputs?.capacity === true && wt.inputs.crew === true && wt.inputs.speed ==
 JSON.stringify({ error: wt.error, inputs: wt.inputs, gmWrite: wt.gmWrite }));
 
 // Cleanup.
-await gm.evaluate(async () => {
+await writeInPage(gm, async () => {
   for (const a of game.actors.filter((x) => x.name.startsWith("Probe"))) await a.delete();
   await game.settings.set("base-knavery", "rulebook-pdf", "");
   await game.settings.set("base-knavery", "rulebook-for-players", false);
   await game.settings.set("base-knavery", "rulebook-page-offset", 6);
-});
+}, null, { label: "the probe's cleanup" });
 const real = errors.flat().filter((e) => !/favicon|DEPRECATED/i.test(e));
 ok(real.length === 0, "no console errors", `\n    ${real.join("\n    ")}`);
 await browser.close();

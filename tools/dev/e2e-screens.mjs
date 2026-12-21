@@ -9,7 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright";
 import {
-  SHOTS, VIEWPORT, joinAsGM, probePdf, useProbeRulebook, waitForRulebook, watchErrors, watchdog, withSettings,
+  SHOTS, VIEWPORT, joinAsGM, probePdf, useProbeRulebook, waitForRulebook, watchErrors, watchdog, withSettings, writeInPage,
 } from "./lib.mjs";
 
 const OUT = SHOTS;
@@ -29,7 +29,7 @@ await joinAsGM(page);
 
 await withSettings(page, async () => {
   // A character with a custom career (features + an effect) and a spellbook.
-  const id = await page.evaluate(async () => {
+  const id = await writeInPage(page, async () => {
     for (const a of game.actors.filter((x) => x.name.startsWith("Probe"))) await a.delete();
     const a = await game.knavery.createCharacter({ mode: "random", level: 2, name: "Probe Wizard" });
     await a.update({ "system.abilities.INT.value": 4, "system.pronouns": "they/them" });
@@ -45,7 +45,7 @@ await withSettings(page, async () => {
       name: "Probe Bolt", type: "spellbook", system: { description: "<p>Deals [sum] damage to [dice] targets.</p>" },
     }]);
     return a.id;
-  });
+  }, null, { label: "the Probe Wizard made" });
 
   const career = await page.evaluate((id) => {
     const a = game.actors.get(id);
@@ -62,8 +62,8 @@ await withSettings(page, async () => {
   ok(career.hpMaxWithEffect === career.srcMax + 2, "career Active Effect applies (+2 max HP)", JSON.stringify(career));
 
   for (const scheme of ["dark", "light"]) {
-    await page.evaluate((s) => game.settings.set("core", "uiConfig", foundry.utils.mergeObject(game.settings.get("core", "uiConfig"), { colorScheme: { applications: s, interface: s } })), scheme);
-    await page.evaluate((id) => game.actors.get(id).sheet.render(true), id);
+    await writeInPage(page, (s) => game.settings.set("core", "uiConfig", foundry.utils.mergeObject(game.settings.get("core", "uiConfig"), { colorScheme: { applications: s, interface: s } })), scheme, { label: "the colour scheme set" });
+    await writeInPage(page, (id) => game.actors.get(id).sheet.render(true), id, { label: "the knave's sheet opened" });
     await page.waitForSelector(".knavery.sheet.actor #attack-button", { timeout: 15000 });
     await page.waitForTimeout(800);
     await shot(page, ".knavery.sheet.actor", `sheet-knave-${scheme}`);
@@ -74,14 +74,14 @@ await withSettings(page, async () => {
       await shot(page, ".knavery.sheet.actor", `sheet-${tab}-${scheme}`);
     }
     await rail("knave").click();
-    await page.evaluate((id) => game.actors.get(id).sheet.close(), id);
+    await writeInPage(page, (id) => game.actors.get(id).sheet.close(), id, { label: "the knave's sheet closed" });
     await page.waitForTimeout(400);
   }
 
   // "Choose your rulebook PDF from this computer" in the welcome window: the
   // computer's own file dialog (Playwright answers it), then an upload.
-  await page.evaluate(() => game.settings.set("base-knavery", "rulebook-pdf", ""));
-  await page.evaluate(() => game.knavery.openWelcome());
+  await writeInPage(page, () => game.settings.set("base-knavery", "rulebook-pdf", ""), null, { label: "the rulebook PDF cleared" });
+  await writeInPage(page, () => game.knavery.openWelcome(), null, { label: "the welcome window opened" });
   await page.waitForSelector('#knavery-welcome button[data-action="chooseRulebook"]', { timeout: 10000 });
   const [chooser] = await Promise.all([
     page.waitForEvent("filechooser", { timeout: 10000 }),
@@ -97,26 +97,26 @@ await withSettings(page, async () => {
   ok(local.path === "knavery-rulebook/probe-local.pdf" && local.welcomeOpen, "a PDF chosen from this computer is uploaded, set and opened", JSON.stringify(local));
   // The upload also opens the review of the book's tables (a one-page PDF has none of them).
   await page.waitForSelector("#knavery-rulebook-tables", { timeout: 20000 }).catch(() => {});
-  await page.evaluate(async () => {
+  await writeInPage(page, async () => {
     await foundry.applications.instances.get("knavery-rulebook-tables")?.close();
     await foundry.applications.instances.get("knavery-rulebook")?.close();
     await foundry.applications.instances.get("knavery-welcome")?.close();
-  });
+  }, null, { label: "the review, reader and welcome closed" });
 
   // The rulebook reader on a hand-made one-page PDF, and the welcome window, in both schemes.
   await useProbeRulebook(page);
   for (const scheme of ["dark", "light"]) {
-    await page.evaluate((s) => game.settings.set("core", "uiConfig", foundry.utils.mergeObject(game.settings.get("core", "uiConfig"), { colorScheme: { applications: s, interface: s } })), scheme);
+    await writeInPage(page, (s) => game.settings.set("core", "uiConfig", foundry.utils.mergeObject(game.settings.get("core", "uiConfig"), { colorScheme: { applications: s, interface: s } })), scheme, { label: "the colour scheme set" });
     await page.evaluate(() => game.knavery.openRulebook({ page: 1 }));
     await waitForRulebook(page);
     await page.waitForTimeout(800);
     await shot(page, "#knavery-rulebook", `rulebook-${scheme}`);
-    await page.evaluate(async () => { await foundry.applications.instances.get("knavery-rulebook")?.close(); });
-    await page.evaluate(() => game.knavery.openWelcome());
+    await writeInPage(page, async () => { await foundry.applications.instances.get("knavery-rulebook")?.close(); }, null, { label: "the rulebook reader closed" });
+    await writeInPage(page, () => game.knavery.openWelcome(), null, { label: "the welcome window opened" });
     await page.waitForSelector("#knavery-welcome .knavery-welcome-links a", { timeout: 10000 });
     await page.waitForTimeout(500);
     await shot(page, "#knavery-welcome", `welcome-${scheme}`);
-    await page.evaluate(() => foundry.applications.instances.get("knavery-welcome")?.close());
+    await writeInPage(page, () => foundry.applications.instances.get("knavery-welcome")?.close(), null, { label: "the welcome window closed" });
   }
   const pages = await page.evaluate(() => {
     const app = game.knavery.openRulebook({ page: 1 });
@@ -125,15 +125,15 @@ await withSettings(page, async () => {
   await waitForRulebook(page);
   const doc = await page.evaluate(() => document.querySelector("#knavery-rulebook iframe").contentWindow.PDFViewerApplication.pagesCount);
   ok(pages && doc === 1, "rulebook reader loads the GM's PDF in core's pdf.js viewer", JSON.stringify({ pages, doc }));
-  await page.evaluate(async () => { await foundry.applications.instances.get("knavery-rulebook")?.close(); });
+  await writeInPage(page, async () => { await foundry.applications.instances.get("knavery-rulebook")?.close(); }, null, { label: "the rulebook reader closed" });
 
   // Tables from the rulebook: read, review, build; a rebuild replaces an
   // unchanged table and keeps one the GM edited or made by hand.
   const SPEC = { name: "Probe Rulebook Table", pages: [1], region: "left", below: "probe table", first: 1, last: 6, formula: "1d6" };
-  await page.evaluate(async (spec) => {
+  await writeInPage(page, async (spec) => {
     const m = await import("/systems/base-knavery/module/rulebook-import.js");
     await m.openRulebookTablesReview({ specs: [spec], offset: 0, combined: [] });
-  }, SPEC);
+  }, SPEC, { label: "the rulebook tables review opened" });
   // Attached, not visible: each table's rows sit in a collapsed <details>.
   await page.waitForSelector('#knavery-rulebook-tables textarea[data-index="0"]', { state: "attached", timeout: 20000 });
   const reviewed = await page.evaluate(() => document.querySelector('#knavery-rulebook-tables textarea[data-index="0"]').value.split("\n"));
@@ -147,7 +147,7 @@ await withSettings(page, async () => {
     const t = game.tables.getName(n);
     return t?.results.size === 6 && !!t.getFlag("base-knavery", "rulebook")?.hash;
   }, SPEC.name, { timeout: 15000 });
-  const built = await page.evaluate(async (spec) => {
+  const built = await writeInPage(page, async (spec) => {
     const m = await import("/systems/base-knavery/module/rulebook-import.js");
     const t = game.tables.getName(spec.name);
     const out = { formula: t.formula, folder: t.folder?.getFlag("base-knavery", "rulebookFolder") ?? false, status: m.tableStatus(spec.name) };
@@ -176,7 +176,7 @@ await withSettings(page, async () => {
     out.handRebuild = await m.writeRulebookTables([{ ...spec, name: "Probe Hand Table", rows }]);
     out.handKept = game.tables.getName("Probe Hand Table").results.size === 1;
     return out;
-  }, SPEC);
+  }, SPEC, { label: "the rulebook tables built and rebuilt" });
   ok(built.formula === "1d6" && built.folder && built.status === "replace", "rulebook tables: built into the world's folder", JSON.stringify(built));
   ok(built.rebuild.replaced.includes(SPEC.name) && built.rebuilt.rows === 6 && built.rebuilt.status === "replace",
     "rulebook tables: a rebuild replaces an unchanged table, neither doubled nor emptied", JSON.stringify({ rebuild: built.rebuild, rebuilt: built.rebuilt }));
@@ -185,12 +185,12 @@ await withSettings(page, async () => {
   }
   ok(built.afterEdit === "keep" && built.editedRebuild.kept.includes(SPEC.name) && built.kept, "rulebook tables: a table the GM edited is kept", JSON.stringify(built));
   ok(built.handStatus === "keep" && built.handRebuild.kept.includes("Probe Hand Table") && built.handKept, "rulebook tables: a table the GM imported is kept", JSON.stringify(built));
-  await page.evaluate(async () => {
+  await writeInPage(page, async () => {
     for (const t of game.tables.filter((x) => x.name.startsWith("Probe"))) await t.delete();
     for (const f of game.folders.filter((x) => x.type === "RollTable" && x.getFlag("base-knavery", "rulebookFolder"))) await f.delete();
-  });
+  }, null, { label: "the probe tables and folder deleted" });
 
-  await page.evaluate(() => game.knavery.openDashboard());
+  await writeInPage(page, () => game.knavery.openDashboard(), null, { label: "the dashboard opened" });
   await page.waitForSelector("#knavery-gm-dashboard", { timeout: 10000 });
   await page.locator('#knavery-gm-dashboard nav [data-tab="tables"]').first().click();
   await page.waitForSelector("#knavery-gm-dashboard .dash-rulebook", { timeout: 10000 });
@@ -198,17 +198,17 @@ await withSettings(page, async () => {
     .map((a) => `${a.closest("[data-table]").dataset.table}:${a.dataset.page}`));
   ok(books.includes("Careers:5") && books.includes("Spells:22") && !books.some((b) => b.startsWith("Physique")), "dashboard: book icons at each table's page", JSON.stringify(books));
   await shot(page, "#knavery-gm-dashboard", "dashboard-tables");
-  await page.evaluate(() => foundry.applications.instances.get("knavery-gm-dashboard")?.close());
+  await writeInPage(page, () => foundry.applications.instances.get("knavery-gm-dashboard")?.close(), null, { label: "the dashboard closed" });
 
   // Career item sheet (the custom-background editor).
-  await page.evaluate((id) => game.actors.get(id).items.find((i) => i.type === "career").sheet.render(true), id);
+  await writeInPage(page, (id) => game.actors.get(id).items.find((i) => i.type === "career").sheet.render(true), id, { label: "the career sheet opened" });
   await page.waitForSelector(".knavery.sheet.item .career-editor", { timeout: 10000 });
   await page.waitForTimeout(600);
   await shot(page, ".knavery.sheet.item", "career-editor");
   await page.evaluate(() => { for (const app of [...foundry.applications.instances.values()]) if (app.document?.documentName === "Item") app.close(); });
 
   // Level-up dialog.
-  await page.evaluate((id) => game.actors.get(id).update({ "system.xp": 4000, "system.generationEnabled": true }), id);
+  await writeInPage(page, (id) => game.actors.get(id).update({ "system.xp": 4000, "system.generationEnabled": true }), id, { label: "the knave given XP and Char Gen Mode" });
   await page.evaluate(async (id) => { const { openLevelUp } = await import("/systems/base-knavery/module/level-up.js"); openLevelUp(game.actors.get(id)); }, id);
   await page.waitForSelector(".kn-levelup", { timeout: 10000 });
   await shot(page, ".application:has(.kn-levelup)", "level-up");
@@ -221,13 +221,13 @@ await withSettings(page, async () => {
   await page.locator('.knavery-create button[data-action="close"]').click().catch(() => {});
 
   // A bestiary monster.
-  const monsterId = await page.evaluate(async () => {
+  const monsterId = await writeInPage(page, async () => {
     const pack = game.packs.get("base-knavery.monsters");
     const entry = pack.index.find((e) => e.name === "Owlbear");
     const m = await game.actors.importFromCompendium(pack, entry._id, { name: "Probe Owlbear" });
     await m.sheet.render(true);
     return m.id;
-  });
+  }, null, { label: "the Probe Owlbear imported and opened" });
   await page.waitForSelector(".knavery-npc-sheet .knavery-attack-row", { timeout: 15000 });
   await page.waitForTimeout(600);
   await shot(page, ".knavery-npc-sheet", "monster-sheet");
@@ -237,10 +237,10 @@ await withSettings(page, async () => {
   }, monsterId);
   ok(mon.ac === 14 && mon.lvl === 5 && mon.bonus === 5 && mon.attacks === 2, "owlbear: AC 14, LVL 5 adds to checks, two attacks", JSON.stringify(mon));
 
-  await page.evaluate(async () => {
+  await writeInPage(page, async () => {
     for (const a of game.actors.filter((x) => x.name.startsWith("Probe"))) await a.delete();
     for (const app of [...foundry.applications.instances.values()]) if (app.document || app.id?.startsWith("knavery")) app.close?.();
-  });
+  }, null, { label: "the probe actors deleted" });
 });
 
 const real = errors.filter((e) => !/favicon|DEPRECATED/i.test(e));

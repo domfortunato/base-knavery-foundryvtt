@@ -60,7 +60,7 @@ export async function withSettings(page, fn) {
     return await fn();
   } finally {
     try {
-      const restored = await page.evaluate(async ({ ns, snapshot }) => {
+      const restored = await writeInPage(page, async ({ ns, snapshot }) => {
         const changed = [];
         for (const [key, was] of Object.entries(snapshot)) {
           let now;
@@ -70,7 +70,7 @@ export async function withSettings(page, fn) {
           changed.push(`${key}: ${JSON.stringify(now)} -> ${JSON.stringify(was)}`);
         }
         return changed;
-      }, { ns: NS, snapshot });
+      }, { ns: NS, snapshot }, { label: "the leaked settings restored" });
       if (restored.length) {
         console.log(`  note  restored ${restored.length} leaked setting(s):`);
         for (const c of restored) console.log(`          ${c}`);
@@ -418,7 +418,7 @@ export const PROBE_PDF = "knavery-rulebook/probe-rulebook.pdf";
  * from pristine every run, so the file does not accumulate.
  */
 export async function useProbeRulebook(page, { forPlayers = false } = {}) {
-  await page.evaluate(async ({ text, path, forPlayers }) => {
+  await writeInPage(page, async ({ text, path, forPlayers }) => {
     const FP = foundry.applications.apps.FilePicker.implementation;
     const [dir, name] = path.split("/");
     const root = await FP.browse("data", "");
@@ -427,7 +427,7 @@ export async function useProbeRulebook(page, { forPlayers = false } = {}) {
     await game.settings.set("base-knavery", "rulebook-page-offset", 0);
     await game.settings.set("base-knavery", "rulebook-for-players", forPlayers);
     await game.settings.set("base-knavery", "rulebook-pdf", path);
-  }, { text: probePdf(), path: PROBE_PDF, forPlayers });
+  }, { text: probePdf(), path: PROBE_PDF, forPlayers }, { label: "the probe rulebook uploaded and set" });
 }
 
 /** Wait until the open reader's pdf.js viewer has loaded its document. */

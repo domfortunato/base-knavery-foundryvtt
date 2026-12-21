@@ -12,7 +12,7 @@
 import fs from "node:fs";
 import { chromium } from "playwright";
 import {
-  SHOTS, TIME_SCALE, VIEWPORT, joinAs, joinAsGM, useProbeRulebook, waitForRulebook, watchErrors, watchdog, withSettings,
+  SHOTS, TIME_SCALE, VIEWPORT, joinAs, joinAsGM, useProbeRulebook, waitForRulebook, watchErrors, watchdog, withSettings, writeInPage,
 } from "./lib.mjs";
 
 fs.mkdirSync(SHOTS, { recursive: true });
@@ -46,7 +46,7 @@ const section = async (name, fn) => {
 
 await joinAsGM(gm);
 await withSettings(gm, async () => {
-  const ids = await gm.evaluate(async () => {
+  const ids = await writeInPage(gm, async () => {
     for (const a of game.actors.filter((x) => x.name.startsWith("Probe"))) await a.delete();
     for (const t of game.tables.filter((x) => x.name.startsWith("Probe"))) await t.delete();
     for (const m of game.messages.filter((x) => x.getFlag("base-knavery", "probe"))) await m.delete();
@@ -61,7 +61,7 @@ await withSettings(gm, async () => {
       system: { role: "monster", hp: { value: 30, max: 30 } },
     });
     return { a: a.id, b: b.id, bobItem: bobItem.id, goblin: goblin.id, alice: A.id, bob: B.id };
-  });
+  }, null, { label: "the probe's actors made" });
   await joinAs(alice, "Alice");
   await joinAs(bob, "Bob");
   let sheetSel = "";
@@ -69,7 +69,7 @@ await withSettings(gm, async () => {
   /* ------------------------------------------------------------------ */
   // 1. A sheet the viewer cannot edit keeps its rail, Die of Fate and Check.
   await section("1. A sheet the viewer cannot edit keeps its rail, Die of Fate and Check.", async () => {
-  const locked = await gm.evaluate(async () => {
+  const locked = await writeInPage(gm, async () => {
     const pack = game.packs.get("base-knavery.monsters");
     const entry = pack.index.contents[0];
     const doc = await pack.getDocument(entry._id);
@@ -90,7 +90,7 @@ await withSettings(gm, async () => {
     res.turned = doc.sheet.tabGroups?.primary === "inventory";
     await doc.sheet.close();
     return res;
-  });
+  }, null, { label: "a bestiary creature's sheet opened and closed" });
   ok(locked.locked && !locked.editable && locked.nameDisabled, "a bestiary creature opens read-only from its locked compendium", JSON.stringify(locked));
   ok(locked.rail > 0 && locked.railDisabled === 0 && locked.turned, "its page rail stays live and turns the page", JSON.stringify(locked));
   ok(locked.fateDisabled === false && locked.checkDisabled === false, "its Die of Fate and Check stay live", JSON.stringify(locked));
@@ -99,7 +99,7 @@ await withSettings(gm, async () => {
   /* ------------------------------------------------------------------ */
   // 2. An Active Effect on max HP does not compound through the form.
   await section("2. An Active Effect on max HP does not compound through the form.", async () => {
-  await gm.evaluate(async (id) => {
+  await writeInPage(gm, async (id) => {
     const a = game.actors.get(id);
     await a.createEmbeddedDocuments("ActiveEffect", [{
       name: "Probe Tough", img: "icons/svg/aura.svg", changes: [{ key: "system.hp.max", mode: 2, value: "2" }],
@@ -107,7 +107,7 @@ await withSettings(gm, async () => {
     // XP is a field only in Char Gen Mode.
     await a.update({ "system.generationEnabled": true });
     await a.sheet.render({ force: true });
-  }, ids.a);
+  }, ids.a, { label: "the max HP effect added and the sheet opened" });
   await gm.waitForSelector(`#${await gm.evaluate((id) => game.actors.get(id).sheet.id, ids.a)} input[name="system.hp.max"]`, { timeout: T(15000) });
   sheetSel = `#${await gm.evaluate((id) => game.actors.get(id).sheet.id, ids.a)}`;
   const before = await gm.evaluate((id) => { const a = game.actors.get(id); return { live: a.system.hp.max, stored: a._source.system.hp.max }; }, ids.a);
@@ -141,13 +141,13 @@ await withSettings(gm, async () => {
   });
   // 4. Enter in the level-up dialog levels up with the ticked abilities.
   await section("4. Enter in the level-up dialog levels up with the ticked abilities.", async () => {
-  await gm.evaluate(async (id) => {
+  await writeInPage(gm, async (id) => {
     const a = game.actors.get(id);
     // Stored max HP 11 (13 with the effect): level 2's 2d6 can never beat 11, so
     // the stored path always ends at 11 + 1 = 12, the effect's path at 14.
     await a.update({ "system.xp": 2000, "system.generationEnabled": true, "system.hp.max": 11, "system.hp.value": 11 }, { knNoLog: true });
     (await import("/systems/base-knavery/module/level-up.js")).openLevelUp(a);
-  }, ids.a);
+  }, ids.a, { label: "the level-up window opened at 2000 XP" });
   await gm.waitForSelector('input[name="pick"][value="STR"]', { timeout: T(10000) });
   const abil0 = await gm.evaluate((id) => Object.fromEntries(Object.entries(game.actors.get(id)._source.system.abilities).map(([k, v]) => [k, v.value])), ids.a);
   for (const k of ["STR", "DEX", "CON"]) await gm.locator(`input[name="pick"][value="${k}"]`).check();
@@ -171,7 +171,7 @@ await withSettings(gm, async () => {
   /* ------------------------------------------------------------------ */
   // 5. Enriched descriptions lose data-action and name in the sheet.
   await section("5. Enriched descriptions lose data-action and name in the sheet.", async () => {
-  const cleaned = await gm.evaluate(async ({ id, sel }) => {
+  const cleaned = await writeInPage(gm, async ({ id, sel }) => {
     const a = game.actors.get(id);
     const [it] = await a.createEmbeddedDocuments("Item", [{
       name: "Probe Trap", type: "item",
@@ -183,14 +183,14 @@ await withSettings(gm, async () => {
     await new Promise((r) => setTimeout(r, 800));
     const bad = document.querySelector(`${sel} .knavery-item-description .probe-bad`);
     return { shown: !!bad, action: bad?.getAttribute("data-action") ?? null, name: bad?.getAttribute("name") ?? null };
-  }, { id: ids.a, sel: sheetSel });
+  }, { id: ids.a, sel: sheetSel }, { label: "the trap item made and its description opened" });
   ok(cleaned.shown && cleaned.action === null && cleaned.name === null, "a description's data-action and name are stripped", JSON.stringify(cleaned));
 
   });
   /* ------------------------------------------------------------------ */
   // 6. Duplicates keep their token; hirelings start friendly.
   await section("6. Duplicates keep their token; hirelings start friendly.", async () => {
-  const tokens = await gm.evaluate(async () => {
+  const tokens = await writeInPage(gm, async () => {
     const D = CONST.TOKEN_DISPOSITIONS;
     const friend = await Actor.create({ name: "Probe Friendly Beast", type: "npc", system: { role: "monster" }, prototypeToken: { disposition: D.FRIENDLY, actorLink: true } });
     const copy = await friend.clone({ name: "Probe Friendly Copy" }, { save: true });
@@ -200,7 +200,7 @@ await withSettings(gm, async () => {
       copy: copy.prototypeToken.disposition, copyLink: copy.prototypeToken.actorLink,
       hire: hire.prototypeToken.disposition, beast: beast.prototypeToken.disposition, D,
     };
-  });
+  }, null, { label: "the duplicate, hireling and beast made" });
   ok(tokens.copy === tokens.D.FRIENDLY && tokens.copyLink === true, "a duplicated friendly NPC stays friendly and linked", JSON.stringify(tokens));
   ok(tokens.hire === tokens.D.FRIENDLY && tokens.beast === tokens.D.HOSTILE, "hirelings start friendly, monsters hostile", JSON.stringify(tokens));
 
@@ -208,24 +208,24 @@ await withSettings(gm, async () => {
   /* ------------------------------------------------------------------ */
   // 7. Dashboard: a re-render keeps the half-written request; private rolls use messageMode.
   await section("7. Dashboard: a re-render keeps the half-written request; private rolls use messageMode.", async () => {
-  await gm.evaluate(() => game.knavery.openDashboard("requests"));
+  await writeInPage(gm, () => game.knavery.openDashboard("requests"), null, { label: "the dashboard opened on Requests" });
   await gm.waitForSelector('#knavery-gm-dashboard input[name="reason"]', { timeout: T(10000) });
   await gm.locator('#knavery-gm-dashboard input[name="reason"]').fill("Probe half-written");
   await gm.locator(`#knavery-gm-dashboard input[name="pc"][value="${ids.a}"]`).check();
-  const kept = await gm.evaluate(async (pc) => {
+  const kept = await writeInPage(gm, async (pc) => {
     const app = foundry.applications.instances.get("knavery-gm-dashboard");
     await app.render({ parts: ["requests"] });
     await app.render();
     const el = app.element;
     return { reason: el.querySelector('input[name="reason"]').value, pc: el.querySelector(`input[name="pc"][value="${pc}"]`)?.checked };
-  }, ids.a);
+  }, ids.a, { label: "the dashboard re-rendered" });
   ok(kept.reason === "Probe half-written" && kept.pc, "re-renders keep the request being written", JSON.stringify(kept));
   // Deprecations reach the console as warnings; foundry.utils is a read-only
   // module namespace, so wrapping logCompatibilityWarning in the page catches nothing.
   const warned = [];
   const onWarn = (m) => { if (m.type() === "warning" && /rollMode|DICE_ROLL_MODES/.test(m.text())) warned.push(m.text().split("\n")[0]); };
   gm.on("console", onWarn);
-  const dice = await gm.evaluate(async () => {
+  const dice = await writeInPage(gm, async () => {
     try {
       const app = foundry.applications.instances.get("knavery-gm-dashboard");
       app.changeTab("dice", "primary");
@@ -238,7 +238,7 @@ await withSettings(gm, async () => {
     } finally {
       await foundry.applications.instances.get("knavery-gm-dashboard")?.close();
     }
-  });
+  }, null, { label: "the dashboard's distance and reaction rolls" });
   await gm.waitForTimeout(500);
   gm.off("console", onWarn);
   dice.warned = warned;
@@ -248,7 +248,7 @@ await withSettings(gm, async () => {
   });
   // 8. Sheet rolls follow the chat's message mode.
   await section("8. Sheet rolls follow the chat's message mode.", async () => {
-  const mode = await gm.evaluate(async (id) => {
+  const mode = await writeInPage(gm, async (id) => {
     const prev = game.settings.get("core", "messageMode");
     await game.settings.set("core", "messageMode", "gm");
     try {
@@ -257,14 +257,14 @@ await withSettings(gm, async () => {
       const m = game.messages.contents.at(-1);
       return { made: game.messages.size > n, whisper: m.whisper.length };
     } finally { await game.settings.set("core", "messageMode", prev); }
-  }, ids.a);
+  }, ids.a, { label: "a sheet check in Private GM mode" });
   ok(mode.made && mode.whisper > 0, "a sheet check in Private GM mode is whispered", JSON.stringify(mode));
 
   });
   /* ------------------------------------------------------------------ */
   // 9. The importer turns a dead link into text and never empties a table.
   await section("9. The importer turns a dead link into text and never empties a table.", async () => {
-  const imp = await gm.evaluate(async () => {
+  const imp = await writeInPage(gm, async () => {
     const t0 = await game.knavery.importRows("Probe Import", game.knavery.parseRows("1 Old A\n2 Old B"));
     const report = { unlinked: 0 };
     const t = await game.knavery.importRows("Probe Import", game.knavery.parseRows("1 New A\n2 @UUID[Item.nopeNopeNopeNope]{Gone}"), { report });
@@ -279,7 +279,7 @@ await withSettings(gm, async () => {
     const kept = t.results.contents.map((r) => r.name).sort((x, y) => x.localeCompare(y)).join("|") === rows.map((r) => r.name).join("|");
     await t.delete();
     return { rows, unlinked: report.unlinked, same, refused, kept };
-  });
+  }, null, { label: "the importer's runs" });
   ok(imp.same && imp.rows.length === 2 && imp.rows.every((r) => r.type === "text") && imp.unlinked === 1,
     "a dead @UUID link imports as a text row, and the old rows are replaced", JSON.stringify(imp));
   ok(imp.refused && imp.kept, "an import whose rows are turned away fails and leaves the table as it was", JSON.stringify(imp));
@@ -287,7 +287,7 @@ await withSettings(gm, async () => {
   });
   // 10. A rulebook-built table that the GM links or re-formulas counts as theirs.
   await section("10. A rulebook-built table that the GM links or re-formulas counts as theirs.", async () => {
-  const book = await gm.evaluate(async () => {
+  const book = await writeInPage(gm, async () => {
     const m = await import("/systems/base-knavery/module/rulebook-import.js");
     const hadFolder = !!game.folders.find((f) => f.type === "RollTable" && f.getFlag("base-knavery", "rulebookFolder"));
     const rows = [{ range: [1, 1], text: "Probe A" }, { range: [2, 2], text: "Probe B" }];
@@ -301,7 +301,7 @@ await withSettings(gm, async () => {
     for (const n of ["Probe Book Linked", "Probe Book Formula"]) await game.tables.getName(n)?.delete();
     if (!hadFolder) await game.folders.find((f) => f.type === "RollTable" && f.getFlag("base-knavery", "rulebookFolder"))?.delete();
     return { fresh, edited };
-  });
+  }, null, { label: "the rulebook tables built and edited" });
   ok(book.fresh.every((s) => s === "replace"), "a freshly built book table is the book's to rebuild", JSON.stringify(book));
   ok(book.edited.every((s) => s === "keep"), "linking a row or changing the formula makes it the GM's", JSON.stringify(book));
 
@@ -310,7 +310,7 @@ await withSettings(gm, async () => {
   // 11. Small fixes through the API.
   await section("11. Small fixes through the API.", async () => {
   // Each small fix in its own try, so one that throws on old code hides no other.
-  const small = await gm.evaluate(async ({ a }) => {
+  const small = await writeInPage(gm, async ({ a }) => {
     const out = {};
     const attempt = async (key, fn) => { try { out[key] = await fn(); } catch (e) { out[key] = `threw: ${e.message}`; } };
     const { rollDamage, castSpell } = await import("/systems/base-knavery/module/rolls.js");
@@ -329,7 +329,7 @@ await withSettings(gm, async () => {
       return game.messages.contents.at(-1).content.match(/level (\d+)/i)?.[1] ?? null;
     });
     return out;
-  }, ids);
+  }, ids, { label: "the small fixes run" });
   ok(small.price === 3, "a 2.5-coin price rounds up to 3", JSON.stringify(small));
   ok(small.special === null, "damage text that is not dice rolls nothing and throws nothing", JSON.stringify(small));
   ok(small.woundCard === "1 wound", "one wound reads \"1 wound\"", JSON.stringify(small));
@@ -346,27 +346,27 @@ await withSettings(gm, async () => {
   const stillOpen = await gm.locator(".knavery-picker .kn-pick-filter").count() === 1;
   await gm.locator(".knavery-picker .kn-pick-filter").fill("alp");
   await gm.locator(".knavery-picker .kn-pick-filter").press("Enter");
-  const pick = await gm.evaluate(() => Promise.race([globalThis.__probePick, new Promise((r) => setTimeout(() => r("timeout"), 3000))]));
+  const pick = await writeInPage(gm, () => Promise.race([globalThis.__probePick, new Promise((r) => setTimeout(() => r("timeout"), 3000))]), null, { label: "the pick-list's choice" });
   ok(stillOpen && pick === "alpha", "Enter with nothing chosen does nothing; with one row left it picks it", JSON.stringify({ stillOpen, pick }));
 
   });
   // 12. A career sheet with a starting item inside a compendium actor still opens.
   await section("12. A career sheet with a starting item inside a compendium actor still opens.", async () => {
-  const career = await gm.evaluate(async () => {
+  const career = await writeInPage(gm, async () => {
     const it = await Item.create({ name: "Probe Career", type: "career", system: { startingItems: ["Compendium.base-knavery.monsters.Actor.AAAAAAAAAAAAAAAA.Item.BBBBBBBBBBBBBBBB"] } });
     try {
       await it.sheet.render({ force: true });
       await new Promise((r) => setTimeout(r, 500));
       return { open: it.sheet.rendered };
     } catch (e) { return { open: false, error: e.message }; } finally { await it.sheet.close(); await it.delete(); }
-  });
+  }, null, { label: "the career sheet opened" });
   ok(career.open, "a career listing an item inside a compendium actor still opens", JSON.stringify(career));
 
   });
   /* ------------------------------------------------------------------ */
   // 13. Offers: a card naming someone else's item gets no Accept on the GM's screen.
   await section("13. Offers: a card naming someone else's item gets no Accept on the GM's screen.", async () => {
-  const forgedId = await alice.evaluate(async ({ a, b, item }) => {
+  const forgedId = await writeInPage(alice, async ({ a, b, item }) => {
     const m = await ChatMessage.create({
       content: '<div class="knavery-offer-card">probe</div>',
       flags: { "base-knavery": { probe: true, itemOffer: {
@@ -375,7 +375,7 @@ await withSettings(gm, async () => {
       } } },
     });
     return m.id;
-  }, { a: ids.a, b: ids.b, item: ids.bobItem });
+  }, { a: ids.a, b: ids.b, item: ids.bobItem }, { label: "Alice's forged offer card" });
   await gm.waitForFunction((id) => !!document.querySelector(`#chat [data-message-id="${id}"] .knavery-offer-state`), forgedId, { timeout: T(10000) });
   const forged = await gm.evaluate(({ id, b, item }) => {
     const labels = [...document.querySelectorAll(`#chat [data-message-id="${id}"] .knavery-offer-actions button`)].map((x) => x.textContent.trim());
@@ -386,7 +386,7 @@ await withSettings(gm, async () => {
   });
   // 14. Damage relay: tied to the card, its total, and visible targets.
   await section("14. Damage relay: tied to the card, its total, and visible targets.", async () => {
-  const dmg = await alice.evaluate(async ({ a, goblin }) => {
+  const dmg = await writeInPage(alice, async ({ a, goblin }) => {
     const { rollDamage } = await import("/systems/base-knavery/module/rolls.js");
     const { emit } = await import("/systems/base-knavery/module/socket.js");
     const roll = await rollDamage(game.actors.get(a), { formula: "1d1 + 2", targets: [`Actor.${goblin}`] });
@@ -397,7 +397,7 @@ await withSettings(gm, async () => {
     await new Promise((r) => setTimeout(r, 1500));
     const afterForged = game.actors.get(goblin).system.hp.value;
     return { total: roll?.total, cardId: card.id, afterForged };
-  }, ids);
+  }, ids, { label: "Alice's damage roll and forged relays" });
   ok(dmg.total === 3 && dmg.afterForged === 30, "forged relays (no card, wrong amount) do nothing", JSON.stringify(dmg));
   await bob.waitForFunction((id) => !!document.querySelector(`#chat [data-message-id="${id}"] .knavery-roll-card`), dmg.cardId, { timeout: T(10000) });
   const bobSees = await bob.evaluate((id) => document.querySelectorAll(`#chat [data-message-id="${id}"] [data-kn-apply]`).length, dmg.cardId);
@@ -412,35 +412,35 @@ await withSettings(gm, async () => {
   // 15. A LIMITED viewer gets no rail.
   await section("15. A LIMITED viewer gets no rail.", async () => {
   // Characters start Observer (user, 2026-12-12): Alice's is set back to the old Limited for this check.
-  await gm.evaluate((id) => game.actors.get(id).update({ "ownership.default": CONST.DOCUMENT_OWNERSHIP_LEVELS.LIMITED }), ids.a);
+  await writeInPage(gm, (id) => game.actors.get(id).update({ "ownership.default": CONST.DOCUMENT_OWNERSHIP_LEVELS.LIMITED }), ids.a, { label: "Alice's knave set to Limited" });
   await bob.waitForFunction((id) => game.actors.get(id)?.limited, ids.a, { timeout: T(10000) });
-  await bob.evaluate((id) => game.actors.get(id).sheet.render({ force: true }), ids.a);
+  await writeInPage(bob, (id) => game.actors.get(id).sheet.render({ force: true }), ids.a, { label: "Bob opens Alice's sheet" });
   await bob.waitForSelector(".knavery-limited-sheet", { timeout: T(10000) });
   const limited = await bob.evaluate(() => {
     const nav = document.querySelector(".knavery-limited-sheet")?.closest(".window-content")?.querySelector("nav.knavery-tab-rail");
     return { nav: !!nav, hidden: nav?.hidden, buttons: nav?.querySelectorAll("button").length ?? 0, shown: nav ? getComputedStyle(nav).display : null };
   });
   ok(limited.buttons === 0 && (limited.hidden || !limited.nav) && limited.shown !== "flex", "Bob's LIMITED view of Alice's character has no page rail", JSON.stringify(limited));
-  await bob.evaluate((id) => game.actors.get(id).sheet.close(), ids.a);
-  await gm.evaluate((id) => game.actors.get(id).update({ "ownership.default": CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER }), ids.a);
+  await writeInPage(bob, (id) => game.actors.get(id).sheet.close(), ids.a, { label: "Bob closes Alice's sheet" });
+  await writeInPage(gm, (id) => game.actors.get(id).update({ "ownership.default": CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER }), ids.a, { label: "Alice's knave set back to Observer" });
 
   });
   // 16. Free Take follows "Players may use the creation tools".
   await section("16. Free Take follows 'Players may use the creation tools'.", async () => {
-  await gm.evaluate(() => game.settings.set("base-knavery", "allow-player-randomization", false));
+  await writeInPage(gm, () => game.settings.set("base-knavery", "allow-player-randomization", false), null, { label: "the players' creation tools switched off" });
   await alice.waitForFunction(() => game.settings.get("base-knavery", "allow-player-randomization") === false, null, { timeout: T(10000) });
-  const take = await alice.evaluate(async (a) => {
+  const take = await writeInPage(alice, async (a) => {
     const actor = game.actors.get(a);
     await actor.update({ "system.generationEnabled": true });
     const { mayTakeFree } = await import("/systems/base-knavery/module/marketplace.js");
     return mayTakeFree(actor);
-  }, ids.a);
+  }, ids.a, { label: "Alice's free Take checked" });
   ok(take === false, "with the creation tools off, a player in creation mode gets no free Take", String(take));
 
   });
   // 17. A refused Create Character is answered.
   await section("17. A refused Create Character is answered.", async () => {
-  await gm.evaluate(() => game.settings.set("base-knavery", "allow-player-generate", false));
+  await writeInPage(gm, () => game.settings.set("base-knavery", "allow-player-generate", false), null, { label: "the players' Create Character switched off" });
   await alice.waitForFunction(() => game.settings.get("base-knavery", "allow-player-generate") === false, null, { timeout: T(10000) });
   const refused = await alice.evaluate(async () => {
     const seen = [];
@@ -469,10 +469,10 @@ await withSettings(gm, async () => {
   await gm.waitForFunction(() => !document.getElementById("knavery-rulebook"), null, { timeout: T(10000) }).catch(() => {});
   const closed = await gm.evaluate(() => !document.getElementById("knavery-rulebook"));
   ok(focused && closed, "B pressed inside the PDF closes the reader", JSON.stringify({ focused, closed }));
-  await gm.evaluate(async () => {
+  await writeInPage(gm, async () => {
     await game.settings.set("base-knavery", "rulebook-pdf", "");
     await game.settings.set("base-knavery", "rulebook-page-offset", 6);
-  });
+  }, null, { label: "the rulebook settings cleared" });
 
   });
   /* ------------------------------------------------------------------ */
@@ -480,7 +480,7 @@ await withSettings(gm, async () => {
   // Dreadful mini-game does); every actor is a KnaveryActor. This world holds none, so the guarded code is called
   // with a stand-in: roll data must not read Knave's abilities, and the change log must not snapshot it.
   await section("19. Another package's actor types.", async () => {
-  const foreign = await gm.evaluate(async (sys) => {
+  const foreign = await writeInPage(gm, async (sys) => {
     const { stashAudit } = await import(`${sys}/change-log.js`);
     const stand = (type) => ({ type, id: "probeStandIn0001", system: {}, toObject: () => ({ name: "Probe Old", system: {} }) });
     const before = game.settings.get("base-knavery", "change-log");
@@ -494,7 +494,7 @@ await withSettings(gm, async () => {
     out.knaveAudit = stashAudit(stand("character"), { name: "Probe New" });
     await game.settings.set("base-knavery", "change-log", before);
     return out;
-  }, SYS);
+  }, SYS, { label: "another package's actor checked" });
   ok(foreign.roll.threw === false && foreign.roll.str === false,
     "another package's actor: roll data is core's, no Knave abilities read", JSON.stringify(foreign.roll));
   ok(foreign.foreignAudit === null && foreign.knaveAudit?.name === "Probe Old",
@@ -502,12 +502,12 @@ await withSettings(gm, async () => {
     JSON.stringify({ foreign: foreign.foreignAudit, knave: foreign.knaveAudit }));
   });
   // Cleanup.
-  await gm.evaluate(async () => {
+  await writeInPage(gm, async () => {
     for (const app of [...foundry.applications.instances.values()]) if (app.id !== "sidebar") app.close?.();
     for (const a of game.actors.filter((x) => x.name.startsWith("Probe"))) await a.delete();
     for (const t of game.tables.filter((x) => x.name.startsWith("Probe"))) await t.delete();
     for (const m of game.messages.filter((x) => x.getFlag("base-knavery", "probe"))) await m.delete();
-  });
+  }, null, { label: "the probe's documents deleted" });
 });
 
 const real = errors.flat().filter((e) => !/favicon|DEPRECATED/i.test(e));

@@ -32,7 +32,7 @@ await new Promise((resolve) => { relay.listen(0, "127.0.0.1", resolve); });
 relay.unref();
 process.env.FOUNDRY_URL = `http://127.0.0.1:${relay.address().port}`;
 const {
-  FOUNDRY_URL, TIME_SCALE, VIEWPORT, dismissChrome, joinAs, joinAsGM, watchErrors, watchdog,
+  FOUNDRY_URL, TIME_SCALE, VIEWPORT, dismissChrome, joinAs, joinAsGM, watchErrors, watchdog, writeInPage,
 } = await import("./lib.mjs");
 
 let failures = 0;
@@ -52,16 +52,16 @@ const openGame = async (page) => {
   await page.waitForFunction(() => globalThis.game?.ready === true, null, { timeout: 90000 * TIME_SCALE });
   await dismissChrome(page);
 };
-const duty = (page) => page.evaluate(async () => {
+const duty = (page) => writeInPage(page, async () => {
   await game.knavery.duty.settled();
   return { tab: game.knavery.duty.isTab(), gm: game.knavery.duty.isGM(), mode: game.knavery.duty.mode() };
-});
+}, null, { label: "the tab's duty election settled" });
 const waitDuty = (page, timeout = 25000) => page.waitForFunction(() => game.knavery.duty.isTab(), null, { timeout: timeout * TIME_SCALE });
 
 const ctxG = await browser.newContext({ viewport: VIEWPORT });
 const A = track(await ctxG.newPage());
 await joinAsGM(A);
-const ids = await A.evaluate(async () => {
+const ids = await writeInPage(A, async () => {
   const keep = {
     gen: game.settings.get("base-knavery", "allow-player-generate"),
     log: game.settings.get("base-knavery", "change-log"),
@@ -71,7 +71,7 @@ const ids = await A.evaluate(async () => {
   for (const a of game.actors.filter((x) => x.name.startsWith("Probe Tabs"))) await a.delete();
   const pc = await Actor.create({ name: "Probe Tabs PC", type: "character", system: { coins: 10 } });
   return { keep, pc: pc.id, lease: `base-knavery.duty.${game.world.id}.${game.user.id}`, secure: window.isSecureContext };
-});
+}, null, { label: "the probe's settings and knave made" });
 const B = track(await ctxG.newPage());
 await openGame(B);
 const alice = track(await (await browser.newContext({ viewport: VIEWPORT })).newPage());
@@ -108,17 +108,17 @@ const logged = async (page, before) => {
   return (await logs(page)) - before;
 };
 let before = await logs(A);
-await B.evaluate((id) => game.actors.get(id).update({ "system.coins": 25 }), ids.pc);
+await writeInPage(B, (id) => game.actors.get(id).update({ "system.coins": 25 }), ids.pc, { label: "the knave's coins changed in the second tab" });
 const coinCards = await logged(A, before);
 ok(coinCards === 1, "a change made in the second tab posts one change-log card", `posted ${coinCards}`);
 before = await logs(A);
-await A.evaluate((id) => game.actors.get(id).createEmbeddedDocuments("Item", [{ name: "Probe Tabs Rope", type: "item" }]), ids.pc);
+await writeInPage(A, (id) => game.actors.get(id).createEmbeddedDocuments("Item", [{ name: "Probe Tabs Rope", type: "item" }]), ids.pc, { label: "a rope added in the first tab" });
 const itemCards = await logged(A, before);
 ok(itemCards === 1, "an item added in the first tab posts one change-log card", `posted ${itemCards}`);
 
 // 3b. Animals and vehicles (1.0.0): a request to lead a mule out reaches both GM tabs, and one mule is made. Alice
 // sends hers twice for her knave's mule; the second GM tab asks for the cart, which only the duty tab may make.
-const rider = await A.evaluate(async () => {
+const rider = await writeInPage(A, async () => {
   const al = game.users.getName("Alice");
   const pc = await Actor.create({ name: "Probe Tabs Rider", type: "character", ownership: { default: 0, [al.id]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER } });
   const made = await pc.createEmbeddedDocuments("Item", [
@@ -129,7 +129,7 @@ const rider = await A.evaluate(async () => {
   const mule = made.find((d) => d.name === "Probe Tabs Mule");
   const cart = made.find((d) => d.name === "Probe Tabs Cart");
   return { pc: pc.id, mule: mule.uuid, cart: cart.uuid, order: made.map((d) => d.name), messages: game.messages.map((m) => m.id) };
-});
+}, null, { label: "the rider and its mule and cart made" });
 console.log(`  info  3b: the rows came back as ${rider.order.join(", ")}`);
 /** What the lead-outs left: the rider's animals and vehicles, and the rows still on its sheet. */
 const leftover = () => A.evaluate((pc) => JSON.stringify({
@@ -154,21 +154,21 @@ try {
     for (let i = 0; i < 2; i++) game.socket.emit("system.base-knavery", { action: "leadOutTransport", itemUuid: uuid });
   }, rider.mule);
   mules = await ledOut("Probe Tabs Mule");
-  await B.evaluate(async (uuid) => {
+  await writeInPage(B, async (uuid) => {
     const { requestLeadOut } = await import("/systems/base-knavery/module/transport.js");
     await requestLeadOut(fromUuidSync(uuid));
-  }, rider.cart);
+  }, rider.cart, { label: "the second tab's lead-out request for the cart" });
   carts = await ledOut("Probe Tabs Cart");
   if (mules !== 1 || carts !== 1) made3b = `; ${await leftover()}`;
 } catch (e) {
   failed = String(e?.message ?? e).split("\n")[0];
 } finally {
-  await A.evaluate(async (r) => {
+  await writeInPage(A, async (r) => {
     const mine = game.actors.filter((a) => a.id === r.pc || (a.type === "npc" && a.system.employer === r.pc));
     for (const a of mine) await a.delete();
     const fresh = game.messages.filter((m) => !r.messages.includes(m.id)).map((m) => m.id);
     if (fresh.length) await ChatMessage.implementation.deleteDocuments(fresh);
-  }, rider).catch(() => {});
+  }, rider, { label: "the rider and its animals deleted" }).catch(() => {});
 }
 ok(mules === 1, "with two GM tabs open, Alice's lead-out request, sent twice, makes one mule", `made ${mules}${failed ? `; threw ${failed}` : ""}${made3b}`);
 ok(carts === 1, "the second GM tab's lead-out goes to the duty tab and makes one cart", `made ${carts}${failed ? `; threw ${failed}` : ""}${made3b}`);
@@ -209,7 +209,7 @@ const dE = await duty(E);
 ok(dE.tab && dE.gm, "lease: a new tab takes over a lease whose holder no longer answers", JSON.stringify(dE));
 
 // Cleanup.
-await E.evaluate(async ({ keep }) => {
+await writeInPage(E, async ({ keep }) => {
   const mine = game.actors.filter((x) => x.name.startsWith("Probe Tabs"));
   const ids = new Set(mine.map((a) => a.id));
   const cards = game.messages.filter((m) => ids.has(m.speaker?.actor)).map((m) => m.id);
@@ -217,7 +217,7 @@ await E.evaluate(async ({ keep }) => {
   for (const a of mine) await a.delete();
   await game.settings.set("base-knavery", "allow-player-generate", keep.gen);
   await game.settings.set("base-knavery", "change-log", keep.log);
-}, ids);
+}, ids, { label: "the probe's knaves, cards and settings cleaned up" });
 const real = errors.flat().filter((e) => !/favicon|DEPRECATED/i.test(e));
 ok(real.length === 0, "no console errors", `\n    ${real.join("\n    ")}`);
 await browser.close();

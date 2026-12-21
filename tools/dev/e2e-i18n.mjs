@@ -18,7 +18,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright";
-import { SHOTS, TIME_SCALE, VIEWPORT, joinAsGM, watchErrors, watchdog, withSettings } from "./lib.mjs";
+import { SHOTS, TIME_SCALE, VIEWPORT, joinAsGM, watchErrors, watchdog, withSettings, writeInPage } from "./lib.mjs";
 
 /** A wait in milliseconds, scaled for a slow server (MB_TIME_SCALE). */
 const T = (ms) => Math.round(ms * TIME_SCALE);
@@ -102,23 +102,23 @@ const inspect = async (selector, name) => {
 };
 
 await withSettings(page, async () => {
-  const id = await page.evaluate(async () => {
+  const id = await writeInPage(page, async () => {
     for (const a of game.actors.filter((x) => x.name.startsWith("Probe"))) await a.delete();
     const a = await game.knavery.createCharacter({ mode: "random", level: 2, name: "Probe Polyglot" });
     await a.update({ "system.coins": 1234, "system.xp": 1500 });
     return a.id;
-  });
-  const npcId = await page.evaluate(async () => (await Actor.create({ name: "Probe Gobelin", type: "npc" })).id);
+  }, null, { label: "the probe knave created" });
+  const npcId = await writeInPage(page, async () => (await Actor.create({ name: "Probe Gobelin", type: "npc" })).id, null, { label: "the probe NPC created" });
 
   // The character sheet, every page.
-  await page.evaluate((x) => game.actors.get(x).sheet.render(true), id);
+  await writeInPage(page, (x) => game.actors.get(x).sheet.render(true), id, { label: "the knave's sheet opened" });
   await page.waitForSelector(".knavery.sheet.actor", { timeout: 15000 });
   await inspect(".knavery.sheet.actor", "sheet-knave");
   for (const tab of ["inventory", "growth", "description"]) {
     await page.locator(`.knavery.sheet.actor nav.knavery-tab-rail button[data-tab="${tab}"]`).click();
     await inspect(".knavery.sheet.actor", `sheet-${tab}`);
   }
-  await page.evaluate((x) => game.actors.get(x).sheet.close(), id);
+  await writeInPage(page, (x) => game.actors.get(x).sheet.close(), id, { label: "the knave's sheet closed" });
   // The knave's mule (1.0.0): the Inventory's "With you" line and the rest card's line for a ration eaten from the mule
   // come from the language file and fit. The leg waits a bounded time, and deletes its mule and its chat cards.
   const leftKeep = await page.evaluate(() => game.messages.map((m) => m.id));
@@ -127,7 +127,7 @@ await withSettings(page, async () => {
   let restLine = {};
   try {
     // Inside the try: a setup that throws fails the check, and the finally still cleans up.
-    packed = await page.evaluate(async (x) => {
+    packed = await writeInPage(page, async (x) => {
       const { isRations } = await import("/systems/base-knavery/module/documents/actor.js");
       const knave = game.actors.get(x);
       // The probe knave's own rations go, so its rest eats the mule's.
@@ -141,7 +141,7 @@ await withSettings(page, async () => {
       await sheet.render({ force: true });
       sheet.changeTab("inventory", "primary");
       return { mule: mule.id };
-    }, id);
+    }, id, { label: "the knave's mule packed" });
     await page.waitForSelector(".knavery.sheet.actor .kn-with-you .kn-with-you-entry", { timeout: T(10000) }).catch(() => {});
     await inspect(".knavery.sheet.actor", "sheet-inventory-with-you");
     withYouLine = await page.evaluate(() => {
@@ -153,8 +153,8 @@ await withSettings(page, async () => {
       return { label: line?.querySelector(".kn-with-you-label")?.textContent.trim() ?? null, entry: line?.querySelector(".kn-with-you-entry")?.textContent.trim() ?? null,
         tip: line?.dataset.tooltip ? game.i18n.localize(line.dataset.tooltip) : null, fits };
     });
-    await page.evaluate((x) => game.actors.get(x).sheet.close(), id);
-    restLine = await page.evaluate(async ([x, m, scale]) => {
+    await writeInPage(page, (x) => game.actors.get(x).sheet.close(), id, { label: "the knave's sheet closed after the With you check" });
+    restLine = await writeInPage(page, async ([x, m, scale]) => {
       const knave = game.actors.get(x);
       const seen = new Set(game.messages.map((msg) => msg.id));
       const res = await Promise.race([
@@ -165,7 +165,7 @@ await withSettings(page, async () => {
       const want = game.i18n.format("KNAVERY.RestCard.AteFrom", { item: "Probe Rations", left: 1, carrier: game.actors.get(m)?.name });
       const lines = msg ? [...new DOMParser().parseFromString(msg.content, "text/html").body.querySelectorAll("li")].map((li) => li.textContent.trim()) : [];
       return { res, id: msg?.id ?? null, line: lines.find((l) => l === want) ?? null, lines };
-    }, [id, packed.mule, TIME_SCALE]);
+    }, [id, packed.mule, TIME_SCALE], { label: "the knave's rest that eats from the mule" });
     if (restLine.id) {
       const card = `#chat .chat-message[data-message-id="${restLine.id}"]`;
       await page.waitForSelector(card, { timeout: T(5000) }).catch(() => {});
@@ -176,7 +176,7 @@ await withSettings(page, async () => {
     withYouLine = { ...withYouLine, error: String(e?.message ?? e).split("\n")[0] };
   } finally {
     // The sheet closed; the mule and every chat card the leg made, deleted.
-    await page.evaluate(async ([x, m, keep, scale]) => {
+    await writeInPage(page, async ([x, m, keep, scale]) => {
       await game.actors.get(x)?.sheet?.close();
       // By id, else by name (a setup that threw after making it).
       const mules = m ? [game.actors.get(m)].filter(Boolean) : game.actors.filter((a) => a.name === "Probe Polyglot Mule");
@@ -189,46 +189,46 @@ await withSettings(page, async () => {
         if (fresh.length) await ChatMessage.implementation.deleteDocuments(fresh);
         await new Promise((res) => setTimeout(res, 500 * scale));
       }
-    }, [id, packed?.mule ?? null, leftKeep, TIME_SCALE]).catch(() => {});
+    }, [id, packed?.mule ?? null, leftKeep, TIME_SCALE], { label: "the mule and its leg's chat cards deleted" }).catch(() => {});
   }
   ok([withYouLine.label, withYouLine.entry, withYouLine.tip, restLine.line].every((t) => typeof t === "string" && t.startsWith("⟦")) && withYouLine.fits,
     "the Inventory's With you line (its label, the mule's entry, its tooltip) and the rest card's line for a ration eaten from the mule come from the language file, and the longer line fits the sheet",
     JSON.stringify({ withYouLine, restLine }));
   // An NPC sheet and a weapon's sheet.
-  await page.evaluate((x) => game.actors.get(x).sheet.render(true), npcId);
+  await writeInPage(page, (x) => game.actors.get(x).sheet.render(true), npcId, { label: "the NPC's sheet opened" });
   await inspect(".knavery.sheet.actor", "npc-sheet");
-  await page.evaluate((x) => game.actors.get(x).sheet.close(), npcId);
-  await page.evaluate(async (x) => {
+  await writeInPage(page, (x) => game.actors.get(x).sheet.close(), npcId, { label: "the NPC's sheet closed" });
+  await writeInPage(page, async (x) => {
     const a = game.actors.get(x);
     const w = a.items.find((i) => i.type === "weapon") ?? (await a.createEmbeddedDocuments("Item", [{ name: "Probe Spear", type: "weapon", system: { damage: "d6" } }]))[0];
     w.sheet.render(true);
-  }, id);
+  }, id, { label: "a weapon's sheet opened" });
   await inspect(".knavery.sheet.item", "item-sheet");
   await page.evaluate(() => { for (const app of foundry.applications.instances.values()) if (app.document instanceof Item) app.close(); });
 
   // The dashboard, every page.
-  await page.evaluate(() => game.knavery.openDashboard());
+  await writeInPage(page, () => game.knavery.openDashboard(), null, { label: "the dashboard opened" });
   await page.waitForSelector("#knavery-gm-dashboard", { timeout: 15000 });
   for (const tab of ["requests", "damage", "time", "party", "dice", "xp", "market", "tools", "tables"]) {
     await page.evaluate((t) => foundry.applications.instances.get("knavery-gm-dashboard").changeTab(t, "primary"), tab);
     await inspect("#knavery-gm-dashboard", `dashboard-${tab}`);
   }
-  await page.evaluate(() => foundry.applications.instances.get("knavery-gm-dashboard").close());
+  await writeInPage(page, () => foundry.applications.instances.get("knavery-gm-dashboard").close(), null, { label: "the dashboard closed" });
 
   // The Configure windows.
   for (const menu of ["general", "generation", "inventory", "hacks", "rulebook", "printing"]) {
-    await page.evaluate(async (m) => { const M = game.settings.menus.get(`base-knavery.${m}`).type; await new M().render({ force: true }); }, menu);
+    await writeInPage(page, async (m) => { const M = game.settings.menus.get(`base-knavery.${m}`).type; await new M().render({ force: true }); }, menu, { label: "a Configure window opened" });
     await inspect(`#knavery-settings-${menu}`, `configure-${menu}`);
-    await page.evaluate((m) => foundry.applications.instances.get(`knavery-settings-${m}`)?.close(), menu);
+    await writeInPage(page, (m) => foundry.applications.instances.get(`knavery-settings-${m}`)?.close(), menu, { label: "a Configure window closed" });
   }
 
   // The welcome window, the Attack window, Create Item, the importer (dialogs are left open, then closed).
-  await page.evaluate(() => game.knavery.openWelcome());
+  await writeInPage(page, () => game.knavery.openWelcome(), null, { label: "the welcome window opened" });
   await inspect("#knavery-welcome", "welcome");
-  await page.evaluate(() => foundry.applications.instances.get("knavery-welcome")?.close());
+  await writeInPage(page, () => foundry.applications.instances.get("knavery-welcome")?.close(), null, { label: "the welcome window closed" });
   // A ranged weapon and its ammo (1.0.0): the item sheet's Ammo field, the Attack window's count and the card's line.
   // The leg answers only the Attack window it opens, waits a bounded time, and deletes its items and chat cards.
-  const ammo = await page.evaluate(async (x) => {
+  const ammo = await writeInPage(page, async (x) => {
     const messages = game.messages.map((m) => m.id);
     // By name, not position: the documents can come back in another order.
     const made = await game.actors.get(x).createEmbeddedDocuments("Item", [
@@ -239,7 +239,7 @@ await withSettings(page, async () => {
     const arrows = made.find((i) => i.name === "Probe Arrows");
     bow.sheet.render(true);
     return { bow: bow.id, arrows: arrows.id, messages };
-  }, id);
+  }, id, { label: "the Longbow and arrows made" });
   let ammoField = {};
   let ammoTag = null;
   let shot = {};
@@ -279,7 +279,7 @@ await withSettings(page, async () => {
       if (target) target.value = "";
       return input?.closest(".kn-attack-weapon")?.querySelector(".kn-ammo-tag")?.textContent.trim() ?? null;
     }, ammo.bow) : null;
-    shot = opened ? await page.evaluate(async (scale) => {
+    shot = opened ? await writeInPage(page, async (scale) => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
       const seen = new Set(game.messages.map((m) => m.id));
       const straight = document.querySelector('.knavery-roll-prompt[data-kn-probe="attack"] footer button[data-action="normal"]');
@@ -295,7 +295,7 @@ await withSettings(page, async () => {
       }
       const card = msg ? new DOMParser().parseFromString(msg.content, "text/html").body : null;
       return { clicked: true, settled: true, id: msg?.id ?? null, note: card?.querySelector(".kn-ammo-note")?.textContent.trim() ?? null };
-    }, TIME_SCALE) : { opened: false };
+    }, TIME_SCALE, { label: "the Longbow's shot" }) : { opened: false };
     if (shot.id) {
       const card = `#chat .chat-message[data-message-id="${shot.id}"]`;
       await page.waitForSelector(card, { timeout: T(5000) }).catch(() => {});
@@ -303,7 +303,7 @@ await withSettings(page, async () => {
     }
   } finally {
     // The window closed; the leg's items and every chat card it made, deleted.
-    await page.evaluate(async ([x, q, scale]) => {
+    await writeInPage(page, async ([x, q, scale]) => {
       for (const app of [...foundry.applications.instances.values()]) {
         if (app instanceof foundry.applications.api.DialogV2 && app.element?.dataset.knProbe === "attack") await app.close();
       }
@@ -316,7 +316,7 @@ await withSettings(page, async () => {
         if (fresh.length) await ChatMessage.implementation.deleteDocuments(fresh);
         await new Promise((res) => setTimeout(res, 500 * scale));
       }
-    }, [id, ammo, TIME_SCALE]).catch(() => {});
+    }, [id, ammo, TIME_SCALE], { label: "the ammo leg's window, items and chat cards cleared" }).catch(() => {});
   }
   ok([ammoField.label, ammoField.placeholder, ammoTag, shot.note].every((t) => typeof t === "string" && t.startsWith("⟦")),
     "the ranged weapon's Ammo field, the Attack window's ammo count and the card's ammo line come from the language file",
@@ -348,11 +348,11 @@ await withSettings(page, async () => {
   await page.evaluate(() => { for (const app of [...foundry.applications.instances.values()]) if (app instanceof foundry.applications.api.DialogV2) app.close(); });
 
   // Chat cards: a damage card with wounds (a plural) and the clock's hazard card.
-  await page.evaluate(async (x) => {
+  await writeInPage(page, async (x) => {
     const a = game.actors.get(x);
     await a.update({ "system.hp.value": 1 });
     await a.applyDamage?.(6, { source: "Probe" });
-  }, id);
+  }, id, { label: "the knave's damage card" });
   await inspect("#chat .chat-message:last-child", "chat-damage");
 
   // Plurals under Polish rules: one (1), few (2, 22), many (0, 5).
@@ -369,7 +369,7 @@ await withSettings(page, async () => {
   ok(plural.slice(0, 5).join("|") === "0 many|1 one|2 few|5 many|22 few", "plurals pick Polish's one, few and many forms", plural.join(" | "));
   ok(/^⟦/.test(plural[5]), "a language without a form falls back to its other form", plural[5]);
 
-  await page.evaluate(async (ids) => { for (const x of ids) await game.actors.get(x)?.delete(); }, [id, npcId]);
+  await writeInPage(page, async (ids) => { for (const x of ids) await game.actors.get(x)?.delete(); }, [id, npcId], { label: "the probe's actors deleted" });
 });
 
 const english = [...report.english.keys()];

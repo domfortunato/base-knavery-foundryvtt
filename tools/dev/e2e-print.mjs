@@ -23,7 +23,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright";
-import { SHOTS, TIME_SCALE, VIEWPORT, joinAsGM, watchErrors, watchdog, withSettings } from "./lib.mjs";
+import { SHOTS, TIME_SCALE, VIEWPORT, joinAsGM, watchErrors, watchdog, withSettings, writeInPage } from "./lib.mjs";
 
 const OUT = SHOTS;
 fs.mkdirSync(OUT, { recursive: true });
@@ -137,7 +137,7 @@ const FIXTURES = {
   },
 };
 
-const create = (fixture) => page.evaluate(async ({ actor, items, share }) => {
+const create = (fixture) => writeInPage(page, async ({ actor, items, share }) => {
   const a = await Actor.create(actor);
   await a.createEmbeddedDocuments("Item", items, { render: false });
   // A light arrives unlit (token-light.js, 2026-12-20): the fixture's lit ones are lit once they are there.
@@ -149,32 +149,32 @@ const create = (fixture) => page.evaluate(async ({ actor, items, share }) => {
     await a.updateEmbeddedDocuments("Item", updates, { render: false });
   }
   return a.id;
-}, fixture);
+}, fixture, { label: "the fixture knave created" });
 
-const cleanup = () => page.evaluate(async (prefix) => {
+const cleanup = () => writeInPage(page, async (prefix) => {
   for (const a of game.actors.filter((x) => x.name.startsWith(prefix))) await a.delete();
-}, PREFIX).catch((e) => console.error(`  note  cleanup: ${e.message}`));
+}, PREFIX, { label: "the probe's knaves deleted" }).catch((e) => console.error(`  note  cleanup: ${e.message}`));
 
 /** Set every rule to one edition: the API when it exists, else the presets written directly. */
-const playEdition = (edition) => page.evaluate(async (edition) => {
+const playEdition = (edition) => writeInPage(page, async (edition) => {
   if (typeof game.knavery?.applyRules === "function") { await game.knavery.applyRules(edition); return "api"; }
   const { RULES_PRESETS } = await import("/systems/base-knavery/module/config.js");
   for (const [k, v] of Object.entries(RULES_PRESETS[edition])) {
     if (game.settings.get("base-knavery", k) !== v) await game.settings.set("base-knavery", k, v);
   }
   return "presets";
-}, edition);
+}, edition, { label: "the edition's rules set" });
 
-const setSettings = (values) => page.evaluate(async (values) => {
+const setSettings = (values) => writeInPage(page, async (values) => {
   for (const [k, v] of Object.entries(values)) {
     if (game.settings.get("base-knavery", k) !== v) await game.settings.set("base-knavery", k, v);
   }
-}, values);
+}, values, { label: "the print settings set" });
 
 /* --------------------------------------------------------------- print -- */
 /** Open the actor's sheet, press Print, take the popup, PDF it both ways, read its DOM, close both. */
 const printActor = async (id, name, key) => {
-  await page.evaluate((id) => game.actors.get(id).sheet.render(true), id);
+  await writeInPage(page, (id) => game.actors.get(id).sheet.render(true), id, { label: "the sheet opened" });
   const button = '.knavery.sheet.actor .window-header button[data-action="printSheet"]';
   await page.waitForSelector(button, { timeout: 15000 * TIME_SCALE });
   const [pop] = await Promise.all([
@@ -230,7 +230,7 @@ const printActor = async (id, name, key) => {
     };
   });
   await pop.close();
-  await page.evaluate((id) => game.actors.get(id)?.sheet.close(), id);
+  await writeInPage(page, (id) => game.actors.get(id)?.sheet.close(), id, { label: "the sheet closed" });
   note(`${key}: Letter ${pages.letter}, A4 ${pages.a4}, CSS size ${pages.letterCss} page(s); sheet ${Math.round(dom.sheetH)}px, document ${dom.docH}px, notes ${Math.round(dom.notesH)}px, body ${dom.bodyFont}`);
   return { pages, dom };
 };
