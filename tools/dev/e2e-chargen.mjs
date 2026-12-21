@@ -75,13 +75,14 @@ const section = async (name, fn) => {
   currentSection = name;
   let timer;
   const hang = new Promise((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`still going after ${SECTION_MS} ms: treated as a hang`)), SECTION_MS);
+    timer = setTimeout(() => reject(Object.assign(new Error(`still going after ${SECTION_MS} ms: treated as a hang`), { hang: true })), SECTION_MS);
   });
   try { await Promise.race([fn(), hang]); } catch (e) {
     failures++;
     // Playwright appends the probe's own call sites to its errors' stacks: they name the call that threw (and, in a
-    // Promise.all, the page by its column), so a flake that strikes once says where.
-    const at = String(e?.stack ?? "").split("\n").filter((l) => /e2e-chargen\.mjs:\d+/.test(l)).slice(0, 4)
+    // Promise.all, the page by its column), so a flake that strikes once says where. A hang's error is the timer's own,
+    // whose stack names only this line: none for it.
+    const at = e?.hang ? "" : String(e?.stack ?? "").split("\n").filter((l) => /e2e-chargen\.mjs:\d+/.test(l)).slice(0, 4)
       .map((l) => l.trim().replace(/^at /, "")).join(" <- ");
     console.error(`  FAIL  ${name}: threw ${String(e?.message ?? e).split("\n")[0]}${at ? `\n          at ${at}` : ""}`);
     await closeDialogs();
@@ -7624,6 +7625,8 @@ await withSettings(gm, async () => {
       return got;
     }, [SYS, s.ids.knave, want, TIME_SCALE], { timeout: 20000, label: "the Party page's light" });
     try {
+      // The setup's and the cleanup's waits outlast the part's own hang guard (SECTION_MS), as their plain evaluates did:
+      // a stall is reported as a hang, and the cleanup waits for the setup to finish, as before.
       s = await writeInPage(gm, async ([sys, scale]) => {
         const ns = "base-knavery";
         const wait = (ms) => new Promise((res) => setTimeout(res, ms));
@@ -7716,7 +7719,7 @@ await withSettings(gm, async () => {
         const tokOf = (actor) => [scene.id, placed.find((t) => t.actorId === actor.id)?.id ?? null];
         out.tok = { a: tokOf(knave), h: tokOf(hire), b: tokOf(bobs), p: tokOf(person), m: tokOf(mule) };
         return out;
-      }, [SYS, TIME_SCALE], { timeout: 90000, label: "part 45's setup" });
+      }, [SYS, TIME_SCALE], { timeout: 600000, label: "part 45's setup" });
       Object.assign(tok, s?.tok ?? {});
 
       if (s?.live) {
@@ -7730,18 +7733,18 @@ await withSettings(gm, async () => {
         r.torch.views = await seen({ a: { dim: 40, bright: 10, anim: "torch" } });
         // A picture for the user, no check: the torch in a dark scene on Alice's screen, her windows closed (the next
         // toggle opens her sheet again), then daylight again for the checks that follow.
-        await gm.evaluate(async (id) => { await game.scenes.get(id)?.update({ "environment.darknessLevel": 1 }); return true; }, s.scene).catch(() => {});
-        await alice.evaluate(async ([tokId, scale]) => {
+        await writeInPage(gm, async (id) => { await game.scenes.get(id)?.update({ "environment.darknessLevel": 1 }); return true; }, s.scene, { label: "the dark scene for the picture" }).catch(() => {});
+        await writeInPage(alice, async ([tokId, scale]) => {
           for (const app of [...foundry.applications.instances.values()]) if (app.document) await app.close();
           ui.pause?.element?.style.setProperty("visibility", "hidden");
           const t = canvas.tokens.get(tokId);
           if (t) await canvas.animatePan({ x: t.center.x + 150, y: t.center.y + 100, scale: 0.6, duration: 0 });
           await new Promise((res) => setTimeout(res, 2000 * scale));
           return true;
-        }, [tok.a[1], TIME_SCALE]).catch(() => {});
+        }, [tok.a[1], TIME_SCALE], { timeout: 20000, label: "Alice's view for the picture" }).catch(() => {});
         await alice.screenshot({ path: `${SHOTS}/token-light-dark.png` }).catch(() => {});
         await alice.evaluate(() => { ui.pause?.element?.style.removeProperty("visibility"); return true; }).catch(() => {});
-        await gm.evaluate(async (id) => { await game.scenes.get(id)?.update({ "environment.darknessLevel": 0 }); return true; }, s.scene).catch(() => {});
+        await writeInPage(gm, async (id) => { await game.scenes.get(id)?.update({ "environment.darknessLevel": 0 }); return true; }, s.scene, { label: "daylight again" }).catch(() => {});
         r.both = { click: await toggle(s.ids.knave, s.ids.candles) };
         r.both.views = await seen({ a: { dim: 40, anim: "torch" } });
         r.candle = { click: await toggle(s.ids.knave, s.ids.torch) };
@@ -7990,7 +7993,7 @@ await withSettings(gm, async () => {
           && keep.folders.every((id) => !game.folders.has(id)) && game.messages.every((m) => keep.messages.includes(m.id))
           && (keep.value === null || game.settings.get(ns, "token-light") === keep.value)
           && (!keep.before || game.scenes.get(keep.before)?.active === true);
-      }, TIME_SCALE, { timeout: 60000, label: "part 45's cleanup" }).catch(() => false);
+      }, TIME_SCALE, { timeout: 600000, label: "part 45's cleanup" }).catch(() => false);
     }
     const live = s?.live === true;
     // A token's light as a page drew it, on all three pages.
