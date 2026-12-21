@@ -329,8 +329,8 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   promise to a garbage collection, which Playwright reports as "Execution context was destroyed" with no navigation (the
   collected-promise flake, met in e2e-chargen's parts 12 and 45; the fleet reruns such a probe once). Every such call in
   every probe uses it (2026-12-20), lib.mjs's helpers too; the plain evaluates left are reads, timers, element evaluates
-  and the join flow (a navigation would leave writeInPage waiting). Its default wait is e2e-chargen's hang guard for a part (240 s). A part that
-  throws prints the probe lines it threw from.
+  and the join flow (a navigation would leave writeInPage waiting). Its default wait is e2e-chargen's hang guard for a
+  part (240 s). A part that throws prints the probe lines it threw from.
 - `npm run check` (manifest, fields, i18n, readme, ids, babele) and `npm run lint` run locally.
 
 ## Git and releases
