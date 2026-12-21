@@ -327,9 +327,10 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
 - A probe's page call that awaits a document write, a window's render or close, or a compendium load goes through
   `writeInPage` (`tools/dev/lib.mjs`, as in DB Mythic and Air Bladder): a plain `page.evaluate` awaiting one can lose its
   promise to a garbage collection, which Playwright reports as "Execution context was destroyed" with no navigation (the
-  collected-promise flake, met in e2e-chargen's parts 12 and 45; the fleet reruns such a probe once). e2e-chargen's `SET`
-  and part 45 use it; older parts still await writes in plain evaluates. A part that throws prints the probe lines it
-  threw from.
+  collected-promise flake, met in e2e-chargen's parts 12 and 45; the fleet reruns such a probe once). Every such call in
+  e2e-chargen uses it (2026-12-20); its plain evaluates left are reads, timers and element evaluates. The other probes
+  still await writes in plain evaluates. Its default wait is e2e-chargen's hang guard for a part (240 s). A part that
+  throws prints the probe lines it threw from.
 - `npm run check` (manifest, fields, i18n, readme, ids, babele) and `npm run lint` run locally.
 
 ## Git and releases

@@ -257,9 +257,10 @@ export async function withHookOff(page, hook, fnName, fn) {
  * @param {import("playwright").Page} page
  * @param {Function} fn
  * @param {*} arg
- * @param {{timeout?: number, label?: string}} [options]  timeout in ms, scaled by MB_TIME_SCALE
+ * @param {{timeout?: number, label?: string}} [options]  timeout in ms, scaled by MB_TIME_SCALE; by default e2e-chargen's
+ *   hang guard for a part (240 s), so a stall is reported as that part's hang, as a plain evaluate's was
  */
-export async function writeInPage(page, fn, arg, { timeout = 15000, label = "a write in the page" } = {}) {
+export async function writeInPage(page, fn, arg, { timeout = 240000, label = "a write in the page" } = {}) {
   const token = `w${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   await page.evaluate(({ src, arg, token }) => {
     const store = (globalThis.__knWrites ??= {});
@@ -280,7 +281,7 @@ export async function writeInPage(page, fn, arg, { timeout = 15000, label = "a w
       const w = globalThis.__knWrites?.[token];
       return w && w.state !== "pending" ? w : null;
     }, token);
-    if (!done) await page.waitForTimeout(100);
+    if (!done) await page.waitForTimeout(50);
   }
   await page.evaluate((token) => { delete globalThis.__knWrites?.[token]; }, token).catch(() => {});
   if (!done) throw new Error(`${label}: still pending after ${ms} ms`);

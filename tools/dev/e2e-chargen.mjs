@@ -55,7 +55,7 @@ const dropProbePack = async (id) => {
     await page.waitForFunction((x) => !!game.packs.get(x), id, { timeout: T(5000) }).catch(() => {});
   }
   await gm.waitForTimeout(T(1500));
-  await gm.evaluate(async (x) => { await game.packs.get(x)?.deleteCompendium(); }, id);
+  await writeInPage(gm, async (x) => { await game.packs.get(x)?.deleteCompendium(); }, id, { label: "the probe's compendium deleted" });
   for (const page of [alice, bob]) {
     await page.waitForFunction((x) => !game.packs.get(x), id, { timeout: T(5000) }).catch(() => {});
   }
@@ -95,7 +95,7 @@ const sheet = ".knavery.sheet.actor";
 await joinAsGM(gm);
 let made = { tables: [] };
 await withSettings(gm, async () => {
-  const ids = await gm.evaluate(async () => {
+  const ids = await writeInPage(gm, async () => {
     for (const a of game.actors.filter((x) => x.name.startsWith("Probe"))) await a.delete();
     for (const t of game.tables.filter((x) => x.name.startsWith("Probe"))) await t.delete();
     const A = game.users.getName("Alice"); const B = game.users.getName("Bob");
@@ -112,7 +112,7 @@ await withSettings(gm, async () => {
       tables.push((await RollTable.create({ name: "Spells", formula: "1d2", results: rows(["Probe Spark", "Probe Mist"]) })).id);
     }
     return { a: a.id, b: b.id, tables };
-  });
+  }, null, { label: "the probe's actors and tables made" });
   made = { tables: ids.tables };
   await SET(gm, "allow-player-randomization", true);
   await SET(gm, "allow-player-level-xp", false);
@@ -121,7 +121,7 @@ await withSettings(gm, async () => {
   await joinAs(alice, "Alice");
   await joinAs(bob, "Bob");
   const openAs = async (page, id) => {
-    await page.evaluate((x) => game.actors.get(x).sheet.render(true), id);
+    await writeInPage(page, (x) => game.actors.get(x).sheet.render(true), id, { label: "the sheet opened" });
     await page.waitForSelector(`${sheet}[id$="${id}"]`, { timeout: T(15000) });
   };
   const inputs = (page, id) => page.evaluate((x) => {
@@ -141,16 +141,16 @@ await withSettings(gm, async () => {
     const off = await inputs(alice, ids.a);
     ok(off.str && off.level && off.xp, "Char Gen Mode off: Alice's abilities, level and XP are locked", JSON.stringify(off));
     await alice.locator(`${sheet}[id$="${ids.a}"]`).screenshot({ path: `${SHOTS}/abilities-locked.png` }).catch(() => {});
-    await alice.evaluate((x) => game.actors.get(x).update({ "system.xp": 999, "system.abilities.STR.value": 5, "system.gmNotes": "<p>forged</p>" }), ids.a);
+    await writeInPage(alice, (x) => game.actors.get(x).update({ "system.xp": 999, "system.abilities.STR.value": 5, "system.gmNotes": "<p>forged</p>" }), ids.a, { label: "Alice's forged update" });
     await settle();
     const forged = await gm.evaluate((x) => { const s = game.actors.get(x)._source.system; return { xp: s.xp, str: s.abilities.STR.value, notes: s.gmNotes }; }, ids.a);
     ok(forged.xp === 0 && forged.str === 0 && forged.notes === "", "a forged update from Alice changes none of them", JSON.stringify(forged));
 
-    await gm.evaluate((x) => game.actors.get(x).update({ "system.generationEnabled": true }), ids.a);
+    await writeInPage(gm, (x) => game.actors.get(x).update({ "system.generationEnabled": true }), ids.a, { label: "Char Gen Mode on" });
     await settle();
     const on = await inputs(alice, ids.a);
     ok(on.str === false && on.level && on.xp, "Char Gen Mode on: abilities open, level and XP still locked (switch off)", JSON.stringify(on));
-    await alice.evaluate((x) => game.actors.get(x).update({ "system.abilities.STR.value": 2, "system.xp": 50 }), ids.a);
+    await writeInPage(alice, (x) => game.actors.get(x).update({ "system.abilities.STR.value": 2, "system.xp": 50 }), ids.a, { label: "Alice's STR and XP update" });
     await settle();
     const half = await gm.evaluate((x) => { const s = game.actors.get(x)._source.system; return { xp: s.xp, str: s.abilities.STR.value }; }, ids.a);
     ok(half.str === 2 && half.xp === 0, "Alice can set STR but not XP", JSON.stringify(half));
@@ -159,12 +159,12 @@ await withSettings(gm, async () => {
     await settle();
     const open = await inputs(alice, ids.a);
     ok(open.level === false && open.xp === false, "the GM's switch on: level and XP open too", JSON.stringify(open));
-    await alice.evaluate((x) => game.actors.get(x).update({ "system.xp": 100, "system.gmNotes": "<p>forged</p>" }), ids.a);
+    await writeInPage(alice, (x) => game.actors.get(x).update({ "system.xp": 100, "system.gmNotes": "<p>forged</p>" }), ids.a, { label: "Alice's XP and notes update" });
     await settle();
     const now = await gm.evaluate((x) => { const s = game.actors.get(x)._source.system; return { xp: s.xp, notes: s.gmNotes }; }, ids.a);
     ok(now.xp === 100 && now.notes === "", "Alice changes her XP, never the GM's notes", JSON.stringify(now));
     await SET(gm, "allow-player-level-xp", false);
-    await gm.evaluate((x) => game.actors.get(x).update({ "system.xp": 0, "system.abilities.STR.value": 0, "system.generationEnabled": false }), ids.a);
+    await writeInPage(gm, (x) => game.actors.get(x).update({ "system.xp": 0, "system.abilities.STR.value": 0, "system.generationEnabled": false }), ids.a, { label: "Alice's knave reset" });
   });
 
   /* ------------------------------------------------------------------ */
@@ -174,7 +174,7 @@ await withSettings(gm, async () => {
     await settle();
     const arrow = `${sheet}[id$="${ids.a}"] .window-header button[data-action="levelUp"]`;
     const hiddenLow = await alice.evaluate((s) => document.querySelector(s)?.classList.contains("knavery-header-hidden"), arrow);
-    await gm.evaluate((x) => game.actors.get(x).update({ "system.xp": 2000 }), ids.a);
+    await writeInPage(gm, (x) => game.actors.get(x).update({ "system.xp": 2000 }), ids.a, { label: "Alice's knave given 2000 XP" });
     await settle();
     const hiddenOff = await alice.evaluate((s) => document.querySelector(s)?.classList.contains("knavery-header-hidden"), arrow);
     const growthOff = await alice.evaluate((x) => !!game.actors.get(x).sheet.element.querySelector(".level-up-button"), ids.a);
@@ -195,7 +195,7 @@ await withSettings(gm, async () => {
 
   /* ------------------------------------------------------------------ */
   await section("3. The HP rules and the Growth line.", async () => {
-    const r = await gm.evaluate(async (sys) => {
+    const r = await writeInPage(gm, async (sys) => {
       const lu = await import(`${sys}/level-up.js`);
       const set = (k, v) => game.settings.set("base-knavery", k, v);
       const out = {};
@@ -210,7 +210,7 @@ await withSettings(gm, async () => {
       const { buildCharacter } = await import(`${sys}/character-generator.js`);
       out.firstHp = (await buildCharacter({ level: 1 })).system.hp.max;
       return out;
-    }, SYS);
+    }, SYS, { label: "the HP rules rolled" });
     ok(r.add >= 11 && r.add <= 16, "Add 1d6: 10 becomes 11–16", JSON.stringify(r));
     ok(r.bestKeep === 30, "Reroll, keep the better: a low roll keeps 30", JSON.stringify(r));
     ok(r.bookBump === 31, "Knave 2e: a low roll adds 1", JSON.stringify(r));
@@ -220,12 +220,12 @@ await withSettings(gm, async () => {
     const line = await gm.evaluate((x) => game.actors.get(x).sheet.element.querySelector(".knavery-level-rule")?.textContent ?? "", ids.a);
     ok(line.includes("1d4 + 2 + 1d6") || line.includes("1d4 + 2 + 2d6"), "the Growth page says what the next level brings, by the GM's rule", line.trim());
     await SET(gm, "first-level-hp", "1d6");
-    await gm.evaluate((x) => game.actors.get(x).sheet.close(), ids.a);
+    await writeInPage(gm, (x) => game.actors.get(x).sheet.close(), ids.a, { label: "the GM's sheet closed" });
   });
 
   /* ------------------------------------------------------------------ */
   await section("4. Random creation from placed points; spellbooks from the starting INT.", async () => {
-    const r = await gm.evaluate(async (sys) => {
+    const r = await writeInPage(gm, async (sys) => {
       const { buildCharacter, createCharacter } = await import(`${sys}/character-generator.js`);
       const one = await buildCharacter({ level: 1, abilities: { STR: 2, INT: 1 } });
       const three = await buildCharacter({ level: 3, abilities: { STR: 2, INT: 1 } });
@@ -241,7 +241,7 @@ await withSettings(gm, async () => {
         actorStr: actor.system.abilities.STR.value, actorInt: actor.system.abilities.INT.value,
         careers: careers.length,
       };
-    }, SYS);
+    }, SYS, { label: "the random characters built" });
     const v = r.oneVals;
     ok(v.STR === 2 && v.INT === 1 && v.DEX === 0 && v.CON === 0 && v.WIS === 0 && v.CHA === 0, "level 1: exactly the points placed", JSON.stringify(v));
     ok(r.threeSum === 9 && r.threeBooks === 1, "level 3: three points + two levels of three, and ONE spellbook for the one starting INT", JSON.stringify(r));
@@ -251,7 +251,7 @@ await withSettings(gm, async () => {
 
   /* ------------------------------------------------------------------ */
   await section("7. The GM's notes: the GM writes, the player reads.", async () => {
-    await gm.evaluate((x) => game.actors.get(x).update({ "system.gmNotes": "<p>Probe owes the guild 40c.</p>" }), ids.a);
+    await writeInPage(gm, (x) => game.actors.get(x).update({ "system.gmNotes": "<p>Probe owes the guild 40c.</p>" }), ids.a, { label: "the GM's notes written" });
     await openAs(gm, ids.a);
     await openAs(alice, ids.a);
     await settle();
@@ -262,13 +262,13 @@ await withSettings(gm, async () => {
     }, ids.a);
     ok(gmSide, "the GM gets an editor for them", String(gmSide));
     ok(!aliceSide.editor && aliceSide.text.includes("owes the guild"), "Alice reads them, with no editor", JSON.stringify(aliceSide));
-    await gm.evaluate((x) => game.actors.get(x).sheet.close(), ids.a);
+    await writeInPage(gm, (x) => game.actors.get(x).sheet.close(), ids.a, { label: "the GM's sheet closed" });
   });
 
   /* ------------------------------------------------------------------ */
   await section("8. The dashboard's XP tab: same, split and individual.", async () => {
-    await gm.evaluate((xs) => Promise.all(xs.map((x) => game.actors.get(x).update({ "system.xp": 0 }))), [ids.a, ids.b]);
-    await gm.evaluate(() => game.knavery.openDashboard());
+    await writeInPage(gm, (xs) => Promise.all(xs.map((x) => game.actors.get(x).update({ "system.xp": 0 }))), [ids.a, ids.b], { label: "both knaves' XP cleared" });
+    await writeInPage(gm, () => game.knavery.openDashboard(), null, { label: "the dashboard opened" });
     await gm.waitForSelector("#knavery-gm-dashboard", { timeout: T(10000) });
     await gm.locator('#knavery-gm-dashboard nav [data-tab="xp"]').first().click();
     const D = "#knavery-gm-dashboard";
@@ -292,7 +292,7 @@ await withSettings(gm, async () => {
     const card = await gm.evaluate(() => game.messages.contents.at(-1)?.getFlag("base-knavery", "xpAward"));
     ok(Array.isArray(card) && card.length === 1, "each award posts a card of who got what", JSON.stringify(card));
     await gm.screenshot({ path: `${SHOTS}/dashboard-xp.png` });
-    await gm.evaluate(() => foundry.applications.instances.get("knavery-gm-dashboard")?.close());
+    await writeInPage(gm, () => foundry.applications.instances.get("knavery-gm-dashboard")?.close(), null, { label: "the dashboard closed" });
   });
 
   /* ------------------------------------------------------------------ */
@@ -320,29 +320,29 @@ await withSettings(gm, async () => {
   await section("10. No text-size setting; the short footer, the fist icon, the Hacks labels.", async () => {
     ok(!(await gm.evaluate(() => game.settings.settings.has("base-knavery.text-size"))), "the text-size setting is gone (0.3.0): one size for every window");
 
-    await gm.evaluate(async (id) => { await game.actors.get(id).sheet.render({ force: true }); await new Promise((r) => setTimeout(r, 600)); }, ids.a);
+    await writeInPage(gm, async (id) => { await game.actors.get(id).sheet.render({ force: true }); await new Promise((r) => setTimeout(r, 600)); }, ids.a, { label: "the GM's sheet rendered for the footer" });
     const foot = await gm.evaluate((id) => game.actors.get(id).sheet.element.querySelector(".knavery-compat-caption")?.textContent.trim(), ids.a);
     ok(foot === "Base Knavery is an unofficial fan-made Foundry system for Knave (first and second editions) and is not affiliated with Questing Beast LLC.", "the sheet footer is the short line", foot);
-    const welcome = await gm.evaluate(async () => {
+    const welcome = await writeInPage(gm, async () => {
       await game.knavery.openWelcome();
       await new Promise((r) => setTimeout(r, 800));
       const t = document.querySelector(".knavery-welcome-disclaimer")?.textContent.trim() ?? "";
       for (const app of [...foundry.applications.instances.values()]) if (app.constructor.name === "WelcomeWindow") await app.close();
       return t;
-    });
+    }, null, { label: "the welcome window opened and closed" });
     ok(welcome === (await gm.evaluate(() => game.i18n.localize("KNAVERY.Disclaimer"))), "the welcome window keeps the full disclaimer", welcome);
 
-    const fist = await gm.evaluate(async (id) => {
+    const fist = await writeInPage(gm, async (id) => {
       const a = game.actors.get(id);
       await a.createEmbeddedDocuments("Item", [{ name: "Probe Club", type: "weapon", system: { damage: "d6" } }]);
       await a.sheet.render({ force: true });
       await new Promise((r) => setTimeout(r, 500));
       return !!a.sheet.element.querySelector(".item-toggle-equipped i.fa-hand-fist");
-    }, ids.a);
+    }, ids.a, { label: "the Probe Club made and the sheet rendered" });
     ok(fist, "the equip toggle is a fist", String(fist));
-    await gm.evaluate((id) => game.actors.get(id).sheet.close(), ids.a);
+    await writeInPage(gm, (id) => game.actors.get(id).sheet.close(), ids.a, { label: "the GM's sheet closed after the fist" });
 
-    const labels = await gm.evaluate(async () => {
+    const labels = await writeInPage(gm, async () => {
       const menu = new (game.settings.menus.get("base-knavery.hacks").type)();
       await menu.render({ force: true });
       await new Promise((r) => setTimeout(r, 500));
@@ -352,13 +352,13 @@ await withSettings(gm, async () => {
       });
       await menu.close();
       return rows;
-    });
+    }, null, { label: "the Rules window's labels measured" });
     ok(labels.length >= 4 && labels.every((r) => r.lines <= 1), "every Rules label sits on one line", JSON.stringify(labels));
   });
 
   /* ------------------------------------------------------------------ */
   await section("11. Traits: expanded, rolled for a blank sheet, pick-lists in Char Gen Mode.", async () => {
-    const r = await gm.evaluate(async (sys) => {
+    const r = await writeInPage(gm, async (sys) => {
       const made = [];
       const { createCharacter } = await import(`${sys}/character-generator.js`);
       const blank = await createCharacter({ mode: "blank", name: "Probe Blank" });
@@ -375,11 +375,11 @@ await withSettings(gm, async () => {
       };
       await blank.sheet.close();
       return out;
-    }, SYS);
+    }, SYS, { label: "a blank character created" });
     made.tables.push(...r.made);
     ok(r.filled1e === 9 && r.hiddenBlank, "a Blank character starts with the nine shown Knave 1e traits rolled; hidden Background and Alignment stay blank", JSON.stringify(r));
     ok(r.rows === 11 && r.groups === 2, "the traits section opens expanded: the two 2e traits, then nine 1e ones (Alignment and Background live on the Knave page)", JSON.stringify(r));
-    await gm.evaluate((x) => game.actors.get(x).update({ "system.generationEnabled": true }), ids.a);
+    await writeInPage(gm, (x) => game.actors.get(x).update({ "system.generationEnabled": true }), ids.a, { label: "Char Gen Mode on for the trait pick-lists" });
     await openAs(alice, ids.a);
     await settle();
     const ctl = await alice.evaluate((x) => {
@@ -391,7 +391,7 @@ await withSettings(gm, async () => {
 
   /* ------------------------------------------------------------------ */
   await section("12. Careers change at level 1.", async () => {
-    const setup = await gm.evaluate(async ([sys, a]) => {
+    const setup = await writeInPage(gm, async ([sys, a]) => {
       const { addCareer } = await import(`${sys}/character-generator.js`);
       const actor = game.actors.get(a);
       for (const i of actor.items.contents) await i.delete();
@@ -399,7 +399,7 @@ await withSettings(gm, async () => {
       const baker = await addCareer(actor, { name: "Probe Baker", type: "career", system: { startingItems: ["Probe Rolling Pin"] } }, { grantItems: true });
       const pin = actor.items.find((i) => i.getFlag("base-knavery", "fromCareer") === baker.id);
       return { baker: baker.id, pin: pin?.id };
-    }, [SYS, ids.a]);
+    }, [SYS, ids.a], { label: "the Probe Baker career added" });
     await openAs(alice, ids.a);
     await alice.evaluate((x) => game.actors.get(x).sheet.changeTab("growth", "primary"), ids.a);
     await settle();
@@ -419,9 +419,9 @@ await withSettings(gm, async () => {
     }, [ids.a, setup.pin]);
     ok(after.hadPin && after.careers === 1 && !after.pin && after.plainItems === after.plainWants, "rerolling a career takes back its items and gives the new one's", JSON.stringify(after));
 
-    await gm.evaluate((x) => game.actors.get(x).update({ "system.level": 2 }), ids.a);
+    await writeInPage(gm, (x) => game.actors.get(x).update({ "system.level": 2 }), ids.a, { label: "Probe Alice PC raised to level 2" });
     await settle();
-    const locked = await alice.evaluate(async ([sys, x]) => {
+    const locked = await writeInPage(alice, async ([sys, x]) => {
       const a = game.actors.get(x);
       const el = a.sheet.element;
       const out = { change: el.querySelectorAll(".career-change").length, roll: el.querySelectorAll('[data-action="rollCareer"]').length };
@@ -430,15 +430,15 @@ await withSettings(gm, async () => {
       await replaceCareer(a, c, { name: "Probe Forger", type: "career", system: {} });
       out.kept = !!a.items.get(c.id);
       return out;
-    }, [SYS, ids.a]);
+    }, [SYS, ids.a], { label: "Alice's career change at level 2 refused" });
     ok(locked.change === 0 && locked.roll === 0 && locked.kept, "at level 2 Alice can no longer change careers", JSON.stringify(locked));
-    const gmCan = await gm.evaluate(async ([sys, x]) => {
+    const gmCan = await writeInPage(gm, async ([sys, x]) => {
       const a = game.actors.get(x);
       const { replaceCareer } = await import(`${sys}/character-generator.js`);
       const c = a.items.find((i) => i.type === "career");
       await replaceCareer(a, c, { name: "Probe Forger", type: "career", system: {} });
       return !!a.items.getName("Probe Forger");
-    }, [SYS, ids.a]);
+    }, [SYS, ids.a], { label: "the GM's career change at level 2" });
     ok(gmCan, "the GM still can", String(gmCan));
   });
 
@@ -461,7 +461,7 @@ await withSettings(gm, async () => {
     ok(win.subs.length === 1 && win.subs[0].startsWith("Rolled stats") && !win.list && win.wide,
       "Create Character for a player: one big Randomly Generated tile with its line, no list", JSON.stringify(win));
 
-    const names = await gm.evaluate(async ([sys, x]) => {
+    const names = await writeInPage(gm, async ([sys, x]) => {
       const made = [];
       const mk = async (name, rows) => {
         const t = await RollTable.create({ name, formula: `1d${rows.length}`, results: rows.map((r, i) => ({ type: "text", name: r, range: [i + 1, i + 1], weight: 1 })) });
@@ -478,12 +478,12 @@ await withSettings(gm, async () => {
       await endings.delete(); made.pop();
       const bare = await rollFullName();
       return { joined, bare, made };
-    }, [SYS, ids.a]);
+    }, [SYS, ids.a], { label: "the probe name tables rolled" });
     made.tables.push(...names.made);
     ok(names.skipped || (names.joined === "Probe Wren Probe Adderbald" && names.bare === "Probe Wren Probe Adder"),
       "a rolled surname joins its ending, and never ends in a hyphen", JSON.stringify(names));
 
-    await gm.evaluate((x) => game.actors.get(x).update({ "system.coins": 90, "system.level": 1, "system.generationEnabled": true }), ids.a);
+    await writeInPage(gm, (x) => game.actors.get(x).update({ "system.coins": 90, "system.level": 1, "system.generationEnabled": true }), ids.a, { label: "90 coins, level 1 and Char Gen Mode on" });
     await openAs(alice, ids.a);
     await settle();
     const page = await alice.evaluate((x) => {
@@ -505,21 +505,21 @@ await withSettings(gm, async () => {
       await new Promise((r) => setTimeout(r, 1500));
       return { has, changed: a.img !== before };
     }, ids.a);
-    await gm.evaluate((x) => game.actors.get(x).update({ "system.generationEnabled": false }), ids.a);
+    await writeInPage(gm, (x) => game.actors.get(x).update({ "system.generationEnabled": false }), ids.a, { label: "Char Gen Mode off for the portrait picker" });
     await settle();
-    const offHas = await alice.evaluate(async (x) => {
+    const offHas = await writeInPage(alice, async (x) => {
       game.actors.get(x).sheet.element.querySelector('img.portrait[data-action="editPortrait"]').click();
       await new Promise((r) => setTimeout(r, 1500));
       const has = !!document.querySelector(".knavery-portrait-roll");
       for (const app of [...foundry.applications.instances.values()]) if (app instanceof foundry.applications.api.DialogV2) await app.close();
       return has;
-    }, ids.a);
+    }, ids.a, { label: "Alice's portrait picker opened and closed" });
     ok(pic.has && pic.changed && !offHas, "the portrait picker rolls a portrait in Char Gen Mode only", JSON.stringify({ ...pic, offHas }));
   });
 
   /* ------------------------------------------------------------------ */
   await section("14. Knave 1e: the spell list and its switch, starting gear, reaction.", async () => {
-    const r = await gm.evaluate(async (sys) => {
+    const r = await writeInPage(gm, async (sys) => {
       const { spellTableName, findTable, realResults } = await import(`${sys}/compendium.js`);
       const { buildCharacter } = await import(`${sys}/character-generator.js`);
       const set = (k, v) => game.settings.set("base-knavery", k, v);
@@ -545,7 +545,7 @@ await withSettings(gm, async () => {
       out.reactionRows = realResults(reaction).length;
       out.reactionWorld = !!game.tables.getName("Reaction");
       return out;
-    }, SYS);
+    }, SYS, { label: "the Knave 1e spell list and gear built" });
     ok(r.rows1e === 100, "Knave 1e's 100 level-less spells ship", JSON.stringify(r));
     ok(r.auto === (r.hasWorldSpells ? "Spells" : "Spells (Knave 1e)") && r.forced === "Spells (Knave 1e)",
       "the world's own Spells table wins, and the GM can switch back to 1e", JSON.stringify(r));
@@ -556,7 +556,7 @@ await withSettings(gm, async () => {
 
   /* ------------------------------------------------------------------ */
   await section("15. Knave 1e rule hacks: 1000-XP levels, d8 HP, group initiative.", async () => {
-    const r = await gm.evaluate(async ([sys, pcId]) => {
+    const r = await writeInPage(gm, async ([sys, pcId]) => {
       const lu = await import(`${sys}/level-up.js`);
       const { buildCharacter } = await import(`${sys}/character-generator.js`);
       const set = (k, v) => game.settings.set("base-knavery", k, v);
@@ -619,7 +619,7 @@ await withSettings(gm, async () => {
       await npc.delete();
       for (const m of game.messages.filter((x) => x.getFlag("base-knavery", "groupInitiative") !== undefined)) await m.delete();
       return out;
-    }, [SYS, ids.a]);
+    }, [SYS, ids.a], { label: "the Knave 1e hacks tried" });
     ok(r.off.next === 2000 && !r.off.can && r.on.next === 1000 && r.on.can, "Knave 1e advancement: level 2 at 1000 XP", JSON.stringify({ off: r.off, on: r.on }));
     ok(r.ladder.join() === "0,1000,2000,3000,4000,5000,6000,7000,8000,9000" && r.built3 === 2000,
       "the Growth ladder and random creation follow the 1000-XP levels", JSON.stringify({ ladder: r.ladder, built3: r.built3 }));
@@ -637,7 +637,7 @@ await withSettings(gm, async () => {
 
   /* ------------------------------------------------------------------ */
   await section("16. The narrow sheet, the Attack window, raised abilities, the welcome window, the footer.", async () => {
-    const r = await gm.evaluate(async (pcId) => {
+    const r = await writeInPage(gm, async (pcId) => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
       const pc = game.actors.get(pcId);
       for (const s of [...foundry.applications.instances.values()]) if (s.document?.type) await s.close();
@@ -683,7 +683,7 @@ await withSettings(gm, async () => {
       await wait(600);
       out.enabled = !pc.sheet.element.querySelector("#attack-button")?.disabled;
       return out;
-    }, ids.a);
+    }, ids.a, { label: "the narrow sheet measured" });
     const exp = 440 * r.k;
     ok(Math.abs(r.width - exp) < 30 && Math.abs(r.npcWidth - 640 * r.k) < 40, "a character sheet opens narrow (440px); an NPC's stays at 640", JSON.stringify(r));
     ok(r.height >= 660 * r.k - 40 && r.over !== null && (r.over <= 1 || r.height >= r.vh - 2),
@@ -719,7 +719,7 @@ await withSettings(gm, async () => {
     ok(card.weapon === "Improvised" && /^1d4$/.test(card.damage), "the improvised attack rolls a d4 for damage", JSON.stringify(card));
 
     // The welcome window's licence notice, lighter intro and checkbox.
-    const w = await gm.evaluate(async () => {
+    const w = await writeInPage(gm, async () => {
       await game.knavery.openWelcome();
       await new Promise((res) => setTimeout(res, 900));
       const el = document.getElementById("knavery-welcome");
@@ -735,14 +735,14 @@ await withSettings(gm, async () => {
       };
       await foundry.applications.instances.get("knavery-welcome")?.close();
       return out;
-    });
+    }, null, { label: "the welcome window read and closed" });
     ok(w.link.includes("creativecommons.org/licenses/by/4.0") && w.weight === "400" && w.style === "italic" && w.align === "center" && w.twoLines && !/rulebook/i.test(w.box),
       "the welcome window carries the Knave 1e licence, a centred italic notice and the new checkbox text", JSON.stringify(w));
   });
 
   /* ------------------------------------------------------------------ */
   await section("17. The Knave page: no failed career, the bottom band, HP and Wounds by + and −, the rail's Attack.", async () => {
-    const r = await gm.evaluate(async (pcId) => {
+    const r = await writeInPage(gm, async (pcId) => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
       const pc = game.actors.get(pcId);
       await pc.update({ "system.generationEnabled": false, "system.hp.max": 3, "system.hp.value": 3, "system.wounds": 0 }, { knCreation: true });
@@ -810,7 +810,7 @@ await withSettings(gm, async () => {
       await pc.update({ "system.coins": 0, "system.abilities.CON.value": 0 }, { knCreation: true });
       await pc.update({ "system.wounds": 0, "system.hp.value": 3 });
       return out;
-    }, ids.a);
+    }, ids.a, { label: "the Knave page's band, HP, wounds and rail tried" });
     ok(r.hackGone && !r.failedLine, "the failed-career hack is gone: no setting, no line, no die", JSON.stringify(r));
     ok(r.band.join() === "Level,XP,Coins" && r.xpBar && r.coins, "the bottom band holds Level, the XP bar and Coins", JSON.stringify(r.band));
     ok(!r.levelInputOff && !r.xpInputOff && r.levelInputOn, "Level and XP are text with Char Gen Mode off, fields with it on", JSON.stringify(r));
@@ -846,11 +846,11 @@ await withSettings(gm, async () => {
     // open later on top of the next sheet this section measures.
     await gm.waitForFunction(() => { const a = game.actors.getName("Probe Rolled"); return a?.system.generationEnabled === false && a.sheet.rendered; },
       null, { timeout: T(15000) }).catch(() => {});
-    await gm.evaluate(() => game.actors.getName("Probe Rolled")?.sheet.close());
+    await writeInPage(gm, () => game.actors.getName("Probe Rolled")?.sheet.close(), null, { label: "the rolled character's sheet closed" });
     ok(placeBox === false && rolled.made && !rolled.pointsWindow && (rolled.level > 1 || rolled.total === 3),
       "Random creation rolls the abilities (3d6) without the points window; placing them is a box to tick", JSON.stringify({ placeBox, ...rolled }));
 
-    const r = await gm.evaluate(async (sys) => {
+    const r = await writeInPage(gm, async (sys) => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
       const { createCharacter } = await import(`${sys}/character-generator.js`);
       const pc = await createCharacter({ mode: "blank", name: "Probe Blank Build" });
@@ -908,7 +908,7 @@ await withSettings(gm, async () => {
       // The Description page: a rule above the Biography.
       out.bioRule = getComputedStyle(el().querySelector(".knavery-bio")).borderTopStyle;
       return { id: pc.id, ...out };
-    }, SYS);
+    }, SYS, { label: "the blank sheet built by hand" });
     await gm.screenshot({ path: `${SHOTS}/chargen-blank-build.png` });
     ok(r.img === "icons/svg/mystery-man.svg" && r.gen === false && r.careers0 === 0, "a Blank Sheet starts with Foundry's blank portrait, Char Gen Mode off, with no careers", JSON.stringify(r));
     ok(r.dieOnTop === true, "the portrait's die is visible beside the list button, not under it", JSON.stringify(r));
@@ -922,7 +922,7 @@ await withSettings(gm, async () => {
     ok(r.bioRule === "solid", "a rule above the Biography", r.bioRule);
 
     // The Attack window: "Straight Roll", and a Target list on a scene with tokens.
-    const t = await gm.evaluate(async (pcId) => {
+    const t = await writeInPage(gm, async (pcId) => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
       const before = canvas.scene?.id ?? null;
       const pc = game.actors.get(pcId);
@@ -957,7 +957,7 @@ await withSettings(gm, async () => {
       await scene.delete();
       await gob.delete();
       return out;
-    }, r.id);
+    }, r.id, { label: "the Attack window's Target on a probe scene" });
     const names = (t.options ?? []).map((o) => o.name);
     const bobOpt = (t.options ?? []).find((o) => o.name === "Probe Bob PC");
     ok(t.straight === "Straight Roll", "the middle button reads Straight Roll", t.straight);
@@ -969,7 +969,7 @@ await withSettings(gm, async () => {
 
   /* ------------------------------------------------------------------ */
   await section("19. Rest by the book; a red Attack and Apply; a teal HP bar; compact attack cards.", async () => {
-    const r = await gm.evaluate(async (pcId) => {
+    const r = await writeInPage(gm, async (pcId) => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
       const pc = game.actors.get(pcId);
       for (const i of pc.items.contents) await i.delete();
@@ -1057,7 +1057,7 @@ await withSettings(gm, async () => {
       canvas.tokens?.setTargets([], { mode: "replace" });
       await target.delete();
       return out;
-    }, ids.a);
+    }, ids.a, { label: "rest and attack cards on Alice's sheet" });
     await gm.screenshot({ path: `${SHOTS}/chargen-cards-sheet.png` });
     ok(r.hpTeal && r.attackRed && r.restIcon.includes("fa-campfire"), "a full HP bar is teal, Attack's splat is red (not the button), Rest is a campfire", JSON.stringify(r));
     ok(r.window && r.noMeal.hp === 1 && r.noMeal.wounds === 2 && r.noMeal.book === false,
@@ -1142,7 +1142,7 @@ await withSettings(gm, async () => {
     "pressing Monster opens \"Create NPC: Monster\": the name first, the bestiary listed, no hireling or animal fields, Assigned to, Back and Create", JSON.stringify(s2));
     ok(npcWin.back?.tiles?.length === 5 && npcWin.back.stepTwoGone, "Back returns to the five kinds", JSON.stringify(npcWin.back));
     ok(s2.backType === "button", "step 2's Back is a plain button, so Enter in its fields creates the NPC instead of going back", JSON.stringify({ backType: s2.backType }));
-    const npc = await gm.evaluate(async () => {
+    const npc = await writeInPage(gm, async () => {
       // With the change log on, Create NPC still posts no change-log card (generation passes knNoLog).
       const keepLog = game.settings.get("base-knavery", "change-log");
       await game.settings.set("base-knavery", "change-log", true);
@@ -1172,7 +1172,7 @@ await withSettings(gm, async () => {
         ids: [mon.id, person.id, merc.id, rolled?.id].filter(Boolean), rolledId: rolled?.id ?? null, keepLog,
       };
       return out;
-    });
+    }, null, { label: "the NPCs made by Create NPC" });
     ok(npc.monHp >= Math.max(1, npc.level) && npc.monHp <= Math.max(1, 8 * npc.level) && npc.monItems === npc.srcItems,
       "a bestiary monster arrives with its attacks and HP rolled as level d8s", JSON.stringify(npc));
     ok(npc.person.role === "npc" && npc.person.ac === 11 && npc.person.hp === 3, "a person met on the road: AC 11, HP 3", JSON.stringify(npc.person));
@@ -1183,17 +1183,17 @@ await withSettings(gm, async () => {
     ok(!npc.rolled.art || (npc.rolled.img && !npc.rolled.img.endsWith("/icons/monster.svg") && npc.rolled.texture === npc.rolled.paired),
       "with a gallery on, that person gets a portrait and its paired token", JSON.stringify(npc.rolled));
     await gm.waitForTimeout(T(2500));
-    const npcLogs = await gm.evaluate(async ({ ids, rolledId, keepLog }) => {
+    const npcLogs = await writeInPage(gm, async ({ ids, rolledId, keepLog }) => {
       const cards = game.messages.filter((m) => m.getFlag("base-knavery", "changeLog") && ids.includes(m.speaker?.actor)).length;
       await game.settings.set("base-knavery", "change-log", keepLog);
       // The unnamed person is not called "Probe …", so the final clean-up would miss it.
       if (rolledId) await game.actors.get(rolledId)?.delete();
       return cards;
-    }, npc);
+    }, npc, { label: "the change log restored and the rolled person deleted" });
     ok(npcLogs === 0, "Create NPC posts no change-log card for the NPCs it makes", `posted ${npcLogs}`);
 
     // Spell items: a spellbook and a scroll for each row, linked; an edited item is kept on a rebuild.
-    const spells = await gm.evaluate(async () => {
+    const spells = await writeInPage(gm, async () => {
       const { writeSpellItems, SPELL_PACK } = await import("/systems/base-knavery/module/rulebook-import.js");
       const had = !!game.packs.get(`world.${SPELL_PACK}`);
       const table = await RollTable.create({
@@ -1222,14 +1222,14 @@ await withSettings(gm, async () => {
       // Deleted from here once the players' pages have it (dropProbePack).
       out.drop = had ? null : pack.collection;
       return out;
-    });
+    }, null, { label: "the spell items written and rebuilt" });
     await dropProbePack(spells.drop);
     ok(spells.books === 2 && spells.scrolls === 2 && spells.described && spells.linked,
       "a spellbook and a scroll for each Spells row, in the world compendium, with the effect, and the rows linked to the books", JSON.stringify(spells));
     ok(spells.second?.kept === 1 && spells.keptEdit, "a rebuild keeps a spell item the GM edited", JSON.stringify(spells));
 
     // Item order and rations, on Alice's character.
-    const inv = await gm.evaluate(async (pcId) => {
+    const inv = await writeInPage(gm, async (pcId) => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
       const pc = game.actors.get(pcId);
       for (const i of pc.items.contents) await i.delete();
@@ -1264,7 +1264,7 @@ await withSettings(gm, async () => {
       await pc.sheet.close();
       for (const i of pc.items.contents) await i.delete();
       return out;
-    }, ids.a);
+    }, ids.a, { label: "item order and rations per slot" });
     ok(inv.first === "Probe Sword,Probe Mail,Probe Torch,Probe Rope", "a new weapon and armor go to the top, other gear to the bottom", inv.first);
     ok(inv.axeAfter === "Probe Sword", "on a sheet whose items all sort 0, a new weapon still lands under the last weapon", JSON.stringify(inv));
     ok(inv.three === 1 && inv.four === 2 && inv.twoAtOne === 2, "rations per slot: 3 to a slot fills 1 then 2; at 1 a slot, 2 rations fill 2", JSON.stringify(inv));
@@ -1274,7 +1274,7 @@ await withSettings(gm, async () => {
   /* ------------------------------------------------------------------ */
   await section("21. Review #2: effects apply once; GM notes held by the server; career drops gated; hidden names; spell digest; initiative turns.", async () => {
     // A setting change re-prepares actors from their source: an Add effect counts once.
-    const fx = await gm.evaluate(async (pcId) => {
+    const fx = await writeInPage(gm, async (pcId) => {
       const pc = game.actors.get(pcId);
       const [career] = await pc.createEmbeddedDocuments("Item", [{ name: "Probe Effect Career", type: "career" }], { knKeepSort: true });
       await career.createEmbeddedDocuments("ActiveEffect", [{
@@ -1288,27 +1288,27 @@ await withSettings(gm, async () => {
       const after = pc.system.abilities.STR.value;
       await career.delete();
       return { base, before, after };
-    }, ids.a);
+    }, ids.a, { label: "a +1 STR effect across a setting change" });
     ok(fx.before === fx.base + 1 && fx.after === fx.before, "a setting change leaves a +1 STR effect at +1, not +2 or +3", JSON.stringify(fx));
 
     // GM notes: the server refuses a player's write (system.json gmOnlyFields).
-    await gm.evaluate(async (pcId) => game.actors.get(pcId).update({ "system.gmNotes": "<p>Probe secret</p>" }), ids.a);
-    const notes = await alice.evaluate(async (pcId) => {
+    await writeInPage(gm, async (pcId) => game.actors.get(pcId).update({ "system.gmNotes": "<p>Probe secret</p>" }), ids.a, { label: "the GM's notes written" });
+    const notes = await writeInPage(alice, async (pcId) => {
       try { await game.actors.get(pcId).update({ "system.gmNotes": "<p>Alice was here</p>" }, { knCreation: true }); return "accepted"; }
       catch (e) { return `refused: ${e.message}`; }
-    }, ids.a);
+    }, ids.a, { label: "Alice's write to the GM's notes" });
     const kept = await gm.evaluate((pcId) => game.actors.get(pcId)._source.system.gmNotes, ids.a);
     ok(kept.includes("Probe secret") && !kept.includes("Alice"), "a player cannot overwrite the GM's notes, even past the sheet", `${notes} / ${kept}`);
 
     // A career dropped on the sheet: no third career.
-    const careerId = await gm.evaluate(async (pcId) => {
+    const careerId = await writeInPage(gm, async (pcId) => {
       const pc = game.actors.get(pcId);
       for (const i of pc.items.filter((x) => x.type === "career")) await i.delete();
       await pc.createEmbeddedDocuments("Item", [{ name: "Probe Career One", type: "career" }, { name: "Probe Career Two", type: "career" }]);
       const loose = await Item.create({ name: "Probe Career Three", type: "career", ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER } });
       return loose.id;
-    }, ids.a);
-    const drop = await alice.evaluate(async ({ pcId, careerId }) => {
+    }, ids.a, { label: "two careers and a loose third made" });
+    const drop = await writeInPage(alice, async ({ pcId, careerId }) => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
       const pc = game.actors.get(pcId);
       await pc.sheet.render({ force: true });
@@ -1317,15 +1317,15 @@ await withSettings(gm, async () => {
       await wait(700);
       await pc.sheet.close();
       return pc.items.filter((i) => i.type === "career").map((i) => i.name);
-    }, { pcId: ids.a, careerId });
-    await gm.evaluate(async ({ pcId, careerId }) => {
+    }, { pcId: ids.a, careerId }, { label: "a third career dropped on Alice's sheet" });
+    await writeInPage(gm, async ({ pcId, careerId }) => {
       await game.items.get(careerId)?.delete();
       for (const i of game.actors.get(pcId).items.filter((x) => x.type === "career")) await i.delete();
-    }, { pcId: ids.a, careerId });
+    }, { pcId: ids.a, careerId }, { label: "the probe careers deleted" });
     ok(drop.length === 2 && !drop.includes("Probe Career Three"), "a career dropped on a sheet with two careers is refused", JSON.stringify(drop));
 
     // The Target list as a player: a name the GM hid reads "Unknown creature".
-    const sceneInfo = await gm.evaluate(async () => {
+    const sceneInfo = await writeInPage(gm, async () => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
       const before = game.scenes.active?.id ?? null;
       const M = CONST.TOKEN_DISPLAY_MODES;
@@ -1338,8 +1338,8 @@ await withSettings(gm, async () => {
       await scene.activate();
       await wait(1000);
       return { before, scene: scene.id };
-    });
-    const names = await alice.evaluate(async ({ pcId, sceneId }) => {
+    }, null, { label: "the names scene made and activated" });
+    const names = await writeInPage(alice, async ({ pcId, sceneId }) => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
       for (let i = 0; i < 60 && !(canvas.ready && canvas.scene?.id === sceneId); i++) await wait(250);
       await wait(800);
@@ -1356,18 +1356,18 @@ await withSettings(gm, async () => {
         if (app.document || app instanceof foundry.applications.api.DialogV2) await app.close();
       }
       return { opts, ids: elIds, canvas: canvas.scene?.id === sceneId };
-    }, { pcId: ids.a, sceneId: sceneInfo.scene });
-    await gm.evaluate(async ({ before, scene }) => {
+    }, { pcId: ids.a, sceneId: sceneInfo.scene }, { label: "Alice's Target list on the names scene" });
+    await writeInPage(gm, async ({ before, scene }) => {
       if (before) await game.scenes.get(before)?.activate();
       await game.scenes.get(scene)?.delete();
       for (const a of game.actors.filter((x) => ["Probe Named Goblin", "Probe Secret Goblin"].includes(x.name))) await a.delete();
-    }, sceneInfo);
+    }, sceneInfo, { label: "the names scene removed" });
     ok(names.canvas && names.opts.includes("Probe Named Goblin") && names.opts.includes("Unknown creature") && !names.opts.includes("Probe Secret Goblin"),
       "a player's Target list shows the names the GM shows, and \"Unknown creature\" for a hidden one", JSON.stringify(names));
     ok(names.ids.length > 0 && names.ids.every((id) => !/^kn-[a-z-]+$/.test(id)), "the attack window's ids are its own (no fixed kn-... ids)", JSON.stringify(names.ids));
 
     // The Spells digest reads the stored rows: editing a linked spellbook leaves the table "unchanged".
-    const dig = await gm.evaluate(async () => {
+    const dig = await writeInPage(gm, async () => {
       const { writeSpellItems, digest, SPELL_PACK } = await import("/systems/base-knavery/module/rulebook-import.js");
       const had = !!game.packs.get(`world.${SPELL_PACK}`);
       const table = await RollTable.create({
@@ -1386,14 +1386,14 @@ await withSettings(gm, async () => {
       for (const d of docs) await d.delete();
       await table.delete();
       return { same: hash === after, linked: !!book, drop: had ? null : pack.collection };
-    });
+    }, null, { label: "the Spells digest after a spellbook edit" });
     await dropProbePack(dig.drop);
     ok(dig.linked && dig.same, "editing a spellbook the Spells table links to does not mark the table as edited", JSON.stringify(dig));
 
     // Knave 1e group initiative. The GM's Next Round rolls before the round changes: core keeps the turn
     // with its holder, so the holder's turn is the first to end. A round a player advanced is rolled after:
     // its turn goes to the first combatant who is not defeated (core's Skip Defeated on), and is stored.
-    const ini = await gm.evaluate(async (pcId) => {
+    const ini = await writeInPage(gm, async (pcId) => {
       const settle = () => new Promise((res) => setTimeout(res, 600));
       await game.settings.set("base-knavery", "initiative-rule", "1e-d6");
       const trackerBefore = foundry.utils.deepClone(game.settings.get("core", "combatTrackerConfig"));
@@ -1440,7 +1440,7 @@ await withSettings(gm, async () => {
       await game.settings.set("core", "combatTrackerConfig", trackerBefore);
       await game.settings.set("base-knavery", "initiative-rule", "individual");
       return { gmRounds, playerRounds };
-    }, ids.a);
+    }, ids.a, { label: "the Knave 1e group initiative rounds" });
     ok(ini.gmRounds.every((r) => r.ok) && ini.gmRounds.some((r) => r.flipped),
       "group initiative: at each Next Round the holder's turn is the first to end", JSON.stringify(ini.gmRounds));
     ok(ini.playerRounds.every((r) => r.ok) && ini.playerRounds.some((r) => r.pcFirst),
@@ -1450,7 +1450,7 @@ await withSettings(gm, async () => {
   /* ------------------------------------------------------------------ */
   await section("22. Time: dungeon turns and travel watches; hazard cards apply fatigue, burn and depletion on a click; lit lights.", async () => {
     // The Time tab ends a turn: the clock counts it, the world clock moves 10 minutes, the die rolls.
-    const t = await gm.evaluate(async () => {
+    const t = await writeInPage(gm, async () => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
       const H = await import("/systems/base-knavery/module/hazard.js");
       const saved = game.settings.get("base-knavery", "time-clock");
@@ -1484,13 +1484,13 @@ await withSettings(gm, async () => {
       await game.time.advance(start - game.time.worldTime);
       await game.settings.set("base-knavery", "time-clock", saved);
       return out;
-    });
+    }, null, { label: "a dungeon turn and four travel watches" });
     ok(t.tab && t.turn === 1 && t.dungeonSeconds === 600 && t.card && t.cardWhen,
       "ending a dungeon turn counts it, moves the world clock 10 minutes and whispers the hazard die", JSON.stringify(t));
     ok(t.travel.watch === 4 && t.travel.travelled === 4 && t.travelSeconds === 4 * 14400 && t.forced,
       "four watches of travel: the clock moves 16 hours and the fourth card notes forced marching", JSON.stringify(t));
     // Pictures: the Time tab in travel, and the chat with its hazard cards.
-    await gm.evaluate(async () => {
+    await writeInPage(gm, async () => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
       const H = await import("/systems/base-knavery/module/hazard.js");
       await game.settings.set("base-knavery", "time-clock", { mode: "travel", day: 2, watch: 3, travelled: 2 });
@@ -1500,15 +1500,15 @@ await withSettings(gm, async () => {
       ui.sidebar.changeTab("chat", "primary");
       await wait(600);
       return H.clock();
-    });
+    }, null, { label: "the Time tab in travel for the picture" });
     await gm.screenshot({ path: `${SHOTS}/time-tab.png` });
-    await gm.evaluate(async () => {
+    await writeInPage(gm, async () => {
       await foundry.applications.instances.get("knavery-gm-dashboard")?.close();
       await game.settings.set("base-knavery", "time-clock", {});
-    });
+    }, null, { label: "the dashboard closed and the clock cleared" });
 
     // A light toggles on the sheet; burn and depletion change sheets only when the GM clicks.
-    await gm.evaluate(async (pcId) => {
+    await writeInPage(gm, async (pcId) => {
       const pc = game.actors.get(pcId);
       for (const i of pc.items.contents) await i.delete();
       const made = await pc.createEmbeddedDocuments("Item", [
@@ -1520,8 +1520,8 @@ await withSettings(gm, async () => {
       // A light arrives unlit (token-light.js, 2026-12-20): lit once it is there. Found by content, never by position
       // (createEmbeddedDocuments may hand the new items back in another order, 8891182).
       await made.find((d) => d.name === "Torch" && d.system.quantity === 3)?.update({ "system.lit": true });
-    }, ids.a);
-    const lit = await alice.evaluate(async (pcId) => {
+    }, ids.a, { label: "torches, candles and rations given to Alice's knave" });
+    const lit = await writeInPage(alice, async (pcId) => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
       const pc = game.actors.get(pcId);
       await pc.sheet.render({ force: true });
@@ -1536,10 +1536,10 @@ await withSettings(gm, async () => {
       const out = { candleLit: candle?.system.lit, tag: !!row?.querySelector(".lit-tag"), ropeToggle: false };
       await pc.sheet.close();
       return out;
-    }, ids.a);
+    }, ids.a, { label: "Alice lights a candle" });
     ok(lit.candleLit === true && lit.tag, "a player lights a candle from the Inventory row; the row says Lit", JSON.stringify(lit));
 
-    const apply = await gm.evaluate(async (pcId) => {
+    const apply = await writeInPage(gm, async (pcId) => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
       const { rollHazard } = await import("/systems/base-knavery/module/rolls.js");
       const pc = game.actors.get(pcId);
@@ -1575,13 +1575,13 @@ await withSettings(gm, async () => {
       for (const id of made) await game.messages.get(id)?.delete();
       await report.delete();
       return out;
-    }, ids.a);
+    }, ids.a, { label: "a burn card applied, then depletion" });
     ok(apply.untouched && apply.button && apply.after === "2,2" && apply.applied,
       "a burn card changes nothing until the GM clicks; then the lit stack of 3 torches loses one and goes dark, the unlit 2 kept", JSON.stringify(apply));
     ok(apply.rations === apply.expected, "depletion rolls a d6 per ration and each 1 spoils", JSON.stringify(apply));
 
     // Fatigue: resting sets it aside; otherwise the GM's ticks take 1 damage.
-    const fat = await gm.evaluate(async (pcId) => {
+    const fat = await writeInPage(gm, async (pcId) => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
       const { rollHazard } = await import("/systems/base-knavery/module/rolls.js");
       const H = await import("/systems/base-knavery/module/hazard.js");
@@ -1607,7 +1607,7 @@ await withSettings(gm, async () => {
       for (const id of made) await game.messages.get(id)?.delete();
       for (const i of pc.items.contents) await i.delete();
       return out;
-    }, ids.a);
+    }, ids.a, { label: "fatigue while resting, then dealt" });
     ok(fat.restNote && !fat.restButton, "a fatigue roll while resting is ignored and offers no button", JSON.stringify(fat));
     ok(fat.dealt === 1 && fat.hp === 3, "fatigue deals 1 damage to each ticked party member", JSON.stringify(fat));
   });
@@ -1615,7 +1615,7 @@ await withSettings(gm, async () => {
   /* ------------------------------------------------------------------ */
   await section("23. Morale at breaking points, the leader's rally, companions; wages due and paid by the employer.", async () => {
     // Wages: a mercenary employed by Alice's character; Pay takes 600c and moves the due date a month.
-    const w = await gm.evaluate(async (pcId) => {
+    const w = await writeInPage(gm, async (pcId) => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
       const pc = game.actors.get(pcId);
       await pc.update({ "system.coins": 1000 });
@@ -1645,13 +1645,13 @@ await withSettings(gm, async () => {
       await dash.close();
       await merc.delete();
       return out;
-    }, ids.a);
+    }, ids.a, { label: "a mercenary's wage paid" });
     ok(w.employerShown && w.before === "Due now" && w.coins === 400 && w.dueDays === 30 && w.after === "Due in 30 days",
       "a hireling's sheet names its employer; Pay takes the month's wage from them and the next is due in 30 days", JSON.stringify(w));
     ok(w.coinsAfterRefusal === 400, "an employer who can't cover the wage is not charged", JSON.stringify(w));
 
     // Breaking points in a running combat: the first casualty, half fallen, the last one alone at half HP.
-    const b = await gm.evaluate(async () => {
+    const b = await writeInPage(gm, async () => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
       const foes = [];
       for (const n of ["Probe Rout A", "Probe Rout B", "Probe Rout C"]) {
@@ -1716,7 +1716,7 @@ await withSettings(gm, async () => {
       await combat.delete();
       for (const f of [...foes, companion]) await f.delete();
       return out;
-    });
+    }, null, { label: "breaking points, morale and the rally" });
     ok(b.firstCard && b.whispered, "the first casualty whispers the GM a breaking-point card naming the NPCs who still stand", JSON.stringify(b));
     const steps = b.reasons.filter((r) => !/the leader, has fallen/.test(r));
     ok(steps.length === 3 && /half of them/.test(steps[1]) && /alone/.test(steps[2]) && b.reasons.length === 4,
@@ -1729,7 +1729,7 @@ await withSettings(gm, async () => {
 
   /* ------------------------------------------------------------------ */
   await section("24. Description: Backstory with a 35-word guide; Alignment and Background on the Knave page by switch.", async () => {
-    const d = await gm.evaluate(async (pcId) => {
+    const d = await writeInPage(gm, async (pcId) => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
       const pc = game.actors.get(pcId);
       const words = (n) => Array.from({ length: n }, (_, i) => `word${i}`).join(" ");
@@ -1764,15 +1764,15 @@ await withSettings(gm, async () => {
         .filter((n) => /alignment|background/.test(n));
       out.lineWidths = lines.map((i) => Math.round(i.closest(".knave-trait-line").getBoundingClientRect().right <= pc.sheet.element.getBoundingClientRect().right));
       return out;
-    }, ids.a);
+    }, ids.a, { label: "the backstory guide and trait switches" });
     await gm.screenshot({ path: `${SHOTS}/knave-page-1e-traits.png` });
-    await gm.evaluate(async (pcId) => {
+    await writeInPage(gm, async (pcId) => {
       const pc = game.actors.get(pcId);
       await pc.sheet.changeTab("description", "primary");
-    }, ids.a);
+    }, ids.a, { label: "the sheet turned to Description" });
     await new Promise((res) => setTimeout(res, 500));
     await gm.screenshot({ path: `${SHOTS}/description-backstory.png` });
-    const r = await gm.evaluate(async (pcId) => {
+    const r = await writeInPage(gm, async (pcId) => {
       const { rollTraits } = await import("/systems/base-knavery/module/character-generator.js");
       const on = await rollTraits();
       await game.settings.set("base-knavery", "show-alignment", false);
@@ -1782,7 +1782,7 @@ await withSettings(gm, async () => {
       await pc.sheet.close();
       await pc.update({ "system.biography": "", "system.traits.alignment": "", "system.traits.background": "" });
       return { onAlignment: !!on.alignment, onBackground: !!on.background, offAlignment: "alignment" in off, offBackground: "background" in off, offOthers: Object.keys(off).length };
-    }, ids.a);
+    }, ids.a, { label: "random traits rolled and the sheet reset" });
     ok(!d.descTraits.some((n) => /alignment|background/.test(n)) && d.descTraits.length > 0 && d.label === "Backstory",
       "the Description page reads Backstory and no longer lists Alignment or Background", JSON.stringify(d));
     ok(d.count === "12 / 35 words" && d.countOver === "40 / 35 words" && d.overClass,
@@ -1796,7 +1796,7 @@ await withSettings(gm, async () => {
 
   /* ------------------------------------------------------------------ */
   await section("25. Item badges: weapons, armor, spellbooks, scrolls, magic items, relics and potions are marked on the Inventory row.", async () => {
-    const b = await gm.evaluate(async (pcId) => {
+    const b = await writeInPage(gm, async (pcId) => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
       const pc = game.actors.get(pcId);
       for (const i of pc.items.contents) await i.delete();
@@ -1829,13 +1829,13 @@ await withSettings(gm, async () => {
       const out = { rows, kindOptions: kindSelect ? [...kindSelect.options].map((o) => o.value).join() : "", kindValue: kindSelect?.value };
       await ring.sheet.close();
       return out;
-    }, ids.a);
+    }, ids.a, { label: "the badged items made and shown" });
     await gm.screenshot({ path: `${SHOTS}/inventory-badges.png` });
-    await gm.evaluate(async (pcId) => {
+    await writeInPage(gm, async (pcId) => {
       const pc = game.actors.get(pcId);
       await pc.sheet.close();
       for (const i of pc.items.contents) await i.delete();
-    }, ids.a);
+    }, ids.a, { label: "the badged items cleared" });
     const r = b.rows;
     ok(r["Probe Sword"]?.icon === "fa-sword" && r["Probe Sword"].cls === "plain" && r["Probe Gambeson"]?.icon === "fa-shield" && r["Probe Gambeson"].cls === "plain",
       "a weapon and armor carry a quiet sword and shield badge", JSON.stringify(r));
@@ -1852,7 +1852,7 @@ await withSettings(gm, async () => {
   /* ------------------------------------------------------------------ */
   await section("26. Knave 1e rules: the Rules choice, the stamp, 1e creation, death, healing, spells, the sheet, the 2e hand-off, the welcome.", async () => {
     // The Rules choice and the stamp.
-    const a = await gm.evaluate(async (sys) => {
+    const a = await writeInPage(gm, async (sys) => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
       const ns = "base-knavery";
       const R = await import(`${sys}/rules.js`);
@@ -1891,7 +1891,7 @@ await withSettings(gm, async () => {
       await app.close();
       out.stillSaved = R.currentRules();
       return out;
-    }, SYS);
+    }, SYS, { label: "the Rules choice and the stamp" });
     ok(a.stamp === "2e", "the probe world, made before 0.2.0, was stamped with Knave 2e's rules", JSON.stringify(a));
     ok(!a.newWorld && !a.autoOnly && a.withActors && a.withSetting,
       "a world with no documents and no settings of its own is new; actors or a stored setting make it an older world", JSON.stringify(a));
@@ -1901,7 +1901,7 @@ await withSettings(gm, async () => {
       "Configure Rules opens with the Rules choice: picking 2e sets the rows, changing a row shows Custom, nothing saves unasked", JSON.stringify(a));
 
     // Knave 1e creation (the world now plays 1e).
-    const c = await gm.evaluate(async (sys) => {
+    const c = await writeInPage(gm, async (sys) => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
       const G = await import(`${sys}/character-generator.js`);
       const { abilityBudget } = await import(`${sys}/level-up.js`);
@@ -1938,7 +1938,7 @@ await withSettings(gm, async () => {
       const res = await p;
       out.swapped = res?.swap?.join() === "STR,CHA" && res.values.STR === r.values.CHA && res.values.CHA === r.values.STR;
       return out;
-    }, SYS);
+    }, SYS, { label: "a Knave 1e character built" });
     ok(c.scores.every((s) => s >= 1 && s <= 6) && /lowest of 3d6/.test(c.lowestNote) && c.budget.total === null && c.budget.cap === 6,
       "a 1e character's abilities are each the lowest of 3d6 (1 to 6), and Char Gen Mode caps them at 6 with no points total", JSON.stringify(c));
     ok(c.careers === 0 && c.coins === 0 && c.books === 0 && c.rations === 2 && c.weapons === 1 && c.hp >= 1 && c.hp <= 8,
@@ -1950,7 +1950,7 @@ await withSettings(gm, async () => {
     ok(c.rows === 6 && c.swapped, "the six rolls are shown and two scores can be swapped", JSON.stringify(c));
 
     // Death, healing and spells under 1e, and the sheet.
-    const d = await gm.evaluate(async () => {
+    const d = await writeInPage(gm, async () => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
       const pc = await Actor.create({ name: "Probe 1e PC", type: "character", system: { hp: { value: 3, max: 5 }, level: 3, abilities: { CON: { value: 2 }, INT: { value: 0 } } } });
       const last = () => game.messages.contents.at(-1)?.content ?? "";
@@ -1973,10 +1973,10 @@ await withSettings(gm, async () => {
         hasPersonalityTable: !!game.tables.getName("Personalities"), hasMannerismTable: !!game.tables.getName("Mannerisms"),
       };
       return out;
-    }, SYS);
+    }, SYS, { label: "the Knave 1e PC made and shown at 0 HP" });
     // The 1e sheet at 0 HP: the Unconscious banner over one HP bar.
     await gm.screenshot({ path: `${SHOTS}/knave1e-sheet.png` });
-    Object.assign(d, await gm.evaluate(async (sys) => {
+    Object.assign(d, await writeInPage(gm, async (sys) => {
       const { castSpell } = await import(`${sys}/rolls.js`);
       const pc = game.actors.getName("Probe 1e PC");
       const last = () => game.messages.contents.at(-1)?.content ?? "";
@@ -2003,7 +2003,7 @@ await withSettings(gm, async () => {
       await castSpell(pc, pc.items.getName("Probe Book A"));
       out.again = count() - before;
       return out;
-    }, SYS));
+    }, SYS, { label: "Knave 1e death, healing and spells" }));
     const s = d.sheet;
     ok(d.d1.hp === 0 && d.d1.wounds === 0 && d.d1.out && !d.d1.dead && d.d1.card,
       "under Knave 1e, damage to 0 HP leaves a character unconscious, with no wounds", JSON.stringify(d.d1));
@@ -2020,7 +2020,7 @@ await withSettings(gm, async () => {
       "Personality and Mannerism show in a 1e world only once their tables exist", JSON.stringify(s));
 
     // The welcome under 1e, then the 2e hand-off.
-    const w = await gm.evaluate(async (sys) => {
+    const w = await writeInPage(gm, async (sys) => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
       await game.actors.getName("Probe 1e PC")?.sheet.close();
       const { openWelcome } = await import(`${sys}/welcome.js`);
@@ -2053,9 +2053,9 @@ await withSettings(gm, async () => {
         booksHeading: [...el.querySelectorAll(".knavery-welcome-heading")].find((h) => /books/i.test(h.textContent))?.textContent.trim(),
         licenceOrder: [...el.querySelectorAll(".knavery-welcome-licences summary")].map((x) => x.textContent.trim()).join(" | "),
       };
-    }, SYS);
+    }, SYS, { label: "the welcome opened under Knave 1e" });
     await gm.screenshot({ path: `${SHOTS}/welcome-1e.png` });
-    const h = await gm.evaluate(async (sys) => {
+    const h = await writeInPage(gm, async (sys) => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
       await foundry.applications.instances.get("knavery-welcome")?.close();
       const R = await import(`${sys}/rules.js`);
@@ -2068,7 +2068,7 @@ await withSettings(gm, async () => {
       dlg?.element.querySelector('button[data-action="yes"]')?.click();
       const now2e = await p;
       return { lines, now2e, rules: R.currentRules(), hpSame: pc.system.hp.value === hpBefore, again: await R.offerRulesSwitch() };
-    }, SYS);
+    }, SYS, { label: "the Knave 2e hand-off" });
     ok(w.noAi.startsWith("No AI art.") && /never use AI-generated art/.test(w.noAi) && w.artFolded && w.artLinks === 6
       && w.noAiText === "No AI game text. No spell, item or monster description was written by AI.",
       "the AI disclosure opens with no AI art, the art's licences folded under it", JSON.stringify(w));
@@ -2084,7 +2084,7 @@ await withSettings(gm, async () => {
 
   await section("27. Knave 1e bundle 2: quality and wear, the natural-20 die, repair, copper prices and aisles, 100 coins a slot, daily wages.", async () => {
     // The new rules reach a stamped world in its own edition; then the world plays 1e for the rest.
-    const p = await gm.evaluate(async (sys) => {
+    const p = await writeInPage(gm, async (sys) => {
       const ns = "base-knavery";
       const R = await import(`${sys}/rules.js`);
       const { RULES_PRESETS, CORE_RULE_KEYS } = await import(`${sys}/config.js`);
@@ -2110,13 +2110,13 @@ await withSettings(gm, async () => {
       await R.applyRules("1e");
       out.as1e = R.currentRules();
       return out;
-    }, SYS);
+    }, SYS, { label: "the new rules and the Rules window" });
     ok(p.keys && p.now2e && p.edition === "2e,1e,2e,1e",
       "the three new rules reached the stamped world in the edition its other rules play (2e), and a mixed world takes its stamp's", JSON.stringify(p));
     ok(p.rows && p.as1e === "1e", "Configure Rules lists Attacks, Prices and wages, and Coins per slot; the 1e preset sets them", JSON.stringify(p));
 
     // Attacks under 1e: a forced natural 20 (one more die, Wear armor), a natural 1 (the weapon wears).
-    const q = await gm.evaluate(async (sys) => {
+    const q = await writeInPage(gm, async (sys) => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
       const { rollAttack } = await import(`${sys}/rolls.js`);
       const Q = await import(`${sys}/quality.js`);
@@ -2201,9 +2201,9 @@ await withSettings(gm, async () => {
       if (tok) await tok.delete();
       canvas.tokens?.setTargets([], { mode: "replace" });
       return out;
-    }, SYS);
+    }, SYS, { label: "Knave 1e attacks, wear and quality" });
     await gm.screenshot({ path: `${SHOTS}/knave1e-quality.png` });
-    const r = await gm.evaluate(async (sys) => {
+    const r = await writeInPage(gm, async (sys) => {
       const ns = "base-knavery";
       const Q = await import(`${sys}/quality.js`);
       const fighter = game.actors.getName("Probe 1e Fighter");
@@ -2234,7 +2234,7 @@ await withSettings(gm, async () => {
       out.slotsOn = { pc: fighter.system.coinSlots, npc: npc.system.coinSlots };
       await npc.delete();
       return out;
-    }, SYS);
+    }, SYS, { label: "repair and coins per slot" });
     ok(q.coinSlots === 2 && q.chainQ?.max === 5 && q.shieldQ?.max === 1 && q.swordQ?.max === 3 && q.ap === 4,
       "1e gear has the book's quality (sword 3, chain 5, shield 1), and 250 coins fill two slots at 100 a slot", JSON.stringify(q));
     ok(q.crit.flag && q.crit.note && q.crit.formula.startsWith("2d8") && !q.crit.maneuver && q.noPower,
@@ -2255,7 +2255,7 @@ await withSettings(gm, async () => {
       "Coins take slots switched alone recomputes every actor at once: no coin slots when off, back when on", JSON.stringify({ off: r.slotsOff, on: r.slotsOn }));
 
     // Prices: the 1e aisles, starting gear and weapons; henchmen by the day.
-    const m = await gm.evaluate(async (sys) => {
+    const m = await writeInPage(gm, async (sys) => {
       const M = await import(`${sys}/marketplace.js`);
       const G = await import(`${sys}/character-generator.js`);
       const N = await import(`${sys}/npc-generator.js`);
@@ -2293,7 +2293,7 @@ await withSettings(gm, async () => {
       out.after = H.wageRows().find((x) => x.id === knight.id)?.status;
       out.days = [H.daysOwed(null, 100), H.daysOwed(200, 100), H.daysOwed(100, 100), H.daysOwed(100, 100 + 2 * H.DAY_SECONDS)].join();
       return out;
-    }, SYS);
+    }, SYS, { label: "1e prices, aisles and daily wages" });
     ok(m.shown.includes("Market 1e: Weapons") && m.shown.includes("Market 1e: Food") && !m.shown.some((n) => n.startsWith("Market: "))
       && !m.shown.includes("Market 1e: Buildings") && !m.shown.includes("Market 1e: Lodging & Meals")
       && m.all.includes("Market 1e: Buildings") && m.all.includes("Market 1e: Lodging & Meals"),
@@ -2306,12 +2306,12 @@ await withSettings(gm, async () => {
       "Create NPC offers 1e's henchmen at daily wages (a knight 25c a day)", JSON.stringify(m));
     ok(m.status === "3 days owed (75c)" && m.amount === "25c a day" && m.paid === 75 && m.nextDue && m.after === "Paid up" && m.days === "1,0,1,3",
       "Pay settles every day owed (three days, 75c) and the hireling is paid up", JSON.stringify(m));
-    await gm.evaluate(async (sys) => { const R = await import(`${sys}/rules.js`); await R.applyRules("2e"); }, SYS);
+    await writeInPage(gm, async (sys) => { const R = await import(`${sys}/rules.js`); await R.applyRules("2e"); }, SYS, { label: "the world back on Knave 2e" });
   });
 
   await section("28. Features C-E: the Party tab, treasure to XP, selling, free repair under 2e.", async () => {
     // The world plays 2e again after part 27. Two of Alice's characters, a companion, treasure and a torch.
-    const t = await gm.evaluate(async (sys) => {
+    const t = await writeInPage(gm, async (sys) => {
       const ns = "base-knavery";
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
       const R = await import(`${sys}/rules.js`);
@@ -2392,7 +2392,7 @@ await withSettings(gm, async () => {
       out.party.sheetIcon = { heart: !!a.sheet.element?.querySelector(".knavery-summary-strip i.fa-heart-crack"), drop: !!a.sheet.element?.querySelector(".fa-droplet") };
       await a.sheet.close();
       return out;
-    }, SYS);
+    }, SYS, { label: "the Party tab" });
     await gm.screenshot({ path: `${SHOTS}/dashboard-party.png` });
     ok(t.rule === "coin" && t.known && t.plays === "1e,custom,custom" && t.gold === "2,250,0",
       "XP for treasure reached the 2e world as 1 XP a coin; 1e's XP for gold (1 per 100c) still plays Knave 1e", JSON.stringify(t));
@@ -2456,7 +2456,7 @@ await withSettings(gm, async () => {
       "the award splits 150 XP among two and a companion at half; each item counts once", JSON.stringify(x));
 
     // Selling from the Inventory row; Repair is free under 2e attacks.
-    const s = await gm.evaluate(async (sys) => {
+    const s = await writeInPage(gm, async (sys) => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
       const Q = await import(`${sys}/quality.js`);
       const a = game.actors.getName("Probe Party A");
@@ -2502,7 +2502,7 @@ await withSettings(gm, async () => {
       await sword.sheet.close();
       await a.sheet.close();
       return out;
-    }, SYS);
+    }, SYS, { label: "selling and free repair" });
     ok(s.sellButton && s.gemTag && s.line === "2 × Probe Rope sells for 10c, half the price." && s.rope === 1 && s.coins === 10,
       "Sell on the Inventory row sells part of a stack for half its price", JSON.stringify(s));
     ok(!s.gem && s.coins2 === 110, "treasure sells for its full value, and the item goes", JSON.stringify(s));
@@ -2510,7 +2510,7 @@ await withSettings(gm, async () => {
       "under Knave 2e attacks a broken item's Repair is free, from the row or the sheet", JSON.stringify(s));
 
     // The ability taglines follow the edition: 2e (and Custom) the 2e set, 1e its own.
-    const h = await gm.evaluate(async (sys) => {
+    const h = await writeInPage(gm, async (sys) => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
       const R = await import(`${sys}/rules.js`);
       const a = game.actors.getName("Probe Party A");
@@ -2528,7 +2528,7 @@ await withSettings(gm, async () => {
       out.custom = R.abilityHint("CON");
       await R.applyRules("2e");
       return out;
-    }, SYS);
+    }, SYS, { label: "the ability taglines by edition" });
     ok(h.e2.CON === "Physical resistance, item slots, wounds" && h.e2.INT === "Lockpicking, alchemy, spells per day"
       && h.e1.CON === "Resisting poison and sickness, item slots, healing" && h.e1.INT === "Lockpicking, alchemy, resisting magic"
       && h.e1.WIS === "Ranged attacks, foraging, navigation, spotting illusions" && h.e1.CHA === "Persuasion, henchmen, blessings"
@@ -2538,7 +2538,7 @@ await withSettings(gm, async () => {
 
   await section("29. Generate a spell (Knave 2e p27), at the GM's request.", async () => {
     // The formula pieces, then probe tables where the world has none (the book's words never ship).
-    const g = await gm.evaluate(async (sys) => {
+    const g = await writeInPage(gm, async (sys) => {
       const G = await import(`${sys}/spell-generator.js`);
       const parts = G.parseFormula("[Wizard name]’s [Quality]  [Element] [Form]");
       const out = {
@@ -2559,14 +2559,14 @@ await withSettings(gm, async () => {
       }
       out.made = made;
       return out;
-    }, SYS);
+    }, SYS, { label: "the spell formula and probe tables" });
     made.tables.push(...g.made);
     ok(g.slots === "Wizard Names,Qualities,Elements,Forms" && g.name === "WIZARD NAME’s QUALITY ELEMENT FORM" && g.plural === "Colours,Bodies,Beasts",
       "a formula's bracketed words map to their tables, and the name is put back together", JSON.stringify(g));
     ok(!g.own || g.missing === "Spell Formulae", "with no formula table, the generator says which table is missing", JSON.stringify(g));
 
     // The GM sends the request; Alice's window opens.
-    await gm.evaluate(() => game.knavery.openDashboard());
+    await writeInPage(gm, () => game.knavery.openDashboard(), null, { label: "the GM's dashboard opened" });
     await gm.waitForSelector("#knavery-gm-dashboard", { timeout: T(10000) });
     const D = "#knavery-gm-dashboard";
     await gm.locator(`${D} nav [data-tab="requests"]`).first().click();
@@ -2666,20 +2666,20 @@ await withSettings(gm, async () => {
       "the dashboard's pages are on a thumb rail off its edge, with no tab strip; Requests shows the difficulty guide; Dice has the six events", JSON.stringify(rail));
     ok(tools.active && tools.toggles === 6 && tools.manager && tools.tablesClean && tools.tablesImport,
       "Toggles holds the seven switches; the Marketplace page holds the aisles; Tables keeps the importer", JSON.stringify(tools));
-    await gm.evaluate(() => foundry.applications.instances.get("knavery-gm-dashboard")?.close());
+    await writeInPage(gm, () => foundry.applications.instances.get("knavery-gm-dashboard")?.close(), null, { label: "the dashboard closed" });
   });
 
   await section("31. The dashboard names its page, opens the guide and grows the Dice page; the reader's Show to players; linked art credits.", async () => {
-    const made31 = await gm.evaluate(async () => {
+    const made31 = await writeInPage(gm, async () => {
       const rows = (names) => names.map((name, i) => ({ type: "text", name, range: [i + 1, i + 1], weight: 1 }));
       const out = [];
       for (const [name, words] of [["Personalities", ["Probe-gruff"]], ["Professions", ["Probe-tanner"]]]) {
         if (!game.tables.getName(name)) out.push((await RollTable.create({ name, formula: "1d1", results: rows(words) })).id);
       }
       return out;
-    });
+    }, null, { label: "the probe Personalities and Professions tables" });
     made.tables.push(...made31);
-    const d = await gm.evaluate(async (sys) => {
+    const d = await writeInPage(gm, async (sys) => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
       // Freshly opened, the dashboard shows the Party page (user, 2026-12-13).
       await foundry.applications.instances.get("knavery-gm-dashboard")?.close();
@@ -2736,7 +2736,7 @@ await withSettings(gm, async () => {
       out.links = [...document.querySelectorAll(".knavery-portrait-credit a")].map((a) => a.href).join(" ");
       for (const x of [...foundry.applications.instances.values()]) if (x.element?.querySelector?.(".knavery-portrait-gallery")) await x.close();
       return out;
-    }, SYS);
+    }, SYS, { label: "the dashboard's pages, guide, reader and picker" });
     await gm.screenshot({ path: `${SHOTS}/dashboard-random.png` });
     ok(d.first === "Game Master's Dashboard: Requests" && d.party === "Game Master's Dashboard: Party",
       "the dashboard's title bar names the open page", JSON.stringify(d));
@@ -2749,12 +2749,12 @@ await withSettings(gm, async () => {
     ok(d.guide, "the rail's Guide button opens the Base Knavery guide", JSON.stringify(d));
     ok(d.reader === "none" || d.show === "Show to players", "the open rulebook shows Show to players in words on its title bar", JSON.stringify(d));
     ok(/jonaspeheim\.itch\.io/.test(d.links) && /game-icons\.net/.test(d.links), "the portrait picker's credits link to each gallery's page", d.links);
-    await gm.evaluate(() => foundry.applications.instances.get("knavery-gm-dashboard")?.close());
+    await writeInPage(gm, () => foundry.applications.instances.get("knavery-gm-dashboard")?.close(), null, { label: "the dashboard closed" });
   });
 
   /* ------------------------------------------------------------------ */
   await section("32. Configure windows (0.3.0): Save stays on the screen, rows scroll, a checkbox sits on its label's line, choice text fits, section headings.", async () => {
-    const r = await gm.evaluate(async () => {
+    const r = await writeInPage(gm, async () => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
       const out = {};
       for (const id of ["general", "generation", "inventory", "hacks", "homebrew", "rulebook", "printing"]) {
@@ -2791,7 +2791,7 @@ await withSettings(gm, async () => {
         await app.close();
       }
       return out;
-    });
+    }, null, { label: "every Configure window opened and closed" });
     const each = (k) => JSON.stringify(Object.fromEntries(Object.entries(r).map(([id, v]) => [id, v[k]])));
     const all = Object.values(r);
     ok(all.every((m) => m.saveOnScreen && m.windowOnScreen), "every Configure window stays on the screen with its Save button in reach", each("saveOnScreen") + each("windowOnScreen"));
@@ -2811,7 +2811,7 @@ await withSettings(gm, async () => {
 
   /* ------------------------------------------------------------------ */
   await section("33. Toggles (0.3.0): portrait galleries on and off, the random-portrait source, the Marketplace page; the picker's tabs name their artists and wrap a name that does not fit, in smaller type, clipping none; Configure Creation's gallery boxes are the same switches (user, 2026-12-13).", async () => {
-    const r = await gm.evaluate(async (sys) => {
+    const r = await writeInPage(gm, async (sys) => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
       const art = await import(`${sys}/art.js`);
       const { openGmDashboard } = await import(`${sys}/gm-dashboard.js`);
@@ -2930,10 +2930,10 @@ await withSettings(gm, async () => {
       await game.settings.set(ns, "random-portrait-source", before.source);
       foundry.applications.instances.get("knavery-gm-dashboard")?.close();
       return out;
-    }, SYS);
+    }, SYS, { label: "the galleries, the portrait source and the Marketplace page" });
     // A picture for the maintainer: the picker at its width and narrowed (a name wrapped, smaller), and Configure
     // Creation's gallery boxes.
-    await gm.evaluate(async (sys) => {
+    await writeInPage(gm, async (sys) => {
       const art = await import(`${sys}/art.js`);
       const wide = await art.pickArt({ current: "", title: "Probe picker", kind: "person", onPick: async () => {} });
       wide.setPosition({ left: 60, top: 20 });
@@ -2945,22 +2945,22 @@ await withSettings(gm, async () => {
       win.setPosition({ left: 620, top: 20 });
       globalThis.knProbeShotApps = [wide, narrow, win];
       await new Promise((res) => setTimeout(res, 900));
-    }, SYS).catch(() => {});
+    }, SYS, { label: "the picker and Configure Creation opened for a picture" }).catch(() => {});
     await gm.screenshot({ path: `${SHOTS}/chargen-picker-and-galleries.png` });
-    await gm.evaluate(async () => {
+    await writeInPage(gm, async () => {
       for (const app of globalThis.knProbeShotApps ?? []) await app.close();
       delete globalThis.knProbeShotApps;
-    }).catch(() => {});
+    }, null, { label: "the picture's windows closed" }).catch(() => {});
     // A picture of the Toggles page, scrolled to its Rescan folder button.
-    await gm.evaluate(async (sys) => {
+    await writeInPage(gm, async (sys) => {
       const { openGmDashboard } = await import(`${sys}/gm-dashboard.js`);
       await openGmDashboard("tools");
       await new Promise((res) => setTimeout(res, 800));
       document.querySelector('#knavery-gm-dashboard [data-action="rescanPortraits"]')?.scrollIntoView({ block: "center" });
       await new Promise((res) => setTimeout(res, 400));
-    }, SYS).catch(() => {});
+    }, SYS, { label: "the Toggles page opened for a picture" }).catch(() => {});
     await gm.locator("#knavery-gm-dashboard").screenshot({ path: `${SHOTS}/dashboard-toggles.png` }).catch(() => {});
-    await gm.evaluate(() => foundry.applications.instances.get("knavery-gm-dashboard")?.close()).catch(() => {});
+    await writeInPage(gm, () => foundry.applications.instances.get("knavery-gm-dashboard")?.close(), null, { label: "the dashboard closed after the pictures" }).catch(() => {});
     ok(r.tabNames?.shipped === "Jon Aspeheim" && r.wantShipped === "Jon Aspeheim" && r.tabNames.lydia && r.tabNames.tlomdev,
       "the picker's shipped gallery tab reads \"Jon Aspeheim\", named for its artist like Lydia Comer's and Tlomdev's", JSON.stringify(r.tabNames));
     const at = r.atWidth ?? {};
@@ -2991,7 +2991,7 @@ await withSettings(gm, async () => {
 
   /* ------------------------------------------------------------------ */
   await section("34. Combat by side (0.3.0): the 2e leaders' check, kept rounds, Next side, the tracker's side headers and acted ticks, auto-defeated, surprise, the Combat page.", async () => {
-    const r = await gm.evaluate(async ([sys, pcId]) => {
+    const r = await writeInPage(gm, async ([sys, pcId]) => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
       const ns = "base-knavery";
       const before = { rule: game.settings.get(ns, "initiative-rule"), attack: game.settings.get(ns, "attack-rule"), death: game.settings.get(ns, "death-rule") };
@@ -3078,7 +3078,7 @@ await withSettings(gm, async () => {
       await game.settings.set(ns, "attack-rule", before.attack);
       await game.settings.set(ns, "death-rule", before.death);
       return out;
-    }, [SYS, ids.a]);
+    }, [SYS, ids.a], { label: "the combat by side run" });
     ok(r.start.how === "leaders" && r.start.round === 1 && r.start.msgs === 1 && /Round 1/.test(r.start.flavor) && r.start.inits.join() === "1,1,2" || r.start.inits.join() === "1,2,2",
       "Begin Combat under Knave 2e rolls the leaders' CHA check once and lines up the sides", JSON.stringify(r.start));
     ok(r.leaders.pc && r.leaders.enemyLevel === 2, "the leaders are the party's highest CHA and the enemies' highest level", JSON.stringify(r.leaders));
@@ -3096,7 +3096,7 @@ await withSettings(gm, async () => {
 
   /* ------------------------------------------------------------------ */
   await section("35. Rules found by the audit (0.3.0): a rest eats a ration, a built-in name when the Names table is a shell, companions from Create NPC, the GM's third career, the spell save line, Carouse and Forage.", async () => {
-    const r = await gm.evaluate(async ([sys, pcId]) => {
+    const r = await writeInPage(gm, async ([sys, pcId]) => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
       const ns = "base-knavery";
       const out = {};
@@ -3152,7 +3152,7 @@ await withSettings(gm, async () => {
       await setClock({ mode });
       foundry.applications.instances.get("knavery-gm-dashboard")?.close();
       return out;
-    }, [SYS, ids.a]);
+    }, [SYS, ids.a], { label: "the audit's rules run" });
     ok(/^\S+ \S+$/.test(r.builtIn) && typeof r.rolledName === "string" && r.rolledName.length > 3, "a new knave always gets a name: the table's, else the system's own list", JSON.stringify({ builtIn: r.builtIn, rolled: r.rolledName }));
     ok(r.rationsLeft === 1 && r.ateLine, "a rest with a meal eats one ration and says so", JSON.stringify({ left: r.rationsLeft, line: r.ateLine }));
     ok(r.companion.role === "companion" && r.companion.employer === ids.a && r.companion.hp === 3, "Create NPC makes a companion of a knave", JSON.stringify(r.companion));
@@ -3207,11 +3207,11 @@ await withSettings(gm, async () => {
 
     // A missing table holds its Roll and names itself. A relic's name needs Symbols and Domains; a world
     // that has Symbols (the real book built) lends it for the check and gets it back.
-    const held = await gm.evaluate(async () => {
+    const held = await writeInPage(gm, async () => {
       const t = game.tables.getName("Symbols");
       if (t) await t.update({ name: "Probe held Symbols" });
       return t?.id ?? null;
-    });
+    }, null, { label: "Symbols lent for the check" });
     try {
       await pick("relic");
       const relic = await gm.evaluate((sel) => {
@@ -3221,7 +3221,7 @@ await withSettings(gm, async () => {
       ok(relic.disabled === true && /Symbols/.test(relic.tip) && relic.tip === relic.wrapTip && relic.badge === "relic",
         "a relic's name Roll is held while the world lacks Symbols; its tooltip names the table; the relic badge is set", JSON.stringify(relic));
     } finally {
-      if (held) await gm.evaluate(async (id) => game.tables.get(id)?.update({ name: "Symbols" }), held);
+      if (held) await writeInPage(gm, async (id) => game.tables.get(id)?.update({ name: "Symbols" }), held, { label: "Symbols given back" });
     }
 
     // A potion from the window into the Items directory: the effect's lines become its description, its sheet opens.
@@ -3246,7 +3246,7 @@ await withSettings(gm, async () => {
       "the effect's lines are its description; its sheet opens and the window closes", JSON.stringify(potion));
 
     // The other kinds into the Items directory by the module's own call; a weapon into Alice's inventory; gear onto a world aisle.
-    const made = await gm.evaluate(async ([sys, pcId]) => {
+    const made = await writeInPage(gm, async ([sys, pcId]) => {
       const m = await import(`${sys}/create-item.js`);
       const { marketPrefix } = await import(`${sys}/marketplace.js`);
       const out = {};
@@ -3272,7 +3272,7 @@ await withSettings(gm, async () => {
       await pc.items.getName("Probe Blade")?.delete();
       await aisle.delete();
       return out;
-    }, [SYS, ids.a]);
+    }, [SYS, ids.a], { label: "the other kinds created" });
     ok(made.weapon.type === "weapon" && made.weapon.damage === "d6" && made.weapon.slots === 1 && made.weapon.qmax === 3 && made.weapon.world,
       "a weapon: type weapon, d6, one slot, quality 3", JSON.stringify(made.weapon));
     ok(made.armor.type === "armor" && made.armor.points === piece && made.armor.qmax === piece + 2, "armor: type armor, the list's points for a piece, quality points + 2", JSON.stringify(made.armor));
@@ -3288,7 +3288,7 @@ await withSettings(gm, async () => {
 
   /* ------------------------------------------------------------------ */
   await section("37. Review #3 fixes (0.3.0): the leaders' check reads a monster's level, a player-advanced round clears the ticks, a hand-applied Unconscious survives damage, the ideal die on the card's Roll damage, one row per drop after other pages redrew, the Combat page follows the fight, a second spell request joins the window, no Rally card under 1e, a 2e world on Individual reads as 2e, the hazard preset's Source.", async () => {
-    const first = await gm.evaluate(async ([sys, pcId]) => {
+    const first = await writeInPage(gm, async ([sys, pcId]) => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
       const ns = "base-knavery";
       const out = { before: { rule: game.settings.get(ns, "initiative-rule"), attack: game.settings.get(ns, "attack-rule"), death: game.settings.get(ns, "death-rule") } };
@@ -3327,15 +3327,15 @@ await withSettings(gm, async () => {
       await combat.combatants.find((c) => c.actor === pc).setFlag(ns, "acted", true);
       out.round = combat.round;
       return out;
-    }, [SYS, ids.a]);
+    }, [SYS, ids.a], { label: "the first combat steps" });
     // Alice ends the round: a player may write `round`; the active GM's client clears the ticks and rolls.
-    const advanced = await alice.evaluate(async () => {
+    const advanced = await writeInPage(alice, async () => {
       const c = game.combat;
       if (!c) return { round: null };
       await c.update({ round: c.round + 1 });
       return { round: c.round };
-    });
-    const r = await gm.evaluate(async ([sys, pcId, t0, before]) => {
+    }, null, { label: "Alice ended the round" });
+    const r = await writeInPage(gm, async ([sys, pcId, t0, before]) => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
       const ns = "base-knavery";
       const out = {};
@@ -3424,7 +3424,7 @@ await withSettings(gm, async () => {
       await game.settings.set(ns, "attack-rule", before.attack);
       await game.settings.set(ns, "death-rule", before.death);
       return out;
-    }, [SYS, ids.a, first.t0, first.before]);
+    }, [SYS, ids.a, first.t0, first.before], { label: "the review fixes after the round" });
     ok(/Probe Lvl Three's 14\b/.test(first.flavor), "the 2e leaders' check defends at 11 + the monster leader's level", first.flavor);
     ok(/Round/.test(first.page.before) && first.page.after !== first.page.before, "the Combat page's state line follows Next side without a click on the page", JSON.stringify(first.page));
     ok(first.presetSource === "On fire", "a hazard preset fills Source with the hazard's name", first.presetSource);
@@ -3443,7 +3443,7 @@ await withSettings(gm, async () => {
 
   /* ------------------------------------------------------------------ */
   await section("38. Keys, not English names (0.4.0, localization Phase 0): a table, an item, an aisle and the Guide stay found when renamed.", async () => {
-    const r = await gm.evaluate(async (sys) => {
+    const r = await writeInPage(gm, async (sys) => {
       const ns = "base-knavery";
       const keys = await import(`${sys}/keys.js`);
       const comp = await import(`${sys}/compendium.js`);
@@ -3512,7 +3512,7 @@ await withSettings(gm, async () => {
       for (const id of made) await game.tables.get(id)?.delete();
       for (const id of keyed) await game.tables.get(id)?.setFlag(ns, "key", "careers");
       return out;
-    }, SYS);
+    }, SYS, { label: "the keys checks" });
     ok(r.table.key === "careers" && r.table.oldKey === null && r.table.found && /Ménestrel/.test(r.table.drawn ?? ""),
       "a Careers table under another name, imported with Use as, is the one the system draws from (and the old one lets go)", JSON.stringify(r.table));
     ok(r.stamp === "probe-stamp-table", "the GM's login stamp gives a world table the key of its own name", String(r.stamp));
@@ -3525,7 +3525,7 @@ await withSettings(gm, async () => {
 
   /* ------------------------------------------------------------------ */
   await section("39. Maneuvers (1.0.0, issue #2): the 2e free-maneuver line says no roll is needed; none under 1e; the Guide explains maneuvers and stunts.", async () => {
-    const r = await gm.evaluate(async ([sys, scale]) => {
+    const r = await writeInPage(gm, async ([sys, scale]) => {
       const ns = "base-knavery";
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
       // Poll until fn() gives something, for at most ms (scaled like T()).
@@ -3615,7 +3615,7 @@ await withSettings(gm, async () => {
         score: /score/.test(gmText) && /never its defense/.test(gmText),
       };
       return out;
-    }, [SYS, TIME_SCALE]);
+    }, [SYS, TIME_SCALE], { label: "the maneuver attacks" });
     // The 1e leg rides in the same check: alone it would pass before 1.0.0 too.
     ok(r.e2?.msg && r.e2.total >= 21 && r.e2.line && r.e2.text === r.free && r.e2.key === "KNAVERY.Roll.FreeManeuverTip"
       && /no roll/i.test(r.tip ?? "") && (r.e2.hover === null || r.e2.hover === r.tip)
@@ -3628,7 +3628,7 @@ await withSettings(gm, async () => {
 
   /* ------------------------------------------------------------------ */
   await section("40a. Post to chat (1.0.0, issue #2): an opened row and the item sheet post the item's card, without its secret text, in the chat's mode; GM-only whispers it.", async () => {
-    const r = await gm.evaluate(async (scale) => {
+    const r = await writeInPage(gm, async (scale) => {
       const ns = "base-knavery";
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
       // Poll until fn() gives something, for at most ms (scaled like T()).
@@ -3728,7 +3728,7 @@ await withSettings(gm, async () => {
         await knave.delete();
       }
       return out;
-    }, TIME_SCALE);
+    }, TIME_SCALE, { label: "the item cards posted" });
     // Alice, a player in the world: the public card reaches her; the GM-only one never does.
     let seen = false;
     let whisperedToAlice = null;
@@ -3742,10 +3742,10 @@ await withSettings(gm, async () => {
         return !!m && (m.visible || !!document.querySelector(`#chat .chat-message[data-message-id="${id}"]`));
       }, r.gmId) : null;
     } finally {
-      await gm.evaluate(async () => {
+      await writeInPage(gm, async () => {
         for (const id of globalThis.knProbePostCards ?? []) await game.messages.get(id)?.delete();
         delete globalThis.knProbePostCards;
-      });
+      }, null, { label: "the posted cards deleted" });
     }
     const p = r.pub ?? {};
     ok(!r.closedLink && r.link && r.link.text === r.labels.post && r.labels.post !== r.labels.show && !/fa-eye/.test(r.link.icon) && r.link.portraitFound && !r.link.nearPortrait,
@@ -3769,7 +3769,7 @@ await withSettings(gm, async () => {
     let restored = false;
     try {
       // Part 1: a knave with CHA 1, two relics and a plain stone; the item sheet's line; the switch and the cap; CHA 0.
-      r1 = await gm.evaluate(async ([sys, scale, BELL, ANTLER]) => {
+      r1 = await writeInPage(gm, async ([sys, scale, BELL, ANTLER]) => {
         const ns = "base-knavery";
         const wait = (ms) => new Promise((res) => setTimeout(res, ms));
         // Poll until fn() gives something, for at most ms (scaled like T()).
@@ -3860,11 +3860,11 @@ await withSettings(gm, async () => {
           else delete ui.notifications.warn;
         }
         return out;
-      }, [SYS, TIME_SCALE, BELL, ANTLER]);
+      }, [SYS, TIME_SCALE, BELL, ANTLER], { label: "the relic blessings, part 1" });
       // The hand look (plan, B3): the Inventory strip in red at CHA 0, a Blessed tag and the switches.
       await gm.screenshot({ path: `${SHOTS}/relic-blessings.png` });
       // Part 2: clearing a Blessing; a switched-on relic dragged to another knave and back; both editions.
-      r2 = await gm.evaluate(async ([sys, scale, ANTLER]) => {
+      r2 = await writeInPage(gm, async ([sys, scale, ANTLER]) => {
         const wait = (ms) => new Promise((res) => setTimeout(res, ms));
         const until = async (fn, ms) => {
           const end = Date.now() + ms * scale;
@@ -3916,10 +3916,10 @@ await withSettings(gm, async () => {
         }
         await sheet.close();
         return out;
-      }, [SYS, TIME_SCALE, ANTLER]);
+      }, [SYS, TIME_SCALE, ANTLER], { label: "the relic blessings, part 2" });
       // Part 3 (user ruling 2026-12-13, behaviour kept as it was): on an NPC's sheet, a hireling's and a mule's alike, a
       // relic with its Blessing written shows the Blessing line in its opened row, with no switch and no Blessed tag.
-      r3 = await gm.evaluate(async ([scale, BELL]) => {
+      r3 = await writeInPage(gm, async ([scale, BELL]) => {
         const wait = (ms) => new Promise((res) => setTimeout(res, ms));
         const until = async (fn, ms) => {
           const end = Date.now() + ms * scale;
@@ -3955,10 +3955,10 @@ await withSettings(gm, async () => {
           await sheet.close();
         }
         return out;
-      }, [TIME_SCALE, BELL]);
+      }, [TIME_SCALE, BELL], { label: "the NPCs' relic rows" });
     } finally {
       // The rules put back; the probe knaves and NPCs (with their CHA and relics) and their change-log cards deleted.
-      restored = await gm.evaluate(async (sys) => {
+      restored = await writeInPage(gm, async (sys) => {
         const ns = "base-knavery";
         const keep = globalThis.knProbeRelics;
         if (!keep) return false;
@@ -3972,7 +3972,7 @@ await withSettings(gm, async () => {
         }
         delete globalThis.knProbeRelics;
         return R.RULE_KEYS.every((k) => game.settings.get(ns, k) === keep.rules[k]);
-      }, SYS).catch(() => false);
+      }, SYS, { label: "the relic probe cleaned up" }).catch(() => false);
     }
     const a = r1 ?? {};
     const b = r2 ?? {};
@@ -4005,7 +4005,7 @@ await withSettings(gm, async () => {
     let r = null;
     let restored = false;
     try {
-      r = await gm.evaluate(async ([sys, scale]) => {
+      r = await writeInPage(gm, async ([sys, scale]) => {
         const ns = "base-knavery";
         const wait = (ms) => new Promise((res) => setTimeout(res, ms));
         // Poll until fn() gives something, for at most ms (scaled like T()).
@@ -4176,10 +4176,10 @@ await withSettings(gm, async () => {
         };
         await shop?.close();
         return out;
-      }, [SYS, TIME_SCALE]);
+      }, [SYS, TIME_SCALE], { label: "the mule bought and loaded" });
     } finally {
       // The rules put back; the shop closed; every actor the part made, and every chat card since it began, deleted.
-      restored = await gm.evaluate(async ([sys, scale]) => {
+      restored = await writeInPage(gm, async ([sys, scale]) => {
         const ns = "base-knavery";
         const keep = globalThis.knProbeTransport;
         if (!keep) return false;
@@ -4203,7 +4203,7 @@ await withSettings(gm, async () => {
         delete globalThis.knProbeTransport;
         return R.RULE_KEYS.every((k) => game.settings.get(ns, k) === keep.rules[k]) && keep.actors.every((id) => !game.actors.has(id))
           && game.messages.every((m) => keep.messages.includes(m.id));
-      }, [SYS, TIME_SCALE]).catch(() => false);
+      }, [SYS, TIME_SCALE], { label: "the mule probe cleaned up" }).catch(() => false);
     }
     const a = r ?? {};
     const m = a.mule ?? {};
@@ -4243,7 +4243,7 @@ await withSettings(gm, async () => {
     let r = null;
     let restored = false;
     try {
-      r = await gm.evaluate(async ([sys, scale]) => {
+      r = await writeInPage(gm, async ([sys, scale]) => {
         const ns = "base-knavery";
         const wait = (ms) => new Promise((res) => setTimeout(res, ms));
         // Poll until fn() gives something, for at most ms (scaled like T()).
@@ -4398,10 +4398,10 @@ await withSettings(gm, async () => {
         out.xp = { knave: !!xp(knave.id), mule: !!xp(mule.id) };
         await foundry.applications.instances.get("knavery-gm-dashboard")?.close();
         return out;
-      }, [SYS, TIME_SCALE]);
+      }, [SYS, TIME_SCALE], { label: "the hurt mule's fights" });
     } finally {
       // The rules and the clock put back; every window, combat, actor and chat card the part made, gone.
-      restored = await gm.evaluate(async ([sys, scale]) => {
+      restored = await writeInPage(gm, async ([sys, scale]) => {
         const ns = "base-knavery";
         const keep = globalThis.knProbeMuleHurt;
         if (!keep) return false;
@@ -4429,7 +4429,7 @@ await withSettings(gm, async () => {
           && JSON.stringify(game.settings.get(ns, "time-clock")) === JSON.stringify(keep.clock)
           && keep.actors.every((id) => !game.actors.has(id)) && keep.combats.every((id) => !game.combats.has(id))
           && game.messages.every((m) => keep.messages.includes(m.id));
-      }, [SYS, TIME_SCALE]).catch(() => false);
+      }, [SYS, TIME_SCALE], { label: "the hurt mule probe cleaned up" }).catch(() => false);
     }
     const a = r ?? {};
     const z = a.zero ?? {};
@@ -4466,7 +4466,7 @@ await withSettings(gm, async () => {
     let r = null;
     let restored = false;
     try {
-      r = await gm.evaluate(async ([sys, scale]) => {
+      r = await writeInPage(gm, async ([sys, scale]) => {
         const ns = "base-knavery";
         const wait = (ms) => new Promise((res) => setTimeout(res, ms));
         // Poll until fn() gives something, for at most ms (scaled like T()).
@@ -4690,10 +4690,10 @@ await withSettings(gm, async () => {
           gm: reads(said("Items, Careers and the Marketplace (GM)", "items-animals-and-vehicles")),
         };
         return out;
-      }, [SYS, TIME_SCALE]);
+      }, [SYS, TIME_SCALE], { label: "the packed gear checks" });
     } finally {
       // The rules and the ammo switch put back; every window, actor and chat card the part made, gone.
-      restored = await gm.evaluate(async ([sys, scale]) => {
+      restored = await writeInPage(gm, async ([sys, scale]) => {
         const ns = "base-knavery";
         const keep = globalThis.knProbePacked;
         if (!keep) return false;
@@ -4719,7 +4719,7 @@ await withSettings(gm, async () => {
         return R.RULE_KEYS.every((k) => game.settings.get(ns, k) === keep.rules[k])
           && (keep.ammo === null || game.settings.get(ns, "ranged-ammo") === keep.ammo)
           && keep.actors.every((id) => !game.actors.has(id)) && game.messages.every((m) => keep.messages.includes(m.id));
-      }, [SYS, TIME_SCALE]).catch(() => false);
+      }, [SYS, TIME_SCALE], { label: "the packed gear probe cleaned up" }).catch(() => false);
     }
     const a = r ?? {};
     const l = a.line ?? {};
@@ -4759,7 +4759,7 @@ await withSettings(gm, async () => {
     let restored = false;
     try {
       // Knave 2e's price list, a knave of Alice's with coins, and a transport item of the GM's own in the Items sidebar.
-      const setup = await gm.evaluate(async ([sys]) => {
+      const setup = await writeInPage(gm, async ([sys]) => {
         const ns = "base-knavery";
         const R = await import(`${sys}/rules.js`);
         const keep = globalThis.knProbeCarrier = {
@@ -4775,7 +4775,7 @@ await withSettings(gm, async () => {
         const barge = await Item.create({ name: "Probe Barge", type: "transport", system: { capacity: 120, crew: 2, speed: "30'" } });
         keep.items.push(barge.id);
         return { knave: knave.id, knaveName: knave.name };
-      }, [SYS]);
+      }, [SYS], { label: "the carrier part's setup" });
 
       // The window: its Animal or vehicle tile and line; pressed, the second step lists what it may be (the GM's own
       // first, the Mule with what it carries) and Belongs to with the knave; then closed unanswered.
@@ -4803,7 +4803,7 @@ await withSettings(gm, async () => {
       }, [setup.knave, tileRead]);
       await closeDialogs();
 
-      r = await gm.evaluate(async ([sys, scale, knaveId]) => {
+      r = await writeInPage(gm, async ([sys, scale, knaveId]) => {
         const ns = "base-knavery";
         const wait = (ms) => new Promise((res) => setTimeout(res, ms));
         const keep = globalThis.knProbeCarrier;
@@ -4952,7 +4952,7 @@ await withSettings(gm, async () => {
         await R.applyRules("2e");
         out.aliceMule = a?.id ?? null;
         return out;
-      }, [SYS, TIME_SCALE, setup.knave]);
+      }, [SYS, TIME_SCALE, setup.knave], { label: "Create NPC's animals and NPC shops" });
 
       // A player's side: with the player marketplace on, Alice's own mule has the control; Bob, who only observes it,
       // has none.
@@ -4960,7 +4960,7 @@ await withSettings(gm, async () => {
         const keepMarket = await gm.evaluate(() => game.settings.get("base-knavery", "allow-player-marketplace"));
         await SET(gm, "allow-player-marketplace", true);
         try {
-          const look = (page) => page.evaluate(async ([id, scale]) => {
+          const look = (page) => writeInPage(page, async ([id, scale]) => {
             const actor = game.actors.get(id);
             if (!actor) return { actor: false };
             await actor.sheet.render({ force: true });
@@ -4969,12 +4969,12 @@ await withSettings(gm, async () => {
             const out = { actor: true, list: !!actor.sheet.element?.querySelector(".knavery-items-list-header"), shop: !!actor.sheet.element?.querySelector(".item-shop") };
             await actor.sheet.close();
             return out;
-          }, [r.aliceMule, TIME_SCALE]);
+          }, [r.aliceMule, TIME_SCALE], { label: "the mule's sheet looked at" });
           r.playerShop = { alice: await look(alice), bob: await look(bob) };
           // Alice buys a Torch for her mule from her own client: it lands on the mule, and her knave pays.
           const coinsOf = () => gm.evaluate((id) => game.actors.get(id)?._source.system.coins ?? null, setup.knave);
           const k0 = await coinsOf();
-          const bought = await alice.evaluate(async ([sys, id, scale]) => {
+          const bought = await writeInPage(alice, async ([sys, id, scale]) => {
             const wait = (ms) => new Promise((res) => setTimeout(res, ms));
             const until = async (fn, ms) => {
               const end = Date.now() + ms * scale;
@@ -5000,7 +5000,7 @@ await withSettings(gm, async () => {
             const torches = actor.items.filter((i) => i.name === "Torch").length;
             await shop?.close();
             return { shop: !!shop, payer, enabled, torches };
-          }, [SYS, r.aliceMule, TIME_SCALE]);
+          }, [SYS, r.aliceMule, TIME_SCALE], { label: "Alice's Torch for her mule" });
           r.aliceBuy = { ...bought, paid: k0 - await coinsOf(), cost: r.npcBuy?.cost ?? null };
         } finally {
           await SET(gm, "allow-player-marketplace", keepMarket);
@@ -5008,7 +5008,7 @@ await withSettings(gm, async () => {
       }
     } finally {
       // The rules and the change log put back; every sheet, actor, world item and chat card the part made, gone.
-      restored = await gm.evaluate(async ([sys, scale]) => {
+      restored = await writeInPage(gm, async ([sys, scale]) => {
         const ns = "base-knavery";
         const keep = globalThis.knProbeCarrier;
         if (!keep) return false;
@@ -5032,7 +5032,7 @@ await withSettings(gm, async () => {
         return R.RULE_KEYS.every((k) => game.settings.get(ns, k) === keep.rules[k]) && game.settings.get(ns, "change-log") === keep.log
           && keep.actors.every((id) => !game.actors.has(id)) && keep.items.every((id) => !game.items.has(id))
           && game.messages.every((m) => keep.messages.includes(m.id));
-      }, [SYS, TIME_SCALE]).catch(() => false);
+      }, [SYS, TIME_SCALE], { label: "the carrier part's clean-up" }).catch(() => false);
     }
     const w = win ?? {};
     ok(w.tile && w.line === w.wantLine && w.carriers?.includes(w.wantBarge) && w.carriers.includes(w.wantMule)
@@ -5090,7 +5090,7 @@ await withSettings(gm, async () => {
     let side = null;
     let restored = false;
     try {
-      r = await gm.evaluate(async ([sys, scale]) => {
+      r = await writeInPage(gm, async ([sys, scale]) => {
         const ns = "base-knavery";
         const wait = (ms) => new Promise((res) => setTimeout(res, ms));
         const until = async (fn, ms) => {
@@ -5176,11 +5176,11 @@ await withSettings(gm, async () => {
           out.titles.hireStillOpen = hire.sheet.rendered;
         }
         return out;
-      }, [SYS, TIME_SCALE]);
+      }, [SYS, TIME_SCALE], { label: "the who-plays-it actors and marks" });
 
       // The sidebar on the players' pages: Alice's star on her knave and mule, none on the hireling; Bob's on none.
       if (r?.ids) {
-        const look = (page) => page.evaluate(async ([ids, scale]) => {
+        const look = (page) => writeInPage(page, async ([ids, scale]) => {
           await ui.actors.render({ force: true });
           await new Promise((res) => setTimeout(res, 400 * scale));
           const mark = (id) => {
@@ -5188,11 +5188,11 @@ await withSettings(gm, async () => {
             return row ? { star: !!row.querySelector(":scope > .kn-own-star"), who: !!row.querySelector(":scope > .kn-own-who") } : null;
           };
           return { knave: mark(ids.knave), mule: mark(ids.mule), hire: mark(ids.hire) };
-        }, [r.ids, TIME_SCALE]);
+        }, [r.ids, TIME_SCALE], { label: "a player's Actors sidebar" });
         side = { alice: await look(alice), bob: await look(bob) };
         // A picture for the maintainer: the mule's sheet (its title and Belongs to), the Party page and the GM's
         // Actors sidebar with its stars and names.
-        await gm.evaluate(async ([sys, ids, scale]) => {
+        await writeInPage(gm, async ([sys, ids, scale]) => {
           const { openGmDashboard } = await import(`${sys}/gm-dashboard.js`);
           try { ui.sidebar.expand?.(); ui.sidebar.changeTab("actors", "primary"); } catch { /* the picture only */ }
           const mule = game.actors.get(ids.mule);
@@ -5202,12 +5202,12 @@ await withSettings(gm, async () => {
           foundry.applications.instances.get("knavery-gm-dashboard")?.setPosition({ left: 70, top: 330 });
           await ui.actors.render({ force: true });
           await new Promise((res) => setTimeout(res, 800 * scale));
-        }, [SYS, r.ids, TIME_SCALE]).catch(() => {});
+        }, [SYS, r.ids, TIME_SCALE], { label: "the who-plays-it picture's windows" }).catch(() => {});
         await gm.screenshot({ path: `${SHOTS}/chargen-who-plays-it.png` });
-        await gm.evaluate((id) => game.actors.get(id)?.sheet.close(), r.ids.mule).catch(() => {});
+        await writeInPage(gm, (id) => game.actors.get(id)?.sheet.close(), r.ids.mule, { label: "the mule's sheet closed" }).catch(() => {});
       }
     } finally {
-      restored = await gm.evaluate(async ([sys, scale]) => {
+      restored = await writeInPage(gm, async ([sys, scale]) => {
         const ns = "base-knavery";
         const keep = globalThis.knProbeMarks;
         if (!keep) return false;
@@ -5228,7 +5228,7 @@ await withSettings(gm, async () => {
         delete globalThis.knProbeMarks;
         return R.RULE_KEYS.every((k) => game.settings.get(ns, k) === keep.rules[k]) && keep.actors.every((id) => !game.actors.has(id))
           && game.messages.every((m) => keep.messages.includes(m.id));
-      }, [SYS, TIME_SCALE]).catch(() => false);
+      }, [SYS, TIME_SCALE], { label: "the who-plays-it clean-up" }).catch(() => false);
     }
     const a = r ?? {};
     ok(a.folder && a.made, "the part's knave, mule, hireling and stranger are made, in the Party folder", JSON.stringify({ folder: a.folder, made: a.made }));
@@ -5263,7 +5263,7 @@ await withSettings(gm, async () => {
     let r = null;
     let restored = false;
     try {
-      r = await gm.evaluate(async ([sys, scale]) => {
+      r = await writeInPage(gm, async ([sys, scale]) => {
         const ns = "base-knavery";
         const wait = (ms) => new Promise((res) => setTimeout(res, ms));
         const until = async (fn, ms) => {
@@ -5351,9 +5351,9 @@ await withSettings(gm, async () => {
         await made.person?.sheet.close();
         out.ids = { one: one?.id, monster: made.monster?.id };
         return out;
-      }, [SYS, TIME_SCALE]);
+      }, [SYS, TIME_SCALE], { label: "the assigned NPCs and edition sheets" });
       // A picture for the maintainer: a Knave 1e character's footer ("1e sheet") and a monster's Assigned to.
-      await gm.evaluate(async ([ids, scale]) => {
+      await writeInPage(gm, async ([ids, scale]) => {
         const one = game.actors.get(ids?.one);
         const mon = game.actors.get(ids?.monster);
         await one?.sheet.render({ force: true });
@@ -5361,10 +5361,10 @@ await withSettings(gm, async () => {
         await mon?.sheet.render({ force: true });
         mon?.sheet.setPosition({ left: 560, top: 20 });
         await new Promise((res) => setTimeout(res, 800 * scale));
-      }, [r?.ids, TIME_SCALE]).catch(() => {});
+      }, [r?.ids, TIME_SCALE], { label: "the edition picture's sheets" }).catch(() => {});
       await gm.screenshot({ path: `${SHOTS}/chargen-assigned-and-edition.png` });
     } finally {
-      restored = await gm.evaluate(async ([sys, scale]) => {
+      restored = await writeInPage(gm, async ([sys, scale]) => {
         const ns = "base-knavery";
         const keep = globalThis.knProbeAssign;
         if (!keep) return false;
@@ -5385,7 +5385,7 @@ await withSettings(gm, async () => {
         delete globalThis.knProbeAssign;
         return R.RULE_KEYS.every((k) => game.settings.get(ns, k) === keep.rules[k]) && keep.actors.every((id) => !game.actors.has(id))
           && game.messages.every((m) => keep.messages.includes(m.id));
-      }, [SYS, TIME_SCALE]).catch(() => false);
+      }, [SYS, TIME_SCALE], { label: "the assign part's clean-up" }).catch(() => false);
     }
     const a = r ?? {};
     ok(a.folder && a.listed, "the Party folder's knave is offered as a party member", JSON.stringify({ folder: a.folder, listed: a.listed }));
@@ -5414,7 +5414,7 @@ await withSettings(gm, async () => {
     let g = null;
     let restored = false;
     try {
-      r = await gm.evaluate(async ([sys, scale]) => {
+      r = await writeInPage(gm, async ([sys, scale]) => {
         const ns = "base-knavery";
         const wait = (ms) => new Promise((res) => setTimeout(res, ms));
         const R = await import(`${sys}/rules.js`);
@@ -5449,12 +5449,12 @@ await withSettings(gm, async () => {
           load: game.i18n.format("KNAVERY.Transport.LetGoLoadGoes.one", { n: (1).toLocaleString(game.i18n.lang) }),
           note: a ? game.i18n.format("KNAVERY.Transport.LetGoNote", { user: "Alice", name: a.name }) : null,
         };
-      }, [SYS, TIME_SCALE]);
+      }, [SYS, TIME_SCALE], { label: "the let-go part's setup" });
 
       if (r?.made) {
         // Alice, its owner: the button is there; pressed while the mule carries the sack, a warning, no question, and
         // it stays.
-        a1 = await alice.evaluate(async ([ids, scale]) => {
+        a1 = await writeInPage(alice, async ([ids, scale]) => {
           const wait = (ms) => new Promise((res) => setTimeout(res, ms));
           const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
           const mule = await until(() => game.actors.get(ids.mule), 5000);
@@ -5469,13 +5469,13 @@ await withSettings(gm, async () => {
             await wait(1500 * scale);
           } finally { ui.notifications.warn = orig; }
           return { seen: true, button: !!btn, warned, asked: !!document.querySelector(".application.knavery-let-go"), stays: !!game.actors.get(ids.mule), sheetId: mule.sheet.id };
-        }, [r.ids, TIME_SCALE]);
+        }, [r.ids, TIME_SCALE], { label: "Alice's Let it go while loaded" });
         // A picture for the maintainer: the mule's own sheet on Alice's page, its Knave page with the button.
         if (a1?.sheetId) await alice.locator(`[id="${a1.sheetId}"]`).screenshot({ path: `${SHOTS}/let-go-sheet.png` }).catch(() => {});
 
         // Unloaded by the GM; then Bob, who only observes it: no button, and a request he forges changes nothing.
-        await gm.evaluate(async (ids) => { await game.actors.get(ids.mule)?.items.get(ids.sack)?.delete({ knNoLog: true }); }, r.ids);
-        b1 = await bob.evaluate(async ([sys, ids, scale]) => {
+        await writeInPage(gm, async (ids) => { await game.actors.get(ids.mule)?.items.get(ids.sack)?.delete({ knNoLog: true }); }, r.ids, { label: "the mule's sack taken off" });
+        b1 = await writeInPage(bob, async ([sys, ids, scale]) => {
           const wait = (ms) => new Promise((res) => setTimeout(res, ms));
           const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
           const mule = await until(() => game.actors.get(ids.mule), 5000);
@@ -5489,11 +5489,11 @@ await withSettings(gm, async () => {
           emit("letGoTransport", { actorUuid: mule.uuid });
           await wait(2500 * scale);
           return { seen: true, button, stays: !!game.actors.get(ids.mule) };
-        }, [SYS, r.ids, TIME_SCALE]);
+        }, [SYS, r.ids, TIME_SCALE], { label: "Bob's look and forged let-go" });
 
         // Alice again, the mule empty: the question names the knave; yes, and it is gone, she is told so, and her
         // knave's "With you" line drops it (the cart stays on it).
-        a2 = await alice.evaluate(async ([ids, scale]) => {
+        a2 = await writeInPage(alice, async ([ids, scale]) => {
           const wait = (ms) => new Promise((res) => setTimeout(res, ms));
           const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
           const mule = game.actors.get(ids.mule);
@@ -5521,10 +5521,10 @@ await withSettings(gm, async () => {
           out.withYou = { mule: line.includes("Probe LetGo Mule"), cart: line.includes("Probe LetGo Cart") };
           await knave?.sheet.close();
           return out;
-        }, [r.ids, TIME_SCALE]);
+        }, [r.ids, TIME_SCALE], { label: "Alice lets the empty mule go" });
 
         // The GM's page: the token left the scene; the whispered line; then the GM lets the loaded cart go.
-        g = await gm.evaluate(async ([ids, scale]) => {
+        g = await writeInPage(gm, async ([ids, scale]) => {
           const wait = (ms) => new Promise((res) => setTimeout(res, ms));
           const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
           const scene = game.scenes.get(ids.scene);
@@ -5546,10 +5546,10 @@ await withSettings(gm, async () => {
           out.cartGone = !!(await until(() => !game.actors.get(ids.cart), 8000));
           out.crateGone = !fromUuidSync(ids.crateUuid, { strict: false });
           return out;
-        }, [r.ids, TIME_SCALE]);
+        }, [r.ids, TIME_SCALE], { label: "the GM lets the loaded cart go" });
       }
     } finally {
-      restored = await gm.evaluate(async ([sys, scale]) => {
+      restored = await writeInPage(gm, async ([sys, scale]) => {
         const ns = "base-knavery";
         const keep = globalThis.knProbeLetGo;
         if (!keep) return false;
@@ -5569,7 +5569,7 @@ await withSettings(gm, async () => {
         delete globalThis.knProbeLetGo;
         return R.RULE_KEYS.every((k) => game.settings.get(ns, k) === keep.rules[k]) && keep.actors.every((id) => !game.actors.has(id))
           && keep.scenes.every((id) => !game.scenes.has(id)) && game.messages.every((m) => keep.messages.includes(m.id));
-      }, [SYS, TIME_SCALE]).catch(() => false);
+      }, [SYS, TIME_SCALE], { label: "the let-go part's clean-up" }).catch(() => false);
     }
     const s = r ?? {};
     ok(s.made && s.token, "the part's knave, its mule carrying a sack and its cart carrying a crate are made, the mule with a token on a scene", JSON.stringify({ made: s.made, token: s.token }));
@@ -5604,14 +5604,14 @@ await withSettings(gm, async () => {
     let gmSideAfter = null;
     let restored = false;
     try {
-      made = await gm.evaluate(async () => {
+      made = await writeInPage(gm, async () => {
         const { OBSERVER, OWNER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
         const alice = game.users.getName("Alice");
         const knave = await Actor.create({ name: "Probe Rail Knave", type: "character", ownership: { default: OBSERVER, [alice.id]: OWNER } });
         globalThis.knProbeRail = { actors: [knave.id] };
         return { id: knave.id, gmSide: game.settings.get("base-knavery", "rail-side") };
-      });
-      a = await alice.evaluate(async ([id, scale]) => {
+      }, null, { label: "the rail part's knave made" });
+      a = await writeInPage(alice, async ([id, scale]) => {
         const ns = "base-knavery";
         const wait = (ms) => new Promise((res) => setTimeout(res, ms));
         const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
@@ -5666,7 +5666,7 @@ await withSettings(gm, async () => {
           if (win.rendered) await win.close();
         }
         return { seen: true, frame: !!frame, before, mid, right, edge, general, sheetId: actor.sheet.id };
-      }, [made.id, TIME_SCALE]);
+      }, [made.id, TIME_SCALE], { label: "Alice's rail side choices" });
       // The GM's dashboard, opened from the big button, centred by core: its rail on the left too.
       await gm.locator("#knavery-dashboard-hud").click();
       await gm.waitForSelector("#knavery-gm-dashboard nav.knavery-tab-rail button", { timeout: T(10000) });
@@ -5677,22 +5677,22 @@ await withSettings(gm, async () => {
         const fb = app?.getBoundingClientRect(); const nb = nav?.getBoundingClientRect();
         return { leftClass: !!app?.classList.contains("knavery-rail-left"), leftOfFrame: !!(fb && nb && nb.right <= fb.left + 1), roomLeft: !!(fb && nb && fb.left >= nb.width) };
       });
-      await gm.evaluate(() => foundry.applications.instances.get("knavery-gm-dashboard")?.close());
+      await writeInPage(gm, () => foundry.applications.instances.get("knavery-gm-dashboard")?.close(), null, { label: "the GM's dashboard closed" });
       gmSideAfter = await gm.evaluate(() => game.settings.get("base-knavery", "rail-side"));
     } finally {
-      await alice.evaluate(async (scale) => {
+      await writeInPage(alice, async (scale) => {
         const before = globalThis.knProbeRailSide;
         if (before && game.settings.get("base-knavery", "rail-side") !== before) await game.settings.set("base-knavery", "rail-side", before);
         delete globalThis.knProbeRailSide;
         for (const app of [...foundry.applications.instances.values()]) if (app.document?.name === "Probe Rail Knave") await app.close();
         await new Promise((res) => setTimeout(res, 300 * scale));
-      }, TIME_SCALE).catch(() => {});
-      restored = await gm.evaluate(async () => {
+      }, TIME_SCALE, { label: "Alice's rail side put back" }).catch(() => {});
+      restored = await writeInPage(gm, async () => {
         const keep = globalThis.knProbeRail ?? { actors: [] };
         for (const id of keep.actors) await game.actors.get(id)?.delete();
         delete globalThis.knProbeRail;
         return keep.actors.every((id) => !game.actors.has(id));
-      }).catch(() => false);
+      }, null, { label: "the rail part's knave deleted" }).catch(() => false);
     }
     const x = a ?? {};
     ok(x.seen && x.frame && x.mid?.leftClass && x.mid?.leftOfFrame,
@@ -5721,15 +5721,15 @@ await withSettings(gm, async () => {
     let g = null;
     let restored = false;
     try {
-      made = await gm.evaluate(async () => {
+      made = await writeInPage(gm, async () => {
         const { OBSERVER, OWNER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
         const alice = game.users.getName("Alice");
         const knave = await Actor.create({ name: "Probe AC Knave", type: "character", ownership: { default: OBSERVER, [alice.id]: OWNER } });
         const foe = await Actor.create({ name: "Probe AC Foe", type: "npc", system: { role: "monster", armorClass: 12 } });
         globalThis.knProbeAc = { actors: [knave.id, foe.id] };
         return { knave: knave.id, foe: foe.id, ac: knave.system.ac };
-      });
-      a = await alice.evaluate(async ([id, scale]) => {
+      }, null, { label: "the AC part's knave and foe made" });
+      a = await writeInPage(alice, async ([id, scale]) => {
         const wait = (ms) => new Promise((res) => setTimeout(res, ms));
         const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
         const actor = await until(() => game.actors.get(id), 5000);
@@ -5748,10 +5748,10 @@ await withSettings(gm, async () => {
         const box = actor.sheet.element?.getBoundingClientRect();
         const shot = box ? { x: Math.max(0, box.left - 60), y: Math.max(0, box.top), width: Math.round(box.width + 60), height: Math.round(Math.min(box.height, 700)) } : null;
         return { seen: true, start, raised, shot };
-      }, [made.knave, TIME_SCALE]);
+      }, [made.knave, TIME_SCALE], { label: "Alice's two clicks on +" });
       // A picture for the maintainer: the sheet with its rail on the left and the AC raised for now.
       if (a?.shot) await alice.screenshot({ path: `${SHOTS}/ac-steps.png`, clip: a.shot }).catch(() => {});
-      a = { ...a, ...(await alice.evaluate(async ([id, scale]) => {
+      a = { ...a, ...(await writeInPage(alice, async ([id, scale]) => {
         const wait = (ms) => new Promise((res) => setTimeout(res, ms));
         const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
         const actor = game.actors.get(id);
@@ -5769,9 +5769,9 @@ await withSettings(gm, async () => {
         await actor.update({ "system.acOverride": null });
         await actor.sheet.close();
         return { back, floor };
-      }, [made.knave, TIME_SCALE])) };
+      }, [made.knave, TIME_SCALE], { label: "Alice's steps down and the floor" })) };
       // Bob only observes Alice's knave: no steps.
-      b = await bob.evaluate(async ([id, scale]) => {
+      b = await writeInPage(bob, async ([id, scale]) => {
         const wait = (ms) => new Promise((res) => setTimeout(res, ms));
         const actor = game.actors.get(id);
         if (!actor) return { seen: false };
@@ -5780,10 +5780,10 @@ await withSettings(gm, async () => {
         const steps = actor.sheet.element?.querySelectorAll(".ac-steps button").length ?? null;
         await actor.sheet.close();
         return { seen: true, steps };
-      }, [made.knave, TIME_SCALE]);
+      }, [made.knave, TIME_SCALE], { label: "Bob's look at the AC steps" });
       // The GM on the NPC: + makes 13 for now, the box keeps 12, the line under it shows 13 with the arrow; the arrow
       // brings back 12.
-      g = await gm.evaluate(async ([id, scale]) => {
+      g = await writeInPage(gm, async ([id, scale]) => {
         const wait = (ms) => new Promise((res) => setTimeout(res, ms));
         const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
         const foe = game.actors.get(id);
@@ -5797,7 +5797,7 @@ await withSettings(gm, async () => {
         const raised = { ac: foe.system.ac, own: foe.system.armorClass, override: foe.system.acOverride, box: el?.querySelector("input.ac-input")?.value,
           line: now?.textContent.trim() ?? null, arrow: !!now?.querySelector('[data-action="acReset"]'), sheetId: foe.sheet.id };
         return { raised, want: game.i18n.format("KNAVERY.ACValue", { ac: 13 }) };
-      }, [made.foe, TIME_SCALE]);
+      }, [made.foe, TIME_SCALE], { label: "the GM's + on the monster" });
       // A picture for the maintainer: the monster's sheet with its AC for now.
       if (g?.raised?.sheetId) await gm.locator(`[id="${g.raised.sheetId}"]`).screenshot({ path: `${SHOTS}/npc-ac-now.png` }).catch(() => {});
       g = { ...g, back: await gm.evaluate(async ([id, scale]) => {
@@ -5810,12 +5810,12 @@ await withSettings(gm, async () => {
         return { ac: foe.system.ac, override: foe.system.acOverride, line: !!foe.sheet.element?.querySelector(".ac-now") };
       }, [made.foe, TIME_SCALE]) };
     } finally {
-      restored = await gm.evaluate(async () => {
+      restored = await writeInPage(gm, async () => {
         const keep = globalThis.knProbeAc ?? { actors: [] };
         for (const id of keep.actors) { const x = game.actors.get(id); await x?.sheet?.close(); await x?.delete(); }
         delete globalThis.knProbeAc;
         return keep.actors.every((id) => !game.actors.has(id));
-      }).catch(() => false);
+      }, null, { label: "the AC part's actors deleted" }).catch(() => false);
     }
     const x = a ?? {};
     ok(made?.ac === 11 && x.seen && x.raised?.ac === 13 && x.raised.override === 13 && x.raised.amber && x.raised.shown === "13",
@@ -5839,7 +5839,7 @@ await withSettings(gm, async () => {
     let shotId = null;
     let restored = false;
     try {
-      r = await gm.evaluate(async ([sys, scale]) => {
+      r = await writeInPage(gm, async ([sys, scale]) => {
         const ns = "base-knavery";
         const wait = (ms) => new Promise((res) => setTimeout(res, ms));
         const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
@@ -5938,11 +5938,11 @@ await withSettings(gm, async () => {
         const plus = await Rolls.rollDamage(knave, { formula: "d4", label: "probe", damageMod: 1 });
         out.mods.plus = { formula: plus?.formula ?? null, total: plus?.total ?? null };
         return { ...out, ids: { knave: knave.id, sword: sword.id } };
-      }, [SYS, TIME_SCALE]);
+      }, [SYS, TIME_SCALE], { label: "the Homebrew windows and rules" });
       shotId = r?.mods?.sheetId ?? null;
       if (shotId) await gm.locator(`[id="${shotId}"]`).screenshot({ path: `${SHOTS}/weapon-mods.png` }).catch(() => {});
       // Alice, the knave's owner: the boxes show disabled, and a write to them is dropped with a warning.
-      a = await alice.evaluate(async ([ids, scale]) => {
+      a = await writeInPage(alice, async ([ids, scale]) => {
         const wait = (ms) => new Promise((res) => setTimeout(res, ms));
         const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
         const sword = await until(() => game.actors.get(ids.knave)?.items.get(ids.sword), 5000);
@@ -5956,9 +5956,9 @@ await withSettings(gm, async () => {
         ui.notifications.warn = (msg, o) => { warned.push(msg); return orig(msg, o); };
         try { await sword.update({ "system.hitMod": 9 }); await wait(500 * scale); } finally { ui.notifications.warn = orig; }
         return { seen: true, disabled, hit: sword.system.hitMod, warned };
-      }, [r?.ids ?? {}, TIME_SCALE]);
+      }, [r?.ids ?? {}, TIME_SCALE], { label: "Alice's sword sheet and write" });
       // The rule off: the boxes hide, nothing is added, the numbers are kept.
-      r.off = await gm.evaluate(async ([sys, ids, scale]) => {
+      r.off = await writeInPage(gm, async ([sys, ids, scale]) => {
         const ns = "base-knavery";
         const wait = (ms) => new Promise((res) => setTimeout(res, ms));
         const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
@@ -5972,9 +5972,9 @@ await withSettings(gm, async () => {
         const out = { boxes: !!sword.sheet.element?.querySelector(".kn-weapon-mods"), bonus: Rolls.attackRow(knave, sword).bonus, tags: Rolls.itemTags(sword), kept: [sword.system.hitMod, sword.system.damageMod] };
         await sword.sheet.close();
         return out;
-      }, [SYS, r?.ids ?? {}, TIME_SCALE]).catch(() => null);
+      }, [SYS, r?.ids ?? {}, TIME_SCALE], { label: "the weapon modifiers off" }).catch(() => null);
     } finally {
-      restored = await gm.evaluate(async () => {
+      restored = await writeInPage(gm, async () => {
         const ns = "base-knavery";
         const keep = globalThis.knProbeHomebrew;
         if (!keep) return false;
@@ -5984,7 +5984,7 @@ await withSettings(gm, async () => {
         if (fresh.length) await ChatMessage.deleteDocuments(fresh);
         delete globalThis.knProbeHomebrew;
         return Object.entries(keep.settings).every(([k, v]) => game.settings.get(ns, k) === v) && keep.actors.every((id) => !game.actors.has(id));
-      }).catch(() => false);
+      }, null, { label: "the Homebrew part's cleanup" }).catch(() => false);
     }
     const x = r ?? {};
     ok(x.names?.rules === "Configure Rules as Written" && x.names.homebrew === "Configure Homebrew Rules" && x.rulesHasHouse === false,
@@ -6022,7 +6022,7 @@ await withSettings(gm, async () => {
     let g = null;
     let restored = false;
     try {
-      r = await gm.evaluate(async (sys) => {
+      r = await writeInPage(gm, async (sys) => {
         const ns = "base-knavery";
         const R = await import(`${sys}/rules.js`);
         const keep = globalThis.knProbeShare = { rules: Object.fromEntries(R.RULE_KEYS.map((k) => [k, game.settings.get(ns, k)])), actors: [] };
@@ -6040,8 +6040,8 @@ await withSettings(gm, async () => {
           { name: "Probe Rope", type: "item", system: { slots: 1 } },
         ]) made.push((await knave.createEmbeddedDocuments("Item", [data], { knNoLog: true }))[0]);
         return { knave: knave.id, other: other.id, ids: Object.fromEntries(made.map((i) => [i.name.split(" ")[1].toLowerCase(), i.id])), used: knave.calcSlotsUsed() };
-      }, SYS);
-      a = await alice.evaluate(async ([ctx, scale]) => {
+      }, SYS, { label: "the shared-slot knaves made" });
+      a = await writeInPage(alice, async ([ctx, scale]) => {
         const wait = (ms) => new Promise((res) => setTimeout(res, ms));
         const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
         const actor = await until(() => game.actors.get(ctx.knave), 5000);
@@ -6066,9 +6066,9 @@ await withSettings(gm, async () => {
         const box = actor.sheet.element.getBoundingClientRect();
         out.shot = { x: Math.max(0, box.left - 60), y: Math.max(0, box.top), width: Math.round(box.width + 60), height: Math.round(Math.min(box.height, 760)) };
         return out;
-      }, [r, TIME_SCALE]);
+      }, [r, TIME_SCALE], { label: "Alice's shared slots joined" });
       if (a?.shot) await alice.screenshot({ path: `${SHOTS}/shared-slot.png`, clip: a.shot }).catch(() => {});
-      a = { ...a, ...(await alice.evaluate(async ([ctx, scale]) => {
+      a = { ...a, ...(await writeInPage(alice, async ([ctx, scale]) => {
         const wait = (ms) => new Promise((res) => setTimeout(res, ms));
         const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
         const actor = game.actors.get(ctx.knave);
@@ -6080,9 +6080,9 @@ await withSettings(gm, async () => {
           lockLabel: row("lockpicks")?.querySelector(".knavery-slot-index")?.textContent.trim(), chalkLabel: row("chalk")?.querySelector(".knavery-slot-index")?.textContent.trim(), used: actor.calcSlotsUsed() } };
         await actor.sheet.close();
         return out;
-      }, [r, TIME_SCALE])) };
+      }, [r, TIME_SCALE], { label: "Alice's lockpicks taken out" })) };
       // The GM: wounds, an arrival elsewhere, Knave 1e, and a drag out.
-      g = await gm.evaluate(async ([sys, ctx, scale]) => {
+      g = await writeInPage(gm, async ([sys, ctx, scale]) => {
         const wait = (ms) => new Promise((res) => setTimeout(res, ms));
         const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
         const R = await import(`${sys}/rules.js`);
@@ -6117,9 +6117,9 @@ await withSettings(gm, async () => {
         out.drag = { rope: item("rope").system.slotGroup, chalk: item("chalk").system.slotGroup, used: knave.calcSlotsUsed() };
         await knave.sheet.close();
         return out;
-      }, [SYS, r, TIME_SCALE]);
+      }, [SYS, r, TIME_SCALE], { label: "the GM's wounds, Knave 1e and drag" });
     } finally {
-      restored = await gm.evaluate(async (sys) => {
+      restored = await writeInPage(gm, async (sys) => {
         const ns = "base-knavery";
         const keep = globalThis.knProbeShare;
         if (!keep) return false;
@@ -6128,7 +6128,7 @@ await withSettings(gm, async () => {
         for (const id of keep.actors) { const x = game.actors.get(id); await x?.sheet?.close(); await x?.delete(); }
         delete globalThis.knProbeShare;
         return R.RULE_KEYS.every((k) => game.settings.get(ns, k) === keep.rules[k]) && keep.actors.every((id) => !game.actors.has(id));
-      }, SYS).catch(() => false);
+      }, SYS, { label: "the shared-slot part's cleanup" }).catch(() => false);
     }
     const x = a ?? {};
     ok(x.seen && x.start?.labels?.join() === "1,2,3,4" && !x.swordLink && x.chalkLink === null && x.hint,
@@ -6155,7 +6155,7 @@ await withSettings(gm, async () => {
     let b = null;
     let restored = false;
     try {
-      r = await gm.evaluate(async (sys) => {
+      r = await writeInPage(gm, async (sys) => {
         const ns = "base-knavery";
         const R = await import(`${sys}/rules.js`);
         const keep = globalThis.knProbeBoth = {
@@ -6189,9 +6189,9 @@ await withSettings(gm, async () => {
         const idx = await pack.getIndex({ fields: ["system.attackType"] });
         const type = (n) => idx.find((e) => e.name === n)?.system?.attackType ?? null;
         return { knave: knave.id, ids, sheet, pack: { dagger: type("Dagger"), spear: type("Spear"), sword: type("Sword") } };
-      }, SYS);
+      }, SYS, { label: "the melee-or-ranged knave made" });
       // Alice: the Attack window, the dagger picked, Ranged chosen; a picture; then Straight.
-      a = await alice.evaluate(async ([sys, ctx, scale]) => {
+      a = await writeInPage(alice, async ([sys, ctx, scale]) => {
         const wait = (ms) => new Promise((res) => setTimeout(res, ms));
         const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
         const knave = await until(() => game.actors.get(ctx.knave), 5000);
@@ -6227,9 +6227,9 @@ await withSettings(gm, async () => {
         globalThis.knProbeBothRoll = { pr, app, seen: new Set(game.messages.map((m) => m.id)) };
         return { seen: true, dialog: true, tag: [...dlg.querySelectorAll(".kn-attack-weapon")].find((e) => e.textContent.includes("Probe Dagger"))?.querySelector(".knavery-item-tag")?.textContent.trim() ?? null,
           sword, dagger, asRanged, shot: { x: Math.max(0, rect.left), y: Math.max(0, rect.top), width: Math.round(rect.width), height: Math.round(rect.height) } };
-      }, [SYS, r, TIME_SCALE]);
+      }, [SYS, r, TIME_SCALE], { label: "Alice's Attack window opened" });
       if (a?.shot) await alice.screenshot({ path: `${SHOTS}/attack-mode.png`, clip: a.shot }).catch(() => {});
-      b = await alice.evaluate(async ([sys, ctx, scale]) => {
+      b = await writeInPage(alice, async ([sys, ctx, scale]) => {
         const ns = "base-knavery";
         const wait = (ms) => new Promise((res) => setTimeout(res, ms));
         const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
@@ -6265,11 +6265,11 @@ await withSettings(gm, async () => {
         out.again = await look(() => openAttack(knave));
         out.ownD20 = await look(() => rollAttack(knave, knave.items.get(ctx.ids.dagger)));
         return out;
-      }, [SYS, r, TIME_SCALE]);
+      }, [SYS, r, TIME_SCALE], { label: "Alice's ranged attack and reopened windows" });
       // DEX for ranged attacks on: the pair's Ranged reads DEX.
       b = b ?? {};
-      await gm.evaluate(async (id) => { const keep = globalThis.knProbeBoth; if (keep && id) keep.messages.push(id); await game.settings.set("base-knavery", "dex-ranged", true); }, b.card?.id ?? null);
-      b.dex = await alice.evaluate(async ([sys, ctx, scale]) => {
+      await writeInPage(gm, async (id) => { const keep = globalThis.knProbeBoth; if (keep && id) keep.messages.push(id); await game.settings.set("base-knavery", "dex-ranged", true); }, b.card?.id ?? null, { label: "DEX for ranged attacks switched on" });
+      b.dex = await writeInPage(alice, async ([sys, ctx, scale]) => {
         const wait = (ms) => new Promise((res) => setTimeout(res, ms));
         const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
         await until(() => game.settings.get("base-knavery", "dex-ranged") === true, 5000);
@@ -6285,9 +6285,9 @@ await withSettings(gm, async () => {
         await app?.close();
         await Promise.race([pr.then(() => true, () => true), wait(5000 * scale)]);
         return ranged;
-      }, [SYS, r, TIME_SCALE]);
+      }, [SYS, r, TIME_SCALE], { label: "Alice's Ranged line under DEX" });
     } finally {
-      restored = await gm.evaluate(async (sys) => {
+      restored = await writeInPage(gm, async (sys) => {
         const ns = "base-knavery";
         const keep = globalThis.knProbeBoth;
         if (!keep) return false;
@@ -6297,7 +6297,7 @@ await withSettings(gm, async () => {
         for (const id of keep.actors) { const x = game.actors.get(id); await x?.sheet?.close(); await x?.delete(); }
         delete globalThis.knProbeBoth;
         return Object.entries({ ...keep.rules, ...keep.home }).every(([k, v]) => game.settings.get(ns, k) === v) && keep.actors.every((id) => !game.actors.has(id));
-      }, SYS).catch(() => false);
+      }, SYS, { label: "the melee-or-ranged part's cleanup" }).catch(() => false);
     }
     const s = r?.sheet ?? {};
     ok(s.options?.join() === "melee,ranged,both" && s.chosen === "both" && s.label === "Melee or ranged (STR or WIS)" && !s.ammo,
@@ -6324,7 +6324,7 @@ await withSettings(gm, async () => {
     let g = null;
     let restored = false;
     try {
-      r = await gm.evaluate(async () => {
+      r = await writeInPage(gm, async () => {
         const { OBSERVER, OWNER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
         const alice = game.users.getName("Alice");
         const knave = await Actor.create({ name: "Probe More Knave", type: "character", ownership: { default: OBSERVER, [alice.id]: OWNER } });
@@ -6332,8 +6332,8 @@ await withSettings(gm, async () => {
         const items = Array.from({ length: 10 }, (_, i) => ({ name: `Probe Thing ${i + 1}`, type: "item", system: { slots: 1, description: "<p>Something to carry.</p>" } }));
         const made = await knave.createEmbeddedDocuments("Item", items, { knNoLog: true });
         return { knave: knave.id, item: made[0]?.id ?? null };
-      });
-      a = await alice.evaluate(async ([ctx, scale]) => {
+      }, null, { label: "the more-below knave made" });
+      a = await writeInPage(alice, async ([ctx, scale]) => {
         const wait = (ms) => new Promise((res) => setTimeout(res, ms));
         const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
         const actor = await until(() => game.actors.get(ctx.knave), 5000);
@@ -6354,9 +6354,9 @@ await withSettings(gm, async () => {
         const box = root.getBoundingClientRect();
         out.shot = { x: Math.max(0, box.left - 60), y: Math.max(0, box.top), width: Math.round(box.width + 60), height: Math.round(box.height) };
         return out;
-      }, [r, TIME_SCALE]);
+      }, [r, TIME_SCALE], { label: "Alice's short sheet opened" });
       if (a?.shot) await alice.screenshot({ path: `${SHOTS}/more-below.png`, clip: a.shot }).catch(() => {});
-      a = { ...a, ...(await alice.evaluate(async ([ctx, scale]) => {
+      a = { ...a, ...(await writeInPage(alice, async ([ctx, scale]) => {
         const wait = (ms) => new Promise((res) => setTimeout(res, ms));
         const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
         const actor = game.actors.get(ctx.knave);
@@ -6387,9 +6387,9 @@ await withSettings(gm, async () => {
         }
         await actor.sheet.close();
         return out;
-      }, [r, TIME_SCALE])) };
+      }, [r, TIME_SCALE], { label: "Alice's arrow clicked and the sheet scrolled" })) };
       // The GM: an item sheet made short (its foot fades), an Attack window cut short (it scrolls now), a window that fits.
-      g = await gm.evaluate(async ([ctx, scale]) => {
+      g = await writeInPage(gm, async ([ctx, scale]) => {
         const wait = (ms) => new Promise((res) => setTimeout(res, ms));
         const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
         const showing = (root) => { const c = root?.querySelector(":scope > .kn-more"); return !!c && !c.hidden && c.getBoundingClientRect().width > 0; };
@@ -6414,15 +6414,15 @@ await withSettings(gm, async () => {
         out.short = showing(short.element);
         await short.close();
         return out;
-      }, [r, TIME_SCALE]);
+      }, [r, TIME_SCALE], { label: "the GM's short item sheet and dialogs" });
     } finally {
-      restored = await gm.evaluate(async () => {
+      restored = await writeInPage(gm, async () => {
         const keep = globalThis.knProbeMore;
         if (!keep) return false;
         for (const id of keep.actors) { const x = game.actors.get(id); await x?.sheet?.close(); await x?.delete(); }
         delete globalThis.knProbeMore;
         return keep.actors.every((id) => !game.actors.has(id));
-      }).catch(() => false);
+      }, null, { label: "the more-below part's cleanup" }).catch(() => false);
     }
     const x = a ?? {};
     ok(x.seen && x.start && x.over && x.rail && !x.faded,
@@ -6441,7 +6441,7 @@ await withSettings(gm, async () => {
     let r = null;
     let restored = false;
     try {
-      r = await gm.evaluate(async ([sys, scale]) => {
+      r = await writeInPage(gm, async ([sys, scale]) => {
         const ns = "base-knavery";
         const wait = (ms) => new Promise((res) => setTimeout(res, ms));
         // Poll until fn() gives something, for at most ms (scaled like T()).
@@ -6683,10 +6683,10 @@ await withSettings(gm, async () => {
         const combat = toc("Combat, Damage and Morale (GM)");
         out.guide = { rolling: /house rule/.test(said(rolling, "rolling-ammo")), combat: /house rule/.test(said(combat, "combat-ammo")) };
         return out;
-      }, [SYS, TIME_SCALE]);
+      }, [SYS, TIME_SCALE], { label: "the ammo shots" });
     } finally {
       // The settings put back; every window, actor, item and chat card the part made, gone.
-      restored = await gm.evaluate(async (scale) => {
+      restored = await writeInPage(gm, async (scale) => {
         const ns = "base-knavery";
         const keep = globalThis.knProbeAmmo;
         if (!keep) return false;
@@ -6715,7 +6715,7 @@ await withSettings(gm, async () => {
         return (keep.ammo === null || game.settings.get(ns, "ranged-ammo") === keep.ammo) && game.settings.get(ns, "change-log") === keep.log
           && keep.actors.every((id) => !game.actors.has(id)) && keep.items.every((id) => !game.items.has(id))
           && game.messages.every((m) => keep.messages.includes(m.id));
-      }, TIME_SCALE).catch(() => false);
+      }, TIME_SCALE, { label: "the ammo part's cleanup" }).catch(() => false);
     }
     const a = r ?? {};
     const p = a.packs ?? {};
@@ -6769,7 +6769,7 @@ await withSettings(gm, async () => {
     let r = null;
     let restored = false;
     try {
-      r = await gm.evaluate(async ([sys, scale]) => {
+      r = await writeInPage(gm, async ([sys, scale]) => {
         const ns = "base-knavery";
         const wait = (ms) => new Promise((res) => setTimeout(res, ms));
         const R = await import(`${sys}/rules.js`);
@@ -6834,10 +6834,10 @@ await withSettings(gm, async () => {
         for (let el = body?.querySelector("h2#rules-creation")?.nextElementSibling; el && el.tagName !== "H2"; el = el.nextElementSibling) text += `${el.textContent}\n`;
         out.guide = /sling stones/i.test(text) && /house change/i.test(text);
         return out;
-      }, [SYS, TIME_SCALE]);
+      }, [SYS, TIME_SCALE], { label: "the kits' ammo" });
     } finally {
       // The rules put back; every actor and chat card the part made, gone.
-      restored = await gm.evaluate(async ([sys, scale]) => {
+      restored = await writeInPage(gm, async ([sys, scale]) => {
         const ns = "base-knavery";
         const keep = globalThis.knProbeKitAmmo;
         if (!keep) return false;
@@ -6857,7 +6857,7 @@ await withSettings(gm, async () => {
         delete globalThis.knProbeKitAmmo;
         return R.RULE_KEYS.every((k) => game.settings.get(ns, k) === keep.rules[k])
           && keep.actors.every((id) => !game.actors.has(id)) && game.messages.every((m) => keep.messages.includes(m.id));
-      }, [SYS, TIME_SCALE]).catch(() => false);
+      }, [SYS, TIME_SCALE], { label: "the slinger's kit part's cleanup" }).catch(() => false);
     }
     const a = r ?? {};
     const one = (list, name, qty) => list?.length === 1 && list[0].name === name && list[0].qty === qty;
@@ -6897,7 +6897,7 @@ await withSettings(gm, async () => {
     let after = null;
     let restored = false;
     try {
-      g = await gm.evaluate(async ([sys, scale]) => {
+      g = await writeInPage(gm, async ([sys, scale]) => {
         const ns = "base-knavery";
         const wait = (ms) => new Promise((res) => setTimeout(res, ms));
         const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
@@ -7077,10 +7077,10 @@ await withSettings(gm, async () => {
           ui.notifications.warn = warn;
         }
         return out;
-      }, [SYS, TIME_SCALE]);
+      }, [SYS, TIME_SCALE], { label: "the GM's review #4 checks" });
 
       // Alice: quick clicks on her knave's HP + and a stack's + all count; a typed AC of -3 is 0.
-      a = await alice.evaluate(async ([ids, scale]) => {
+      a = await writeInPage(alice, async ([ids, scale]) => {
         const wait = (ms) => new Promise((res) => setTimeout(res, ms));
         const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = fn(); while (!v && Date.now() < end) { await wait(100); v = fn(); } return v; };
         const knave = await until(() => game.actors.get(ids.knave), 5000);
@@ -7107,10 +7107,10 @@ await withSettings(gm, async () => {
         const ac = { override: knave.system.acOverride, ac: knave.system.ac };
         await knave.sheet.close();
         return { seen: true, hp, qty, ac };
-      }, [g?.ids ?? {}, TIME_SCALE]);
+      }, [g?.ids ?? {}, TIME_SCALE], { label: "Alice's quick clicks and typed AC" });
 
       // Bob: a hotbar macro's cast from Alice's knave's book is refused; the change-log card never reached him.
-      b = await bob.evaluate(async ([ids, logId, scale]) => {
+      b = await writeInPage(bob, async ([ids, logId, scale]) => {
         const wait = (ms) => new Promise((res) => setTimeout(res, ms));
         const before = game.messages.size;
         const knave = game.actors.get(ids.knave);
@@ -7123,10 +7123,10 @@ await withSettings(gm, async () => {
         // What came back, by name: a document or a notification is circular and would not print.
         const what = result == null ? null : (result.constructor?.name ?? typeof result);
         return { result: what, seen, posted: game.messages.size - before, sawLog: logId ? (!!log?.visible || shown) : null };
-      }, [g?.ids ?? {}, g?.log?.id ?? null, TIME_SCALE]);
+      }, [g?.ids ?? {}, g?.log?.id ?? null, TIME_SCALE], { label: "Bob's hotbar cast" });
       after = await gm.evaluate(async (ids) => ({ castToday: game.actors.get(ids.knave)?.items.get(ids.book)?.system.castToday ?? null }), g?.ids ?? {});
     } finally {
-      restored = await gm.evaluate(async () => {
+      restored = await writeInPage(gm, async () => {
         const ns = "base-knavery";
         const keep = globalThis.knProbeR4;
         if (!keep) return true;
@@ -7143,7 +7143,7 @@ await withSettings(gm, async () => {
         if (fresh.length) await ChatMessage.deleteDocuments(fresh);
         delete globalThis.knProbeR4;
         return keep.actors.every((id) => !game.actors.has(id)) && keep.items.every((id) => !game.items.has(id));
-      }).catch(() => false);
+      }, null, { label: "the review #4 part's cleanup" }).catch(() => false);
     }
     const x = g ?? {};
     ok(x.ic?.mode === "public" && x.ic.posted && x.ic.ic === false && x.ic.whisper === 0,
@@ -7187,7 +7187,7 @@ await withSettings(gm, async () => {
     let pAfter = null;
     let restored = false;
     try {
-      r = await gm.evaluate(async ([sys, scale]) => {
+      r = await writeInPage(gm, async ([sys, scale]) => {
         const ns = "base-knavery";
         const wait = (ms) => new Promise((res) => setTimeout(res, ms));
         const R = await import(`${sys}/rules.js`);
@@ -7397,11 +7397,11 @@ await withSettings(gm, async () => {
           tables: /Candles x10/.test(tables) && /Per slot/.test(tables) && /Rope \(50 ft\)/.test(tables),
         };
         return out;
-      }, [SYS, TIME_SCALE]);
+      }, [SYS, TIME_SCALE], { label: "the careers' shop items" });
 
       // Alice's own tab, in Char Gen Mode at level 1: changing a career gives the shop's items there too.
       await SET(gm, "allow-player-randomization", true);
-      prep = await gm.evaluate(async () => {
+      prep = await writeInPage(gm, async () => {
         const keep = globalThis.knProbeShopItems;
         const A = game.users.getName("Alice");
         const a = await Actor.create({
@@ -7411,8 +7411,8 @@ await withSettings(gm, async () => {
         keep.actors.push(a.id);
         const [old] = await a.createEmbeddedDocuments("Item", [{ name: "Probe Trade Old", type: "career", system: { key: "probe-trade-old" } }], { knNoLog: true });
         return { actor: a.id, old: old.id };
-      });
-      p = await alice.evaluate(async ([sys, ids, scale]) => {
+      }, null, { label: "Alice's level-1 knave made" });
+      p = await writeInPage(alice, async ([sys, ids, scale]) => {
         const wait = (ms) => new Promise((res) => setTimeout(res, ms));
         for (let i = 0; i < 50 && !game.actors.get(ids.actor)?.items.get(ids.old); i++) await wait(100 * scale);
         const G = await import(`${sys}/character-generator.js`);
@@ -7425,7 +7425,7 @@ await withSettings(gm, async () => {
           wait(15000 * scale).then(() => "timeout"),
         ]);
         return { seen: true, made };
-      }, [SYS, prep, TIME_SCALE]);
+      }, [SYS, prep, TIME_SCALE], { label: "Alice's career replaced" });
       pAfter = await gm.evaluate(async ([ids, made, scale]) => {
         const ns = "base-knavery";
         const a = game.actors.get(ids.actor);
@@ -7435,7 +7435,7 @@ await withSettings(gm, async () => {
       }, [prep, p?.made ?? null, TIME_SCALE]);
     } finally {
       // The rules, Hacks, switches and item words put back; every actor, world item, table and chat card the part made, gone.
-      restored = await gm.evaluate(async ([sys, scale]) => {
+      restored = await writeInPage(gm, async ([sys, scale]) => {
         const ns = "base-knavery";
         const keep = globalThis.knProbeShopItems;
         if (!keep) return false;
@@ -7462,7 +7462,7 @@ await withSettings(gm, async () => {
           && keep.actors.every((id) => !game.actors.has(id)) && keep.items.every((id) => !game.items.has(id))
           && keep.tables.every((id) => !game.tables.has(id)) && game.messages.every((m) => keep.messages.includes(m.id))
           && (keep.hadWords || foundry.utils.getProperty(game.i18n.translations, "KNAVERY.ItemWords") === undefined);
-      }, [SYS, TIME_SCALE]).catch(() => false);
+      }, [SYS, TIME_SCALE], { label: "the shop items part's cleanup" }).catch(() => false);
     }
     const x = r ?? {};
     const h = x.helpers === true;
@@ -8128,21 +8128,21 @@ await withSettings(gm, async () => {
       await Promise.all([settle(alice, key, value), settle(bob, key, value)]);
     };
     const edition = async (e) => {
-      await gm.evaluate(async ([sys, e]) => (await import(`${sys}/rules.js`)).applyRules(e), [SYS, e]);
+      await writeInPage(gm, async ([sys, e]) => (await import(`${sys}/rules.js`)).applyRules(e), [SYS, e], { label: "the edition applied" });
       await Promise.all([settle(alice, "attack-rule", `knave${e}`), settle(alice, "advantage-mode", e === "1e" ? "2d20" : "raw")]);
     };
-    const roll = (preset, faces = []) => alice.evaluate(([id, p, f]) => globalThis.knDefend.roll(id, p, f), [s.ids.knave, preset, faces]);
-    const view = (page, id) => page.evaluate(async (id) => {
+    const roll = (preset, faces = []) => writeInPage(alice, ([id, p, f]) => globalThis.knDefend.roll(id, p, f), [s.ids.knave, preset, faces], { label: "Alice's defend roll" });
+    const view = (page, id) => writeInPage(page, async (id) => {
       await globalThis.knDefend.until(() => game.messages.has(id), 8000);
       return globalThis.knDefend.sum(id);
-    }, id);
+    }, id, { label: "a defend card read" });
     const spear = (extra = {}) => ({ attackerId: s.tok.goblin, attackId: s.ids.spear, edge: "normal", rollDamage: false, ...extra });
-    const setSpear = (data) => gm.evaluate(async ([a, i, d]) => {
+    const setSpear = (data) => writeInPage(gm, async ([a, i, d]) => {
       await game.actors.get(a)?.items.get(i)?.update(d, { knNoLog: true });
       return true;
-    }, [s.ids.goblin, s.ids.spear, data]);
+    }, [s.ids.goblin, s.ids.spear, data], { label: "the goblin's spear updated" });
     // Roll its damage pressed on a defend card: the damage card it posts.
-    const press = (page, msgId) => page.evaluate(async (msgId) => {
+    const press = (page, msgId) => writeInPage(page, async (msgId) => {
       const K = globalThis.knDefend;
       await K.until(() => game.messages.has(msgId), 8000);
       const before = new Set(game.messages.map((m) => m.id));
@@ -8154,9 +8154,9 @@ await withSettings(gm, async () => {
         title: c?.querySelector(".card-title h3")?.textContent.trim() ?? "", total: m.getFlag("base-knavery", "damage")?.total ?? null,
         formula: c?.querySelector(".dice-formula")?.textContent.trim() ?? "", apply: c?.querySelector("[data-kn-apply]")?.dataset.targets ?? null,
       } : { pressed: !!btn };
-    }, msgId);
+    }, msgId, { label: "Roll its damage pressed" });
     // Alice's sheet of her knave: its rail's Defend, waited for until it is there (or gone) with that line.
-    const rail = (has, tip = null) => alice.evaluate(async ([id, has, tip]) => {
+    const rail = (has, tip = null) => writeInPage(alice, async ([id, has, tip]) => {
       const K = globalThis.knDefend;
       const a = game.actors.get(id);
       if (!a.sheet.rendered) await a.sheet.render({ force: true });
@@ -8177,9 +8177,9 @@ await withSettings(gm, async () => {
         shield: !!icon?.classList.contains("fa-shield-halved"), disabled: btn.disabled, tip: btn.dataset.tooltipText ?? "",
         color: icon ? getComputedStyle(icon).color : null, token, attackColor: attack ? getComputedStyle(attack).color : null,
       };
-    }, [s.ids.knave, has, tip]);
+    }, [s.ids.knave, has, tip], { label: "the rail's Defend on Alice's sheet" });
     try {
-      s = await gm.evaluate(async ([sys, scale]) => {
+      s = await writeInPage(gm, async ([sys, scale]) => {
         const ns = "base-knavery";
         const wait = (ms) => new Promise((res) => setTimeout(res, ms));
         const D = await import(`${sys}/defend.js`).catch(() => null);
@@ -8274,7 +8274,7 @@ await withSettings(gm, async () => {
         };
         out.ac = knave.system.ac;
         return out;
-      }, [SYS, TIME_SCALE]);
+      }, [SYS, TIME_SCALE], { label: "part 46's setup" });
 
       if (s?.live) {
         for (const page of [alice, bob]) {
@@ -8284,10 +8284,10 @@ await withSettings(gm, async () => {
         for (const page of [gm, alice, bob]) await page.evaluate(helpers, TIME_SCALE);
         await Promise.all([settle(alice, "defend-roll", true), settle(bob, "defend-roll", true), settle(alice, "attack-rule", "knave2e")]);
         keepMode = await alice.evaluate(() => game.settings.get("core", "messageMode"));
-        await alice.evaluate(async () => {
+        await writeInPage(alice, async () => {
           await game.settings.set("core", "messageMode", "public");
           canvas.tokens.setTargets([], { mode: "replace" });
-        });
+        }, null, { label: "Alice's chat mode public" });
         r.tips = await alice.evaluate(() => ({ e2: game.i18n.localize("KNAVERY.DefendTip"), e1: game.i18n.localize("KNAVERY.DefendTip1e") }));
 
         // B. The rail: Defend under Attack, steel blue; the GM's switch takes it away and brings it back; the attack rule
@@ -8303,7 +8303,7 @@ await withSettings(gm, async () => {
         r.rail2e = await rail(true, r.tips.e2);
 
         // C. Bob reads Alice's knave: Defend disabled, and the API gives him nothing.
-        r.bob = await bob.evaluate(async (id) => {
+        r.bob = await writeInPage(bob, async (id) => {
           const K = globalThis.knDefend;
           const a = game.actors.get(id);
           await a.sheet.render({ force: true });
@@ -8313,10 +8313,10 @@ await withSettings(gm, async () => {
           const out = { has: !!btn, disabled: btn?.disabled ?? null, returned: res ?? null, window: !!document.querySelector(".knavery-defend-prompt") };
           await a.sheet.close();
           return out;
-        }, s.ids.knave);
+        }, s.ids.knave, { label: "Bob's view of Alice's Defend" });
 
         // D and E. Alice's Defend opens the window: what it lists, each attacker's own attacks, then a roll from it.
-        r.win = await alice.evaluate(async ([id, tok]) => {
+        r.win = await writeInPage(alice, async ([id, tok]) => {
           const K = globalThis.knDefend;
           const a = game.actors.get(id);
           if (!a.sheet.rendered) await a.sheet.render({ force: true });
@@ -8375,10 +8375,10 @@ await withSettings(gm, async () => {
           out.e1 = m ? await K.sum(m.id) : null;
           await K.until(() => !document.querySelector(".knavery-defend-prompt"), 4000);
           return out;
-        }, [s.ids.knave, s.tok]);
+        }, [s.ids.knave, s.tok], { label: "Alice's Defend window" });
 
         // T. Alice's one target is where the window starts, and stays her target; then the attacker she last faced.
-        r.target = await alice.evaluate(async ([id, tok]) => {
+        r.target = await writeInPage(alice, async ([id, tok]) => {
           const K = globalThis.knDefend;
           const a = game.actors.get(id);
           const open = async () => {
@@ -8404,7 +8404,7 @@ await withSettings(gm, async () => {
           await [...foundry.applications.instances.values()].find((x) => x.element?.classList.contains("knavery-defend-prompt"))?.close();
           await K.until(() => !document.querySelector(".knavery-defend-prompt"), 4000);
           return { chosen, card: m ? await K.sum(m.id) : null, after, last };
-        }, [s.ids.knave, s.tok]);
+        }, [s.ids.knave, s.tok], { label: "the window on Alice's target" });
 
         // E. Knave 2e from the API: a natural 10 + 2 = 12 does not beat 12.
         r.e2hit = await roll(spear(), [10]);
@@ -8416,7 +8416,7 @@ await withSettings(gm, async () => {
         }, r.shade?.id ?? "");
         // H. A hit with its damage rolled: Alice's Apply takes it off her knave; a miss rolls none; Bob gets no Apply.
         r.hit = await roll(spear({ rollDamage: true }), [5]);
-        r.apply = await alice.evaluate(async ([id, msgId]) => {
+        r.apply = await writeInPage(alice, async ([id, msgId]) => {
           const K = globalThis.knDefend;
           const a = game.actors.get(id);
           const before = a.system.hp.value;
@@ -8424,11 +8424,11 @@ await withSettings(gm, async () => {
           (await K.card(msgId))?.querySelector('[data-kn-apply="normal"]')?.click();
           await K.until(() => a.system.hp.value !== before, 5000);
           return { before, after: a.system.hp.value, total };
-        }, [s.ids.knave, r.hit?.id ?? ""]);
-        await gm.evaluate(async (id) => {
+        }, [s.ids.knave, r.hit?.id ?? ""], { label: "Alice's Apply" });
+        await writeInPage(gm, async (id) => {
           await game.actors.get(id)?.update({ "system.hp.value": 8 }, { knNoLog: true });
           return true;
-        }, s.ids.knave);
+        }, s.ids.knave, { label: "the knave's HP put back" });
         r.hitBob = await view(bob, r.hit?.id ?? "");
         r.miss = await roll(spear({ rollDamage: true }), [15]);
         // I. A hit without its damage: Roll its damage for Alice and the GM, not Bob.
@@ -8440,7 +8440,7 @@ await withSettings(gm, async () => {
         r.dis2e = await roll(spear({ edge: "disadvantage" }), [12]);
         // L. Knave 2e's natural 20 breaks the spear, the GM's press only; with the setting off, a plain natural 20.
         r.break = await roll(spear(), [20]);
-        r.breakGm = await gm.evaluate(async ([msgId, a, i]) => {
+        r.breakGm = await writeInPage(gm, async ([msgId, a, i]) => {
           const K = globalThis.knDefend;
           await K.until(() => game.messages.has(msgId), 8000);
           const w = game.actors.get(a)?.items.get(i);
@@ -8454,7 +8454,7 @@ await withSettings(gm, async () => {
             button: !!btn, label, broken: w?.system.broken ?? null,
             note: note ? { text: note.content.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(), whisper: note.whisper.length > 0 } : null,
           };
-        }, [r.break?.id ?? "", s.ids.goblin, s.ids.spear]);
+        }, [r.break?.id ?? "", s.ids.goblin, s.ids.spear], { label: "the GM's Break its weapon" });
         await setSpear({ "system.broken": false, "system.wear": 0 });
         await setAll("weapon-breaks-on-1", false);
         r.noBreak = await roll(spear(), [20]);
@@ -8483,7 +8483,7 @@ await withSettings(gm, async () => {
         r.critPress = await press(alice, r.critBare?.id ?? "");
         r.wear = await roll(spear(), [20]);
         r.wearBob = await view(bob, r.wear?.id ?? "");
-        r.wearGm = await gm.evaluate(async ([msgId, a, i]) => {
+        r.wearGm = await writeInPage(gm, async ([msgId, a, i]) => {
           const K = globalThis.knDefend;
           await K.until(() => game.messages.has(msgId), 8000);
           const msg = game.messages.get(msgId);
@@ -8503,9 +8503,9 @@ await withSettings(gm, async () => {
             buttons: [!!b1, !!b2], label, wear: w?.system.wear ?? null, done: again?.querySelector(".kn-defend-done")?.textContent.trim() ?? "",
             still: !!again?.querySelector("[data-kn-wear-weapon]"), notes: notes.length, whisper: notes.length > 0 && notes.every((n) => n.whisper.length > 0),
           };
-        }, [r.wear?.id ?? "", s.ids.goblin, s.ids.spear]);
+        }, [r.wear?.id ?? "", s.ids.goblin, s.ids.spear], { label: "the GM's Wear its weapon" });
         // A copy of that card posted by Bob, who does not own the knave.
-        r.forged = await bob.evaluate(async ([msgId, bobId]) => {
+        r.forged = await writeInPage(bob, async ([msgId, bobId]) => {
           const K = globalThis.knDefend;
           await K.until(() => game.messages.has(msgId), 8000);
           const src = game.messages.get(msgId);
@@ -8513,13 +8513,13 @@ await withSettings(gm, async () => {
             content: src.content, rolls: src.rolls, flags: foundry.utils.deepClone(src.flags), speaker: ChatMessage.getSpeaker({ actor: game.actors.get(bobId) }),
           });
           return m?.id ?? null;
-        }, [r.wear?.id ?? "", s.ids.bob]);
+        }, [r.wear?.id ?? "", s.ids.bob], { label: "Bob's forged card" });
         r.forgedGm = r.forged ? await view(gm, r.forged) : null;
         r.plain = await roll({ attackerId: s.tok.goblin, attackId: "other", otherDamage: "d4", edge: "normal", rollDamage: false }, [20]);
         r.plainGm = await view(gm, r.plain?.id ?? "");
 
         // Q. Configure Rules as Written: the row, and the edition choice leaves it alone.
-        r.rules = await gm.evaluate(async () => {
+        r.rules = await writeInPage(gm, async () => {
           const K = globalThis.knDefend;
           const ns = "base-knavery";
           const app = new (game.settings.menus.get(`${ns}.hacks`).type)();
@@ -8539,10 +8539,10 @@ await withSettings(gm, async () => {
           out.attackRule = app.element?.querySelector(`[name="${ns}.attack-rule"]`)?.value ?? null;
           await app.close();
           return out;
-        });
+        }, null, { label: "Configure Rules as Written read" });
         // Pictures for the user, no checks: Alice's sheet with Defend on its rail, the Defend window open on the goblin's
         // spear beside it, and the hit's defend card in her chat log; then the window is closed unrolled.
-        const rects = await alice.evaluate(async ([id, tok, msgId]) => {
+        const rects = await writeInPage(alice, async ([id, tok, msgId]) => {
           const K = globalThis.knDefend;
           const a = game.actors.get(id);
           const rect = (el) => {
@@ -8574,7 +8574,7 @@ await withSettings(gm, async () => {
             vw: window.innerWidth, vh: window.innerHeight, sheet: rect(a.sheet.element),
             rail: rect(a.sheet.element?.querySelector(".knavery-tab-rail")), dlg: rect(dlg), card: rect(pop?.element),
           };
-        }, [s.ids.knave, s.tok, r.hit?.id ?? ""]).catch(() => null);
+        }, [s.ids.knave, s.tok, r.hit?.id ?? ""], { label: "the windows placed for the pictures" }).catch(() => null);
         if (rects) {
           const clipOf = (...rs) => {
             rs = rs.filter(Boolean);
@@ -8590,15 +8590,15 @@ await withSettings(gm, async () => {
           const shots = [["defend-rail", clipOf(rects.rail, strip)], ["defend-window", clipOf(rects.sheet, rects.rail, rects.dlg)], ["defend-card", clipOf(rects.card)]];
           for (const [name, clip] of shots) if (clip) await alice.screenshot({ path: `${SHOTS}/${name}.png`, clip }).catch(() => {});
         }
-        await alice.evaluate(async () => {
+        await writeInPage(alice, async () => {
           await [...foundry.applications.instances.values()].find((x) => x.element?.classList.contains("knavery-defend-prompt"))?.close();
           await globalThis.knDefendPop?.close();
           delete globalThis.knDefendPop;
           return true;
-        }).catch(() => {});
+        }, null, { label: "the pictures' windows closed" }).catch(() => {});
 
         // R. No Defend on the GM's dashboard or on an NPC's sheet.
-        r.noRail = await gm.evaluate(async ([sys, goblinId]) => {
+        r.noRail = await writeInPage(gm, async ([sys, goblinId]) => {
           const K = globalThis.knDefend;
           const { openGmDashboard } = await import(`${sys}/gm-dashboard.js`);
           await openGmDashboard();
@@ -8611,10 +8611,10 @@ await withSettings(gm, async () => {
           const npc = !!g.sheet.element?.querySelector(".knavery-tab-rail") && !g.sheet.element.querySelector(".knavery-rail-defend");
           await g.sheet.close();
           return { dash, npc };
-        }, [SYS, s.ids.goblin]);
+        }, [SYS, s.ids.goblin], { label: "no Defend on the dashboard or an NPC" });
         // S. Off: a warning, no card, no window.
         await setAll("defend-roll", false);
-        r.off = await alice.evaluate(async (id) => {
+        r.off = await writeInPage(alice, async (id) => {
           const K = globalThis.knDefend;
           const warned = [];
           const orig = ui.notifications.warn.bind(ui.notifications);
@@ -8624,7 +8624,7 @@ await withSettings(gm, async () => {
           try { res = await game.knavery.rollDefend(game.actors.get(id), { attackerId: "manual", edge: "normal" }); } finally { ui.notifications.warn = orig; }
           await K.wait(500);
           return { returned: res ?? null, warned, posted: game.messages.size - before, window: !!document.querySelector(".knavery-defend-prompt") };
-        }, s.ids.knave);
+        }, s.ids.knave, { label: "Alice's defend roll while off" });
         // P. The pure rule: the defend roll against the attacker's own, every case.
         r.pure = await gm.evaluate(async (sys) => {
           const D = await import(`${sys}/defend.js`);
@@ -8650,7 +8650,7 @@ await withSettings(gm, async () => {
           return out;
         }, SYS);
         // U. The Guide.
-        r.guide = await gm.evaluate(async (sys) => {
+        r.guide = await writeInPage(gm, async (sys) => {
           const keys = await import(`${sys}/keys.js`);
           const guide = await game.packs.get("base-knavery.guide").getDocuments();
           const page = (title) => keys.findByKey(guide[0].pages, title);
@@ -8670,7 +8670,7 @@ await withSettings(gm, async () => {
             combat: /Wear its weapon/.test(combat) && /Break its weapon/.test(combat),
             rules: /Players roll to defend/.test(page("Rules: Knave, Knave 2e or a Mix (GM)")?.text.content ?? ""),
           };
-        }, SYS);
+        }, SYS, { label: "part 46's Guide" });
       }
     } finally {
       // Every window closed; the settings, Alice's chat mode and the scene that was active put back; every actor, scene and
@@ -8684,12 +8684,12 @@ await withSettings(gm, async () => {
         }).catch(() => {});
       }
       if (keepMode !== null) {
-        await alice.evaluate(async (mode) => {
+        await writeInPage(alice, async (mode) => {
           await game.settings.set("core", "messageMode", mode);
           canvas.tokens?.setTargets([], { mode: "replace" });
-        }, keepMode).catch(() => {});
+        }, keepMode, { label: "Alice's chat mode restored" }).catch(() => {});
       }
-      restored = await gm.evaluate(async (scale) => {
+      restored = await writeInPage(gm, async (scale) => {
         const ns = "base-knavery";
         const keep = globalThis.knProbeDefend;
         if (!keep) return false;
@@ -8710,7 +8710,7 @@ await withSettings(gm, async () => {
           && game.messages.every((m) => keep.messages.includes(m.id))
           && Object.entries(keep.settings).every(([k, v]) => game.settings.get(ns, k) === v)
           && (!keep.before || game.scenes.get(keep.before)?.active === true);
-      }, TIME_SCALE).catch(() => false);
+      }, TIME_SCALE, { label: "part 46's cleanup" }).catch(() => false);
     }
     const live = s?.live === true;
     const st = s?.setting ?? {};
@@ -8828,7 +8828,7 @@ await withSettings(gm, async () => {
     let after = null;
     let restored = false;
     try {
-      r = await gm.evaluate(async ([sys, scale]) => {
+      r = await writeInPage(gm, async ([sys, scale]) => {
         const ns = "base-knavery";
         const wait = (ms) => new Promise((res) => setTimeout(res, ms));
         // Poll until fn() gives something, for at most ms (scaled like T()).
@@ -9022,11 +9022,11 @@ await withSettings(gm, async () => {
           players: /Selling:/.test(inventory) && /half its share/.test(inventory),
         };
         return out;
-      }, [SYS, TIME_SCALE]);
+      }, [SYS, TIME_SCALE], { label: "part 47's setup" });
 
       // Alice's own tab: her sheet's Sell on the Candles row; the window's price for 3, then for all 10, then OK.
       await alice.waitForFunction(() => game.settings.get("base-knavery", "allow-player-marketplace") === true, null, { timeout: T(10000) }).catch(() => {});
-      p = await alice.evaluate(async ([ids, scale]) => {
+      p = await writeInPage(alice, async ([ids, scale]) => {
         const wait = (ms) => new Promise((res) => setTimeout(res, ms));
         const until = async (fn, ms) => {
           const end = Date.now() + ms * scale;
@@ -9068,7 +9068,7 @@ await withSettings(gm, async () => {
         out.coins = a.system.coins;
         await a.sheet.close();
         return out;
-      }, [r?.ids ?? {}, TIME_SCALE]);
+      }, [r?.ids ?? {}, TIME_SCALE], { label: "Alice's Sell window" });
       after = await gm.evaluate(async ([ids, scale]) => {
         const a = game.actors.get(ids.buyer);
         for (let i = 0; i < 50 && a?.items.has(ids.candles); i++) await new Promise((res) => setTimeout(res, 100 * scale));
@@ -9076,7 +9076,7 @@ await withSettings(gm, async () => {
       }, [r?.ids ?? {}, TIME_SCALE]);
     } finally {
       // The rules and the switch put back; every actor (with its items) and chat card the part made, gone.
-      restored = await gm.evaluate(async ([sys, scale]) => {
+      restored = await writeInPage(gm, async ([sys, scale]) => {
         const ns = "base-knavery";
         const keep = globalThis.knProbeBundles;
         if (!keep) return false;
@@ -9101,7 +9101,7 @@ await withSettings(gm, async () => {
         delete globalThis.knProbeBundles;
         return Object.entries(settings).every(([k, v]) => game.settings.get(ns, k) === v) && R.RULE_KEYS.every((k) => k in settings)
           && keep.actors.every((id) => !game.actors.has(id)) && game.messages.every((m) => keep.messages.includes(m.id));
-      }, [SYS, TIME_SCALE]).catch(() => false);
+      }, [SYS, TIME_SCALE], { label: "part 47's cleanup" }).catch(() => false);
       await alice.evaluate(() => {
         for (const app of [...foundry.applications.instances.values()]) if (app.element?.classList.contains("knavery-sell")) app.close();
       }).catch(() => {});
@@ -9162,7 +9162,7 @@ await withSettings(gm, async () => {
     let r = null;
     let restored = false;
     try {
-      r = await gm.evaluate(async ([sys, scale]) => {
+      r = await writeInPage(gm, async ([sys, scale]) => {
         const ns = "base-knavery";
         const wait = (ms) => new Promise((res) => setTimeout(res, ms * scale));
         // Poll until fn() gives something, for at most ms (scaled like T()).
@@ -9339,7 +9339,7 @@ await withSettings(gm, async () => {
         const sheet = guideText("Items, Careers and the Marketplace (GM)", "items-the-item-sheet");
         out.guide = { breakage: /Natural attack/.test(breakage) && /this system's reading/.test(breakage), sheet: /Natural attack/.test(sheet) };
         return out;
-      }, [SYS, TIME_SCALE]);
+      }, [SYS, TIME_SCALE], { label: "part 48's setup" });
       // A player's client, which may not open the bestiary: a blank box on a copy of its Claw reads natural all the same.
       if (r?.ids?.oldClaw) {
         r.alice = await alice.evaluate(async ([sys, id]) => {
@@ -9355,7 +9355,7 @@ await withSettings(gm, async () => {
       }
     } finally {
       // The rules and switches put back, the GM's canvas on its scene again; every actor, the scene and chat card gone.
-      restored = await gm.evaluate(async ([scale]) => {
+      restored = await writeInPage(gm, async ([scale]) => {
         const ns = "base-knavery";
         const keep = globalThis.knProbeNatural;
         if (!keep) return false;
@@ -9379,7 +9379,7 @@ await withSettings(gm, async () => {
         return Object.entries(settings).every(([k, v]) => game.settings.get(ns, k) === v)
           && keep.actors.every((id) => !game.actors.has(id)) && !game.scenes.has(keep.scene)
           && game.messages.every((m) => keep.messages.includes(m.id));
-      }, [TIME_SCALE]).catch(() => false);
+      }, [TIME_SCALE], { label: "part 48's cleanup" }).catch(() => false);
     }
     const x = r ?? {};
     const h = x.helpers === true;
@@ -9420,7 +9420,7 @@ await withSettings(gm, async () => {
     let r = null;
     let restored = false;
     try {
-      r = await gm.evaluate(async ([sys, scale]) => {
+      r = await writeInPage(gm, async ([sys, scale]) => {
         const ns = "base-knavery";
         const L = (k) => game.i18n.localize(k);
         // Poll until fn() gives something, for at most ms (scaled like T()).
@@ -9559,11 +9559,11 @@ await withSettings(gm, async () => {
           guideCrit: /one that misses every target[^\n]*only a natural 20/.test(breakage),
         };
         return out;
-      }, [SYS, TIME_SCALE]);
+      }, [SYS, TIME_SCALE], { label: "part 49's setup" });
     } finally {
       // The rules and switches put back, the GM's targets cleared and its canvas on its scene again; every actor, the
       // scene and chat card gone.
-      restored = await gm.evaluate(async ([scale]) => {
+      restored = await writeInPage(gm, async ([scale]) => {
         const ns = "base-knavery";
         const keep = globalThis.knProbeCritDex;
         if (!keep) return false;
@@ -9585,7 +9585,7 @@ await withSettings(gm, async () => {
         return Object.entries(settings).every(([k, v]) => game.settings.get(ns, k) === v) && game.user.targets.size === 0
           && keep.actors.every((id) => !game.actors.has(id)) && !game.scenes.has(keep.scene)
           && game.messages.every((m) => keep.messages.includes(m.id));
-      }, [TIME_SCALE]).catch(() => false);
+      }, [TIME_SCALE], { label: "part 49's cleanup" }).catch(() => false);
     }
     const x = r ?? {};
     const w = x.want ?? {};
@@ -9613,13 +9613,13 @@ await withSettings(gm, async () => {
   });
 
   // Cleanup.
-  await gm.evaluate(async (tables) => {
+  await writeInPage(gm, async (tables) => {
     for (const app of [...foundry.applications.instances.values()]) if (app.id !== "sidebar") app.close?.();
     for (const a of game.actors.filter((x) => x.name.startsWith("Probe"))) await a.delete();
     for (const s of game.scenes.filter((x) => x.name.startsWith("Probe"))) await s.delete();
     for (const id of tables) await game.tables.get(id)?.delete();
     for (const m of game.messages.filter((x) => x.getFlag("base-knavery", "xpAward"))) await m.delete();
-  }, made.tables);
+  }, made.tables, { label: "the final cleanup" });
 });
 
 // Part 21's write to the GM's notes as Alice is refused by the server on purpose, which core logs.
