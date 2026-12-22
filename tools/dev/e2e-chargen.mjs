@@ -9031,9 +9031,9 @@ await withSettings(gm, async () => {
     const sl = row(w.start?.rows, "Probe Defend Sling");
     ok(live && w.start?.rows?.length === 3 && /Melee STR \+2/.test(sp?.text ?? "") && /\bd6\b/.test(sp?.text ?? "")
       && /Ranged WIS \+2/.test(sl?.text ?? "") && /\bd4\b/.test(sl?.text ?? "") && w.start.rows.at(-1)?.value === "other"
-      && w.start.rows.filter((x) => x.checked).length === 1 && w.start.beat === "Roll 13 or more and the attack misses." && w.start.manualHidden === true
-      && w.shade?.rows?.length === 1 && w.shade.rows[0].value === "other" && w.shade.other === true && w.shade.beat === "Roll 12 or more and the attack misses."
-      && w.manual?.shown && w.manual.attacksHidden && w.manual.beat === "Roll 14 or more and the attack misses." && w.sling === "Roll 13 or more and the attack misses.",
+      && w.start.rows.filter((x) => x.checked).length === 1 && w.start.beat === "Meet or beat 13 and the attack misses." && w.start.manualHidden === true
+      && w.shade?.rows?.length === 1 && w.shade.rows[0].value === "other" && w.shade.other === true && w.shade.beat === "Meet or beat 12 and the attack misses."
+      && w.manual?.shown && w.manual.attacksHidden && w.manual.beat === "Meet or beat 14 and the attack misses." && w.sling === "Meet or beat 13 and the attack misses.",
       "the goblin's own attacks are listed (its spear, Melee STR +2, d6; its sling, Ranged WIS +2, d4; Another attack) with the target 13; the shade has only Another attack and its damage box, target 12; Not on the map shows its name, level and damage, level 3 target 14",
       JSON.stringify({ rows: w.start?.rows, beat: w.start?.beat, shade: w.shade, manual: w.manual, sling: w.sling }));
     ok(live && w.bobShown && w.bobRows?.length === 2 && !w.bobRows.some((x) => /Probe Defend/.test(x.text)) && w.bobRows.at(-1)?.value === "other"

@@ -775,7 +775,7 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   Knave 2e p7), behind the world switch `defend-roll` ("Players roll to defend", Configure Rules as Written under Combat,
   off by default, outside `RULES_PRESETS`). The user's answers: a steel-blue shield (`--kn-defend`) under Attack on the
   rail; the number in each book's own form (user, 2026-12-22, superseding the 2026-12-20 "Beat {10 + the attacker's
-  bonus}" everywhere): under Knave 2e attacks p7's target number ("Roll 12 or more and the attack misses.", keys
+  bonus}" everywhere): under Knave 2e attacks p7's target number ("Meet or beat 12 and the attack misses.", keys
   `Target`, `TargetTip`; the card's `Beats`, `Meets`, `Short`: "15 beats 8", "13 meets 13", "17 falls short of 18"),
   under Knave 1e's p4's defense ("Beat 11…", `Beat`, `BeatTip`, `Beats`, `NotBeats`), the same odds (above 10 + b is
   11 + b or more). Under the ±5 advantage rule the attacker's edge moves the NUMBER, never the knave's roll (user,
