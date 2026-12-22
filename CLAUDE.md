@@ -136,8 +136,8 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     Attacker has Advantage | Straight Roll | Attacker has Disadvantage, actions `attackerAdvantage`, `normal`,
     `attackerDisadvantage`), keyed by the defender's own edge (`flipEdge`), the card's edge in the attacker's words
     (`attackerEdgeLabel`), its result line the total against the
-    edition's number ("The attack hits: 4 doesn't reach 12" under 2e attacks, "…doesn't beat 11" under 1e; user,
-    2026-12-22: "(beat 11)" read as if the roll had beaten it); it shares `rolls.js` `bindHidePcs` (a fallback for a hidden choice) with the Attack window.
+    edition's number ("The attack hits: 17 falls short of 18" under 2e attacks, "…doesn't beat 11" under 1e; user,
+    2026-12-22), the ±5 edge inside the number (`edgeShift` in the flags); it shares `rolls.js` `bindHidePcs` (a fallback for a hidden choice) with the Attack window.
     A GM's request (2026-12-20): `gm-dashboard.js` `requestDefend(actors, spec)` (one Requests log entry, socket
     action `requestRoll` kind `defend` to each knave's active players, a public card naming the attacker by
     `requestName`); `spec` is `defendSpec(attacker, {token, weapon, mode})` (token and scene ids, attack, way, and a
@@ -776,8 +776,12 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   off by default, outside `RULES_PRESETS`). The user's answers: a steel-blue shield (`--kn-defend`) under Attack on the
   rail; the number in each book's own form (user, 2026-12-22, superseding the 2026-12-20 "Beat {10 + the attacker's
   bonus}" everywhere): under Knave 2e attacks p7's target number ("Roll 12 or more and the attack misses.", keys
-  `Target`, `TargetTip`, `Reaches`, `NotReaches`), under Knave 1e's p4's defense ("Beat 11…", `Beat`, `BeatTip`,
-  `Beats`, `NotBeats`), the same odds (above 10 + b is 11 + b or more); natural rolls mirrored, and under Knave 2e by the user's own ruling, "Reversed rolls should always make
+  `Target`, `TargetTip`; the card's `Beats`, `Meets`, `Short`: "15 beats 8", "13 meets 13", "17 falls short of 18"),
+  under Knave 1e's p4's defense ("Beat 11…", `Beat`, `BeatTip`, `Beats`, `NotBeats`), the same odds (above 10 + b is
+  11 + b or more). Under the ±5 advantage rule the attacker's edge moves the NUMBER, never the knave's roll (user,
+  2026-12-22, ""12 reaches 12" … is garbage UI": advantage 13 → 18, disadvantage 13 → 8; `defendEdgeShift`,
+  `defendOutcome`'s `edgeShift`, in `beat`, `target` and `theirs`, so the free maneuver is untouched); under 2d20 the
+  edge stays in the dice; natural rolls mirrored, and under Knave 2e by the user's own ruling, "Reversed rolls should always make
   the adversary subject to weapon breakage and maneuvers": the defender's natural 20 is the attacker's unmodified 1
   (Break its weapon while `weapon-breaks-on-1` is on) and a total low enough that its own roll would reach 21 gives it the
   free maneuver. Knave 2e p7 gives only the reversal: never write as if the book covered naturals. Knave 1e follows p5

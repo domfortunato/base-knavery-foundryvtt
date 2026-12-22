@@ -30,7 +30,8 @@
 - The Defend window no longer starts on another player's knave or a hireling; with no other creature in view it starts on Not on the map.
 - The Game Master can send a player the Defend window from the Dashboard's Requests page (Defend roll), picking the attacker and the edge.
 - From a monster's Attack window, Let the player defend sends the knave's player a Defend window set to that monster, its weapon and its edge.
-- The Defend window and card show each book's own number: under Knave 2e attacks the target number of 2e p7 ("Roll 12 or more and the attack misses.", "The attack hits: 4 doesn't reach 12"); under Knave 1e's, 1e p4's defense to beat.
+- The Defend window and card show each book's own number: under Knave 2e attacks the target number of 2e p7 ("Roll 12 or more and the attack misses."); under Knave 1e's, 1e p4's defense to beat.
+- Under the ±5 advantage rule a defend roll stays d20 + armor: the attacker's advantage raises the target number by 5 (13 becomes 18), its disadvantage lowers it, and the card reads "17 falls short of 18", "13 meets 13" or "15 beats 8".
 - A GM's request that sets the edge leaves one button across the whole window.
 - Dropped Items wears the system's chest, readable on the parchment sidebar.
 - Foundry's white icons sit on a black tile wherever they show on parchment: the sidebar, compendiums, the combat tracker, chat cards and the printed sheet.

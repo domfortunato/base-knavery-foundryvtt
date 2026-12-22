@@ -58,18 +58,26 @@ export const OTHER_ID = "other";
 export const defendBonus = (ac, quality = usesQuality()) => (Number(ac) || 0) - AC_BASE + (quality ? 1 : 0);
 
 /**
- * A defend roll's outcome. `beat`: 10 + the attacker's bonus, Knave 1e p4's defense; a total above it means the
- * attack misses (`success`). `target`: beat + 1, Knave 2e p7's target number, the same line drawn the 2e book's way. `theirs`: the attacker's total this roll stands for (its d20 is 21 - ours, its modifiers ours
+ * A defend roll's outcome. Under the ±5 advantage rule the attacker's edge moves the NUMBER, not the knave's roll
+ * (user, 2026-12-22, "The attacker's advantage or disadvantage modifies DIFFICULTY"): `edgeShift` is +5 while the
+ * attacker has advantage, −5 with disadvantage, 0 under 2d20, whose edge lives in the dice. `beat`: 10 + the
+ * attacker's bonus + the shift, Knave 1e p4's defense; a total above it means the attack misses (`success`).
+ * `target`: beat + 1, Knave 2e p7's target number, the same line drawn the 2e book's way. `theirs` carries the shift
+ * too, so the free maneuver is untouched by where the 5 sits. `theirs`: the attacker's total this roll stands for (its d20 is 21 - ours, its modifiers ours
  * turned round), so `maneuver` (Knave 2e attacks only) is that total reaching MANEUVER_THRESHOLD.
  * @param {number} total
  * @param {{ac: number, attackerBonus: number, quality?: boolean}} o
  */
-export const defendOutcome = (total, { ac, attackerBonus, quality = usesQuality() }) => {
+export const defendOutcome = (total, { ac, attackerBonus, quality = usesQuality(), edgeShift = 0 }) => {
   const bonus = Number(attackerBonus) || 0;
-  const beat = CHECK_BASE - 1 + bonus;
-  const theirs = D20_FLIP + defendBonus(ac, quality) + bonus - total;
+  const beat = CHECK_BASE - 1 + bonus + edgeShift;
+  const theirs = D20_FLIP + defendBonus(ac, quality) + bonus + edgeShift - total;
   return { beat, target: beat + 1, success: total > beat, theirs, maneuver: !quality && theirs >= MANEUVER_THRESHOLD };
 };
+
+/** What the attacker's edge adds to the number under the ±5 rule, from the DEFENDER's edge; 0 under 2d20. */
+export const defendEdgeShift = (edge) => (rule("advantage-mode") === "2d20" ? 0
+  : edge === "disadvantage" ? ADVANTAGE_BONUS : edge === "advantage" ? -ADVANTAGE_BONUS : 0);
 
 /* -------------------------------------------- */
 /*  The attacker and its attacks                 */
@@ -540,10 +548,13 @@ const defendWith = async (actor, picked, choice) => {
   }
   const quality = usesQuality();
   const ac = actor.system.ac;
-  const formula = d20Formula(defendBonus(ac, quality), choice.edge, Number(choice.modifier) || 0);
+  // Under ±5 the knave's roll stays d20 + armor (+ any modifier): the attacker's edge moves the number instead
+  // (defendEdgeShift). Under 2d20 the edge stays in the dice.
+  const edgeShift = defendEdgeShift(choice.edge);
+  const formula = d20Formula(defendBonus(ac, quality), edgeShift ? "normal" : choice.edge, Number(choice.modifier) || 0);
   const roll = await new Roll(formula).evaluate();
   const natural = naturalOf(roll);
-  const out = defendOutcome(roll.total, { ac, attackerBonus: picked.bonus, quality });
+  const out = defendOutcome(roll.total, { ac, attackerBonus: picked.bonus, quality, edgeShift });
   const hit = !out.success;
   const weapon = picked.item;
   // A natural attack, a claw or a bite, has nothing to wear or break (natural.js; user, 2026-12-20).
@@ -587,12 +598,15 @@ const defendWith = async (actor, picked, choice) => {
     rollHtml: await roll.render(),
     success: out.success,
     resultLabel: L(out.success ? "KNAVERY.DefendRoll.Misses" : "KNAVERY.DefendRoll.Hits"),
-    resultTip: L(quality ? "KNAVERY.DefendRoll.ResultTip1e" : "KNAVERY.DefendRoll.ResultTip"),
-    // The total against each book's own number (user, 2026-12-22): Knave 2e p7's target number ("13 reaches 13",
-    // "4 doesn't reach 12"), Knave 1e p4's defense ("13 beats 12"). "(beat 11)" alone had read as if the roll had won.
+    resultTip: L(quality ? "KNAVERY.DefendRoll.ResultTip1e" : "KNAVERY.DefendRoll.ResultTip")
+      + (edgeShift ? ` ${F(edgeShift > 0 ? "KNAVERY.DefendRoll.TargetRaised" : "KNAVERY.DefendRoll.TargetLowered", { n: Math.abs(edgeShift) })}` : ""),
+    // The total against each book's own number (user, 2026-12-22): Knave 2e p7's target number, "15 beats 8",
+    // "13 meets 13", "17 falls short of 18"; Knave 1e p4's defense, "13 beats 12". The attacker's edge is already in
+    // the number under ±5, never in the roll.
     beatLine: quality
       ? F(out.success ? "KNAVERY.DefendRoll.Beats" : "KNAVERY.DefendRoll.NotBeats", { total: roll.total, target: out.beat })
-      : F(out.success ? "KNAVERY.DefendRoll.Reaches" : "KNAVERY.DefendRoll.NotReaches", { total: roll.total, target: out.target }),
+      : F(out.success ? (roll.total > out.target ? "KNAVERY.DefendRoll.Beats" : "KNAVERY.DefendRoll.Meets")
+        : "KNAVERY.DefendRoll.Short", { total: roll.total, target: out.target }),
     crit,
     wear,
     breaks,
@@ -607,7 +621,7 @@ const defendWith = async (actor, picked, choice) => {
   await postRolls(actor, rolls, content, {
     defend: {
       attacker: picked.attacker, attackerUuid: picked.attackerUuid, attack: picked.attack, weaponUuid: weapon?.uuid ?? null,
-      mode: picked.mode, bonus: picked.bonus, beat: out.beat, target: out.target, total: roll.total, natural, success: out.success, crit, ideal,
+      mode: picked.mode, bonus: picked.bonus, beat: out.beat, target: out.target, edgeShift, total: roll.total, natural, success: out.success, crit, ideal,
       wear, breaks, maneuver: out.maneuver, damage: damage?.total ?? null, damageFormula: rollable ? base : null, damageMod,
       damageLabel, defenderUuid, requestId: choice.requestId ?? null,
     },

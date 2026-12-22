@@ -8646,8 +8646,9 @@ await withSettings(gm, async () => {
           return { chosen, card: m ? await K.sum(m.id) : null, after, last };
         }, [s.ids.knave, s.tok], { label: "the window on Alice's target" });
 
-        // W. The attacker's edges from the window, Knave 2e (±5): Attacker has Advantage takes 5 off the knave's roll, a
-        // natural 15 + 2 − 5 = 12, which does not beat 12; Attacker has Disadvantage adds 5, a natural 5 + 2 + 5 = 12.
+        // W. The attacker's edges from the window, Knave 2e (±5): the roll stays d20 + 2 and the target number moves
+        // (user, 2026-12-22). Attacker has Advantage raises it to 18: a natural 15 + 2 = 17 falls short, the attack
+        // hits. Attacker has Disadvantage lowers it to 8: a natural 5 + 2 = 7 falls short too.
         r.edges = await writeInPage(alice, async ([id, tok, spearId]) => {
           const K = globalThis.knDefend;
           const a = game.actors.get(id);
@@ -8704,7 +8705,7 @@ await withSettings(gm, async () => {
         [r.unrolledGm, r.unrolledBob] = await Promise.all([view(gm, r.unrolled?.id ?? ""), view(bob, r.unrolled?.id ?? "")]);
         r.pressAlice = await press(alice, r.unrolled?.id ?? "");
         r.pressGm = await press(gm, r.unrolled?.id ?? "");
-        // G. Knave 2e's disadvantage: −5.
+        // G. Knave 2e: the knave's disadvantage (the attacker's advantage) raises the target to 18; the roll stays clean.
         r.dis2e = await roll(spear({ edge: "disadvantage" }), [12]);
         // L. Knave 2e's natural 20 breaks the spear, the GM's press only; with the setting off, a plain natural 20.
         r.break = await roll(spear(), [20]);
@@ -8901,15 +8902,19 @@ await withSettings(gm, async () => {
             for (let ac = 9; ac <= 18; ac++) {
               for (let b = 0; b <= 10; b++) {
                 for (const m of [-5, 0, 5]) {
-                  for (let x = 1; x <= 20; x++) {
-                    // The attacker's d20 x is the defender's 21 - x; its modifier is the defender's turned round.
-                    const o = D.defendOutcome(21 - x + D.defendBonus(ac, quality) - m, { ac, attackerBonus: b, quality });
-                    const theirs = x + b + m;
-                    const hit = quality ? theirs > ac : theirs >= ac;
-                    out.n++;
-                    if (o.success === hit) out.success++;
-                    if (o.maneuver !== (!quality && theirs >= 21)) out.maneuver++;
-                    if (o.theirs !== theirs) out.theirs++;
+                  // The attacker's edge under ±5 moves the number, not the roll (user, 2026-12-22): its +5 or −5
+                  // rides in edgeShift, and the mirror, the maneuver included, must hold wherever the 5 sits.
+                  for (const e of [-5, 0, 5]) {
+                    for (let x = 1; x <= 20; x++) {
+                      // The attacker's d20 x is the defender's 21 - x; its modifier is the defender's turned round.
+                      const o = D.defendOutcome(21 - x + D.defendBonus(ac, quality) - m, { ac, attackerBonus: b, quality, edgeShift: e });
+                      const theirs = x + b + m + e;
+                      const hit = quality ? theirs > ac : theirs >= ac;
+                      out.n++;
+                      if (o.success === hit) out.success++;
+                      if (o.maneuver !== (!quality && theirs >= 21)) out.maneuver++;
+                      if (o.theirs !== theirs) out.theirs++;
+                    }
                   }
                 }
               }
@@ -9012,13 +9017,15 @@ await withSettings(gm, async () => {
       JSON.stringify({ none: r.startNone, bob: r.startBob, neutral: r.startNeutral }));
     ok(live && JSON.stringify(w.footer?.map((b) => b.action)) === JSON.stringify(["attackerAdvantage", "normal", "attackerDisadvantage"])
       && JSON.stringify(w.footer?.map((b) => b.text)) === JSON.stringify(["Attacker has Advantage", "Straight Roll", "Attacker has Disadvantage"])
-      && w.footer?.[0]?.tip === "The attacker has advantage: −5 to your roll" && w.footer?.[2]?.tip === "The attacker has disadvantage: +5 to your roll"
+      && w.footer?.[0]?.tip === "The attacker has advantage: the target number rises by 5" && w.footer?.[2]?.tip === "The attacker has disadvantage: the target number falls by 5"
       && w.hints === false,
-      "the window's buttons read Attacker has Advantage | Straight Roll | Attacker has Disadvantage, in that order, their tooltips saying what each does to the knave's roll (Knave 2e: −5, +5); the two old hints are gone",
+      "the window's buttons read Attacker has Advantage | Straight Roll | Attacker has Disadvantage, in that order, their tooltips saying the target number rises or falls by 5 (Knave 2e ±5), the roll untouched; the two old hints are gone",
       JSON.stringify({ footer: w.footer, hints: w.hints }));
-    ok(live && /- 5$/.test(r.edges?.adv?.formula ?? "") && r.edges.adv.flags?.total === 12 && r.edges.adv.flags.success === false && r.edges.adv.edge === "Attacker has advantage"
-      && /\+ 5$/.test(r.edges?.dis?.formula ?? "") && r.edges.dis.flags?.total === 12 && r.edges.dis.edge === "Attacker has disadvantage",
-      "from the window, Attacker has Advantage takes 5 off the knave's roll (15 + 2 − 5 = 12, the attack hits) and its card says Attacker has advantage; Attacker has Disadvantage adds 5 and says so",
+    ok(live && r.edges?.adv?.formula === "1d20 + 2" && r.edges.adv.flags?.total === 17 && r.edges.adv.flags.target === 18 && r.edges.adv.flags.success === false
+      && r.edges.adv.result === "The attack hits: 17 falls short of 18" && r.edges.adv.edge === "Attacker has advantage"
+      && r.edges?.dis?.formula === "1d20 + 2" && r.edges.dis.flags?.total === 7 && r.edges.dis.flags.target === 8 && r.edges.dis.flags.success === false
+      && r.edges.dis.edge === "Attacker has disadvantage",
+      "from the window, Attacker has Advantage leaves the roll 1d20 + 2 and raises the target to 18 (15 + 2 = 17 falls short, the attack hits), its card saying Attacker has advantage; Attacker has Disadvantage lowers it to 8 (5 + 2 = 7, it still hits) and says so",
       JSON.stringify(r.edges ?? null));
     const sp = row(w.start?.rows, "Probe Defend Spear");
     const sl = row(w.start?.rows, "Probe Defend Sling");
@@ -9033,10 +9040,10 @@ await withSettings(gm, async () => {
       && !!w.fallback?.value && w.fallback.value !== s.tok.bob && w.fallback.rows > 0,
       "unticking the box shows Bob's knave, whose list is its own (Improvised and Another attack, none of the goblin's); ticked again while it is chosen, the window moves to an attacker still listed, never a blank one",
       JSON.stringify({ bobShown: w.bobShown, bobRows: w.bobRows, fallback: w.fallback }));
-    ok(live && w.e1?.flags?.total === 13 && w.e1.flags.beat === 12 && w.e1.flags.target === 13 && w.e1.flags.success === true && w.e1.result === "The attack misses: 13 reaches 13"
+    ok(live && w.e1?.flags?.total === 13 && w.e1.flags.beat === 12 && w.e1.flags.target === 13 && w.e1.flags.success === true && w.e1.result === "The attack misses: 13 meets 13"
       && w.e1.title === "Defend: Probe Defend Goblin, Probe Defend Spear"
-      && r.e2hit?.flags?.total === 12 && r.e2hit.flags.success === false && r.e2hit.result === "The attack hits: 12 doesn't reach 13",
-      "Knave 2e, rolled from the window: a natural 11 + 2 = 13 reaches the target 13 and the card says the attack misses; from the API a natural 10 (12) does not, and it hits",
+      && r.e2hit?.flags?.total === 12 && r.e2hit.flags.success === false && r.e2hit.result === "The attack hits: 12 falls short of 13",
+      "Knave 2e, rolled from the window: a natural 11 + 2 = 13 meets the target 13 and the card says the attack misses; from the API a natural 10 (12) falls short, and it hits",
       JSON.stringify({ e1: w.e1, e2hit: r.e2hit }));
     ok(live && r.target?.chosen === s.tok.person && r.target.card?.flags?.success === true && JSON.stringify(r.target.after) === JSON.stringify([s.tok.person])
       && r.target.last === s.tok.person,
@@ -9073,9 +9080,9 @@ await withSettings(gm, async () => {
       "Knave 1e: d20 + 3, the armor bonus (AC 13 − 10): a natural 10 makes 13 and beats 12; a natural 9 does not", JSON.stringify({ f10: r.f10, f9: r.f9 }));
     ok(live && r.dis1e?.formula === "2d20kl + 3" && r.dis1e.flags?.natural === 1 && r.dis1e.flags.crit === true && r.dis1e.damage === "2d6"
       && r.adv1e?.formula === "2d20kh + 3" && r.adv1e.flags?.natural === 15
-      && /- 5$/.test(r.dis2e?.formula ?? "") && r.dis2e.edge === "Attacker has advantage" && r.dis2e.flags?.total === 9
+      && r.dis2e?.formula === "1d20 + 2" && r.dis2e.edge === "Attacker has advantage" && r.dis2e.flags?.total === 14 && r.dis2e.flags.target === 18 && r.dis2e.flags.success === false
       && r.adv1e.edge === "Attacker has disadvantage",
-      "edges: Knave 1e's disadvantage rolls 2d20kl + 3 and reads the kept die (15 and 1: a natural 1, a critical hit with 2d6), its advantage the higher (1 and 15: 15); Knave 2e's disadvantage takes 5 off; the cards name the attacker's edge, advantage for the knave's disadvantage",
+      "edges: Knave 1e's disadvantage rolls 2d20kl + 3 and reads the kept die (15 and 1: a natural 1, a critical hit with 2d6), its advantage the higher (1 and 15: 15); Knave 2e's edge moves the target instead (the knave's disadvantage: 1d20 + 2 against 18); the cards name the attacker's edge, advantage for the knave's disadvantage",
       JSON.stringify({ dis1e: r.dis1e, adv1e: r.adv1e, dis2e: r.dis2e }));
     ok(live && r.crit?.crit && r.crit.flags?.crit === true && r.crit.damage === "2d6" && r.crit.wearArmor === s.uuids.knave
       && r.critBare?.rollBtn && r.critPress?.formula === "2d6",
@@ -9095,8 +9102,8 @@ await withSettings(gm, async () => {
     ok(live && r.noRail?.dash === true && r.noRail.npc === true, "neither the GM's dashboard nor an NPC's sheet has Defend on its rail", JSON.stringify(r.noRail ?? null));
     ok(live && r.off?.returned === null && r.off.warned.includes("KNAVERY.Notify.DefendOff") && r.off.posted === 0 && r.off.window === false,
       "switched off, game.knavery.rollDefend warns that the Game Master has not switched defend rolls on, and posts nothing", JSON.stringify(r.off ?? null));
-    ok(live && r.pure?.n === 13200 && r.pure.success === 0 && r.pure.maneuver === 0 && r.pure.theirs === 0,
-      "the defend roll is the exact complement of the attacker's own in both editions: for every face, AC 9-18, bonus 0-10 and modifier −5/0/+5 it misses exactly when the attack would, and the free maneuver comes exactly when the attack would total 21",
+    ok(live && r.pure?.n === 39600 && r.pure.success === 0 && r.pure.maneuver === 0 && r.pure.theirs === 0,
+      "the defend roll is the exact complement of the attacker's own in both editions: for every face, AC 9-18, bonus 0-10, modifier −5/0/+5 and edge shift −5/0/+5 on the number it misses exactly when the attack would, and the free maneuver comes exactly when the attack would total 21",
       JSON.stringify(r.pure ?? null));
     ok(live && r.guide?.rolling && r.guide.combat && r.guide.rules,
       "the Guide has Defending on Rolling and Fighting (the attacker's edge buttons, no turning it round) and Defend rolls on Combat (GM) with Let the player defend, and the Rules page lists the switch", JSON.stringify(r.guide ?? null));
