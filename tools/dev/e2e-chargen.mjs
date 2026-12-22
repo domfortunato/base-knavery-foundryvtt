@@ -2999,8 +2999,9 @@ await withSettings(gm, async () => {
       "Rules has its seven section headings and Inventory its Hacks heading", JSON.stringify({ hacks: r.hacks.headings, inventory: r.inventory.headings }));
     ok(all.every((m) => m.knavery), "the Configure windows carry the knavery class, so the shared window rules apply", each("knavery"));
     // Hard-mode wounds and ranged ammo moved to Homebrew Rules (user, 2026-12-13): Rules as Written lost two rows.
-    ok(r.hacks.rows >= 18 && r.hacks.hintless >= 4 && r.inventory.rows === 4 && r.homebrew.rows === 5 && r.homebrew.headings.length === 2,
-      "Rules as Written lists every rule, some without a hint; Homebrew Rules its five under two headings; Inventory has four rows",
+    // Hit points: take 5 or roll joined them (user, 2026-12-22): six rows.
+    ok(r.hacks.rows >= 18 && r.hacks.hintless >= 4 && r.inventory.rows === 4 && r.homebrew.rows === 6 && r.homebrew.headings.length === 2,
+      "Rules as Written lists every rule, some without a hint; Homebrew Rules its six under two headings; Inventory has four rows",
       JSON.stringify({ hacks: r.hacks.rows, hintless: r.hacks.hintless, homebrew: r.homebrew.rows, homebrewHeadings: r.homebrew.headings, inventory: r.inventory.rows }));
     ok(r.printing.rows === 5 && r.general.rows === 6 && r.general.headings.length === 0,
       "Printing is its own window with its five rows; General has six (the thumb rail side joined it, 2026-12-13; lit lights shining on tokens, 2026-12-20) and no Printing heading (2026-11-15)", JSON.stringify({ printing: r.printing.rows, general: r.general.rows, headings: r.general.headings }));
@@ -10534,7 +10535,7 @@ await withSettings(gm, async () => {
         const rolling = pageText("Rolling and Fighting (players)");
         out.guide = {
           homebrew: /Hit points: take 5 or roll/.test(pageText("Rules: Knave, Knave 2e or a Mix (GM)")),
-          rulebook: /Two book pages to a sheet/.test(pageText("Your Rulebook and the Tables (GM)")),
+          rulebook: /Spreads PDF says so in a strip/.test(pageText("Your Rulebook and the Tables (GM)")),
           defending: /Roll with/.test(rolling) && /opposed check/.test(rolling),
         };
         return out;
