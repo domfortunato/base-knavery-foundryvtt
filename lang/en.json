@@ -816,7 +816,7 @@
       "OtherAttack": "Another attack",
       "OtherHint": "A bite, a gaze, anything not listed: type its damage below.",
       "ModeTip": "Choose how it attacks: melee adds its STR, ranged its WIS (DEX under the Homebrew rule).",
-      "RollWith": "Roll with",
+      "RollWith": "Defend with",
       "RollWithTip": "Armor defends against its attack. An ability makes it an opposed check — a grapple, a shove — its level standing for its bonus.",
       "RollArmor": "Armor",
       "YourRollAbility": "You roll d20 {bonus}, your {ability}.",

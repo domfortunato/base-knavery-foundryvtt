@@ -8692,6 +8692,10 @@ await withSettings(gm, async () => {
           change(select);
           const withSel = form.querySelector('select[name="rollWith"]');
           const out = { hasBox: !!withSel, armor: withSel?.value ?? null };
+          // Defend with (user, 2026-12-22): the label, each ability's own bonus, and the rule between Armor and them.
+          out.withLabel = form.querySelector(".kn-defend-with label")?.textContent.trim() ?? null;
+          out.strOption = withSel ? [...withSel.options].find((o) => o.value === "STR")?.textContent.trim() ?? null : null;
+          out.withRule = !!withSel?.querySelector("hr");
           if (withSel) { withSel.value = "STR"; change(withSel); }
           const beat = () => form.querySelector(".kn-defend-beat")?.textContent.trim() ?? "";
           const level = form.querySelector('input[name="abilityLevel"]');
@@ -9139,8 +9143,9 @@ await withSettings(gm, async () => {
     ok(live && r.abWindow?.hasBox && r.abWindow.armor === "armor" && r.abWindow.level === "2" && r.abWindow.levelShown
       && r.abWindow.attacksHidden && r.abWindow.damageHidden && r.abWindow.you.includes("Strength")
       && r.abWindow.beat === "Meet or beat 13 and the attack misses." && r.abWindow.beat4 === "Meet or beat 15 and the attack misses."
-      && r.abWindow.back.attacksHidden === false && r.abWindow.back.levelShown === false,
-      "the window's Roll with box: Armor by default; STR hides the attack and damage rows, shows Its level prefilled with the goblin's 2, the live line reads 11 + the level and follows an edit; back on Armor everything returns",
+      && r.abWindow.back.attacksHidden === false && r.abWindow.back.levelShown === false
+      && r.abWindow.withLabel === "Defend with" && r.abWindow.strOption === "Strength +0" && r.abWindow.withRule === true,
+      "the window's Defend with box (user, 2026-12-22): that label, Armor by default over a rule, each ability naming the knave's bonus; STR hides the attack and damage rows, shows Its level prefilled with the goblin's 2, the live line reads 11 + the level and follows an edit; back on Armor everything returns",
       JSON.stringify(r.abWindow ?? null));
     ok(live && r.f10?.flags?.total === 13 && r.f10.flags.success === true && r.f10.result === "The attack misses: 13 beats 12"
       && r.f9?.flags?.total === 12 && r.f9.flags.success === false && r.f9.result === "The attack hits: 12 doesn't beat 12",
@@ -10533,6 +10538,17 @@ await withSettings(gm, async () => {
           hint: dlg.querySelector(".kn-levelup .hint")?.textContent.trim() ?? "",
         } : null;
         await closeDialog(".kn-levelup");
+        // The light theme's input glow (core's --input-box-shadow) must not paint a square inside the round
+        // ability circles or the shield (user, 2026-12-22, Phoebe's screenshot).
+        await k5.sheet.render(true);
+        await until(() => k5.sheet.element?.querySelector(".knavery-ability-circle input"));
+        const circle = k5.sheet.element.querySelector(".knavery-ability-circle input");
+        const shieldIn = k5.sheet.element.querySelector(".knavery-shield input.ac-input");
+        out.naked = {
+          circle: circle ? getComputedStyle(circle).boxShadow : null,
+          shield: shieldIn ? getComputedStyle(shieldIn).boxShadow : null,
+        };
+        await k5.sheet.close();
         // Off: no radio.
         await game.settings.set(ns, "hp-take-5", false);
         CG.createCharacterInteractive();
@@ -10546,7 +10562,7 @@ await withSettings(gm, async () => {
         out.guide = {
           homebrew: /Hit points: take 5 or roll/.test(pageText("Rules: Knave, Knave 2e or a Mix (GM)")),
           rulebook: /Spreads PDF says so in a strip/.test(pageText("Your Rulebook and the Tables (GM)")),
-          defending: /Roll with/.test(rolling) && /opposed check/.test(rolling),
+          defending: /Defend with/.test(rolling) && /opposed check/.test(rolling),
         };
         return out;
       }, [SYS, TIME_SCALE], { label: "part 51's checks" });
@@ -10608,8 +10624,11 @@ await withSettings(gm, async () => {
     ok(!!x.hint && x.hint === x.hintWant && has(x.lvlWindow, { radio: true }) && x.lvlWindow.hint === x.windowHintWant,
       "the HP hint reads the Take-5 sentence, in the Level Up window too, whose radio is there", JSON.stringify({ hint: x.hint, window: x.lvlWindow ?? null, want: x.windowHintWant }));
     ok(has(x.guide, { homebrew: true, rulebook: true, defending: true }),
-      "the Guide: Homebrew Rules lists Hit points: take 5 or roll; the rulebook page says a Spreads PDF names its sheets; the players' Defending explains Roll with",
+      "the Guide: Homebrew Rules lists Hit points: take 5 or roll; the rulebook page says a Spreads PDF names its sheets; the players' Defending explains Defend with",
       JSON.stringify(x.guide ?? null));
+    ok(x.naked?.circle === "none" && x.naked?.shield === "none",
+      "the light theme's input glow paints no square inside the round ability circles or the shield (user, 2026-12-22)",
+      JSON.stringify(x.naked ?? null));
     ok(restored === true, "the settings, actors and chat cards the part made are put back or deleted", JSON.stringify({ restored }));
   });
 

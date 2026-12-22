@@ -4547,12 +4547,13 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
     border: 2px solid var(--kn-line); border-radius: 50%;
     display: flex; align-items: center; justify-content: center;
 }
+/* A naked input also clears box-shadow: core's light theme gives every input an inset glow
+   (foundry2.css --input-box-shadow), which painted a faint SQUARE inside the round circle. */
 .knavery .knavery-ability-circle input {
     width: 40px; height: 40px !important; padding: 0;
-    background: none !important; border: none !important;
+    background: none !important; border: none !important; box-shadow: none;
     text-align: center !important; font-size: 18px; font-weight: bold;
 }
-.knavery .knavery-ability-circle input:focus { box-shadow: none; }
 .knavery-ability-words { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; line-height: 1.15; }
 .knavery .knavery-ability-name {
     font-family: "Alegreya", Times, "Times New Roman", Georgia, serif;
@@ -4589,7 +4590,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 }
 .knavery .knavery-shield input.ac-input {
     width: 44px; height: 26px !important; padding: 0;
-    background: none !important; border: none !important;
+    background: none !important; border: none !important; box-shadow: none;
     text-align: center; font-size: 18px; font-weight: bold;
 }
 .knavery .knavery-shield .armor-reset { position: absolute; right: -18px; top: 4px; }
@@ -4610,10 +4611,9 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .wounds-bar .knavery-bar-fill { background: var(--kn-wound-fill); }
 .knavery .knavery-bar input.bar-value {
     position: absolute; inset: 0; width: 100%; height: 100% !important; padding: 0;
-    background: none !important; border: none !important;
+    background: none !important; border: none !important; box-shadow: none;
     text-align: center !important; font-size: 18px; font-weight: bold;
 }
-.knavery .knavery-bar input.bar-value:focus { box-shadow: none; }
 .knavery-bar-name { font-family: "Alegreya", Times, "Times New Roman", Georgia, serif; font-size: 13px; font-weight: bold; font-variant: small-caps; }
 .hp-bar.peril .knavery-bar, .wounds-bar.peril .knavery-bar { border-color: var(--kn-peril); }
 /* The wounds number keeps the ink over its red fill, and an NPC's HP number over the gold (2026-12-20: red on red and
@@ -4689,7 +4689,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 /* Half the column: the bar needn't span it (user, 2026-11-14). */
 .knavery-band .knavery-xp-bar { flex: 0 1 50%; max-width: 50%; margin: 0; }
 .knavery-band .coins-input { width: 110px; text-align: right; font-size: 16px; }
-.knavery .level-line input:disabled, .knavery-band input:disabled { background: none !important; border-color: transparent !important; opacity: 1; color: var(--kn-ink); }
+.knavery .level-line input:disabled, .knavery-band input:disabled { background: none !important; border-color: transparent !important; box-shadow: none; opacity: 1; color: var(--kn-ink); }
 /* The rail's Attack button: not a page, so set apart by a rule and the splat in the peril colour. */
 .knavery.knavery-railed > .window-content > nav.knavery-tab-rail .knavery-rail-divider { display: block; height: 1px; margin: 2px 4px; background: var(--kn-rule-strong); }
 .knavery.knavery-railed > .window-content > nav.knavery-tab-rail button.knavery-rail-attack i { color: var(--kn-peril); }
@@ -5059,7 +5059,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 }
 .knavery .knave-trait-line .trait-input {
     flex: 1 1 auto; min-width: 0; height: 24px; background: none; color: var(--kn-ink);
-    border: none; border-bottom: 1px solid var(--kn-rule); border-radius: 0;
+    border: none; border-bottom: 1px solid var(--kn-rule); border-radius: 0; box-shadow: none;
     font-size: 14px; padding: 0 2px;
 }
 .knavery .knave-trait-line a { flex: 0 0 auto; }
@@ -5439,7 +5439,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .kn-pile-img { flex: 0 0 56px; width: 56px; height: 56px; object-fit: contain; border: 2px solid var(--kn-line); border-radius: 4px; }
 .kn-pile-title { flex: 1 1 auto; min-width: 0; }
 .kn-pile-title input[name="name"] { width: 100%; font-size: 18px; font-weight: bold; color: var(--kn-ink); }
-.kn-pile-title input[name="name"]:disabled { border-color: transparent; background: none; opacity: 1; }
+.kn-pile-title input[name="name"]:disabled { border-color: transparent; background: none; box-shadow: none; opacity: 1; }
 .kn-pile-title .hint { margin: 2px 0 0; font-size: 12px; color: var(--kn-muted); }
 .kn-pile-groups { flex: 1 1 auto; min-height: 0; overflow: auto; }
 .kn-pile-empty { color: var(--kn-muted); font-style: italic; }

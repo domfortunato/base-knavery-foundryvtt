@@ -70,6 +70,8 @@
 - A book button in the left toolbar opens the rulebook: the GM's under the dashboard's; a player's appears while the book is shared.
 - A Spreads PDF says so in a strip above the reader, naming the book pages on the sheet shown, so nobody wonders where the missing pages went.
 - Hit points: take 5 or roll (Configure Homebrew Rules, off): each level — random creation and every level up — gives 5 max HP or the player's 1d6 roll, replacing the edition's hit point rules.
+- The Defend window's box reads "Defend with", each ability names your bonus, and a rule separates Armor from them.
+- The light theme's input glow no longer draws a faint square inside the ability circles, the shield, the HP and wounds bars or the trait lines.
 
 ## 1.0.0
 

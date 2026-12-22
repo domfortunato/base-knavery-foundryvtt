@@ -15,6 +15,7 @@
     <div class="form-fields">
       <select id="kn-defend-with-{{idp}}" name="rollWith">
         <option value="armor" selected>{{localize "KNAVERY.DefendRoll.RollArmor"}}</option>
+        <hr />
         {{#each abilities}}<option value="{{this.key}}">{{this.label}}</option>{{/each}}
       </select>
     </div>

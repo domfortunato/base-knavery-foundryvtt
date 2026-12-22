@@ -404,8 +404,9 @@ const promptDefend = async (actor, { list, chosen, quality, request = null }) =>
       ? F("KNAVERY.Roll.EdgeSetByGm", { edge: attackerEdgeLabel(request.edge) || L("KNAVERY.Roll.Straight") }) : "",
     lock,
     yourRoll: F(quality ? "KNAVERY.DefendRoll.YourRoll1e" : "KNAVERY.DefendRoll.YourRoll", { ac, bonus: signed(defendBonus(ac, quality)) }),
-    // Roll with: Armor, or an ability for a reversed opposed check (a grapple, a shove; user, 2026-12-22).
-    abilities: ABILITIES.map((k) => ({ key: k, label: L(`KNAVERY.Ability.${k}`) })),
+    // Defend with: Armor, or an ability for a reversed opposed check (a grapple, a shove; user, 2026-12-22),
+    // each option carrying the knave's own bonus ("Strength +2"; user, 2026-12-22).
+    abilities: ABILITIES.map((k) => ({ key: k, label: `${L(`KNAVERY.Ability.${k}`)} ${signed(actor.abilityBonus(k))}` })),
     attackers: list.map((e) => ({ ...e, selected: e.id === chosen })),
     manualId: MANUAL,
     manualSelected: chosen === MANUAL,

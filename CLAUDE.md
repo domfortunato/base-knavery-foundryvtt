@@ -876,7 +876,9 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     ability?"): the Defend window's `rollWith` select, Armor by default, or an ability for the opposed check both
     books reverse (2e p7, 1e p4's opposed saves); the target is 11 + the creature's level [the user's pick: always
     its level], typed in `abilityLevel` (prefilled from the attacker's token, editable), the attacker's edge moving
-    the number as a defend already does. The builder's details: in ability mode the defender rolls d20 +
+    the number as a defend already does. The box is labelled "Defend with" (`DefendRoll.RollWith`), each ability
+    option carries the knave's own bonus ("Strength +2"), and an `<hr>` separates Armor from the abilities
+    (user, 2026-12-22, same day). The builder's details: in ability mode the defender rolls d20 +
     `abilityBonus(key)` and `defendOutcome` takes `myBonus`/`check`; no attack, damage, way or ideal; no crit, wear,
     breakage, natural 20 or maneuver (a check is no attack, this system's reading, the Guide states it); the card's
     title is "Defend: {attacker}, {ability} check", its result CheckWins/CheckLoses with CheckTip/CheckTip1e; flags
@@ -904,6 +906,12 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
 
 
 ## Foundry v14 gotchas met so far
+- Core's LIGHT theme gives every input an inset glow (`--input-box-shadow: inset 0 0 6px …`,
+  foundry2.css), which paints a faint SQUARE at the input's border box: a "naked" input (background and
+  border stripped — the ability circles, the AC shield, the HP and wounds bars, the trait lines) must
+  clear `box-shadow` too, not only on `:focus` (user's screenshot, 2026-12-22; probe part 51 checks it).
+- An AppV2 Handlebars PART must render a single root element (`handlebars-application.mjs:172` throws):
+  the rulebook reader's spreads strip beside its iframe broke every render until one div wrapped both.
 - A user may be signed in in several tabs, and each tab is that user: `game.user.isActiveGM` holds in every tab of
   the active GM, a socket message for a user reaches all their tabs, and `userId === game.user.id` holds in each.
   A job meant to run once ran once a tab (a player's character made twice). Use `duty.js`.
