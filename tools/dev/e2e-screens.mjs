@@ -216,9 +216,9 @@ await withSettings(page, async () => {
 
   // Create dialog.
   page.evaluate(() => { game.knavery.createCharacterInteractive(); });
-  await page.waitForSelector(".knavery-create", { timeout: 10000 });
-  await shot(page, ".knavery-create", "create-character");
-  await page.locator('.knavery-create button[data-action="close"]').click().catch(() => {});
+  await page.waitForSelector(".knavery-builder .kn-builder-foot", { timeout: 15000 });
+  await shot(page, ".knavery-builder", "create-character");
+  await page.evaluate(() => [...foundry.applications.instances.values()].find((a) => a.constructor.name === "KnaveryCharacterBuilder")?.close());
 
   // A bestiary monster.
   const monsterId = await writeInPage(page, async () => {

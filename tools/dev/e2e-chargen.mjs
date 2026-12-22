@@ -62,7 +62,7 @@ const dropProbePack = async (id) => {
 };
 const closeDialogs = async () => {
   for (const page of [gm, alice, bob]) {
-    await page.evaluate(() => { for (const app of [...foundry.applications.instances.values()]) if (app instanceof foundry.applications.api.DialogV2) app.close(); }).catch(() => {});
+    await page.evaluate(() => { for (const app of [...foundry.applications.instances.values()]) if (app instanceof foundry.applications.api.DialogV2 || app.constructor.name === "KnaveryCharacterBuilder") app.close(); }).catch(() => {});
   }
 };
 /**
@@ -445,21 +445,25 @@ await withSettings(gm, async () => {
   /* ------------------------------------------------------------------ */
   await section("13. Create window, rolled names, coins, the portrait roll.", async () => {
     alice.evaluate(() => { game.knavery.createCharacterInteractive(); });
-    await alice.waitForSelector(".knavery-create .form-footer", { timeout: T(10000) });
+    await alice.waitForSelector(".knavery-builder .kn-builder-foot", { timeout: T(15000) });
     const win = await alice.evaluate(() => {
-      const el = document.querySelector(".knavery-create");
+      const el = document.querySelector(".knavery-builder");
       return {
-        subs: [...el.querySelectorAll(".form-footer .kn-create-sub")].map((s) => s.textContent.trim()),
-        list: !!el.querySelector(".knavery-create-branches, ul"),
-        titles: [...el.querySelectorAll(".form-footer button")].map((b) => b.textContent.trim()),
-        wide: (() => { const f = el.querySelector(".form-footer"); const b = f?.querySelector("button"); return !!b && b.getBoundingClientRect().width > 0.8 * f.getBoundingClientRect().width; })(),
+        sections: [...el.querySelectorAll(".kn-b-section")].map((s) => s.dataset.section),
+        blank: !!el.querySelector('button[data-action="blank"]'),
+        rollAll: !!el.querySelector('button[data-action="rollAll"]'),
+        create: !!el.querySelector('button[data-action="create"]'),
+        derived: el.querySelector(".kn-b-derived")?.textContent.trim() ?? "",
+        locks: el.querySelectorAll(".kn-b-lock").length,
+        named: (el.querySelector('input[name="name"]')?.value ?? "").length > 0,
       };
     });
-    await alice.locator('.knavery-create button[data-action="close"]').click().catch(() => {});
+    await alice.evaluate(() => [...foundry.applications.instances.values()].find((a) => a.constructor.name === "KnaveryCharacterBuilder")?.close());
     await closeDialogs();
-    // Alice is a player: Blank Sheet is the GM's (2026-11-14), so one big tile spanning the row.
-    ok(win.subs.length === 1 && win.subs[0].startsWith("Rolled stats") && !win.list && win.wide,
-      "Create Character for a player: one big Randomly Generated tile with its line, no list", JSON.stringify(win));
+    // The one-window builder (2026-12-22): every section with a lock, a rolled name, no Blank for a player.
+    ok(["name", "abilities", "hp", "kit", "portrait"].every((s) => win.sections.includes(s))
+      && !win.blank && win.rollAll && win.create && win.locks >= 5 && win.named && /HP \d+/.test(win.derived),
+      "Create Character for a player: the one-window builder, rolled and ready, no Blank Sheet", JSON.stringify(win));
 
     const names = await writeInPage(gm, async ([sys, x]) => {
       const made = [];
@@ -869,28 +873,38 @@ await withSettings(gm, async () => {
 
   /* ------------------------------------------------------------------ */
   await section("18. Random rolls by default; a blank sheet built by the rules; the Attack window's Target; the header.", async () => {
-    // Random creation, as the GM: the dice decide unless "Place the 3 ability points myself" is ticked.
+    // Random creation, as the GM: the builder opens rolled; the dice decide unless "Place the 3 ability points
+    // myself" is ticked, and Create writes exactly what the window shows (2026-12-22).
     gm.evaluate(() => { game.knavery.createCharacterInteractive(); });
-    await gm.waitForSelector(".knavery-create .form-footer", { timeout: T(10000) });
-    const placeBox = await gm.locator('.knavery-create input[name="place"]').isChecked().catch(() => null);
-    await gm.locator('.knavery-create input[name="name"]').fill("Probe Rolled");
-    await gm.locator('.knavery-create button[data-action="random"]').click();
-    await gm.waitForFunction(() => game.actors.getName("Probe Rolled")?.items.size > 0, null, { timeout: T(30000) }).catch(() => {});
-    const rolled = await gm.evaluate(() => {
-      const a = game.actors.getName("Probe Rolled");
+    await gm.waitForSelector(".knavery-builder .kn-builder-foot", { timeout: T(15000) });
+    const placeBox = await gm.locator('.knavery-builder input[name="place"]').isChecked().catch(() => null);
+    const shown = await gm.evaluate(() => {
+      const el = document.querySelector(".knavery-builder");
       return {
-        made: !!a, pointsWindow: !!document.querySelector(".knavery-points"),
-        total: a ? Object.values(a._source.system.abilities).reduce((n, x) => n + x.value, 0) : null, level: a?.system.level,
+        blank: !!el.querySelector('button[data-action="blank"]'),
+        values: [...el.querySelectorAll(".kn-b-ab-val")].map((x) => Number(x.textContent)),
       };
     });
+    await gm.locator('.knavery-builder input[name="name"]').fill("Probe Rolled");
+    await gm.locator('.knavery-builder button[data-action="create"]').click();
+    await gm.waitForFunction(() => game.actors.getName("Probe Rolled")?.items.size > 0, null, { timeout: T(30000) }).catch(() => {});
+    const rolled = await gm.evaluate((values) => {
+      const a = game.actors.getName("Probe Rolled");
+      return {
+        made: !!a, builderGone: !document.querySelector(".knavery-builder"),
+        matches: a ? Object.values(a._source.system.abilities).every((x, i) => x.value === values[i]) : null,
+        total: a ? Object.values(a._source.system.abilities).reduce((n, x) => n + x.value, 0) : null, level: a?.system.level,
+      };
+    }, shown.values);
     await closeDialogs();
     // Creation ends by leaving Char Gen Mode and opening the sheet: wait for both, then close it, so it does not
     // open later on top of the next sheet this section measures.
     await gm.waitForFunction(() => { const a = game.actors.getName("Probe Rolled"); return a?.system.generationEnabled === false && a.sheet.rendered; },
       null, { timeout: T(15000) }).catch(() => {});
     await writeInPage(gm, () => game.actors.getName("Probe Rolled")?.sheet.close(), null, { label: "the rolled character's sheet closed" });
-    ok(placeBox === false && rolled.made && !rolled.pointsWindow && (rolled.level > 1 || rolled.total === 3),
-      "Random creation rolls the abilities (3d6) without the points window; placing them is a box to tick", JSON.stringify({ placeBox, ...rolled }));
+    ok(placeBox === false && shown.blank && rolled.made && rolled.builderGone && rolled.matches && (rolled.level > 1 || rolled.total === 3),
+      "the builder rolls the abilities (3d6), Create writes what it showed, and Blank Sheet is the GM's footer button",
+      JSON.stringify({ placeBox, blank: shown.blank, values: shown.values, ...rolled }));
 
     const r = await writeInPage(gm, async (sys) => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
@@ -1112,27 +1126,32 @@ await withSettings(gm, async () => {
 
   /* ------------------------------------------------------------------ */
   await section("20. Labels that fit; Blank Sheet for the GM; Create NPC; spell items; item order; rations per slot.", async () => {
-    // The Create Character window, as the GM: the label no longer gapes; the placeholder; Blank Sheet.
+    // The builder, as the GM: the placeholder, Blank Sheet in the footer, and a Blank that still works.
     gm.evaluate(() => { game.knavery.createCharacterInteractive(); });
-    await gm.waitForSelector(".knavery-create .form-footer", { timeout: T(10000) });
+    await gm.waitForSelector(".knavery-builder .kn-builder-foot", { timeout: T(15000) });
     const win = await gm.evaluate(() => {
-      const el = document.querySelector(".knavery-create");
-      const label = el.querySelector('label[for^="kn-create-place-"]');
-      const cs = getComputedStyle(label);
-      const fs = parseFloat(cs.fontSize);
+      const el = document.querySelector(".knavery-builder");
       return {
-        lineRatio: parseFloat(cs.lineHeight) / fs, lines: label.getBoundingClientRect().height / parseFloat(cs.lineHeight),
         placeholder: el.querySelector('input[name="name"]').placeholder,
-        blank: !!el.querySelector('.form-footer button[data-action="blank"]'),
+        blank: !!el.querySelector('button[data-action="blank"]'),
       };
     });
     await gm.screenshot({ path: `${SHOTS}/chargen-create-window.png` });
+    await gm.locator('.knavery-builder input[name="name"]').fill("Probe Blank Tile");
+    await gm.locator('.knavery-builder button[data-action="blank"]').click();
+    await gm.waitForFunction(() => game.actors.getName("Probe Blank Tile") && !document.querySelector(".knavery-builder"), null, { timeout: T(20000) });
+    const blankMade = await gm.evaluate(() => {
+      const a = game.actors.getName("Probe Blank Tile");
+      return { items: a.items.size, gen: a.system.generationEnabled, traits: Object.values(a._source.system.traits ?? {}).filter(Boolean).length };
+    });
+    await writeInPage(gm, () => game.actors.getName("Probe Blank Tile")?.sheet.close(), null, { label: "the blank sheet closed" });
     await closeDialogs();
-    ok(win.lineRatio <= 1.5 && win.lines < 2.2, "the Create Character labels wrap without gaps", JSON.stringify(win));
     ok(win.placeholder === "Random if left blank" && win.blank, "the name says \"Random if left blank\"; the GM sees Blank Sheet", JSON.stringify(win));
+    ok(blankMade.items === 0 && blankMade.gen === false && blankMade.traits > 0,
+      "Blank Sheet from the builder's footer: an empty sheet, traits rolled, Char Gen Mode off", JSON.stringify(blankMade));
     alice.evaluate(() => { game.knavery.createCharacterInteractive(); });
-    await alice.waitForSelector(".knavery-create .form-footer", { timeout: T(10000) });
-    const aliceBlank = await alice.evaluate(() => !!document.querySelector('.knavery-create .form-footer button[data-action="blank"]'));
+    await alice.waitForSelector(".knavery-builder .kn-builder-foot", { timeout: T(15000) });
+    const aliceBlank = await alice.evaluate(() => !!document.querySelector('.knavery-builder button[data-action="blank"]'));
     await closeDialogs();
     ok(!aliceBlank, "a player does not see Blank Sheet", String(aliceBlank));
 
@@ -2124,18 +2143,36 @@ await withSettings(gm, async () => {
       const chosen = await G.buildCharacter({ level: 1, weapon: choices[0]?.name });
       out.chosenNote = chosen.notes.find((n) => n.startsWith("Weapon:")) ?? "";
       out.firstWeapon = choices[0]?.name;
-      // The swap window: pick STR and CHA, then Done.
-      const p = G.promptSwap(r);
-      await wait(700);
-      const dlg = [...foundry.applications.instances.values()].find((x) => x.element?.classList.contains("knavery-lowest"));
-      out.rows = dlg?.element.querySelectorAll(".kn-lowest-row").length;
-      dlg.element.querySelector('select[name="a"]').value = "STR";
-      dlg.element.querySelector('select[name="b"]').value = "CHA";
-      dlg.element.querySelector('button[data-action="ok"]').click();
-      const res = await p;
-      out.swapped = res?.swap?.join() === "STR,CHA" && res.values.STR === r.values.CHA && res.values.CHA === r.values.STR;
+      out.prevLevel = game.settings.get("base-knavery", "min-creation-level");
+      await game.settings.set("base-knavery", "min-creation-level", 1);
       return out;
     }, SYS, { label: "a Knave 1e character built" });
+
+    // The builder under 1e: six dice rows, a weapon select, and the swap selects swap two scores (2026-12-22).
+    gm.evaluate(() => { game.knavery.createCharacterInteractive(); });
+    await gm.waitForSelector(".knavery-builder .kn-b-swap", { timeout: T(15000) });
+    const swapWin = await gm.evaluate(() => {
+      const el = document.querySelector(".knavery-builder");
+      return {
+        rows: el.querySelectorAll(".kn-b-ab-dice").length,
+        lowest: [...el.querySelectorAll(".kn-b-ab")].every((ab) => Number(ab.querySelector(".kn-b-ab-val").textContent)
+          === Math.min(...ab.querySelector(".kn-b-ab-dice").textContent.replace(/[()]/g, "").split("·").map(Number))),
+        before: [...el.querySelectorAll(".kn-b-ab-val")].map((x) => Number(x.textContent)),
+        weaponSelect: el.querySelectorAll('select[name="weapon"] option').length,
+        noCareers: !el.querySelector('[data-section="careers"]'),
+        noPlace: !el.querySelector('input[name="place"]'),
+      };
+    });
+    await gm.locator('.knavery-builder select[name="swap-a"]').selectOption("STR");
+    await gm.locator('.knavery-builder select[name="swap-b"]').selectOption("CHA");
+    await gm.waitForFunction((before) => {
+      const v = [...document.querySelectorAll(".knavery-builder .kn-b-ab-val")].map((x) => Number(x.textContent));
+      return v.length === 6 && v[0] === before[5] && v[5] === before[0] && v.slice(1, 5).join() === before.slice(1, 5).join();
+    }, swapWin.before, { timeout: T(10000) }).then(() => { swapWin.swapped = true; }).catch(() => { swapWin.swapped = false; });
+    await closeDialogs();
+    await writeInPage(gm, (v) => game.settings.set("base-knavery", "min-creation-level", v), c.prevLevel, { label: "the start level put back" });
+    c.rows = swapWin.rows;
+    c.swapped = swapWin.swapped && swapWin.lowest && swapWin.weaponSelect > 0 && swapWin.noCareers && swapWin.noPlace;
     ok(c.scores.every((s) => s >= 1 && s <= 6) && /lowest of 3d6/.test(c.lowestNote) && c.budget.total === null && c.budget.cap === 6,
       "a 1e character's abilities are each the lowest of 3d6 (1 to 6), and Char Gen Mode caps them at 6 with no points total", JSON.stringify(c));
     ok(c.careers === 0 && c.coins === 0 && c.books === 0 && c.rations === 2 && c.weapons === 1 && c.hp >= 1 && c.hp <= 8,
@@ -10501,13 +10538,13 @@ await withSettings(gm, async () => {
           await until(() => !document.querySelector(mark), 4000);
         };
         CG.createCharacterInteractive();
-        let dlg = await until(() => document.querySelector(".knavery-create"));
+        let dlg = await until(() => document.querySelector(".knavery-builder .kn-builder-foot") && document.querySelector(".knavery-builder"), 20000);
         out.createOn = dlg ? {
-          take5: !!dlg.querySelector('input[name="hp"][value="take5"]'),
-          ticked: dlg.querySelector('input[name="hp"][value="take5"]')?.checked === true,
-          roll: !!dlg.querySelector('input[name="hp"][value="roll"]'),
+          take5: !!dlg.querySelector('input[name="hp-choice"][value="take5"]'),
+          ticked: dlg.querySelector('input[name="hp-choice"][value="take5"]')?.checked === true,
+          roll: !!dlg.querySelector('input[name="hp-choice"][value="roll"]'),
         } : null;
-        await closeDialog(".knavery-create .kn-create-hp");
+        await closeDialog(".knavery-builder");
         // The API: Take 5 gives a 5 HP knave; the roll, with every die at its top face, a 6.
         const k5 = await CG.createCharacter({ mode: "random", level: 1, name: "Probe Take5 Knave", hp: "take5" });
         if (k5) keep.actors.push(k5.id);
@@ -10554,9 +10591,9 @@ await withSettings(gm, async () => {
         // Off: no radio.
         await game.settings.set(ns, "hp-take-5", false);
         CG.createCharacterInteractive();
-        dlg = await until(() => document.querySelector(".knavery-create"));
-        out.createOff = dlg ? { radio: !!dlg.querySelector('input[name="hp"]') } : null;
-        await closeDialog(".knavery-create");
+        dlg = await until(() => document.querySelector(".knavery-builder .kn-builder-foot") && document.querySelector(".knavery-builder"), 20000);
+        out.createOff = dlg ? { radio: !!dlg.querySelector('input[name="hp-choice"]') } : null;
+        await closeDialog(".knavery-builder");
         // 5. The Guide.
         const guide = await game.packs.get(`${ns}.guide`).getDocuments();
         const pageText = (name) => guide[0]?.pages.find((p) => p.name === name)?.text.content ?? "";
@@ -10632,6 +10669,127 @@ await withSettings(gm, async () => {
       "the light theme's input glow paints no square inside the round ability circles or the shield (user, 2026-12-22)",
       JSON.stringify(x.naked ?? null));
     ok(restored === true, "the settings, actors and chat cards the part made are put back or deleted", JSON.stringify({ restored }));
+  });
+
+  /* ------------------------------------------------------------------ */
+  await section("52. The one-window builder: locks, picks, spells follow INT, Create writes the build, Roll Character applies.", async () => {
+    const r = await writeInPage(gm, async ([sys, scale]) => {
+      const until = async (fn, ms = 10000) => {
+        const end = Date.now() + ms * scale;
+        for (;;) { const v = fn(); if (v) return v; if (Date.now() > end) return null; await new Promise((res) => setTimeout(res, 150)); }
+      };
+      const ns = "base-knavery";
+      const CB = await import(`${sys}/character-builder.js`);
+      const G = await import(`${sys}/character-generator.js`);
+      const LU = await import(`${sys}/level-up.js`);
+      const R = await import(`${sys}/rules.js`);
+      const keep = {
+        level: game.settings.get(ns, "min-creation-level"),
+        rules: Object.keys((await import(`${sys}/config.js`)).RULES_PRESETS["2e"]).map((k) => [k, game.settings.get(ns, k)]),
+        actors: [], tables: [],
+      };
+      const out = {};
+      try {
+        // A 2e world at level 1, with a Careers table of this part's own: deterministic careers and spellbooks.
+        await R.applyRules("2e");
+        await game.settings.set(ns, "min-creation-level", 1);
+        const rows = ["Tinker: hammer, twine", "Falconer: falcon, glove", "Gravedigger: shovel, lantern"];
+        const existing = game.tables.getName("Careers");
+        const table = existing ?? await RollTable.create({
+          name: "Careers", formula: "1d3",
+          results: rows.map((t, i) => ({ type: "text", name: t, range: [i + 1, i + 1], weight: 1 })),
+        });
+        if (!existing) keep.tables.push(table.id);
+
+        await CB.KnaveryCharacterBuilder.open();
+        const app = await until(() => [...foundry.applications.instances.values()].find((x) => x.constructor.name === "KnaveryCharacterBuilder" && x.rendered));
+        out.sections = [...app.element.querySelectorAll(".kn-b-section")].map((x) => x.dataset.section);
+
+        // A locked section holds through Roll everything.
+        app.state.locks.abilities = true;
+        const held = JSON.stringify(app.state.abilities.base);
+        await app.rollAll();
+        out.lockHeld = JSON.stringify(app.state.abilities.base) === held;
+        app.state.locks.abilities = false;
+
+        // Spells follow INT: 3 points placed in INT make three spellbooks in the kit.
+        app.state.abilities = { mode: "points", base: { STR: 0, DEX: 0, CON: 0, INT: 3, WIS: 0, CHA: 0 }, rolls: null, swap: null, faces: null, raises: [] };
+        await app.rollAbilities();
+        out.spells3 = app.state.spells.rows.length === 3;
+        app.render();
+        await until(() => app.element.querySelectorAll(".kn-b-items li").length > 0);
+        out.kitRows = app.element.querySelectorAll(".kn-b-items li").length;
+        out.careerNames = app.state.careers.filter(Boolean).map((c) => c.career.name);
+        out.careerItems = app.state.careers.filter(Boolean).every((c) => c.items.length > 0);
+        out.derived = app.element.querySelector(".kn-b-derived")?.textContent ?? "";
+        out.hpShown = app.state.hp.max;
+
+        // Create writes exactly the build: abilities, HP, coins, careers, traits, the portrait.
+        app.state.name = "Probe Builder Knave";
+        const expect = {
+          hp: app.state.hp.max, coins: app.state.coins, traits: { ...app.state.traits },
+          img: app.state.portrait?.img ?? null, careers: [...out.careerNames].sort(),
+        };
+        app.element.querySelector('button[data-action="create"]').click();
+        const pc = await until(() => { const a = game.actors.getName("Probe Builder Knave"); return a?.items.size > 0 && a.system.generationEnabled === false ? a : null; }, 30000);
+        if (pc) keep.actors.push(pc.id);
+        const src = pc?._source.system;
+        out.made = !!pc && !document.querySelector(".knavery-builder");
+        out.wrote = !!pc && src.abilities.INT.value === 3 && src.abilities.STR.value === 0
+          && src.hp.max === expect.hp && src.coins === expect.coins
+          && (!expect.img || pc.img === expect.img)
+          && Object.entries(expect.traits).every(([k, v]) => src.traits[k] === v)
+          && pc.items.filter((i) => i.type === "career").map((i) => i.name).sort().join() === expect.careers.join()
+          && pc.items.filter((i) => i.type === "spellbook").length === 3;
+        out.summaryCard = game.messages.contents.slice(-6).some((m) => m.getFlag(ns, "generation") && /Probe Builder Knave/.test(m.content));
+        pc?.sheet.close();
+
+        // Roll Character opens the same window and lands the build on the knave, after a confirmation.
+        await CB.regenerateCharacter(pc);
+        const app2 = await until(() => [...foundry.applications.instances.values()].find((x) => x.constructor.name === "KnaveryCharacterBuilder" && x.rendered && x.applyTo === pc));
+        out.applyLabel = app2?.element.querySelector(".kn-b-create-label")?.textContent.trim() ?? "";
+        app2.state.name = "Probe Builder Reborn";
+        app2.element.querySelector('button[data-action="create"]').click();
+        const confirm = await until(() => [...foundry.applications.instances.values()].find((x) => x instanceof foundry.applications.api.DialogV2 && x.rendered));
+        confirm?.element.querySelector('button[data-action="yes"]')?.click();
+        out.applied = !!await until(() => game.actors.get(pc.id)?.name === "Probe Builder Reborn"
+          && game.actors.get(pc.id).items.size > 0 && !document.querySelector(".knavery-builder"), 30000);
+
+        // The request validators: raises, HP steps and gear rows are held to the dice and the tables.
+        out.raisesOk = !!G.validRaises([["STR", "DEX", "CON"]], 2);
+        out.raisesBad = G.validRaises([["STR", "STR", "CON"]], 2) === null && G.validRaises([["STR", "DEX", "CON"]], 3) === null;
+        const b1 = LU.hpStepBounds(1, {});
+        out.hpStepsOk = !!G.validHpSteps([b1.max], 1, null);
+        out.hpStepsBad = G.validHpSteps([b1.max + 1], 1, null) === null && G.validHpSteps([b1.max], 2, null) === null;
+        const choice = await G.careerChoiceList();
+        out.careerResolve = (await G.resolveCareerChoice(choice[0]?.value))?.name === choice[0]?.label;
+        out.careerForged = (await G.resolveCareerChoice("row:no-such-row")) === null && (await G.resolveCareerChoice(12)) === null;
+        return out;
+      } finally {
+        for (const id of keep.actors) await game.actors.get(id)?.delete();
+        for (const id of keep.tables) await game.tables.get(id)?.delete();
+        for (const [k, v] of keep.rules) await game.settings.set(ns, k, v);
+        await game.settings.set(ns, "min-creation-level", keep.level);
+        for (const m of game.messages.contents.slice(-8).filter((m) => /Probe Builder/.test(m.content))) await m.delete();
+        [...foundry.applications.instances.values()].find((x) => x.constructor.name === "KnaveryCharacterBuilder")?.close();
+      }
+    }, [SYS, TIME_SCALE], { label: "part 52's checks" });
+    ok(["name", "abilities", "careers", "hp", "kit", "traits", "portrait"].every((x) => r.sections.includes(x)),
+      "the builder stacks every section: name, abilities, careers, hit points, kit, traits, portrait", JSON.stringify(r.sections));
+    ok(r.lockHeld === true, "a locked section holds through Roll everything unlocked", JSON.stringify({ lockHeld: r.lockHeld }));
+    ok(r.spells3 === true && r.kitRows >= 5 && r.careerNames.length === 2 && r.careerItems,
+      "three points in INT make three spellbooks, and both careers bring their items into the kit list",
+      JSON.stringify({ spells3: r.spells3, kitRows: r.kitRows, careers: r.careerNames, items: r.careerItems }));
+    ok(new RegExp(`HP ${r.hpShown} `).test(r.derived), "the footer's live line carries the rolled HP", JSON.stringify({ derived: r.derived, hp: r.hpShown }));
+    ok(r.made && r.wrote && r.summaryCard,
+      "Create writes exactly what the window showed — abilities, HP, coins, careers, traits, portrait — and whispers the summary card",
+      JSON.stringify({ made: r.made, wrote: r.wrote, card: r.summaryCard }));
+    ok(r.applyLabel.startsWith("Apply to") && r.applied === true,
+      "Roll Character opens the builder as Apply to the knave, confirms, and lands the new build on it",
+      JSON.stringify({ label: r.applyLabel, applied: r.applied }));
+    ok(r.raisesOk && r.raisesBad && r.hpStepsOk && r.hpStepsBad && r.careerResolve && r.careerForged,
+      "a player's request is held to the rules: raises are three different abilities a level, HP steps stay inside their dice, careers resolve only to real rows or career items",
+      JSON.stringify({ raises: [r.raisesOk, r.raisesBad], hp: [r.hpStepsOk, r.hpStepsBad], careers: [r.careerResolve, r.careerForged] }));
   });
 
   // Cleanup.

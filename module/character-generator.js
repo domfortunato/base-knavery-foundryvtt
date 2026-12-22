@@ -1,7 +1,7 @@
 /**
- * Character creation: one dialog that branches between a RANDOM character
- * (rolled the Knave way, at a level the player chooses within the GM's range)
- * and a BLANK sheet the player builds by hand with Char Gen Mode on.
+ * Character creation: the data side. The one-window builder (character-builder.js)
+ * rolls and picks through the helpers here, and its Create hands the whole build to
+ * buildCharacter; the Game Master's Blank Sheet keeps an empty sheet with Char Gen Mode.
  *
  * Generation, level by level:
  *   1. The player places 3 points in the abilities (more than one in a score
@@ -20,21 +20,21 @@
  */
 import { builtInName } from "./names.js";
 import {
-  ABILITIES, ABILITY_MAX, CREATION_POINTS, FLAG_SCOPE, GEAR_1E_PACK, LEVELS, LOWEST_DIE_MAX, SETTINGS_NS, STARTING_COINS, SYS_PATH,
-  SYSTEM_ID, TABLES,
+  ABILITIES, ABILITY_MAX, CREATION_POINTS, FLAG_SCOPE, GEAR_1E_PACK, LEVEL_UP_ABILITIES, LEVELS, LOWEST_DIE_MAX, SETTINGS_NS,
+  STARTING_COINS, SYS_PATH, SYSTEM_ID, TABLES,
 } from "./config.js";
-import { drawFrom, englishRowText, pickFromList, plainText, realResults, findTable, resultText, spellTableName } from "./compendium.js";
+import { drawFrom, englishRowText, isPlaceholder, pickFromList, plainText, realResults, findTable, resultText, spellTableName } from "./compendium.js";
 import { docKey, keyOf, kindOfWords } from "./keys.js";
 import { hackBundle } from "./documents/actor.js";
 import { esc, F, L, listOf } from "./i18n.js";
-import { firstLevelHpFormula, randomAbilityPicks, rollLevelHp } from "./level-up.js";
+import { applyHpStep, firstLevelHpFormula, hpStepBounds, randomAbilityPicks, rollLevelHp } from "./level-up.js";
 import { levelLadder } from "./data-models.js";
 import { randomPortraitPair } from "./art.js";
 import { emit, onSocket } from "./socket.js";
 import { isDutyGM, whenDutyGM } from "./duty.js";
 import { mayEditCareers } from "./edit-gates.js";
 import { traitShown } from "./settings.js";
-import { abilityHint, creationAbilities, currentRules, startingKit, takeFiveHp, usesCareers, usesPrices1e } from "./rules.js";
+import { creationAbilities, currentRules, startingKit, takeFiveHp, usesCareers, usesPrices1e } from "./rules.js";
 import { ammoOf, isAmmoFor, kindOf as ammoKind } from "./ammo.js";
 
 /** A career's art: a tied scroll (user, 2026-11-14). Careers made earlier carry the shattered heart. */
@@ -65,14 +65,14 @@ export const postGenerationCard = (actor, title, notes, rolls = []) => ChatMessa
 });
 
 /** Standard kit every PC may take: looked up by name in the gear packs. */
-const STANDARD_KIT = [
+export const STANDARD_KIT = [
   { name: "Rations", quantity: 2 },
   { name: "Rope (50')", quantity: 1 },
   { name: "Torch", quantity: 2 },
 ];
 
 /** Knave 1e's kit (p1): the weapon is the player's choice, the rest is rolled. */
-const KNAVE_1E_KIT = [{ name: "Rations", quantity: 2 }];
+export const KNAVE_1E_KIT = [{ name: "Rations", quantity: 2 }];
 
 /**
  * The shipped item each item kind (keys.js) stands for, looked up by name: a career's "10 candles" reaches the
@@ -273,7 +273,7 @@ const shopItemFor = async (text) => {
  * A starting-item entry (a UUID or a name) to item data; unknown names become plain items.
  * The whole text first (a UUID, then an item by name or key), then a count or a length naming the shop's item.
  */
-const resolveStartingItem = async (entry) => {
+export const resolveStartingItem = async (entry) => {
   const s = String(entry ?? "").trim();
   if (!s) return null;
   if (/^(Compendium|Item)\./.test(s)) {
@@ -384,8 +384,12 @@ export const pickCareerItem = async (actor) => {
   if (career) return addCareer(actor, career);
 };
 
-/** The career pick-list, returning the chosen career (an Item, or career data from a table row) without adding it. */
-export const chooseCareer = async () => {
+/**
+ * Every career a knave may take: career Items everywhere, plus Careers table rows.
+ * Each option's value resolves anywhere through resolveCareerChoice (a row id or a uuid),
+ * so the builder's selects and a player's request speak the same language.
+ */
+export const careerChoiceList = async () => {
   const options = [];
   for (const i of game.items.filter((it) => it.type === "career")) {
     options.push({ value: i.uuid, label: i.name, img: i.img });
@@ -400,15 +404,27 @@ export const chooseCareer = async () => {
   for (const r of realResults(table)) {
     options.push({ value: `row:${r.id}`, label: plainText(resultText(r)), prefix: `${r.range[0]}` });
   }
+  return options;
+};
+
+/** A career option's value back to a career: a Careers-table row id, or a career Item's uuid. Null when it is neither. */
+export const resolveCareerChoice = async (value) => {
+  if (typeof value !== "string" || value.length > 200) return null;
+  if (value.startsWith("row:")) {
+    const table = await findTable(TABLES.careers);
+    const r = table?.results.get(value.slice(4));
+    return r && !isPlaceholder(r) ? careerFromResult(r, plainText(resultText(r))) : null;
+  }
+  const doc = await fromUuid(value).catch(() => null);
+  return doc?.type === "career" ? doc : null;
+};
+
+/** The career pick-list, returning the chosen career (an Item, or career data from a table row) without adding it. */
+export const chooseCareer = async () => {
+  const options = await careerChoiceList();
   if (!options.length) return ui.notifications.warn("KNAVERY.Notify.NoCareers", { localize: true });
   const chosen = await pickFromList(options, { title: L("KNAVERY.PickCareer") });
-  if (!chosen) return null;
-  if (chosen.startsWith("row:")) {
-    const r = table.results.get(chosen.slice(4));
-    return careerFromResult(r, plainText(resultText(r)));
-  }
-  const doc = await fromUuid(chosen);
-  return doc?.type === "career" ? doc : null;
+  return chosen ? resolveCareerChoice(chosen) : null;
 };
 
 /* -------------------------------------------- */
@@ -468,15 +484,49 @@ const KNAVE_1E_ARMOR = { Gambeson: 1, Brigandine: 2, Chain: 3 };
  * 5" is Candles ×5, "Chalk, 10" Chalk ×10, "Rope, 50ft" the Rope (50'); "Torches, 5" a Torch ×5 only while the GM's
  * Torches per slot holds more than one.
  */
-export const rollKnave1eGear = async () => {
+/** The six draws of the Knave 1e starting gear, in order: armor, helmets, dungeoneering twice, each General Gear. */
+export const gear1eSlotTables = () => {
   const T = TABLES.gear1e;
-  const picks = []; // { name: the English row text, label: as the table reads }
-  for (const t of [T.armor, T.helmets, T.dungeon, T.dungeon, T.general1, T.general2]) {
-    const r = await drawFrom(t, { warn: false });
+  return [T.armor, T.helmets, T.dungeon, T.dungeon, T.general1, T.general2];
+};
+
+/** Draw the six gear rows: [{t, id, en, label}], t the slot in gear1eSlotTables. A missing table draws nothing. */
+export const drawKnave1eGearRows = async () => {
+  const rows = [];
+  for (const [t, name] of gear1eSlotTables().entries()) {
+    const r = await drawFrom(name, { warn: false });
     if (!r) continue;
-    const en = await englishRowText(r, t);
+    rows.push({ t, id: r.result.id, en: await englishRowText(r, name), label: r.text });
+  }
+  return rows;
+};
+
+/** The rows a player's builder sent, each checked against its own table; an unknown row is drawn afresh. */
+export const validGearRows = async (rows) => {
+  if (!Array.isArray(rows)) return null;
+  const tables = gear1eSlotTables();
+  const out = [];
+  for (const [t, name] of tables.entries()) {
+    const sent = rows.find((x) => x?.t === t && typeof x.id === "string");
+    const table = await findTable(name);
+    const result = sent && table ? table.results.get(sent.id) : null;
+    if (result && !isPlaceholder(result)) {
+      const text = plainText(resultText(result));
+      out.push({ t, id: result.id, en: await englishRowText({ result, text, table }, name), label: text });
+    } else if (table && realResults(table).length) {
+      const r = await drawFrom(name, { warn: false });
+      if (r) out.push({ t, id: r.result.id, en: await englishRowText(r, name), label: r.text });
+    }
+  }
+  return out;
+};
+
+/** Resolve drawn gear rows to items: {items, names}. */
+export const gearFromRows = async (rows) => {
+  const picks = []; // { name: the English row text, label: as the table reads }
+  for (const { en, label } of rows) {
     if (en === "Helmet and Shield") picks.push({ name: "Helmet" }, { name: "Shield" });
-    else if (!["No armor", "None"].includes(en)) picks.push({ name: en, label: r.text });
+    else if (!["No armor", "None"].includes(en)) picks.push({ name: en, label });
   }
   const items = [];
   const names = [];
@@ -497,6 +547,54 @@ export const rollKnave1eGear = async () => {
     }
   }
   return { items, names };
+};
+
+/** The Knave 1e starting gear, drawn and resolved in one go. */
+export const rollKnave1eGear = async () => gearFromRows(await drawKnave1eGearRows());
+
+/**
+ * A spell-table row as a spellbook item. A row built from the rulebook links the world
+ * compendium's book and carries the spell's effect as its description.
+ */
+export const spellbookFromRow = async (result, text) => {
+  const linked = result?.documentUuid ? await fromUuid(result.documentUuid).catch(() => null) : null;
+  return linked?.type === "spellbook" ? itemData(linked)
+    : {
+      name: text, type: "spellbook", img: `${SYS_PATH}/icons/spellbook.svg`,
+      system: { slots: 1, description: result?.description ?? "" },
+    };
+};
+
+/**
+ * Draw `count` spellbooks from the spell list: {rows: [{id, item}], missing} — missing true when the
+ * table ran out (an empty shell), the builder's cue for the "no spellbooks rolled" line.
+ */
+export const drawSpellRows = async (count) => {
+  const name = spellTableName();
+  const rows = [];
+  for (let i = 0; i < count; i++) {
+    const r = await drawFrom(name, { warn: false });
+    if (!r) return { rows, missing: true };
+    rows.push({ id: r.result.id, item: await spellbookFromRow(r.result, r.text) });
+  }
+  return { rows, missing: false };
+};
+
+/** The spell rows a player's builder sent: each id checked against the spell list, unknown ones drawn afresh. */
+export const validSpellRows = async (ids, count) => {
+  if (!Array.isArray(ids)) return null;
+  const table = await findTable(spellTableName());
+  if (!table || !realResults(table).length) return [];
+  const items = [];
+  for (const id of ids.slice(0, count)) {
+    const result = typeof id === "string" ? table.results.get(id) : null;
+    if (result && !isPlaceholder(result)) items.push(await spellbookFromRow(result, plainText(resultText(result))));
+    else {
+      const r = await drawFrom(spellTableName(), { warn: false });
+      if (r) items.push(await spellbookFromRow(r.result, r.text));
+    }
+  }
+  return items;
 };
 
 /** Every trait drawn from its table; a table still an empty shell leaves its trait out. */
@@ -558,7 +656,11 @@ const rollAbilities = async () => {
  * Build a character's data at `level`. Pure data; nothing is written.
  * @returns {Promise<{system:object, careers:object[], items:object[], name:string, img:string, token:string, notes:string[]}>}
  */
-export const buildCharacter = async ({ level = 1, abilities = null, rolled = null, weapon = null, hp = null } = {}) => {
+export const buildCharacter = async ({ level = 1, abilities = null, rolled = null, weapon = null, hp = null, picks = null } = {}) => {
+  // `picks` pins what the character builder rolled or chose (character-builder.js): the window's own Create and a
+  // player's request both hand the same build back, so what was shown is what is made. Every field is optional, and
+  // a player's values pass the validators (validRaises, validHpSteps, the resolvers) before they reach here.
+  const p = picks ?? {};
   const notes = [];
   const lowest = creationAbilities() === "lowest";
   const placed = lowest ? null : validPoints(abilities);
@@ -574,7 +676,8 @@ export const buildCharacter = async ({ level = 1, abilities = null, rolled = nul
     }
   } else if (placed) {
     values = { ...placed };
-    notes.push(F("KNAVERY.Gen.AbilityPoints", {
+    // Placed by hand, or the builder's three dice (their faces ride along so the card says which).
+    notes.push(p.faces?.length ? F("KNAVERY.Gen.AbilityRoll", { faces: listOf(p.faces) }) : F("KNAVERY.Gen.AbilityPoints", {
       list: listOf(ABILITIES.filter((k) => placed[k]).map((k) => F("KNAVERY.AbilityValue", { ability: L(`KNAVERY.AbilityShort.${k}`), value: placed[k] }))),
     }));
   } else {
@@ -590,30 +693,37 @@ export const buildCharacter = async ({ level = 1, abilities = null, rolled = nul
   // Take 5 hit points (user, 2026-12-22): while the Homebrew switch is on, each level — the first included — gives 5
   // max HP, or a 1d6 roll, the player's one choice for the whole build. Off, the edition's rules as before.
   const take5 = takeFiveHp() && hp === "take5";
+  const steps = take5 ? null : p.hpSteps ?? null;
   let hpMax;
   if (take5) {
     hpMax = 5;
     notes.push(F("KNAVERY.Gen.HpTook", { level: 1, max: hpMax }));
   } else {
-    const hpRoll = await new Roll(takeFiveHp() ? "1d6" : firstLevelHpFormula()).evaluate();
-    hpMax = hpRoll.total;
-    notes.push(F("KNAVERY.Gen.HpRoll", { level: 1, rolled: hpRoll.total, max: hpMax }));
+    hpMax = steps ? steps[0] : (await new Roll(takeFiveHp() ? "1d6" : firstLevelHpFormula()).evaluate()).total;
+    notes.push(F("KNAVERY.Gen.HpRoll", { level: 1, rolled: hpMax, max: hpMax }));
   }
   for (let l = 2; l <= level; l++) {
-    const picks = randomAbilityPicks(values);
-    for (const k of picks) values[k] = Math.min(ABILITY_MAX, values[k] + 1);
-    const hpStep = await rollLevelHp(l, hpMax, { take5 });
+    const raise = p.raises?.[l - 2] ?? randomAbilityPicks(values);
+    for (const k of raise) values[k] = Math.min(ABILITY_MAX, values[k] + 1);
+    const hpStep = take5 ? { took: true, rolled: 5, max: hpMax + 5 }
+      : steps ? applyHpStep(l, hpMax, steps[l - 1]) : await rollLevelHp(l, hpMax, { take5 });
     notes.push(F(hpStep.took ? "KNAVERY.Gen.LevelStepTook" : "KNAVERY.Gen.LevelStep", {
-      level: l, abilities: listOf(picks.map((k) => L(`KNAVERY.AbilityShort.${k}`))), rolled: hpStep.rolled, max: hpStep.max,
+      level: l, abilities: listOf(raise.map((k) => L(`KNAVERY.AbilityShort.${k}`))), rolled: hpStep.rolled, max: hpStep.max,
     }));
     hpMax = hpStep.max;
   }
 
-  const careers = [];
-  for (let i = 0; i < (usesCareers() ? 2 : 0); i++) {
-    const r = await drawFrom(TABLES.careers, { warn: false });
-    if (!r) { notes.push(L("KNAVERY.Gen.NoCareerTable")); break; }
-    careers.push(await careerFromResult(r.result, r.text));
+  let careers = [];
+  if (Array.isArray(p.careers)) {
+    careers = p.careers.slice(0, 2);
+    if (usesCareers() && !careers.length) notes.push(L("KNAVERY.Gen.NoCareerTable"));
+    if (careers.length) notes.push(F("KNAVERY.Gen.Careers", { list: listOf(careers.map((c) => c.name)) }));
+  } else {
+    for (let i = 0; i < (usesCareers() ? 2 : 0); i++) {
+      const r = await drawFrom(TABLES.careers, { warn: false });
+      if (!r) { notes.push(L("KNAVERY.Gen.NoCareerTable")); break; }
+      careers.push(await careerFromResult(r.result, r.text));
+    }
   }
 
   const items = [];
@@ -622,17 +732,15 @@ export const buildCharacter = async ({ level = 1, abilities = null, rolled = nul
     const doc = await findItemByName(k.name);
     if (doc) items.push(itemData(doc, { system: { quantity: k.quantity } }));
   }
-  const spellTable = spellTableName();
-  for (let i = 0; i < startingInt; i++) {
-    const r = await drawFrom(spellTable, { warn: false });
-    if (!r) { notes.push(L("KNAVERY.Gen.NoSpellTable")); break; }
-    const linked = r.result.documentUuid ? await fromUuid(r.result.documentUuid).catch(() => null) : null;
-    // A row built from the rulebook carries the spell's effect as its description.
-    items.push(linked?.type === "spellbook" ? itemData(linked)
-      : {
-        name: r.text, type: "spellbook", img: `${SYS_PATH}/icons/spellbook.svg`,
-        system: { slots: 1, description: r.result?.description ?? "" },
-      });
+  if (Array.isArray(p.spells)) {
+    items.push(...p.spells.slice(0, startingInt));
+  } else {
+    const spellTable = spellTableName();
+    for (let i = 0; i < startingInt; i++) {
+      const r = await drawFrom(spellTable, { warn: false });
+      if (!r) { notes.push(L("KNAVERY.Gen.NoSpellTable")); break; }
+      items.push(await spellbookFromRow(r.result, r.text));
+    }
   }
 
   if (kit === "knave1e") {
@@ -646,17 +754,17 @@ export const buildCharacter = async ({ level = 1, abilities = null, rolled = nul
     }
   }
   if (kit === "knave1e" || kit === "careers-1e-gear") {
-    const gear = await rollKnave1eGear();
+    const gear = p.gear ?? await rollKnave1eGear();
     items.push(...gear.items);
     if (gear.names.length) notes.push(F("KNAVERY.Gen.Knave1eGear", { list: listOf(gear.names) }));
   }
 
   // A Knave 1e kit is rolled, not bought: no coins.
-  const coins = kit === "knave1e" ? 0 : (await new Roll(STARTING_COINS).evaluate()).total;
-  const name = await rollFullName();
+  const coins = kit === "knave1e" ? 0 : p.coins ?? (await new Roll(STARTING_COINS).evaluate()).total;
+  const name = p.name || await rollFullName();
 
-  const traits = await rollTraits();
-  const art = await randomPortraitPair("person");
+  const traits = p.traits ?? await rollTraits();
+  const art = p.img ? { img: p.img, token: p.token || p.img } : await randomPortraitPair("person");
 
   return {
     name,
@@ -703,8 +811,8 @@ export const addKitAmmo = async (actor) => {
   return data.length ? actor.addItems(data, { knNoLog: true }) : [];
 };
 
-/** Write a built character onto an actor (replacing inventory and careers). */
-const applyBuilt = async (actor, built) => {
+/** Write a built character onto an actor (replacing inventory and careers). The builder's Create ends here too. */
+export const applyBuilt = async (actor, built) => {
   const ids = actor.items.map((i) => i.id);
   if (ids.length) await actor.deleteEmbeddedDocuments("Item", ids, { knNoLog: true });
   await actor.update({
@@ -729,27 +837,6 @@ const applyBuilt = async (actor, built) => {
   await postGenerationCard(actor, F("KNAVERY.Gen.Summary", { name: built.name, level: built.system.level }), built.notes);
 };
 
-/** Re-roll an existing character in place (title-bar Roll Character). */
-export const regenerateCharacter = async (actor) => {
-  if (actor.type !== "character") return ui.notifications.info("KNAVERY.Notify.NpcRollManual", { localize: true });
-  const level = startLevel();
-  const chosen = await promptLevel({ level });
-  if (!chosen) return;
-  // The dice decide unless the player asked to place the points.
-  const points = chosen.place && creationAbilities() !== "lowest" ? await promptAbilityPoints() : "dice";
-  if (!points) return;
-  const extras = await promptKnave1eChoices();
-  if (!extras) return;
-  const ok = await foundry.applications.api.DialogV2.confirm({
-    classes: ["knavery"],
-    window: { title: L("KNAVERY.RollCharacter") },
-    content: `<p>${esc(F("KNAVERY.Gen.RerollConfirm", { name: actor.name }))}</p>`,
-    rejectClose: false,
-  });
-  if (!ok) return;
-  await applyBuilt(actor, await buildCharacter({ level, abilities: points === "dice" ? null : points, ...extras }));
-};
-
 /** Placed points, if they are whole numbers from 0 to 3 totalling exactly 3; otherwise null. */
 export const validPoints = (abilities) => {
   if (!abilities || typeof abilities !== "object") return null;
@@ -764,215 +851,8 @@ export const validPoints = (abilities) => {
   return total === CREATION_POINTS ? out : null;
 };
 
-/**
- * Where a new character's 3 ability points go: a stepper per ability (more
- * than one point in a score is allowed), or the dice. Resolves to the
- * placed points, "dice" for 3d6, or null when the window is closed.
- */
-export const promptAbilityPoints = async () => {
-  const rows = ABILITIES.map((k) => `<div class="kn-points-row" data-ability="${k}">`
-    + `<span class="kn-points-name"><strong>${esc(L(`KNAVERY.Ability.${k}`))}</strong>`
-    + ` <span class="kn-points-hint">${esc(abilityHint(k))}</span></span>`
-    + `<button type="button" class="kn-points-step" data-delta="-1" aria-label="${esc(F("KNAVERY.Gen.PointsLess", { name: L(`KNAVERY.Ability.${k}`) }))}"><i class="fas fa-minus" inert></i></button>`
-    + `<input type="number" name="${k}" value="0" readonly tabindex="-1" />`
-    + `<button type="button" class="kn-points-step" data-delta="1" aria-label="${esc(F("KNAVERY.Gen.PointsMore", { name: L(`KNAVERY.Ability.${k}`) }))}"><i class="fas fa-plus" inert></i></button>`
-    + "</div>").join("");
-  const content = `<div class="kn-points"><p>${esc(F("KNAVERY.Gen.PointsBody", { n: CREATION_POINTS }))}</p>${rows}`
-    + "<p class=\"kn-points-left\"></p></div>";
-  const result = await foundry.applications.api.DialogV2.wait({
-    window: { title: L("KNAVERY.Gen.PointsTitle"), icon: "fas fa-dice-d6" },
-    classes: ["knavery", "knavery-points"],
-    position: { width: 480 },
-    content,
-    render: (_e, dialog) => {
-      const root = dialog.element;
-      const inputs = [...root.querySelectorAll(".kn-points-row input")];
-      const sync = () => {
-        const used = inputs.reduce((n, i) => n + Number(i.value), 0);
-        root.querySelector(".kn-points-left").textContent = F("KNAVERY.Gen.PointsLeft", { n: CREATION_POINTS - used });
-        for (const row of root.querySelectorAll(".kn-points-row")) {
-          const v = Number(row.querySelector("input").value);
-          row.querySelector('[data-delta="-1"]').disabled = v <= 0;
-          row.querySelector('[data-delta="1"]').disabled = used >= CREATION_POINTS || v >= ABILITY_MAX;
-        }
-        const assign = root.querySelector('button[data-action="assign"]');
-        if (assign) assign.disabled = used !== CREATION_POINTS;
-      };
-      for (const b of root.querySelectorAll(".kn-points-step")) {
-        b.addEventListener("click", () => {
-          const input = b.closest(".kn-points-row").querySelector("input");
-          input.value = String(Math.max(0, Number(input.value) + Number(b.dataset.delta)));
-          sync();
-        });
-      }
-      sync();
-    },
-    buttons: [
-      // A plain button: Enter submits through the first submit button, which must be Assign.
-      { action: "dice", type: "button", label: "KNAVERY.Gen.PointsDice", icon: "fas fa-dice", callback: () => "dice" },
-      {
-        action: "assign", label: "KNAVERY.Gen.PointsAssign", icon: "fas fa-check", default: true,
-        callback: (_e, b) => validPoints(Object.fromEntries(ABILITIES.map((k) => [k, Number(b.form.elements[k].value) || 0]))) || false,
-      },
-    ],
-    rejectClose: false,
-  });
-  return result || null;
-};
-
-/**
- * Knave 1e's choices at creation, asked in the player's window: the six rolls with an optional
- * swap of two scores (p1), and the weapon of their choice. Resolves to {rolled, weapon} (either
- * null when its rule is off), or null when a window is closed.
- */
-export const promptKnave1eChoices = async () => {
-  const out = { rolled: null, weapon: null };
-  if (creationAbilities() === "lowest") {
-    out.rolled = await promptSwap(await rollLowestAbilities());
-    if (!out.rolled) return null;
-  }
-  if (startingKit() === "knave1e") {
-    const weapons = await weaponChoices();
-    if (weapons.length) {
-      out.weapon = await promptWeapon(weapons);
-      if (!out.weapon) return null;
-    }
-  }
-  return out;
-};
-
-/** Show the six rolls; the player may swap two scores (p1). Resolves to the roll, swapped or not. */
-export const promptSwap = async (rolled) => {
-  const idp = foundry.utils.randomID();
-  const opts = `<option value="">—</option>${ABILITIES.map((k) => `<option value="${k}">${esc(L(`KNAVERY.Ability.${k}`))}</option>`).join("")}`;
-  const rows = ABILITIES.map((k) => `<li class="kn-lowest-row" data-ability="${k}"><strong>${esc(L(`KNAVERY.Ability.${k}`))}</strong>`
-    + ` <span class="kn-lowest-score">${rolled.values[k]}</span> <span class="kn-lowest-dice">(${rolled.rolls[k].join(", ")})</span></li>`).join("");
-  const content = `<p>${esc(L("KNAVERY.Gen.LowestBody"))}</p><ul class="kn-lowest">${rows}</ul>`
-    + `<div class="form-group"><label for="kn-swap-a-${idp}">${esc(L("KNAVERY.Gen.SwapLabel"))}</label><div class="form-fields">`
-    + `<select id="kn-swap-a-${idp}" name="a">${opts}</select><span>⇄</span><select name="b" aria-label="${esc(L("KNAVERY.Gen.SwapWith"))}">${opts}</select></div></div>`;
-  return foundry.applications.api.DialogV2.prompt({
-    classes: ["knavery", "knavery-lowest"],
-    window: { title: L("KNAVERY.Gen.LowestTitle"), icon: "fas fa-dice" },
-    position: { width: 420 },
-    content,
-    ok: {
-      label: "KNAVERY.Gen.LowestKeep", icon: "fas fa-check",
-      callback: (_e, b) => {
-        const a = b.form.elements.a.value;
-        const c = b.form.elements.b.value;
-        if (!a || !c || a === c) return rolled;
-        const values = { ...rolled.values, [a]: rolled.values[c], [c]: rolled.values[a] };
-        return { ...rolled, values, swap: [a, c] };
-      },
-    },
-    rejectClose: false,
-  });
-};
-
-/** The weapon a Knave 1e character starts with: the player's choice (p1). */
-export const promptWeapon = async (weapons) => {
-  const idp = foundry.utils.randomID();
-  const content = `<div class="form-group"><label for="kn-weapon-${idp}">${esc(L("KNAVERY.Gen.WeaponLabel"))}</label>`
-    + `<div class="form-fields"><select id="kn-weapon-${idp}" name="weapon">${weapons.map((w) => `<option value="${esc(w.name)}">${esc(w.name)}</option>`).join("")}</select></div></div>`;
-  return foundry.applications.api.DialogV2.prompt({
-    classes: ["knavery", "knavery-weapon"],
-    window: { title: L("KNAVERY.Gen.WeaponTitle"), icon: "fas fa-sword" },
-    content,
-    ok: { label: "KNAVERY.Gen.WeaponTake", icon: "fas fa-check", callback: (_e, b) => b.form.elements.weapon.value },
-    rejectClose: false,
-  });
-};
-
-/** Roll Character's first window: the starting level it rolls at (the GM's, not chosen here), and the points box. */
-const promptLevel = ({ level }) => {
-  const idp = foundry.utils.randomID(); // ids unique to this window
-  return foundry.applications.api.DialogV2.prompt({
-  classes: ["knavery"],
-  window: { title: L("KNAVERY.RollCharacter") },
-  content: `<p class="kn-create-level">${esc(levelLine(level))}</p>`
-    + (creationAbilities() === "lowest" ? "" : `<div class="form-group"><label for="kn-level-place-${idp}">${esc(L("KNAVERY.Gen.PlacePoints"))}</label>`
-    + `<div class="form-fields"><input type="checkbox" id="kn-level-place-${idp}" name="place" /></div></div>`),
-  ok: { callback: (_e, b) => ({ place: !!b.form.elements.place?.checked }) },
-  rejectClose: false,
-  });
-};
-
 /** "Starts at level 2 (title), the level the GM set." */
-const levelLine = (level) => F("KNAVERY.Gen.StartsAt", { level, title: L(`KNAVERY.LevelTitle.${level}`) });
-
-/* -------------------------------------------- */
-/*  The creation dialog                          */
-/* -------------------------------------------- */
-
-/** The Create Character button: Random or Blank, and a level for Random. */
-export const createCharacterInteractive = async () => {
-  if (!game.user.isGM && !game.settings.get(SETTINGS_NS, "allow-player-generate")) {
-    return ui.notifications.warn("KNAVERY.Notify.CreationClosed", { localize: true });
-  }
-  const level = startLevel();
-  const content = await foundry.applications.handlebars.renderTemplate(`${SYS_PATH}/templates/dialog/create-character.html`, {
-    idp: foundry.utils.randomID(), // ids unique to this window
-    levelLine: levelLine(level),
-    // Knave 1e rolls every score: there are no points to place.
-    placeAllowed: creationAbilities() !== "lowest",
-    // Take 5 hit points (user, 2026-12-22): the choice shows only while the Homebrew switch is on.
-    hpChoice: takeFiveHp(),
-  });
-  const choice = await foundry.applications.api.DialogV2.wait({
-    window: { title: L("KNAVERY.CreateCharacter"), icon: "fas fa-user-plus" },
-    classes: ["knavery", "knavery-create"],
-    position: { width: 480 },
-    content,
-    // Each choice is a big tile with its own one-line description (core escapes labels, so it goes in here).
-    render: (_e, dialog) => {
-      for (const [action, key] of [["random", "KNAVERY.Gen.RandomHint"], ["blank", "KNAVERY.Gen.BlankHint"]]) {
-        const button = dialog.element.querySelector(`.form-footer button[data-action="${action}"]`);
-        if (!button || button.querySelector(".kn-create-sub")) continue;
-        const sub = document.createElement("span");
-        sub.className = "kn-create-sub";
-        sub.textContent = L(key);
-        button.append(sub);
-      }
-    },
-    buttons: [
-      {
-        action: "random", label: "KNAVERY.Gen.Random", icon: "fas fa-dice-d6", default: true,
-        callback: (_e, b) => ({
-          mode: "random", level, name: b.form.elements.name.value.trim(),
-          place: !!b.form.elements.place?.checked,
-          hp: ["take5", "roll"].includes(b.form.elements.hp?.value) ? b.form.elements.hp.value : null,
-        }),
-      },
-      // A blank sheet is the Game Master's tool (user ruling 2026-11-14).
-      ...(game.user.isGM ? [{
-        action: "blank", label: "KNAVERY.Gen.Blank", icon: "fas fa-file-lines",
-        callback: (_e, b) => ({ mode: "blank", level, name: b.form.elements.name.value.trim() }),
-      }] : []),
-    ],
-    rejectClose: false,
-  });
-  if (!choice) return null;
-  // Random rolls the abilities (3d6) unless the player asked to place the 3 points.
-  if (choice.mode === "random" && choice.place && creationAbilities() !== "lowest") {
-    const points = await promptAbilityPoints();
-    if (!points) return null;
-    choice.abilities = points === "dice" ? null : points;
-  }
-  if (choice.mode === "random") {
-    const extras = await promptKnave1eChoices();
-    if (!extras) return null;
-    Object.assign(choice, extras);
-  }
-  if (!game.user.can("ACTOR_CREATE")) {
-    if (!game.users.activeGM) return ui.notifications.warn("KNAVERY.Notify.NoGmForCreation", { localize: true });
-    emit("generatePC", {
-      mode: choice.mode, level: choice.level, name: choice.name.slice(0, 80), abilities: choice.abilities ?? null,
-      rolled: choice.rolled ?? null, weapon: choice.weapon ?? null, hp: choice.hp ?? null,
-    });
-    return ui.notifications.info("KNAVERY.Notify.CreationRequested", { localize: true });
-  }
-  return createCharacter({ ...choice, owner: game.user.id });
-};
+export const levelLine = (level) => F("KNAVERY.Gen.StartsAt", { level, title: L(`KNAVERY.LevelTitle.${level}`) });
 
 /**
  * The edition a new character is built for, for its sheet's "1e sheet" or "2e sheet" (user, 2026-12-13): the world's
@@ -985,7 +865,7 @@ export const buildEdition = () => {
 };
 
 /** Create (and, if random, generate) a character owned by `owner`. */
-export const createCharacter = async ({ mode = "random", level = 1, name = "", owner = null, abilities = null, rolled = null, weapon = null, hp = null } = {}) => {
+export const createCharacter = async ({ mode = "random", level = 1, name = "", owner = null, abilities = null, rolled = null, weapon = null, hp = null, picks = null } = {}) => {
   const ownership = { default: 0 };
   if (owner && !game.users.get(owner)?.isGM) ownership[owner] = CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER;
   const actor = await Actor.create({
@@ -998,7 +878,7 @@ export const createCharacter = async ({ mode = "random", level = 1, name = "", o
   });
   if (!actor) return null;
   if (mode === "random") {
-    const built = await buildCharacter({ level, abilities, rolled, weapon, hp });
+    const built = await buildCharacter({ level, abilities, rolled, weapon, hp, picks });
     if (name) built.name = name;
     await applyBuilt(actor, built);
   } else {
@@ -1012,6 +892,93 @@ export const createCharacter = async ({ mode = "random", level = 1, name = "", o
   if (user && !user.isGM && !user.character) await user.update({ character: actor.id });
   if (!owner || owner === game.user.id) actor.sheet.render(true);
   return actor;
+};
+
+/**
+ * The level raises a player's builder sent: one entry per level above 1, each three different
+ * abilities (+1 apiece, Level Up's shape). Anything else rolls the raises afresh.
+ */
+export const validRaises = (raises, level) => {
+  if (!Array.isArray(raises) || raises.length !== Math.max(0, level - 1)) return null;
+  for (const r of raises) {
+    if (!Array.isArray(r) || r.length !== LEVEL_UP_ABILITIES) return null;
+    if (!r.every((k) => ABILITIES.includes(k)) || new Set(r).size !== r.length) return null;
+  }
+  return raises.map((r) => [...r]);
+};
+
+/**
+ * The HP steps a player's builder sent: one rolled value per level, each within what its die can
+ * give under the world's rules (hpStepBounds). The maxes are never sent: buildCharacter recomputes
+ * them through applyHpStep, so the arithmetic is always the GM's.
+ */
+export const validHpSteps = (steps, level, hp) => {
+  if (!Array.isArray(steps) || steps.length !== level) return null;
+  const take5 = takeFiveHp() && hp === "take5";
+  for (let l = 1; l <= level; l++) {
+    const v = steps[l - 1];
+    const { min, max } = hpStepBounds(l, { take5 });
+    if (!Number.isInteger(v) || v < min || v > max) return null;
+  }
+  return [...steps];
+};
+
+/** The traits a player's builder sent: known keys, each a short text. Traits are the owner's to edit anyway. */
+const validTraits = (traits) => {
+  if (!traits || typeof traits !== "object") return null;
+  const out = {};
+  for (const [key, text] of Object.entries(traits)) {
+    if (!(key in TABLES.traits) || !traitShown(key) || typeof text !== "string") continue;
+    out[key] = text.slice(0, 300);
+  }
+  return out;
+};
+
+/** A portrait path a player's builder sent: a plain string, nothing more (the owner may change the art anyway). */
+const validPath = (path) => (typeof path === "string" && path.length && path.length <= 400 ? path : null);
+
+/**
+ * A player's one-window build (character-builder.js), checked piece by piece: dice-derived numbers
+ * against their bounds, careers, spells and gear against the tables they claim to come from. What
+ * fails its check is rolled afresh on this side, so a crafted request wins nothing the dice refuse.
+ */
+const picksFromRequest = async (msg, level) => {
+  const b = msg.build && typeof msg.build === "object" ? msg.build : {};
+  const faces = Array.isArray(b.faces) && b.faces.length === 3 && b.faces.every((f) => Number.isInteger(f) && f >= 1 && f <= 6)
+    ? [...b.faces] : null;
+  const kit = startingKit();
+  return {
+    name: String(msg.name ?? "").slice(0, 80) || null,
+    faces,
+    raises: validRaises(b.raises, level),
+    hpSteps: validHpSteps(b.hpSteps, level, msg.hp),
+    careers: usesCareers() ? await careersFromRequest(b.careers) : null,
+    spells: kit === "knave1e" ? null : await validSpellRows(b.spells, Number(b.int) || 0),
+    gear: kit === "knave1e" || kit === "careers-1e-gear" ? await rowsOrNull(await validGearRows(b.gear)) : null,
+    coins: Number.isInteger(b.coins) && b.coins >= 30 && b.coins <= 180 ? b.coins : null,
+    traits: validTraits(b.traits),
+    img: validPath(b.img),
+    token: validPath(b.token),
+  };
+};
+
+/** Validated gear rows to {items, names}, or null (roll afresh) when nothing was sent. */
+const rowsOrNull = async (rows) => (rows ? gearFromRows(rows) : null);
+
+/** The careers a player's builder picked, resolved and topped up to two; [] only when no career exists to draw. */
+const careersFromRequest = async (choices) => {
+  if (!Array.isArray(choices)) return null;
+  const careers = [];
+  for (const v of choices.slice(0, 2)) {
+    const c = await resolveCareerChoice(v);
+    if (c && !careers.some((x) => x.name === c.name)) careers.push(c);
+  }
+  while (careers.length < 2) {
+    const c = await drawCareerExcept(careers.map((x) => x.name));
+    if (!c) break;
+    careers.push(c);
+  }
+  return careers;
 };
 
 /** Players whose creation request this GM client is working on (a doubled click mints one, not two). */
@@ -1030,11 +997,13 @@ export const registerCreationSocket = () => {
       // The GM's starting level, whatever the request says.
       const level = startLevel();
       const actor = await createCharacter({
-        // Players get random characters only: Blank Sheet is the GM's (2026-11-14).
+        // Players get random characters only: Blank Sheet is the GM's (2026-11-14); their builder's
+        // picks ride along as `build` and are validated piece by piece (picksFromRequest).
         mode: "random", level, name: String(msg.name ?? "").slice(0, 80), owner: senderId,
         abilities: validPoints(msg.abilities), rolled: validRolled(msg.rolled),
         weapon: typeof msg.weapon === "string" ? msg.weapon.slice(0, 120) : null,
         hp: ["take5", "roll"].includes(msg.hp) ? msg.hp : null,
+        picks: msg.build ? await picksFromRequest(msg, level) : null,
       });
       answer(actor ? { actorId: actor.id } : { failed: true });
     } catch (err) {

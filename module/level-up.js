@@ -61,37 +61,52 @@ export const levelHpFormula = (level) => {
 };
 
 /**
+ * What a level's HP roll of `rolled` does to the max, by the GM's rule: {max, rolled, note, took?}. The arithmetic
+ * alone, no dice: the character builder's Create recomputes a player's rolled steps through it (character-builder.js).
+ * Take 5 hit points (user, 2026-12-22) replaces the edition's rule while on: +5 taken (`take5`), or +1d6 rolled.
+ */
+export const applyHpStep = (level, oldMax, rolled, { take5 = false } = {}) => {
+  const hpMode = hpRule();
+  if (takeFiveHp()) {
+    if (take5) return { max: oldMax + 5, rolled: 5, took: true, note: F("KNAVERY.LevelUpHpTook", { max: oldMax + 5 }) };
+    return { max: oldMax + rolled, rolled, note: F("KNAVERY.LevelUpHpAdded", { rolled, max: oldMax + rolled }) };
+  }
+  if (hpMode === "add1d6") {
+    return { max: oldMax + rolled, rolled, note: F("KNAVERY.LevelUpHpAdded", { rolled, max: oldMax + rolled }) };
+  }
+  if (hpMode === "knave1e") {
+    // Knave 1e: only a result below the previous maximum gives that maximum + 1.
+    const lower = rolled < oldMax;
+    const max = lower ? oldMax + 1 : rolled;
+    return { max, rolled, note: lower ? F("KNAVERY.LevelUpHpKeptLower", { rolled, max }) : F("KNAVERY.LevelUpHpNew", { max }) };
+  }
+  const higher = rolled > oldMax;
+  const max = higher ? rolled : (hpMode === "rerollBest" ? oldMax : oldMax + 1);
+  const note = higher ? F("KNAVERY.LevelUpHpNew", { max })
+    : F(hpMode === "rerollBest" ? "KNAVERY.LevelUpHpKeptBest" : "KNAVERY.LevelUpHpKept", { rolled, max });
+  return { max, rolled, note };
+};
+
+/** What a level's HP roll can come to, for checking a step a player's builder sent: {min, max}. */
+export const hpStepBounds = (level, { take5 = false } = {}) => {
+  const first = { "1d4 + 2": [3, 6], "1d8": [1, 8] }[firstLevelHpFormula()] ?? [1, 6];
+  if (takeFiveHp()) return take5 ? { min: 5, max: 5 } : { min: 1, max: 6 };
+  if (level <= 1) return { min: first[0], max: first[1] };
+  const hpMode = hpRule();
+  if (hpMode === "add1d6") return { min: 1, max: 6 };
+  if (hpMode === "knave1e") return { min: level, max: 8 * level };
+  return { min: first[0] + level - 1, max: first[1] + 6 * (level - 1) };
+};
+
+/**
  * Max HP for reaching `level` from `oldMax`, by the GM's rule: {max, rolled, roll, note, took?}.
  * Take 5 hit points (user, 2026-12-22) replaces the edition's rule while on: +5 taken (`take5`), or +1d6 rolled.
  */
 export const rollLevelHp = async (level, oldMax, { take5 = false } = {}) => {
-  const hpMode = hpRule();
-  if (takeFiveHp()) {
-    if (take5) {
-      const max = oldMax + 5;
-      return { max, rolled: 5, roll: null, took: true, note: F("KNAVERY.LevelUpHpTook", { max }) };
-    }
-    const roll = await new Roll("1d6").evaluate();
-    const max = oldMax + roll.total;
-    return { max, rolled: roll.total, roll, note: F("KNAVERY.LevelUpHpAdded", { rolled: roll.total, max }) };
-  }
-  if (hpMode === "add1d6") {
-    const roll = await new Roll("1d6").evaluate();
-    const max = oldMax + roll.total;
-    return { max, rolled: roll.total, roll, note: F("KNAVERY.LevelUpHpAdded", { rolled: roll.total, max }) };
-  }
-  const roll = await new Roll(levelHpFormula(level)).evaluate();
-  if (hpMode === "knave1e") {
-    // Knave 1e: only a result below the previous maximum gives that maximum + 1.
-    const lower = roll.total < oldMax;
-    const max = lower ? oldMax + 1 : roll.total;
-    return { max, rolled: roll.total, roll, note: lower ? F("KNAVERY.LevelUpHpKeptLower", { rolled: roll.total, max }) : F("KNAVERY.LevelUpHpNew", { max }) };
-  }
-  const higher = roll.total > oldMax;
-  const max = higher ? roll.total : (hpMode === "rerollBest" ? oldMax : oldMax + 1);
-  const note = higher ? F("KNAVERY.LevelUpHpNew", { max })
-    : F(hpMode === "rerollBest" ? "KNAVERY.LevelUpHpKeptBest" : "KNAVERY.LevelUpHpKept", { rolled: roll.total, max });
-  return { max, rolled: roll.total, roll, note };
+  if (takeFiveHp() && take5) return { ...applyHpStep(level, oldMax, 5, { take5: true }), roll: null };
+  const formula = takeFiveHp() || hpRule() === "add1d6" ? "1d6" : levelHpFormula(level);
+  const roll = await new Roll(formula).evaluate();
+  return { ...applyHpStep(level, oldMax, roll.total), roll };
 };
 
 /**

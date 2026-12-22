@@ -148,7 +148,8 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     roll, value `defend:roll`; `defendAttackers`, refilled on focus; the attacker changeable) and from an NPC's Attack
     window (`rolls.js` `promptEdge` `defendFrom`, the box `.kn-let-defend` / `letDefend`, `letThemDefend`; `attackWith`
     takes the targets left).
-  - `item-offer.js`, `marketplace.js`, `character-generator.js`, `level-up.js`. `createCharacter` stamps
+  - `item-offer.js`, `marketplace.js`, `character-generator.js`, `character-builder.js` (the one-window builder,
+    2026-12-22: see its ruling under House rulings), `level-up.js`. `createCharacter` stamps
     `flags.base-knavery.builtFor` ("1e"/"2e", `buildEdition`: the world's edition, else in a mixed world careers →
     2e); the character sheet's footer shows "1e sheet"/"2e sheet" from it (`sheetEdition`), nothing when unflagged.
     A starting item (2026-12-20, `resolveStartingItem`): 1. the whole text (a uuid, then `findItemByName`); 2. a count
@@ -533,7 +534,24 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   slot, in the Attack window (`rolls.js` `IMPROVISED_ID`; user ruling
   2026-11-14).
 - No failed-career hack: Knave 2e gives two careers (removed 2026-11-14).
-- Blank Sheet is the GM's: players create random characters only (2026-11-14).
+- Blank Sheet is the GM's (2026-11-14; now the builder's footer button). "Players create random characters only"
+  (2026-11-14) is SUPERSEDED (user, 2026-12-22): the one-window builder gives players the same pick lists the GM has.
+- The one-window character builder (user, 2026-12-22, "improving the character generation process", after studying
+  VoV2e's wizard; the user's answers: one window with sections stacked, players pick too): `character-builder.js`,
+  `KnaveryCharacterBuilder`. Sections — name, abilities, careers, hit points, kit, traits, portrait — each with a
+  reroll die and a lock (`state.locks`), **Roll everything unlocked** and **Create** in the footer with the live
+  "HP · Slots · AC" line (armor counted as worn, DEX under the Homebrew rule); nothing written until Create. It
+  replaces the old prompt chain (the Random/Blank tiles, points, swap and weapon dialogs and
+  `templates/dialog/create-character.html` are gone); `createCharacterInteractive` and `regenerateCharacter` live in
+  `character-builder.js` now (Roll Character opens the builder with `applyTo`, its Create confirming then
+  `applyBuilt`). The builder rolls client-side through the generator's split helpers (`drawKnave1eGearRows` +
+  `gearFromRows`, `drawSpellRows`/`spellbookFromRow`, `careerChoiceList`/`resolveCareerChoice`, exported
+  `STANDARD_KIT`/`KNAVE_1E_KIT`, level-up.js `applyHpStep`/`hpStepBounds`); `buildCharacter` takes `picks` pinning
+  any piece, so the window's Create and a player's request make exactly what was shown. A player without
+  ACTOR_CREATE sends `generatePC` with `build` (career values, spell and gear row ids, hp step rolls, raises,
+  traits, portrait); the duty GM's `picksFromRequest` validates every piece against the tables and dice bounds
+  (`validRaises`, `validHpSteps`, `validSpellRows`, `validGearRows`) — unlimited rerolls make forging numbers
+  pointless, so bounds checks suffice. Spellbooks follow base INT even when the kit is locked (`#syncSpells`).
 - Item order: a new inventory item is placed by band (weapons, armor, spellbooks, the rest)
   under the last row of its band, whatever sort it brings (`KnaveryItem._preCreateOperation`).
 - Alignment and Background (Knave 1e traits) are hidden unless their switch (`show-alignment`,

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Create Character is one window now: abilities, careers, hit points, kit, traits, name and portrait, each with its own reroll die and a lock, a Roll everything unlocked button, the knave's HP, slots and AC live at the foot, and nothing written until Create.
+- Players pick in the builder too: a career, a trait or Knave 1e's weapon comes from the same lists the Game Master sees.
+- Roll Character opens the same builder and lands the build on that knave.
 - Actors of a module's own types (a Penny Dreadful mini-game, say) no longer log "Failed data preparation", no longer get Knave's NPC defaults (the monster icon, an HP bar), and no longer post change-log cards.
 - Careers' counted items arrive as the shop's stacks: 10 candles are Candles ×10 in one slot, 20 arrows a stack of 20 to shoot.
 - Careers' lengths arrive as the shop's items: a 50’ rope is the Rope (50'), a 10’ pole the Pole (10').

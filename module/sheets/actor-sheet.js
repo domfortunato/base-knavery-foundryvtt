@@ -23,9 +23,10 @@ import {
 import { askShowPortrait, mayShowPortrait, pickArt, randomPortraitPair, setActorArt } from "../art.js";
 import { drawFrom, pickFrom } from "../compendium.js";
 import {
-  addCareer, chooseCareer, drawCareerExcept, pickCareerItem, postGenerationCard, regenerateCharacter,
+  addCareer, chooseCareer, drawCareerExcept, pickCareerItem, postGenerationCard,
   removeCareer, replaceCareer, rollFullName, rollTraits,
 } from "../character-generator.js";
+import { regenerateCharacter } from "../character-builder.js";
 import { abilityBudget, hpRuleHint, openLevelUp, rollHpForLevel } from "../level-up.js";
 import { canOfferItem, offerFromDrop, promptOfferTarget } from "../item-offer.js";
 import { canDropItem, dropItem } from "../dropped.js";

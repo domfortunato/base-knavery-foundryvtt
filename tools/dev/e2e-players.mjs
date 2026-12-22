@@ -193,22 +193,23 @@ await popup.waitForFunction(() => document.querySelector("h1")?.textContent.incl
 ok(true, "print opens a page with the character");
 await popup.close();
 
-// 5. Player creation through the GM.
+// 5. Player creation through the GM: the one-window builder (2026-12-22), the 3 points placed by hand.
 const canCreate = await alice.evaluate(() => game.user.can("ACTOR_CREATE"));
 alice.evaluate(() => { game.knavery.createCharacterInteractive(); });
-await alice.waitForSelector(".knavery-create", { timeout: 10000 });
-await alice.locator('.knavery-create input[name="name"]').fill("Probe Relay");
-// The dice decide unless the player ticks this (2026-11-14).
-await alice.locator('.knavery-create input[name="place"]').check();
-await alice.locator('.knavery-create button[data-action="random"]').click();
-// Random creation first asks where the 3 ability points go: STR 2, INT 1.
-await alice.waitForSelector(".knavery-points .kn-points-row", { timeout: 10000 });
-const step = (k, d) => alice.locator(`.knavery-points .kn-points-row[data-ability="${k}"] [data-delta="${d}"]`).click();
-const assignOff = await alice.locator('.knavery-points button[data-action="assign"]').isDisabled();
+await alice.waitForSelector(".knavery-builder .kn-builder-foot", { timeout: 15000 });
+await alice.locator('.knavery-builder input[name="name"]').fill("Probe Relay");
+// The dice decide unless the player ticks this (2026-11-14); ticked, the steppers place the points: STR 2, INT 1.
+await alice.locator('.knavery-builder input[name="place"]').check();
+await alice.waitForSelector(".knavery-builder .kn-points-row", { timeout: 10000 });
+const step = (k, d) => alice.locator(`.knavery-builder .kn-points-row[data-ability="${k}"] [data-delta="${d}"]`).click();
 await step("STR", 1); await step("STR", 1); await step("INT", 1);
-const plusOff = await alice.locator('.knavery-points .kn-points-row[data-ability="DEX"] [data-delta="1"]').isDisabled();
-ok(assignOff && plusOff, "the points window allows exactly 3 points, Assign only once all are placed", JSON.stringify({ assignOff, plusOff }));
-await alice.locator('.knavery-points button[data-action="assign"]').click();
+await alice.waitForFunction(() => {
+  const row = document.querySelector('.knavery-builder .kn-points-row[data-ability="INT"]');
+  return row && row.querySelector("input").value === "1";
+}, null, { timeout: 10000 });
+const plusOff = await alice.locator('.knavery-builder .kn-points-row[data-ability="DEX"] [data-delta="1"]').isDisabled();
+ok(plusOff, "the abilities section allows exactly 3 placed points", JSON.stringify({ plusOff }));
+await alice.locator('.knavery-builder button[data-action="create"]').click();
 await gm.waitForFunction(() => game.actors.getName("Probe Relay"), null, { timeout: 30000 });
 await gm.waitForFunction(() => game.actors.getName("Probe Relay")?.items.size > 0, null, { timeout: 30000 }).catch(() => {});
 const relay = await gm.evaluate(() => {
@@ -499,13 +500,13 @@ await gm.evaluate(() => foundry.applications.instances.get("knavery-gm-dashboard
 await gm.locator(`${D} select[name="startLevel"]`).selectOption("2");
 await alice.waitForFunction(() => Number(game.settings.get("base-knavery", "min-creation-level")) === 2, null, { timeout: 10000 });
 alice.evaluate(() => { game.knavery.createCharacterInteractive(); });
-await alice.waitForSelector(".knavery-create .kn-create-level", { timeout: 10000 });
+await alice.waitForSelector(".knavery-builder .kn-create-level", { timeout: 15000 });
 const win = await alice.evaluate(() => ({
-  line: document.querySelector(".knavery-create .kn-create-level")?.textContent.trim() ?? "",
-  select: !!document.querySelector('.knavery-create select[name="level"]'),
+  line: document.querySelector(".knavery-builder .kn-create-level")?.textContent.trim() ?? "",
+  select: !!document.querySelector('.knavery-builder select[name="level"]'),
 }));
-await alice.locator('.knavery-create input[name="name"]').fill("Probe Started");
-await alice.locator('.knavery-create button[data-action="random"]').click();
+await alice.locator('.knavery-builder input[name="name"]').fill("Probe Started");
+await alice.locator('.knavery-builder button[data-action="create"]').click();
 // Creation turns Char Gen Mode off in its own write after the gear lands: wait for both.
 await gm.waitForFunction(() => {
   const a = game.actors.getName("Probe Started");

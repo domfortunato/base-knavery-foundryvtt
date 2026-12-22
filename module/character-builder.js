@@ -1,0 +1,585 @@
+/**
+ * The one-window character builder (user, 2026-12-22): a whole knave in one window — abilities,
+ * careers, hit points, kit, traits, name and portrait — each section with its own Reroll and a
+ * lock, a Roll everything unlocked button, the derived HP, slots and AC live, and Create at the
+ * bottom. Nothing is written until Create. Players pick from the same lists the Game Master does
+ * (career, trait, weapon selects: the user's ruling, superseding 2026-11-14's random-only
+ * creation); a player without the right to create actors sends the finished build to the duty
+ * GM, who checks every piece against the tables and dice bounds before making the knave
+ * (character-generator.js picksFromRequest).
+ *
+ * Roll Character on an existing sheet opens the same window, and its Create applies the build to
+ * that knave instead (replacing inventory and careers, confirmed first).
+ */
+import { ABILITIES, ABILITY_MAX, AC_BASE, CREATION_POINTS, MAX_ARMOR_POINTS, SETTINGS_NS, SLOT_BASE, STARTING_COINS, SYS_PATH, TABLES } from "./config.js";
+import { drawFrom, findTable, plainText, realResults, resultText } from "./compendium.js";
+import {
+  applyBuilt, buildCharacter, careerChoiceList, careerFromResult, createCharacter, drawKnave1eGearRows, drawSpellRows,
+  findItemByName, gearFromRows, KNAVE_1E_KIT, levelLine, resolveCareerChoice, resolveStartingItem, rollFullName,
+  rollLowestAbilities, rollTraits, STANDARD_KIT, startLevel, weaponChoices,
+} from "./character-generator.js";
+import { slotsForItem } from "./documents/actor.js";
+import { esc, F, L, listOf } from "./i18n.js";
+import { firstLevelHpFormula, randomAbilityPicks, rollLevelHp } from "./level-up.js";
+import { randomPortraitPair } from "./art.js";
+import { abilityHint, creationAbilities, dexAc, startingKit, takeFiveHp, usesCareers } from "./rules.js";
+import { dexArmorPoints } from "./homebrew.js";
+import { traitShown } from "./settings.js";
+import { emit } from "./socket.js";
+
+const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
+
+/** The sections a lock can pin, in the window's order. */
+const SECTIONS = ["abilities", "careers", "hp", "kit", "traits", "name", "portrait"];
+
+/** The one open builder: a second Create Character brings it forward instead of stacking windows. */
+let openBuilder = null;
+
+export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
+  static DEFAULT_OPTIONS = {
+    id: "knavery-builder",
+    classes: ["knavery", "knavery-builder"],
+    window: { title: "KNAVERY.Builder.Title", icon: "fas fa-user-plus", resizable: true },
+    position: { width: 600, height: 720 },
+    actions: {
+      rollAll: KnaveryCharacterBuilder.#onRollAll,
+      rerollSection: KnaveryCharacterBuilder.#onRerollSection,
+      lockSection: KnaveryCharacterBuilder.#onLockSection,
+      rerollCareer: KnaveryCharacterBuilder.#onRerollCareer,
+      pointStep: KnaveryCharacterBuilder.#onPointStep,
+      create: KnaveryCharacterBuilder.#onCreate,
+      blank: KnaveryCharacterBuilder.#onBlank,
+    },
+  };
+
+  static PARTS = {
+    body: { template: `${SYS_PATH}/templates/apps/character-builder.html`, scrollable: [".kn-builder-scroll"] },
+  };
+
+  constructor({ applyTo = null, ...options } = {}) {
+    super(options);
+    /** Roll Character: the knave this build lands on; null makes a new one. */
+    this.applyTo = applyTo;
+    this.state = {
+      level: startLevel(),
+      name: "",
+      locks: {},
+      abilities: null,
+      careers: [],
+      hp: null,
+      weapon: null,
+      gearRows: [],
+      gear: { items: [], names: [] },
+      spells: { rows: [], missing: false },
+      coins: 0,
+      traits: {},
+      portrait: null,
+    };
+    /** The pick lists, loaded once at open: careers, weapons, a row list per trait. */
+    this.lists = { careers: [], weapons: [], traits: {}, kit: [] };
+  }
+
+  get title() {
+    return this.applyTo ? F("KNAVERY.Builder.ApplyTitle", { name: this.applyTo.name }) : L("KNAVERY.Builder.Title");
+  }
+
+  /** Open the builder (or bring the open one forward), rolled and ready. */
+  static async open({ applyTo = null } = {}) {
+    if (openBuilder?.rendered) {
+      if (openBuilder.applyTo === applyTo) return openBuilder.render({ force: true });
+      await openBuilder.close();
+    }
+    const app = new KnaveryCharacterBuilder({ applyTo });
+    openBuilder = app;
+    await app.prepare();
+    return app.render(true);
+  }
+
+  async _onClose(options) {
+    super._onClose(options);
+    if (openBuilder === this) openBuilder = null;
+  }
+
+  /* -------------------------------------------- */
+  /*  Rolling                                      */
+  /* -------------------------------------------- */
+
+  /** Load the pick lists and roll the first knave. */
+  async prepare() {
+    const [careers, weapons] = await Promise.all([
+      usesCareers() ? careerChoiceList() : [],
+      startingKit() === "knave1e" ? weaponChoices() : [],
+      this.#loadTraitLists(),
+      this.#loadKitItems(),
+    ]);
+    this.lists.careers = careers;
+    this.lists.weapons = weapons;
+    await this.rollAll({ everything: true });
+  }
+
+  async #loadTraitLists() {
+    const load = async ([key, name]) => {
+      if (!traitShown(key)) return;
+      const table = await findTable(name);
+      const rows = table ? realResults(table).map((r) => plainText(resultText(r))) : [];
+      if (rows.length) this.lists.traits[key] = rows;
+    };
+    await Promise.all(Object.entries(TABLES.traits).map(load));
+  }
+
+  /** The standard kit (or Knave 1e's rations), resolved once for the kit list and the slot count. */
+  async #loadKitItems() {
+    const rows = [];
+    for (const k of startingKit() === "knave1e" ? KNAVE_1E_KIT : STANDARD_KIT) {
+      const doc = await findItemByName(k.name);
+      if (doc) rows.push({ img: doc.img, name: doc.name, type: doc.type, system: { ...doc.toObject().system, quantity: k.quantity } });
+    }
+    this.lists.kit = rows;
+  }
+
+  /** Reroll every section without a lock; `everything` ignores the locks (the first roll). */
+  async rollAll({ everything = false } = {}) {
+    const open = (s) => everything || !this.state.locks[s];
+    if (open("abilities")) await this.rollAbilities();
+    if (open("careers")) await this.rollCareers();
+    if (open("hp")) await this.rollHp();
+    if (open("kit")) await this.rollKit();
+    else await this.#syncSpells();
+    if (open("traits")) this.state.traits = await rollTraits();
+    if (open("name")) this.state.name = await rollFullName();
+    if (open("portrait")) this.state.portrait = await randomPortraitPair("person");
+  }
+
+  async rollAbilities() {
+    if (creationAbilities() === "lowest") {
+      const r = await rollLowestAbilities();
+      this.state.abilities = { mode: "lowest", base: r.values, rolls: r.rolls, swap: null, faces: null, raises: [] };
+    } else if (this.state.abilities?.mode === "points") {
+      // Placing by hand: the steppers are the choice; only the level raises reroll.
+      this.state.abilities.raises = [];
+    } else {
+      const roll = await new Roll("3d6").evaluate();
+      const faces = roll.dice[0].results.map((x) => x.result);
+      const base = Object.fromEntries(ABILITIES.map((k) => [k, 0]));
+      for (const f of faces) base[ABILITIES[f - 1]] = Math.min(ABILITY_MAX, base[ABILITIES[f - 1]] + 1);
+      this.state.abilities = { mode: "dice", base, rolls: null, swap: null, faces, raises: [] };
+    }
+    this.#rollRaises();
+    await this.#syncSpells();
+  }
+
+  /** +1 to three different abilities for each level above 1, at random (Level Up's shape). */
+  #rollRaises() {
+    const a = this.state.abilities;
+    const v = { ...a.base };
+    a.raises = [];
+    for (let l = 2; l <= this.state.level; l++) {
+      const picks = randomAbilityPicks(v);
+      for (const k of picks) v[k] = Math.min(ABILITY_MAX, v[k] + 1);
+      a.raises.push(picks);
+    }
+  }
+
+  /** The scores the knave is made with: base (swapped or placed) plus the level raises. */
+  finalValues() {
+    const a = this.state.abilities;
+    const v = { ...(a?.base ?? Object.fromEntries(ABILITIES.map((k) => [k, 0]))) };
+    for (const r of a?.raises ?? []) for (const k of r) v[k] = Math.min(ABILITY_MAX, v[k] + 1);
+    return v;
+  }
+
+  async rollCareers() {
+    if (!usesCareers()) return;
+    this.state.careers = [];
+    for (let i = 0; i < 2; i++) await this.rollCareer(i);
+  }
+
+  /** Draw one career slot from the Careers table (or the pick list when there is no table). */
+  async rollCareer(index) {
+    const avoid = this.state.careers.filter((c, i) => c && i !== index).map((c) => c.career.name);
+    let slot = null;
+    for (let tries = 0; tries < 12 && !slot; tries++) {
+      const r = await drawFrom(TABLES.careers, { warn: false });
+      if (!r) break;
+      const career = await careerFromResult(r.result, r.text);
+      if (!avoid.includes(career.name)) slot = { value: `row:${r.result.id}`, career };
+    }
+    if (!slot) {
+      const options = this.lists.careers.filter((o) => !avoid.includes(o.label));
+      const pick = options[Math.floor(Math.random() * options.length)];
+      const career = pick ? await resolveCareerChoice(pick.value) : null;
+      if (career) slot = { value: pick.value, career };
+    }
+    if (slot) slot.items = await this.#careerItems(slot.career);
+    this.state.careers[index] = slot;
+  }
+
+  /** A career's starting items, resolved for the kit list (Create grants them again through addCareer). */
+  async #careerItems(career) {
+    const names = career?.system?.startingItems ?? [];
+    return (await Promise.all(names.map(resolveStartingItem))).filter(Boolean);
+  }
+
+  async rollHp() {
+    const five = takeFiveHp();
+    const choice = this.state.hp?.choice ?? "take5";
+    const take5 = five && choice === "take5";
+    const steps = [];
+    let max;
+    if (take5) {
+      max = 5;
+      steps.push({ level: 1, rolled: 5, took: true, max });
+    } else {
+      const roll = await new Roll(five ? "1d6" : firstLevelHpFormula()).evaluate();
+      max = roll.total;
+      steps.push({ level: 1, rolled: max, max });
+    }
+    for (let l = 2; l <= this.state.level; l++) {
+      const s = await rollLevelHp(l, max, { take5 });
+      steps.push({ level: l, rolled: s.rolled, took: s.took, max: s.max });
+      max = s.max;
+    }
+    this.state.hp = { choice, steps, max };
+  }
+
+  /** The kit's rolled parts: the Knave 1e gear tables, the spellbooks and the coins. A new weapon too. */
+  async rollKit() {
+    const kit = startingKit();
+    if (kit === "knave1e" && this.lists.weapons.length) {
+      this.state.weapon = this.lists.weapons[Math.floor(Math.random() * this.lists.weapons.length)].name;
+      this.weaponItem = await findItemByName(this.state.weapon, "weapon");
+    }
+    if (kit === "knave1e" || kit === "careers-1e-gear") {
+      this.state.gearRows = await drawKnave1eGearRows();
+      this.state.gear = await gearFromRows(this.state.gearRows);
+    }
+    this.state.coins = kit === "knave1e" ? 0 : (await new Roll(STARTING_COINS).evaluate()).total;
+    await this.#syncSpells({ redraw: true });
+  }
+
+  /**
+   * One spellbook per point of INT the knave STARTS with: the count follows the abilities even
+   * when the kit is locked, drawing more or letting the last go as INT moves.
+   */
+  async #syncSpells({ redraw = false } = {}) {
+    if (startingKit() === "knave1e") { this.state.spells = { rows: [], missing: false }; return; }
+    const count = this.state.abilities?.base?.INT ?? 0;
+    if (redraw) this.state.spells = await drawSpellRows(count);
+    else if (this.state.spells.rows.length > count) this.state.spells.rows.length = count;
+    else if (this.state.spells.rows.length < count) {
+      const more = await drawSpellRows(count - this.state.spells.rows.length);
+      this.state.spells = { rows: [...this.state.spells.rows, ...more.rows], missing: more.missing };
+    }
+  }
+
+  /* -------------------------------------------- */
+  /*  Rendering                                    */
+  /* -------------------------------------------- */
+
+  async _prepareContext(options) {
+    const context = await super._prepareContext(options);
+    const s = this.state;
+    const a = s.abilities ?? { mode: "dice", base: {}, raises: [] };
+    const values = this.finalValues();
+    const lowest = creationAbilities() === "lowest";
+    const kit = startingKit();
+    const placeMode = a.mode === "points";
+    const placed = ABILITIES.reduce((n, k) => n + (a.base[k] ?? 0), 0);
+
+    const abilityRows = ABILITIES.map((k) => ({
+      key: k,
+      label: L(`KNAVERY.Ability.${k}`),
+      short: L(`KNAVERY.AbilityShort.${k}`),
+      hint: abilityHint(k),
+      value: values[k] ?? 0,
+      base: a.base[k] ?? 0,
+      dice: lowest && a.rolls ? a.rolls[k].join("·") : null,
+      stepDown: placeMode && (a.base[k] ?? 0) > 0,
+      stepUp: placeMode && placed < CREATION_POINTS && (a.base[k] ?? 0) < CREATION_POINTS,
+    }));
+    const swapOptions = ABILITIES.map((k) => ({ value: k, label: L(`KNAVERY.Ability.${k}`) }));
+
+    const careers = usesCareers() ? [0, 1].map((i) => ({
+      index: i,
+      n: i + 1,
+      value: s.careers[i]?.value ?? "",
+      name: s.careers[i]?.career?.name ?? "",
+    })) : [];
+
+    // The kit as one list: the standard kit, the weapon, each career's items, the spellbooks, the 1e gear.
+    const all = [];
+    const add = (item, from = null) => item && all.push({ item, from });
+    for (const item of this.lists.kit) add(item);
+    if (kit === "knave1e") add(this.weaponItem);
+    for (const slot of s.careers) for (const item of slot?.items ?? []) add(item, slot.career.name);
+    for (const r of s.spells.rows) add(r.item);
+    for (const item of s.gear.items) add(item, L("KNAVERY.Builder.Gear1eTag"));
+    const kitList = all.map(({ item, from }) => ({
+      img: item.img, name: item.name, from,
+      qty: (item.system?.quantity ?? 1) > 1 ? item.system.quantity : null,
+      slots: slotsForItem(item),
+    }));
+
+    const used = kitList.reduce((n, x) => n + x.slots, 0);
+    const slotsMax = SLOT_BASE + (values.CON ?? 0);
+    const armorPoints = Math.min(MAX_ARMOR_POINTS, all
+      .filter(({ item }) => item.type === "armor" && !item.system?.broken)
+      .reduce((n, { item }) => n + (Number(item.system?.points) || 0), 0));
+    const ap = armorPoints > 0 ? armorPoints : (dexAc() ? dexArmorPoints(values.DEX) : 0);
+    const hasRanged = all.some(({ item }) => item.type === "weapon" && item.system?.attackType === "ranged");
+
+    const traitRows = Object.entries(s.traits).map(([key, text]) => ({
+      key,
+      label: L(`KNAVERY.Trait.${key}`),
+      value: text,
+      options: this.lists.traits[key] ?? [],
+      listed: (this.lists.traits[key] ?? []).includes(text),
+    }));
+
+    return Object.assign(context, {
+      levelLine: levelLine(s.level),
+      name: s.name,
+      locks: SECTIONS.reduce((o, k) => ({ ...o, [k]: !!s.locks[k] }), {}),
+      lowest,
+      placeAllowed: !lowest,
+      placeMode,
+      abilitiesRerollOff: !!s.locks.abilities || placeMode,
+      pointsLeft: CREATION_POINTS - placed,
+      pointsHint: F("KNAVERY.Gen.PointsBody", { n: CREATION_POINTS }),
+      abilityRows,
+      faces: !lowest && !placeMode && a.faces ? F("KNAVERY.Builder.Faces", { faces: listOf(a.faces) }) : null,
+      swapOptions,
+      swapA: a.swap?.[0] ?? "",
+      swapB: a.swap?.[1] ?? "",
+      raises: a.raises.map((r, i) => F("KNAVERY.Builder.RaiseLine", {
+        level: i + 2, list: listOf(r.map((k) => L(`KNAVERY.AbilityShort.${k}`))),
+      })),
+      careersOn: usesCareers(),
+      careers,
+      careerOptions: this.lists.careers,
+      noCareers: usesCareers() && !this.lists.careers.length,
+      hpFive: takeFiveHp(),
+      hpChoice: s.hp?.choice ?? "take5",
+      hpMax: s.hp?.max ?? 0,
+      hpSteps: (s.hp?.steps ?? []).map((st) => F(st.took ? "KNAVERY.Gen.HpTook" : "KNAVERY.Gen.HpRoll", { level: st.level, rolled: st.rolled, max: st.max })),
+      weaponOn: kit === "knave1e",
+      weapon: s.weapon,
+      weaponOptions: this.lists.weapons,
+      kitList,
+      coinsLine: kit !== "knave1e" ? F("KNAVERY.Gen.CoinsRoll", { coins: s.coins }) : null,
+      ammoNote: usesCareers() && hasRanged,
+      spellsMissing: s.spells.missing,
+      traitRows,
+      portrait: s.portrait?.img ?? null,
+      derived: F("KNAVERY.Builder.Derived", { hp: s.hp?.max ?? 0, used, max: slotsMax, ac: AC_BASE + ap }),
+      acWorn: armorPoints > 0 ? L("KNAVERY.Builder.AcWorn") : null,
+      overloaded: used > slotsMax,
+      createLabel: this.applyTo ? F("KNAVERY.Builder.Apply", { name: this.applyTo.name })
+        : F("KNAVERY.Builder.Create", { name: s.name || L("KNAVERY.DefaultCharacterName") }),
+      blankOn: game.user.isGM && !this.applyTo,
+    });
+  }
+
+  _onRender(context, options) {
+    super._onRender(context, options);
+    const root = this.element;
+    const on = (selector, event, fn) => root.querySelectorAll(selector).forEach((el) => el.addEventListener(event, fn));
+    on('input[name="name"]', "input", (e) => {
+      this.state.name = e.currentTarget.value.trim();
+      if (!this.applyTo) {
+        const create = root.querySelector('button[data-action="create"] .kn-b-create-label');
+        if (create) create.textContent = F("KNAVERY.Builder.Create", { name: this.state.name || L("KNAVERY.DefaultCharacterName") });
+      }
+    });
+    on('input[name="place"]', "change", async (e) => {
+      const a = this.state.abilities;
+      if (e.currentTarget.checked) {
+        this.state.abilities = { mode: "points", base: Object.fromEntries(ABILITIES.map((k) => [k, 0])), rolls: null, swap: null, faces: null, raises: a.raises };
+        await this.#syncSpells();
+        this.render();
+      } else {
+        await this.rollAbilities();
+        this.render();
+      }
+    });
+    on('select[name="swap-a"], select[name="swap-b"]', "change", () => {
+      const a = root.querySelector('select[name="swap-a"]')?.value;
+      const b = root.querySelector('select[name="swap-b"]')?.value;
+      this.#applySwap(a && b && a !== b ? [a, b] : null);
+    });
+    on("select[data-career]", "change", async (e) => {
+      const i = Number(e.currentTarget.dataset.career);
+      const career = await resolveCareerChoice(e.currentTarget.value);
+      if (!career) return;
+      this.state.careers[i] = { value: e.currentTarget.value, career, items: await this.#careerItems(career) };
+      this.render();
+    });
+    on('input[name="hp-choice"]', "change", async (e) => {
+      this.state.hp.choice = e.currentTarget.value === "roll" ? "roll" : "take5";
+      await this.rollHp();
+      this.render();
+    });
+    on('select[name="weapon"]', "change", async (e) => {
+      this.state.weapon = e.currentTarget.value;
+      this.weaponItem = await findItemByName(this.state.weapon, "weapon");
+      this.render();
+    });
+    on("select[data-trait]", "change", (e) => {
+      this.state.traits[e.currentTarget.dataset.trait] = e.currentTarget.value;
+    });
+  }
+
+  /** Swap two of the six Knave 1e scores (p1): the base is always recomputed from the dice. */
+  async #applySwap(swap) {
+    const a = this.state.abilities;
+    if (!a?.rolls) return;
+    const base = Object.fromEntries(ABILITIES.map((k) => [k, Math.min(...a.rolls[k])]));
+    if (swap) [base[swap[0]], base[swap[1]]] = [base[swap[1]], base[swap[0]]];
+    a.swap = swap;
+    a.base = base;
+    this.#rollRaises();
+    await this.#syncSpells();
+    this.render();
+  }
+
+  /* -------------------------------------------- */
+  /*  Actions                                      */
+  /* -------------------------------------------- */
+
+  static async #onRollAll() {
+    await this.rollAll();
+    this.render();
+  }
+
+  static async #onRerollSection(_event, target) {
+    const section = target.dataset.section;
+    if (this.state.locks[section]) return;
+    if (section === "abilities") await this.rollAbilities();
+    else if (section === "careers") await this.rollCareers();
+    else if (section === "hp") await this.rollHp();
+    else if (section === "kit") await this.rollKit();
+    else if (section === "traits") this.state.traits = await rollTraits();
+    else if (section === "name") this.state.name = await rollFullName();
+    else if (section === "portrait") this.state.portrait = await randomPortraitPair("person");
+    this.render();
+  }
+
+  static #onLockSection(_event, target) {
+    const section = target.dataset.section;
+    this.state.locks[section] = !this.state.locks[section];
+    this.render();
+  }
+
+  static async #onRerollCareer(_event, target) {
+    if (this.state.locks.careers) return;
+    await this.rollCareer(Number(target.dataset.index));
+    this.render();
+  }
+
+  static #onPointStep(_event, target) {
+    const a = this.state.abilities;
+    if (a?.mode !== "points" || this.state.locks.abilities) return;
+    const k = target.dataset.ability;
+    const next = (a.base[k] ?? 0) + Number(target.dataset.delta);
+    const placed = ABILITIES.reduce((n, key) => n + (a.base[key] ?? 0), 0);
+    if (next < 0 || next > CREATION_POINTS || (Number(target.dataset.delta) > 0 && placed >= CREATION_POINTS)) return;
+    a.base[k] = next;
+    this.#syncSpells().then(() => this.render());
+  }
+
+  static async #onCreate() {
+    const s = this.state;
+    if (s.abilities?.mode === "points" && ABILITIES.reduce((n, k) => n + (s.abilities.base[k] ?? 0), 0) !== CREATION_POINTS) {
+      return ui.notifications.warn("KNAVERY.Builder.PlaceAll", { format: { n: CREATION_POINTS } });
+    }
+    const lowest = creationAbilities() === "lowest";
+    const kit = startingKit();
+    const five = takeFiveHp();
+    const take5 = five && s.hp.choice === "take5";
+    const common = {
+      level: s.level,
+      name: s.name.slice(0, 80),
+      abilities: lowest ? null : s.abilities.base,
+      rolled: lowest ? { values: s.abilities.base, rolls: s.abilities.rolls, swap: s.abilities.swap } : null,
+      weapon: kit === "knave1e" ? s.weapon : null,
+      hp: five ? s.hp.choice : null,
+    };
+    // What a check cannot forge is sent as the thing itself; the rest as table rows and list values,
+    // so the duty GM's picksFromRequest can hold every piece against the same lists.
+    if (!this.applyTo && !game.user.can("ACTOR_CREATE")) {
+      if (!game.users.activeGM) return ui.notifications.warn("KNAVERY.Notify.NoGmForCreation", { localize: true });
+      emit("generatePC", {
+        mode: "built", ...common,
+        build: {
+          faces: s.abilities.faces,
+          raises: s.abilities.raises,
+          hpSteps: take5 ? null : s.hp.steps.map((st) => st.rolled),
+          careers: s.careers.filter(Boolean).map((c) => c.value),
+          int: s.abilities.base.INT ?? 0,
+          spells: s.spells.rows.map((r) => r.id),
+          gear: s.gearRows.map(({ t, id }) => ({ t, id })),
+          coins: s.coins,
+          traits: s.traits,
+          img: s.portrait?.img ?? null,
+          token: s.portrait?.token ?? null,
+        },
+      });
+      ui.notifications.info("KNAVERY.Notify.CreationRequested", { localize: true });
+      return this.close();
+    }
+    const picks = {
+      name: common.name || null,
+      faces: s.abilities.faces,
+      raises: s.abilities.raises,
+      hpSteps: take5 ? null : s.hp.steps.map((st) => st.rolled),
+      careers: usesCareers() ? s.careers.filter(Boolean).map((c) => c.career) : null,
+      spells: kit === "knave1e" || (s.spells.missing && !s.spells.rows.length) ? null : s.spells.rows.map((r) => r.item),
+      gear: kit === "knave1e" || kit === "careers-1e-gear" ? s.gear : null,
+      coins: kit === "knave1e" ? null : s.coins,
+      traits: s.traits,
+      img: s.portrait?.img ?? null,
+      token: s.portrait?.token ?? null,
+    };
+    if (this.applyTo) {
+      const ok = await foundry.applications.api.DialogV2.confirm({
+        classes: ["knavery"],
+        window: { title: L("KNAVERY.RollCharacter") },
+        content: `<p>${esc(F("KNAVERY.Gen.RerollConfirm", { name: this.applyTo.name }))}</p>`,
+        rejectClose: false,
+      });
+      if (!ok) return;
+      const built = await buildCharacter({ ...common, picks });
+      if (common.name) built.name = common.name;
+      await applyBuilt(this.applyTo, built);
+      return this.close();
+    }
+    await this.close();
+    return createCharacter({ mode: "random", owner: game.user.id, ...common, picks });
+  }
+
+  /** A blank sheet is the Game Master's tool (user ruling 2026-11-14). */
+  static async #onBlank() {
+    if (!game.user.isGM) return;
+    const name = this.state.name;
+    const level = this.state.level;
+    await this.close();
+    return createCharacter({ mode: "blank", level, name, owner: game.user.id });
+  }
+}
+
+/** The Create Character button: the builder, for anyone the Game Master allows. */
+export const createCharacterInteractive = async () => {
+  if (!game.user.isGM && !game.settings.get(SETTINGS_NS, "allow-player-generate")) {
+    return ui.notifications.warn("KNAVERY.Notify.CreationClosed", { localize: true });
+  }
+  if (!game.user.can("ACTOR_CREATE") && !game.users.activeGM) {
+    return ui.notifications.warn("KNAVERY.Notify.NoGmForCreation", { localize: true });
+  }
+  return KnaveryCharacterBuilder.open();
+};
+
+/** Re-roll an existing character in place (title-bar Roll Character): the builder, applied on Create. */
+export const regenerateCharacter = async (actor) => {
+  if (actor.type !== "character") return ui.notifications.info("KNAVERY.Notify.NpcRollManual", { localize: true });
+  return KnaveryCharacterBuilder.open({ applyTo: actor });
+};
