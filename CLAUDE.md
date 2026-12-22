@@ -230,7 +230,8 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     Party page's Put out, `hazard.js` burn, `game.knavery.putOutLight`): `lit` false, nothing back; a torch or candle
     row at ×0 is deleted. Both run one at a time an item (`oneAtATime`), and the flame ignores a double click's second
     click (review #5). All `knNoLog`. A plain `update({"system.lit"})` stays a raw write (macros, probes' set-up).
-    The row's tooltip `lightTip` (`LightOne`, `LightLantern`); the lantern's "Oil n/m" tag is `rolls.js` `itemTags`.
+    The row's tooltip `lightTip` (`LightOne`, `LightLantern`); the lantern's "Oil n/m" tag is `rolls.js` `itemTags`,
+    which also shows a lit torch's or candle's ×1 (user, 2026-12-22: a lit row with no count read as the last one).
     A broken light will not light (`KNAVERY.Lighting.Broken`; the row's `canLight` hides the flame unless it is lit), and
     one that breaks while lit goes out: `goOutWhenBroken` (from `KnaveryItem._preUpdate`, every way it breaks) adds
     `lit` false to the write, and `clearEmptyBroken` (from `_onUpdate`, the writing tab: change-log.js `fromThisTab`)

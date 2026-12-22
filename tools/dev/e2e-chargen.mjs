@@ -1645,6 +1645,7 @@ await withSettings(gm, async () => {
       const state = (i) => (i ? { qty: i.system.quantity, lit: i.system.lit, uses: `${i.system.uses.value}/${i.system.uses.max}` } : null);
       const shines = (i) => pc.carriedLight?.item?.id === i?.id;
       const oilTag = (i) => itemTags(i).find((t) => /^Oil /.test(t)) ?? null;
+      const countTag = (i) => itemTags(i).find((t) => /^×\d+$/.test(t)) ?? null;
       const out = {};
       const before = game.messages.map((m) => m.id);
       try {
@@ -1688,7 +1689,7 @@ await withSettings(gm, async () => {
         await pc.createEmbeddedDocuments("Item", [{ ...flaskSrc, system: { ...flaskSrc.system, quantity: 2 } }]);
         said.length = 0;
         await K.lightItem(lantern);
-        out.flask = { lantern: state(lantern), flask: state(byName("Oil Flask")), said: [...said] };
+        out.flask = { lantern: state(lantern), flask: state(byName("Oil Flask")), said: [...said], count: countTag(lantern) };
         await K.putOutLight(lantern);
         // The flasks gone; a world-made "Lamp oil" counts by its name, and its last flask's row goes.
         await byName("Oil Flask")?.delete();
@@ -1701,9 +1702,15 @@ await withSettings(gm, async () => {
         const [single] = await pc.createEmbeddedDocuments("Item", [{ name: "Probe Burn Torch", type: "item", system: { quantity: 1 }, flags: { "base-knavery": { kind: "torch" } } }]);
         await K.lightItem(single);
         out.burnBefore = { single: state(single), three: state(three) };
+        // A lit torch at ×1 shows its count (user, 2026-12-22), as a lit candle does; unlit at ×1, none.
+        const [candles] = await pc.createEmbeddedDocuments("Item", [{ name: "Candles", type: "item", system: { quantity: 2 } }]);
+        await K.lightItem(candles);
+        out.counts = { torchLit: countTag(three), candleLit: countTag(candles), candle: state(candles) };
+        await K.putOutLight(candles);
         await H.applyBurn();
         await wait(500);
         out.burn = { singleGone: !pc.items.has(single.id), three: state(three) };
+        out.counts.torchOut = countTag(three);
         // A light that breaks while lit goes out (user, 2026-12-21). A lit stack, broken in a batch as Hard-mode wounds
         // breaks it: out, its count kept; it will not light, and its row has no flame. A lit torch at ×0, broken: its row
         // goes. A lit lantern, broken: out, kept.
@@ -1755,6 +1762,10 @@ await withSettings(gm, async () => {
       && use.lampOil?.lantern?.lit === true && use.lampOil.gone,
       "an empty lantern is filled from a flask in the pack, then lit (Oil Flask ×2 → ×1, the lantern 0/1, the owner told); an item named Lamp oil counts too, and its last flask's row goes",
       JSON.stringify({ flask: use.flask, lampOil: use.lampOil }));
+    ok(use.counts?.torchLit === "×1" && use.counts.candleLit === "×1" && use.counts.candle?.qty === 1 && use.counts.candle.lit === true
+      && use.counts.torchOut === null && use.flask?.count === null,
+      "a lit torch or candle at ×1 shows its count on the row (×1 Lit); put out at ×1 it shows none, and a lit lantern never shows one",
+      JSON.stringify({ counts: use.counts, lantern: use.flask?.count }));
     ok(use.burnBefore?.single?.qty === 0 && use.burnBefore.single.lit === true && use.burn?.singleGone && use.burn.three?.qty === 1 && use.burn.three.lit === false,
       "the hazard die's burn puts every lit torch out, taking nothing more: a lit stack keeps its count, and a lit torch at ×0 leaves no empty row",
       JSON.stringify({ before: use.burnBefore, after: use.burn }));

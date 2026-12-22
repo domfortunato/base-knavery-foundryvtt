@@ -35,6 +35,7 @@
 - Foundry's white icons sit on a black tile wherever they show on parchment: the sidebar, compendiums, the combat tracker, chat cards and the printed sheet.
 - Lighting a torch or candle takes one off its stack (a house rule); a torch or candle at ×0 won't light.
 - Your last torch or candle burns at ×0, and its empty row goes once it is out; putting a light out gives nothing back.
+- A lit torch or candle shows its count even at ×1, so its row says how many are left.
 - A lantern's oil is its Uses, shown on its row (Oil 1/1): lighting takes one.
 - An empty lantern fills from an Oil Flask or Lamp Oil in your own pack; with none it won't light.
 - The hazard die's burn puts lit torches out without taking another (lighting already took it).
