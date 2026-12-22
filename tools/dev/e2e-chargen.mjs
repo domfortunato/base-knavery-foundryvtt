@@ -10459,15 +10459,21 @@ await withSettings(gm, async () => {
           afterAmmo: homebrew.indexOf("hp-take-5") === homebrew.indexOf("ranged-ammo") + 1,
         };
         if (!out.setting.has) return out;
-        // 2. The overdrive glyph on the dashboard's buttons.
+        // 2. The overdrive glyph on the dashboard's buttons: drawn in a ::before (as Font Awesome's), so core's
+        // scene-tool BUTTON wearing the class keeps its 32px square beside its peers (met on CT 127, 2026-12-22).
         const hudIcon = document.querySelector("#knavery-dashboard-hud i");
-        const mask = hudIcon ? (getComputedStyle(hudIcon).maskImage ?? "") + (getComputedStyle(hudIcon).webkitMaskImage ?? "") : "";
+        const bs = hudIcon ? getComputedStyle(hudIcon, "::before") : null;
+        const tool = document.querySelector('[data-tool="knaveryDashboard"]');
+        const peer = tool?.parentElement?.querySelector('button:not([data-tool="knaveryDashboard"])');
         out.icon = {
           hud: !!hudIcon?.classList.contains("kn-icon-overdrive"),
           clipboard: !!document.querySelector("#knavery-dashboard-hud .fa-clipboard-list"),
-          mask: /overdrive\.svg/.test(mask),
+          mask: /overdrive\.svg/.test((bs?.maskImage ?? "") + (bs?.webkitMaskImage ?? "")),
           actors: !!document.querySelector("#knavery-directory-buttons i.kn-icon-overdrive"),
           settingsTab: !!document.querySelector(".knavery-sidebar-tools i.kn-icon-overdrive"),
+          toolSquare: !!tool && !!peer
+            && Math.abs(tool.getBoundingClientRect().width - peer.getBoundingClientRect().width) < 2
+            && Math.abs(tool.getBoundingClientRect().height - peer.getBoundingClientRect().height) < 2,
         };
         // 3. The rulebook's book button: the GM's always, under the dashboard's; a player's once the book is shared.
         const book = document.getElementById("knavery-rulebook-hud");
@@ -10580,8 +10586,8 @@ await withSettings(gm, async () => {
     const has = (o, want) => !!o && Object.entries(want).every(([k, v]) => o[k] === v);
     ok(has(x.setting, { has: true, boolean: true, default: false, scope: "world", afterAmmo: true }),
       "Hit points: take 5 or roll is a world switch, off by default, in Configure Homebrew Rules right after Ranged ammo", JSON.stringify(x.setting ?? null));
-    ok(has(x.icon, { hud: true, clipboard: false, mask: true, actors: true, settingsTab: true }),
-      "the dashboard's buttons wear Lorc's Overdrive: the HUD button's glyph is the masked overdrive.svg with no clipboard left, and the Actors-header and Settings-sidebar buttons carry it too",
+    ok(has(x.icon, { hud: true, clipboard: false, mask: true, actors: true, settingsTab: true, toolSquare: true }),
+      "the dashboard's buttons wear Lorc's Overdrive: the HUD button's glyph is the masked overdrive.svg (a ::before) with no clipboard left, the Actors-header and Settings-sidebar buttons carry it too, and the scene tool stays as square as its peers",
       JSON.stringify(x.icon ?? null));
     ok(has(x.book, { gm: true, under: true, icon: true }),
       "the GM's book button sits under the dashboard's in the left toolbar, a book glyph, before any book is set", JSON.stringify(x.book ?? null));

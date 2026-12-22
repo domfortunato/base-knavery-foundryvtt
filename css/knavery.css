@@ -5187,8 +5187,11 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 #ui-left-column-1 > .knavery-hud-button:focus-visible { filter: brightness(1.15); outline: none; }
 #ui-left-column-1 > .knavery-hud-button i { margin: 0; pointer-events: none; }
 /* The dashboard's glyph: Lorc's Overdrive (game-icons.net, icons/overdrive.svg; user, 2026-12-22, in place of the
-   clipboard), a mask filled with the text colour, so every surface's own ink and hover keep working. */
-.kn-icon-overdrive {
+   clipboard), a mask filled with the text colour, so every surface's own ink and hover keep working. Drawn in a
+   ::before the size of the type, Font Awesome's own way: core's scene controls put a tool's icon class on the
+   BUTTON itself, and sizing the element squeezed that button to 18px beside its 32px peers. */
+.kn-icon-overdrive::before {
+    content: "";
     display: inline-block;
     width: 1em;
     height: 1em;
