@@ -10460,11 +10460,14 @@ await withSettings(gm, async () => {
         };
         if (!out.setting.has) return out;
         // 2. The overdrive glyph on the dashboard's buttons: drawn in a ::before (as Font Awesome's), so core's
-        // scene-tool BUTTON wearing the class keeps its 32px square beside its peers (met on CT 127, 2026-12-22).
+        // scene-tool BUTTON wearing the class keeps its 32px square beside its peers (met hand-testing, 2026-12-22).
         const hudIcon = document.querySelector("#knavery-dashboard-hud i");
         const bs = hudIcon ? getComputedStyle(hudIcon, "::before") : null;
-        const tool = document.querySelector('[data-tool="knaveryDashboard"]');
+        // Only the ACTIVE control group's tools are in the DOM: bring the tokens group up first.
+        await ui.controls.activate({ control: "tokens" });
+        const tool = await until(() => document.querySelector('[data-tool="knaveryDashboard"]'), 4000);
         const peer = tool?.parentElement?.querySelector('button:not([data-tool="knaveryDashboard"])');
+        const rect = (el) => { const r = el.getBoundingClientRect(); return Math.round(r.width) + "x" + Math.round(r.height); };
         out.icon = {
           hud: !!hudIcon?.classList.contains("kn-icon-overdrive"),
           clipboard: !!document.querySelector("#knavery-dashboard-hud .fa-clipboard-list"),
@@ -10474,6 +10477,7 @@ await withSettings(gm, async () => {
           toolSquare: !!tool && !!peer
             && Math.abs(tool.getBoundingClientRect().width - peer.getBoundingClientRect().width) < 2
             && Math.abs(tool.getBoundingClientRect().height - peer.getBoundingClientRect().height) < 2,
+          toolSizes: (tool ? rect(tool) : "no tool") + " vs " + (peer ? rect(peer) : "no peer"),
         };
         // 3. The rulebook's book button: the GM's always, under the dashboard's; a player's once the book is shared.
         const book = document.getElementById("knavery-rulebook-hud");
