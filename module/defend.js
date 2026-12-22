@@ -580,7 +580,9 @@ const defendWith = async (actor, picked, choice) => {
     success: out.success,
     resultLabel: L(out.success ? "KNAVERY.DefendRoll.Misses" : "KNAVERY.DefendRoll.Hits"),
     resultTip: L(quality ? "KNAVERY.DefendRoll.ResultTip1e" : "KNAVERY.DefendRoll.ResultTip"),
-    beat: out.beat,
+    // The total against the target (user, 2026-12-22): "The attack hits: 4 doesn't beat 11". "(beat 11)" alone read as
+    // if the roll had beaten it.
+    beatLine: F(out.success ? "KNAVERY.DefendRoll.Beats" : "KNAVERY.DefendRoll.NotBeats", { total: roll.total, target: out.beat }),
     crit,
     wear,
     breaks,

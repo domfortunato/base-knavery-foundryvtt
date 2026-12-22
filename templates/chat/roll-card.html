@@ -62,7 +62,7 @@
   {{!-- A defend roll (module/defend.js; user, 2026-12-20): beat 10 + the attacker's bonus and its attack misses.
         Wear armor is damage.js's; the weapon buttons and Roll its damage are defend.js#bindDefendCard's. --}}
   <div class="card-result {{#if success}}success{{else}}failure{{/if}}" data-tooltip-text="{{resultTip}}">
-    {{resultLabel}} <span class="card-target">({{localize "KNAVERY.DefendRoll.BeatShort" target=beat}})</span>
+    {{resultLabel}}: <span class="card-target">{{beatLine}}</span>
   </div>
   {{#if crit}}
   <p class="card-note crit"><i class="fas fa-star"></i> {{localize "KNAVERY.DefendRoll.Crit"}}</p>

@@ -135,7 +135,8 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     (beat, success, the attacker's mirrored total, maneuver). Its buttons are its own (`defendButtons`, `defendTips`:
     Attacker has Advantage | Straight Roll | Attacker has Disadvantage, actions `attackerAdvantage`, `normal`,
     `attackerDisadvantage`), keyed by the defender's own edge (`flipEdge`), the card's edge in the attacker's words
-    (`attackerEdgeLabel`); it shares `rolls.js` `bindHidePcs` (a fallback for a hidden choice) with the Attack window.
+    (`attackerEdgeLabel`), its result line the total against the target ("The attack hits: 4 doesn't beat 11", keys `Beats`,
+    `NotBeats`; user, 2026-12-22: "(beat 11)" read as if the roll had beaten it); it shares `rolls.js` `bindHidePcs` (a fallback for a hidden choice) with the Attack window.
     A GM's request (2026-12-20): `gm-dashboard.js` `requestDefend(actors, spec)` (one Requests log entry, socket
     action `requestRoll` kind `defend` to each knave's active players, a public card naming the attacker by
     `requestName`); `spec` is `defendSpec(attacker, {token, weapon, mode})` (token and scene ids, attack, way, and a

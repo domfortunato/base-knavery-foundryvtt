@@ -9033,9 +9033,9 @@ await withSettings(gm, async () => {
       && !!w.fallback?.value && w.fallback.value !== s.tok.bob && w.fallback.rows > 0,
       "unticking the box shows Bob's knave, whose list is its own (Improvised and Another attack, none of the goblin's); ticked again while it is chosen, the window moves to an attacker still listed, never a blank one",
       JSON.stringify({ bobShown: w.bobShown, bobRows: w.bobRows, fallback: w.fallback }));
-    ok(live && w.e1?.flags?.total === 13 && w.e1.flags.beat === 12 && w.e1.flags.success === true && w.e1.result === "The attack misses (beat 12)"
+    ok(live && w.e1?.flags?.total === 13 && w.e1.flags.beat === 12 && w.e1.flags.success === true && w.e1.result === "The attack misses: 13 beats 12"
       && w.e1.title === "Defend: Probe Defend Goblin, Probe Defend Spear"
-      && r.e2hit?.flags?.total === 12 && r.e2hit.flags.success === false && r.e2hit.result === "The attack hits (beat 12)",
+      && r.e2hit?.flags?.total === 12 && r.e2hit.flags.success === false && r.e2hit.result === "The attack hits: 12 doesn't beat 12",
       "Knave 2e, rolled from the window: a natural 11 + 2 = 13 beats 12 and the card says the attack misses; from the API a natural 10 (12) does not, and it hits",
       JSON.stringify({ e1: w.e1, e2hit: r.e2hit }));
     ok(live && r.target?.chosen === s.tok.person && r.target.card?.flags?.success === true && JSON.stringify(r.target.after) === JSON.stringify([s.tok.person])
@@ -9068,8 +9068,8 @@ await withSettings(gm, async () => {
     ok(live && r.manual?.title === "Defend: Probe Defend Ogre" && r.manual.flags?.beat === 13 && r.manual.flags.attackerUuid === null
       && r.manual.flags.total === 7 && r.manual.flags.success === false && r.manual.damage === "1d8",
       "Not on the map: a typed attacker of level 3 with d8 damage is Beat 13, rolls 1d8 on a hit, and the card names it", JSON.stringify(r.manual ?? null));
-    ok(live && r.f10?.flags?.total === 13 && r.f10.flags.success === true && r.f10.result === "The attack misses (beat 12)"
-      && r.f9?.flags?.total === 12 && r.f9.flags.success === false && r.f9.result === "The attack hits (beat 12)",
+    ok(live && r.f10?.flags?.total === 13 && r.f10.flags.success === true && r.f10.result === "The attack misses: 13 beats 12"
+      && r.f9?.flags?.total === 12 && r.f9.flags.success === false && r.f9.result === "The attack hits: 12 doesn't beat 12",
       "Knave 1e: d20 + 3, the armor bonus (AC 13 − 10): a natural 10 makes 13 and beats 12; a natural 9 does not", JSON.stringify({ f10: r.f10, f9: r.f9 }));
     ok(live && r.dis1e?.formula === "2d20kl + 3" && r.dis1e.flags?.natural === 1 && r.dis1e.flags.crit === true && r.dis1e.damage === "2d6"
       && r.adv1e?.formula === "2d20kh + 3" && r.adv1e.flags?.natural === 15

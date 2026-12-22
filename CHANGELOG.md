@@ -30,6 +30,7 @@
 - The Defend window no longer starts on another player's knave or a hireling; with no other creature in view it starts on Not on the map.
 - The Game Master can send a player the Defend window from the Dashboard's Requests page (Defend roll), picking the attacker and the edge.
 - From a monster's Attack window, Let the player defend sends the knave's player a Defend window set to that monster, its weapon and its edge.
+- The Defend card's result shows the roll against the target: "The attack hits: 4 doesn't beat 11".
 - A GM's request that sets the edge leaves one button across the whole window.
 - Dropped Items wears the system's chest, readable on the parchment sidebar.
 - Foundry's white icons sit on a black tile wherever they show on parchment: the sidebar, compendiums, the combat tracker, chat cards and the printed sheet.
