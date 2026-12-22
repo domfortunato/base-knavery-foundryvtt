@@ -9914,7 +9914,7 @@ await withSettings(gm, async () => {
         // Kept for the cleanup, which runs even when the part throws.
         const keep = globalThis.knProbeR5 = {
           rules: Object.fromEntries(R.RULE_KEYS.map((k) => [k, game.settings.get(ns, k)])),
-          other: Object.fromEntries(["token-light"].map((k) => [k, game.settings.get(ns, k)])),
+          other: Object.fromEntries(["token-light", "allow-player-marketplace"].map((k) => [k, game.settings.get(ns, k)])),
           actors: [], scenes: [], tables: [], combats: [], macros: [], messages: game.messages.map((m) => m.id),
           slots: { 49: game.user.hotbar?.[49] ?? null, 50: game.user.hotbar?.[50] ?? null },
         };
@@ -9938,7 +9938,9 @@ await withSettings(gm, async () => {
           const knave = await mk({ name: "Probe R5 Knave", type: "character", ownership: { default: 0, [alice.id]: OWNER } });
           const other = await mk({ name: "Probe R5 Other", type: "character" });
           const pile = await mk({ name: "Probe R5 Pile", type: "pile" });
-          const [sword, arrows0, torch0, arrows5, torch3, lantern, flask] = await knave.createEmbeddedDocuments("Item", [
+          // By name: from 14.369 the server makes a create's documents in a Promise.all over new ids, so they may come
+          // back out of order.
+          const made = await knave.createEmbeddedDocuments("Item", [
             { name: "Probe R5 Sword", type: "weapon", system: { damage: "d6", attackType: "melee" } },
             { name: "Probe R5 Arrows", type: "item", system: { quantity: 0, bundle: 20 }, flags: kind("arrows") },
             { name: "Probe R5 Torch Out", type: "item", system: { quantity: 0 }, flags: kind("torch") },
@@ -9946,10 +9948,14 @@ await withSettings(gm, async () => {
             { name: "Probe R5 Torch", type: "item", system: { quantity: 3 }, flags: kind("torch") },
             { name: "Probe R5 Lantern", type: "item", system: { uses: { value: 0, max: 3 } }, flags: kind("lantern") },
             { name: "Probe R5 Oil", type: "item", system: { quantity: 1 }, flags: kind("oil") },
+            { name: "Probe R5 Gem", type: "item", system: { quantity: 1, cost: 20 } },
           ], { knNoLog: true });
+          const named = (n) => made.find((i) => i.name === n);
+          const [sword, arrows0, torch0, arrows5, torch3, lantern, flask] = ["Probe R5 Sword", "Probe R5 Arrows", "Probe R5 Torch Out",
+            "Probe R5 Arrows Left", "Probe R5 Torch", "Probe R5 Lantern", "Probe R5 Oil"].map(named);
           // The last torch, lit at ×0 (a raw write: lighting at ×0 is refused).
           await torch0.update({ "system.lit": true }, { knNoLog: true });
-          out.ids = { knave: knave.id, sword: sword.uuid };
+          out.ids = { knave: knave.id, sword: sword.uuid, gem: named("Probe R5 Gem")?.id ?? null };
 
           // The combat: a pile is refused; a pile's formula would be a plain d20; Roll All under Individual works.
           await game.settings.set(ns, "initiative-rule", "individual");
@@ -10018,10 +10024,12 @@ await withSettings(gm, async () => {
           keep.scenes.push(scene.id);
           const DM = CONST.TOKEN_DISPLAY_MODES;
           const tok = async (x, extra) => ({ ...(await ogre.getTokenDocument({ x, y: 100 })).toObject(), actorLink: false, ...extra });
-          const [hid, shown] = await scene.createEmbeddedDocuments("Token", [
+          const toks = await scene.createEmbeddedDocuments("Token", [
             await tok(100, { hidden: true, displayName: DM.NONE }),
             await tok(300, { displayName: DM.ALWAYS, name: "Probe R5 Big Ogre" }),
           ]);
+          const hid = toks.find((t) => t.hidden);
+          const shown = toks.find((t) => !t.hidden);
           const seen = new Set(game.messages.map((m) => m.id));
           const d1 = await Drop.dropItem(hid.actor.items.contents[0], { pile });
           const d2 = await Drop.dropItem(shown.actor.items.contents[0], { pile });
@@ -10088,7 +10096,7 @@ await withSettings(gm, async () => {
 
           // A Knave 1e armor table pasted in another language (Use as): its rows read as the shipped rows of the same range.
           const armorName = C.TABLES.gear1e.armor;
-          const pack = game.packs.find((p) => p.documentName === "RollTable" && p.metadata.packageName === ns);
+          const pack = game.packs.get(`${ns}.tables`);
           const entry = keys.findByKey(pack.index, armorName);
           const shippedT = entry ? await pack.getDocument(entry._id) : null;
           const rows = Comp.realResults(shippedT);
@@ -10136,6 +10144,9 @@ await withSettings(gm, async () => {
             partyOrder: dash.indexOf("Only they appear here") > 0 && dash.indexOf("Only they appear here") < dash.indexOf("<b>Dropped Items</b>, an item pile"),
             fight: /never joins a fight/.test(dash), self: /set to Self rolls it as a private GM roll/.test(dash),
           };
+
+          // The player marketplace switched off for Alice's step (the cleanup puts it back).
+          await game.settings.set(ns, "allow-player-marketplace", false);
         } finally {
           ui.notifications.warn = realWarn;
         }
@@ -10143,7 +10154,7 @@ await withSettings(gm, async () => {
       }, [SYS, TIME_SCALE], { label: "part 50's GM checks" });
 
       // Alice: her hotbar drop of her knave's sword, and two roll cards in Self mode, one answering a request.
-      a = await writeInPage(alice, async ([sys, scale, swordUuid, knaveId]) => {
+      a = await writeInPage(alice, async ([sys, scale, swordUuid, knaveId, gemId]) => {
         const wait = (ms) => new Promise((res) => setTimeout(res, ms));
         const until = async (fn, ms) => {
           const end = Date.now() + ms * scale;
@@ -10152,6 +10163,30 @@ await withSettings(gm, async () => {
           return v;
         };
         const Rolls = await import(`${sys}/rolls.js`);
+        const T = await import(`${sys}/treasure.js`);
+        // Selling with the player marketplace off: no coin on the row, and a sale called anyway is refused.
+        const knave = game.actors.get(knaveId);
+        const gem = knave?.items.get(gemId);
+        const sale = {};
+        if (gem) {
+          await until(() => game.settings.get("base-knavery", "allow-player-marketplace") === false, 5000);
+          await knave.sheet.render({ force: true });
+          const row = () => knave.sheet.element?.querySelector(`[data-item-id="${gemId}"]`);
+          await until(() => knave.sheet.rendered && row(), 5000);
+          sale.coinOff = !!row()?.querySelector('[data-action="itemSell"]');
+          const coins = knave.system.coins;
+          const warned = [];
+          const realWarn = ui.notifications.warn.bind(ui.notifications);
+          ui.notifications.warn = (msg, opts) => { warned.push(msg); return realWarn(msg, opts); };
+          let sold;
+          try { sold = await Promise.race([T.sellItem(gem), wait(3000 * scale).then(() => "window")]); } finally { ui.notifications.warn = realWarn; }
+          sale.refused = sold === null;
+          const sellWin = [...foundry.applications.instances.values()].find((w) => w.element?.classList.contains("knavery-sell"));
+          sale.window = !!sellWin;
+          await sellWin?.close();
+          sale.coinsSame = knave.system.coins === coins && knave.items.has(gemId);
+          sale.warned = warned.includes("KNAVERY.Notify.MarketplaceClosed");
+        }
         const prevSlot = game.user.hotbar?.[50] ?? null;
         Hooks.call("hotbarDrop", ui.hotbar, { type: "Item", uuid: swordUuid }, 50);
         const macroId = await until(() => { const id = game.user.hotbar?.[50]; return id && id !== prevSlot ? id : null; }, 5000);
@@ -10173,9 +10208,22 @@ await withSettings(gm, async () => {
         return {
           macroId, command: macro?.command ?? null, author: macro?.author?.name ?? null,
           req: req ? { id: req.id, whisper: [...req.whisper] } : null, plain: plain ? { id: plain.id, whisper: [...plain.whisper] } : null,
-          alice: game.user.id,
+          alice: game.user.id, sale,
         };
-      }, [SYS, TIME_SCALE, r.ids.sword, r.ids.knave], { label: "part 50's Alice steps" });
+      }, [SYS, TIME_SCALE, r.ids.sword, r.ids.knave, r.ids.gem], { label: "part 50's Alice steps" });
+
+      // The switch on again: the coin is back on Alice's open sheet.
+      await writeInPage(gm, async () => game.settings.set("base-knavery", "allow-player-marketplace", true), null,
+        { label: "part 50's marketplace on" });
+      a.sale.coinOn = await writeInPage(alice, async ([scale, knaveId, gemId]) => {
+        const knave = game.actors.get(knaveId);
+        const end = Date.now() + 5000 * scale;
+        const coin = () => !!knave?.sheet.element?.querySelector(`[data-item-id="${gemId}"] [data-action="itemSell"]`);
+        while (!coin() && Date.now() < end) await new Promise((res) => setTimeout(res, 100));
+        const on = coin();
+        await knave?.sheet.close();
+        return on;
+      }, [TIME_SCALE, r.ids.knave, r.ids.gem], { label: "part 50's coin back" });
 
       // The GM drops the same sword, then an unlinked token's weapon.
       g = await writeInPage(gm, async ([scale, swordUuid, aliceMacro]) => {
@@ -10284,6 +10332,9 @@ await withSettings(gm, async () => {
     ok(!!a?.req && !!a.plain && a.req.whisper.length > 0 && !a.req.whisper.includes(a.alice) && a.plain.whisper.length === 1 && a.plain.whisper[0] === a.alice,
       "in Self mode a roll card answering a request goes to the GMs as a private GM roll; one answering none stays Alice's own",
       JSON.stringify({ req: a?.req ?? null, plain: a?.plain ?? null }));
+    ok(has(a?.sale, { coinOff: false, refused: true, window: false, coinsSame: true, warned: true, coinOn: true }),
+      "with the player marketplace off Alice's row has no Sell coin and a sale called anyway is refused with a warning, her gem and coins kept; switched on again, the coin is back",
+      JSON.stringify(a?.sale ?? null));
     ok(restored === true, "the rules, the GM's hotbar slots, the macros, combat, scenes, tables, actors and chat cards the part made are put back or deleted",
       JSON.stringify({ restored }));
   });

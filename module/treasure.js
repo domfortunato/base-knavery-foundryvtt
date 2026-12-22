@@ -19,7 +19,7 @@
  *                other item 1. Per slot (`system.bundle`) never decides it: a GM's Pitons may be priced one at a time
  *                and still go ten to a slot.
  */
-import { COMPANION_SHARE, SELL_RATE, TREASURE_COINS_PER_XP } from "./config.js";
+import { COMPANION_SHARE, SELL_RATE, SETTINGS_NS, TREASURE_COINS_PER_XP } from "./config.js";
 import { rule } from "./rules.js";
 import { docKey, GEAR_PACKS, sourceGearPack } from "./keys.js";
 import { esc, F, L, P } from "./i18n.js";
@@ -134,6 +134,13 @@ const selling = new Set();
 export const sellItem = async (item) => {
   const actor = item?.actor;
   if (!actor?.isOwner || !canSell(item) || selling.has(item.uuid)) return null;
+  // A player sells only while the Game Master lets players use the marketplace; the GM always may. The row's coin is
+  // hidden then too; this covers a sheet that missed its redraw and a macro. marketplace.js playerMarketClosed, not
+  // imported: marketplace.js reaches this file through documents/actor.js.
+  if (!game.user.isGM && !game.settings.get(SETTINGS_NS, "allow-player-marketplace")) {
+    ui.notifications.warn("KNAVERY.Notify.MarketplaceClosed", { localize: true });
+    return null;
+  }
   selling.add(item.uuid);
   try {
     return await sellWindow(actor, item);

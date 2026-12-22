@@ -60,6 +60,7 @@
 - "1 was left to place", "1 spell left today" and "1 table read" in the singular; the players' title bar and Forage's fallback rations translate.
 - The licence notes the Knave 1e price list, henchmen and tables stay CC BY, and TRANSLATING.md's item words list lamp oil; the translation check accepts them.
 - Guide: Start Here names the Dice page, and the Drop and Dropped Items paragraphs sit where they belong.
+- With the player marketplace off, a player's sale is refused even from a sheet that still shows the coin.
 
 ## 1.0.0
 

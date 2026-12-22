@@ -1706,7 +1706,7 @@
       "CustomPortraitFolder": "Your portrait folder",
       "CustomPortraitFolderHint": "Its images come first in the portrait picker and in random portraits.",
       "AllowPlayerMarketplace": "Players may use the marketplace",
-      "AllowPlayerMarketplaceHint": "Shows the Marketplace button on the sheets players own, characters and NPCs.",
+      "AllowPlayerMarketplaceHint": "Shows the Marketplace button on the sheets players own, characters and NPCs, and lets them sell from their characters' Inventory. The GM always has both.",
       "CoinsTakeSlots": "Coins take slots",
       "CoinsTakeSlotsHint": "As many to a slot as Coins per slot (Rules) says.",
       "RationsPerSlot": "Rations per slot",

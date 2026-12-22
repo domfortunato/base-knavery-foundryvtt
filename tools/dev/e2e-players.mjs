@@ -1484,10 +1484,13 @@ try {
     const scene = await Scene.create({ name: "Probe Drop Scene", width: 1000, height: 1000, grid: { size: 100 }, tokenVision: false });
     await scene.activate();
     const knave = game.actors.get(a);
-    const [dagger, chalk] = await knave.createEmbeddedDocuments("Item", [
+    // By name: from 14.369 a create's documents may come back out of order.
+    const made = await knave.createEmbeddedDocuments("Item", [
       { name: "Probe Drop Dagger", type: "weapon", system: { slots: 1, equipped: true, damage: "d6" } },
       { name: "Probe Drop Chalk", type: "item", system: { slots: 1, quantity: 3 } },
     ], { knNoLog: true });
+    const dagger = made.find((i) => i.name === "Probe Drop Dagger");
+    const chalk = made.find((i) => i.name === "Probe Drop Chalk");
     return {
       pile: pile ? {
         id: pile.id, name: pile.name, type: pile.type, inParty: !!pile.folder && pile.folder.id === partyFolder()?.id,

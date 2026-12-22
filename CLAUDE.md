@@ -440,7 +440,8 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   day owed. Lodging & Meals and Buildings are service rows, hidden by default.
 - Features C-E (user rulings 2026-11-14): the party view is the dashboard's Party tab (from 2026-12-12
   the Party folder's actors);
-  an item sells for half its price, treasure (`system.treasure`) at full value (`treasure.js`);
+  an item sells for half its price, treasure (`system.treasure`) at full value (`treasure.js`), behind the player
+  marketplace switch (the row's coin hidden, `sellItem` refusing a player; the GM always sells);
   rule `treasure-xp`: 2e "coin" (p12, 1 XP a coin, companions a half share p59), 1e "off",
   or 1e's designer's-note "gold" (1 XP per 100c), which still reads as Knave 1e
   (`config.js` `RULES_ALSO`; likewise a 2e world on Individual initiative reads as 2e, plan D11);
@@ -880,6 +881,9 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   `KnaveryTokenDocument._onDeltaMaterialized` sets it to the overrides just built.
 - `FilePathField({categories: []})` throws in init; use `type: String` with
   `filePicker: "folder"`.
+- From 14.369 the server makes a create's documents in a `Promise.all` over new ids, so a create of several may return
+  them out of order (part 50 of e2e-chargen took the wrong rows by position, 2026-12-22): find them by name, never by
+  position.
 - On 14.368 to 14.370 core hands every document made without `ownership` the same initial object, so an
   `updateSource` into `ownership` leaks into later documents. Replace `this._source.ownership` with a new
   object instead (the Actor's `_preCreate`).
