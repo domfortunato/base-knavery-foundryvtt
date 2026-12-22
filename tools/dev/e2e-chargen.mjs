@@ -10471,7 +10471,9 @@ await withSettings(gm, async () => {
         // Only the ACTIVE control group's tools are in the DOM: bring the tokens group up first.
         await ui.controls.activate({ control: "tokens" });
         const tool = await until(() => document.querySelector('[data-tool="knaveryDashboard"]'), 4000);
-        const peer = tool?.parentElement?.querySelector('button:not([data-tool="knaveryDashboard"])');
+        // Each tool button sits in its own <li>: look for a peer across the whole menu, core's select first.
+        const peer = document.querySelector('[data-tool="select"]')
+          ?? tool?.closest("menu, ol, ul, div")?.querySelector('button[data-tool]:not([data-tool="knaveryDashboard"])');
         const rect = (el) => { const r = el.getBoundingClientRect(); return Math.round(r.width) + "x" + Math.round(r.height); };
         out.icon = {
           hud: !!hudIcon?.classList.contains("kn-icon-overdrive"),
