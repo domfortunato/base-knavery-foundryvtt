@@ -132,11 +132,12 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     `edge` skips the window): `templates/dialog/defend-prompt.html`, the attacker (`visibleTargets` with a filter, or
     Not on the map) and its attacks (`attacksOf`), the live "Beat" line; the card is `roll-card.html` kind `defend`
     (flag `defend`), its Roll its damage and weapon buttons bound by `bindDefendCard`. `defendBonus`, `defendOutcome`
-    (beat, success, the attacker's mirrored total, maneuver). Its buttons are its own (`defendButtons`, `defendTips`:
+    (beat, target = beat + 1, success, the attacker's mirrored total, maneuver). Its buttons are its own (`defendButtons`, `defendTips`:
     Attacker has Advantage | Straight Roll | Attacker has Disadvantage, actions `attackerAdvantage`, `normal`,
     `attackerDisadvantage`), keyed by the defender's own edge (`flipEdge`), the card's edge in the attacker's words
-    (`attackerEdgeLabel`), its result line the total against the target ("The attack hits: 4 doesn't beat 11", keys `Beats`,
-    `NotBeats`; user, 2026-12-22: "(beat 11)" read as if the roll had beaten it); it shares `rolls.js` `bindHidePcs` (a fallback for a hidden choice) with the Attack window.
+    (`attackerEdgeLabel`), its result line the total against the
+    edition's number ("The attack hits: 4 doesn't reach 12" under 2e attacks, "…doesn't beat 11" under 1e; user,
+    2026-12-22: "(beat 11)" read as if the roll had beaten it); it shares `rolls.js` `bindHidePcs` (a fallback for a hidden choice) with the Attack window.
     A GM's request (2026-12-20): `gm-dashboard.js` `requestDefend(actors, spec)` (one Requests log entry, socket
     action `requestRoll` kind `defend` to each knave's active players, a public card naming the attacker by
     `requestName`); `spec` is `defendSpec(attacker, {token, weapon, mode})` (token and scene ids, attack, way, and a
@@ -773,8 +774,10 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
 - Defend rolls (user, 2026-12-20): the player rolls when their knave is attacked, in place of the attacker (Knave 1e p4,
   Knave 2e p7), behind the world switch `defend-roll` ("Players roll to defend", Configure Rules as Written under Combat,
   off by default, outside `RULES_PRESETS`). The user's answers: a steel-blue shield (`--kn-defend`) under Attack on the
-  rail; the wording "Beat {10 + the attacker's bonus} and the attack misses" (a total above it misses, the same as
-  11 + bonus); natural rolls mirrored, and under Knave 2e by the user's own ruling, "Reversed rolls should always make
+  rail; the number in each book's own form (user, 2026-12-22, superseding the 2026-12-20 "Beat {10 + the attacker's
+  bonus}" everywhere): under Knave 2e attacks p7's target number ("Roll 12 or more and the attack misses.", keys
+  `Target`, `TargetTip`, `Reaches`, `NotReaches`), under Knave 1e's p4's defense ("Beat 11…", `Beat`, `BeatTip`,
+  `Beats`, `NotBeats`), the same odds (above 10 + b is 11 + b or more); natural rolls mirrored, and under Knave 2e by the user's own ruling, "Reversed rolls should always make
   the adversary subject to weapon breakage and maneuvers": the defender's natural 20 is the attacker's unmodified 1
   (Break its weapon while `weapon-breaks-on-1` is on) and a total low enough that its own roll would reach 21 gives it the
   free maneuver. Knave 2e p7 gives only the reversal: never write as if the book covered naturals. Knave 1e follows p5

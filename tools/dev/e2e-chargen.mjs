@@ -8270,7 +8270,7 @@ await withSettings(gm, async () => {
     ok(live && restored === true, "the setting and the scene that was active are put back; every actor, scene, folder and chat card the part made is deleted", JSON.stringify({ restored }));
   });
 
-  await section("46. Defend rolls (user, 2026-12-20): a switch in Configure Rules as Written, off by default, right after A natural 1 breaks the weapon and outside the edition; on, a steel-blue Defend under Attack on a character's rail, live for its owner, disabled for a reader, its line following the attack rule; the window lists the attackers Alice can see (never her own token, a mule, the dead or a hidden token; a hidden name as Unknown creature), starting on her target, the attacker last faced or the nearest hostile, else the nearest NPC that is not friendly, never a PC or a friendly NPC (with none, Not on the map), each with its own attacks, and Not on the map; no hints, and the buttons in the attacker's words (Attacker has Advantage | Straight Roll | Attacker has Disadvantage, the attacker's advantage the knave's disadvantage, the card saying so); d20 + armor must beat 10 + the attacker's bonus, the exact complement of its own roll in both editions, edges turned round; its damage on the card with Apply, or Roll its damage for the author and the GM; Knave 1e's natural 1 a critical hit with one more die, its natural 20 Wear its weapon for the GM only, once; under Knave 2e (the user's house ruling) a natural 20 Break its weapon and a low total the free maneuver; a weapon's To hit and Damage count; a forged card offers nothing; off, nothing; the Guide says so.", async () => {
+  await section("46. Defend rolls (user, 2026-12-20): a switch in Configure Rules as Written, off by default, right after A natural 1 breaks the weapon and outside the edition; on, a steel-blue Defend under Attack on a character's rail, live for its owner, disabled for a reader, its line following the attack rule; the window lists the attackers Alice can see (never her own token, a mule, the dead or a hidden token; a hidden name as Unknown creature), starting on her target, the attacker last faced or the nearest hostile, else the nearest NPC that is not friendly, never a PC or a friendly NPC (with none, Not on the map), each with its own attacks, and Not on the map; no hints, and the buttons in the attacker's words (Attacker has Advantage | Straight Roll | Attacker has Disadvantage, the attacker's advantage the knave's disadvantage, the card saying so); d20 + armor against the book's own number (Knave 2e: the target number 11 + the bonus, reached; Knave 1e: the defense 10 + the bonus, beaten), the exact complement of its own roll in both editions, edges turned round; its damage on the card with Apply, or Roll its damage for the author and the GM; Knave 1e's natural 1 a critical hit with one more die, its natural 20 Wear its weapon for the GM only, once; under Knave 2e (the user's house ruling) a natural 20 Break its weapon and a low total the free maneuver; a weapon's To hit and Damage count; a forged card offers nothing; off, nothing; the Guide says so.", async () => {
     let s = null;
     let restored = null;
     let keepMode = null;
@@ -9024,19 +9024,19 @@ await withSettings(gm, async () => {
     const sl = row(w.start?.rows, "Probe Defend Sling");
     ok(live && w.start?.rows?.length === 3 && /Melee STR \+2/.test(sp?.text ?? "") && /\bd6\b/.test(sp?.text ?? "")
       && /Ranged WIS \+2/.test(sl?.text ?? "") && /\bd4\b/.test(sl?.text ?? "") && w.start.rows.at(-1)?.value === "other"
-      && w.start.rows.filter((x) => x.checked).length === 1 && w.start.beat === "Beat 12 and the attack misses." && w.start.manualHidden === true
-      && w.shade?.rows?.length === 1 && w.shade.rows[0].value === "other" && w.shade.other === true && w.shade.beat === "Beat 11 and the attack misses."
-      && w.manual?.shown && w.manual.attacksHidden && w.manual.beat === "Beat 13 and the attack misses." && w.sling === "Beat 12 and the attack misses.",
-      "the goblin's own attacks are listed (its spear, Melee STR +2, d6; its sling, Ranged WIS +2, d4; Another attack) with Beat 12; the shade has only Another attack and its damage box, Beat 11; Not on the map shows its name, level and damage, level 3 Beat 13",
+      && w.start.rows.filter((x) => x.checked).length === 1 && w.start.beat === "Roll 13 or more and the attack misses." && w.start.manualHidden === true
+      && w.shade?.rows?.length === 1 && w.shade.rows[0].value === "other" && w.shade.other === true && w.shade.beat === "Roll 12 or more and the attack misses."
+      && w.manual?.shown && w.manual.attacksHidden && w.manual.beat === "Roll 14 or more and the attack misses." && w.sling === "Roll 13 or more and the attack misses.",
+      "the goblin's own attacks are listed (its spear, Melee STR +2, d6; its sling, Ranged WIS +2, d4; Another attack) with the target 13; the shade has only Another attack and its damage box, target 12; Not on the map shows its name, level and damage, level 3 target 14",
       JSON.stringify({ rows: w.start?.rows, beat: w.start?.beat, shade: w.shade, manual: w.manual, sling: w.sling }));
     ok(live && w.bobShown && w.bobRows?.length === 2 && !w.bobRows.some((x) => /Probe Defend/.test(x.text)) && w.bobRows.at(-1)?.value === "other"
       && !!w.fallback?.value && w.fallback.value !== s.tok.bob && w.fallback.rows > 0,
       "unticking the box shows Bob's knave, whose list is its own (Improvised and Another attack, none of the goblin's); ticked again while it is chosen, the window moves to an attacker still listed, never a blank one",
       JSON.stringify({ bobShown: w.bobShown, bobRows: w.bobRows, fallback: w.fallback }));
-    ok(live && w.e1?.flags?.total === 13 && w.e1.flags.beat === 12 && w.e1.flags.success === true && w.e1.result === "The attack misses: 13 beats 12"
+    ok(live && w.e1?.flags?.total === 13 && w.e1.flags.beat === 12 && w.e1.flags.target === 13 && w.e1.flags.success === true && w.e1.result === "The attack misses: 13 reaches 13"
       && w.e1.title === "Defend: Probe Defend Goblin, Probe Defend Spear"
-      && r.e2hit?.flags?.total === 12 && r.e2hit.flags.success === false && r.e2hit.result === "The attack hits: 12 doesn't beat 12",
-      "Knave 2e, rolled from the window: a natural 11 + 2 = 13 beats 12 and the card says the attack misses; from the API a natural 10 (12) does not, and it hits",
+      && r.e2hit?.flags?.total === 12 && r.e2hit.flags.success === false && r.e2hit.result === "The attack hits: 12 doesn't reach 13",
+      "Knave 2e, rolled from the window: a natural 11 + 2 = 13 reaches the target 13 and the card says the attack misses; from the API a natural 10 (12) does not, and it hits",
       JSON.stringify({ e1: w.e1, e2hit: r.e2hit }));
     ok(live && r.target?.chosen === s.tok.person && r.target.card?.flags?.success === true && JSON.stringify(r.target.after) === JSON.stringify([s.tok.person])
       && r.target.last === s.tok.person,

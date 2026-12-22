@@ -5,8 +5,9 @@
  * The rail's Defend opens the window (templates/dialog/defend-prompt.html): the attacker and its attack, then the edge
  * in the attacker's words (user, 2026-12-20): Attacker has Advantage | Straight Roll | Attacker has Disadvantage, the
  * attacker's advantage rolling the knave's d20 with disadvantage (`defendButtons`). The card (roll-card.html kind
- * "defend", flag `defend`) says whether the attack hits, in the user's words: "beat 10 + its bonus" (above it, the
- * attack misses: the same as reaching 11 + bonus).
+ * "defend", flag `defend`) says whether the attack hits, against each book's own number (user, 2026-12-22): under
+ * Knave 2e attacks, p7's target number, 11 + the attacker's bonus, reached or not; under Knave 1e's, p4's defense,
+ * 10 + the bonus, beaten or not. The same odds: above 10 + b is 11 + b or more.
  *
  * The GM may send the window to a knave's players (user, 2026-12-20, "the point is to make the players feel like they
  * are defending themselves"): from the dashboard's Requests page (the attacker the GM picks, which the player may change)
@@ -57,8 +58,8 @@ export const OTHER_ID = "other";
 export const defendBonus = (ac, quality = usesQuality()) => (Number(ac) || 0) - AC_BASE + (quality ? 1 : 0);
 
 /**
- * A defend roll's outcome. `beat`: 10 + the attacker's bonus, the number shown; a total above it means the attack
- * misses (`success`). `theirs`: the attacker's total this roll stands for (its d20 is 21 - ours, its modifiers ours
+ * A defend roll's outcome. `beat`: 10 + the attacker's bonus, Knave 1e p4's defense; a total above it means the
+ * attack misses (`success`). `target`: beat + 1, Knave 2e p7's target number, the same line drawn the 2e book's way. `theirs`: the attacker's total this roll stands for (its d20 is 21 - ours, its modifiers ours
  * turned round), so `maneuver` (Knave 2e attacks only) is that total reaching MANEUVER_THRESHOLD.
  * @param {number} total
  * @param {{ac: number, attackerBonus: number, quality?: boolean}} o
@@ -67,7 +68,7 @@ export const defendOutcome = (total, { ac, attackerBonus, quality = usesQuality(
   const bonus = Number(attackerBonus) || 0;
   const beat = CHECK_BASE - 1 + bonus;
   const theirs = D20_FLIP + defendBonus(ac, quality) + bonus - total;
-  return { beat, success: total > beat, theirs, maneuver: !quality && theirs >= MANEUVER_THRESHOLD };
+  return { beat, target: beat + 1, success: total > beat, theirs, maneuver: !quality && theirs >= MANEUVER_THRESHOLD };
 };
 
 /* -------------------------------------------- */
@@ -457,7 +458,10 @@ const promptDefend = async (actor, { list, chosen, quality, request = null }) =>
         const id = listEl.querySelector('input[name="defendAttack"]:checked')?.value;
         return rows.find((r) => r.id === id) ?? rows[0] ?? null;
       };
-      // The live line: "Beat 12 and the attack misses."
+      // The live line, each book's own number (user, 2026-12-22): Knave 2e p7's "Roll 13 or more and the attack
+      // misses." (the target number, 11 + bonus), Knave 1e p4's "Beat 12 and the attack misses." (the defense).
+      const quality1e = usesQuality();
+      if (beatLine) beatLine.dataset.tooltip = quality1e ? "KNAVERY.DefendRoll.BeatTip" : "KNAVERY.DefendRoll.TargetTip";
       const update = () => {
         let bonus;
         if (select.value === MANUAL) {
@@ -468,7 +472,11 @@ const promptDefend = async (actor, { list, chosen, quality, request = null }) =>
           bonus = row ? row.bonus[mode] : 0;
           if (other) other.hidden = !row?.other;
         }
-        if (beatLine) beatLine.textContent = F("KNAVERY.DefendRoll.Beat", { target: CHECK_BASE - 1 + bonus });
+        if (beatLine) {
+          beatLine.textContent = quality1e
+            ? F("KNAVERY.DefendRoll.Beat", { target: CHECK_BASE - 1 + bonus })
+            : F("KNAVERY.DefendRoll.Target", { target: CHECK_BASE + bonus });
+        }
       };
       // A "Melee or ranged" attack shows the pair, its labels from the row, starting on Melee.
       const syncMode = () => {
@@ -580,9 +588,11 @@ const defendWith = async (actor, picked, choice) => {
     success: out.success,
     resultLabel: L(out.success ? "KNAVERY.DefendRoll.Misses" : "KNAVERY.DefendRoll.Hits"),
     resultTip: L(quality ? "KNAVERY.DefendRoll.ResultTip1e" : "KNAVERY.DefendRoll.ResultTip"),
-    // The total against the target (user, 2026-12-22): "The attack hits: 4 doesn't beat 11". "(beat 11)" alone read as
-    // if the roll had beaten it.
-    beatLine: F(out.success ? "KNAVERY.DefendRoll.Beats" : "KNAVERY.DefendRoll.NotBeats", { total: roll.total, target: out.beat }),
+    // The total against each book's own number (user, 2026-12-22): Knave 2e p7's target number ("13 reaches 13",
+    // "4 doesn't reach 12"), Knave 1e p4's defense ("13 beats 12"). "(beat 11)" alone had read as if the roll had won.
+    beatLine: quality
+      ? F(out.success ? "KNAVERY.DefendRoll.Beats" : "KNAVERY.DefendRoll.NotBeats", { total: roll.total, target: out.beat })
+      : F(out.success ? "KNAVERY.DefendRoll.Reaches" : "KNAVERY.DefendRoll.NotReaches", { total: roll.total, target: out.target }),
     crit,
     wear,
     breaks,
@@ -597,7 +607,7 @@ const defendWith = async (actor, picked, choice) => {
   await postRolls(actor, rolls, content, {
     defend: {
       attacker: picked.attacker, attackerUuid: picked.attackerUuid, attack: picked.attack, weaponUuid: weapon?.uuid ?? null,
-      mode: picked.mode, bonus: picked.bonus, beat: out.beat, total: roll.total, natural, success: out.success, crit, ideal,
+      mode: picked.mode, bonus: picked.bonus, beat: out.beat, target: out.target, total: roll.total, natural, success: out.success, crit, ideal,
       wear, breaks, maneuver: out.maneuver, damage: damage?.total ?? null, damageFormula: rollable ? base : null, damageMod,
       damageLabel, defenderUuid, requestId: choice.requestId ?? null,
     },
