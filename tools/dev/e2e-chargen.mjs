@@ -8934,7 +8934,7 @@ await withSettings(gm, async () => {
           const rolling = under(toc("Rolling and Fighting (players)")["rolling-defending"]);
           const combat = under(toc("Combat, Damage and Morale (GM)")["combat-defend-rolls"]);
           return {
-            rolling: /10 \+ the attacker's bonus/.test(rolling) && /house rule of this system/.test(rolling)
+            rolling: /target number, 11 \+ the attacker's bonus/.test(rolling) && /the defense to beat, 10 \+ the bonus/.test(rolling) && /house rule of this system/.test(rolling)
               && /Attacker has Advantage/.test(rolling) && !/Turn the attacker's edge round/.test(rolling),
             combat: /Wear its weapon/.test(combat) && /Break its weapon/.test(combat) && /Let the player defend/.test(combat),
             rules: /Players roll to defend/.test(page("Rules: Knave, Knave 2e or a Mix (GM)")?.text.content ?? ""),
