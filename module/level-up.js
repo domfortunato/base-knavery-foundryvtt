@@ -17,7 +17,7 @@
 import {
   ABILITIES, ABILITY_MAX, CREATION_POINTS, FLAG_SCOPE, LEVEL_UP_ABILITIES, LOWEST_DIE_MAX, MAX_LEVEL, SYS_PATH,
 } from "./config.js";
-import { creationAbilities, rule } from "./rules.js";
+import { creationAbilities, rule, takeFiveHp } from "./rules.js";
 import { currentMessageMode } from "./rolls.js";
 import { F, L, listOf } from "./i18n.js";
 
@@ -60,9 +60,21 @@ export const levelHpFormula = (level) => {
   return level > 1 ? `${firstLevelHpFormula()} + ${level - 1}d6` : firstLevelHpFormula();
 };
 
-/** Max HP for reaching `level` from `oldMax`, by the GM's rule: {max, rolled, roll, note}. */
-export const rollLevelHp = async (level, oldMax) => {
+/**
+ * Max HP for reaching `level` from `oldMax`, by the GM's rule: {max, rolled, roll, note, took?}.
+ * Take 5 hit points (user, 2026-12-22) replaces the edition's rule while on: +5 taken (`take5`), or +1d6 rolled.
+ */
+export const rollLevelHp = async (level, oldMax, { take5 = false } = {}) => {
   const hpMode = hpRule();
+  if (takeFiveHp()) {
+    if (take5) {
+      const max = oldMax + 5;
+      return { max, rolled: 5, roll: null, took: true, note: F("KNAVERY.LevelUpHpTook", { max }) };
+    }
+    const roll = await new Roll("1d6").evaluate();
+    const max = oldMax + roll.total;
+    return { max, rolled: roll.total, roll, note: F("KNAVERY.LevelUpHpAdded", { rolled: roll.total, max }) };
+  }
   if (hpMode === "add1d6") {
     const roll = await new Roll("1d6").evaluate();
     const max = oldMax + roll.total;
@@ -87,15 +99,25 @@ export const rollLevelHp = async (level, oldMax) => {
  * first-level die, then each level by the GM's rule. Returns the max, the
  * rolls and one line per level.
  */
-export const rollHpForLevel = async (level) => {
-  const first = await new Roll(firstLevelHpFormula()).evaluate();
-  let max = first.total;
-  const rolls = [first];
-  const notes = [F("KNAVERY.Gen.HpRoll", { level: 1, rolled: first.total, max })];
+export const rollHpForLevel = async (level, { take5 = false } = {}) => {
+  const five = takeFiveHp();
+  const rolls = [];
+  const notes = [];
+  let max;
+  if (five && take5) {
+    max = 5;
+    notes.push(F("KNAVERY.Gen.HpTook", { level: 1, max }));
+  } else {
+    // Under Take 5 hit points the die is a d6, whatever the first-level rule says (the option replaces it).
+    const first = await new Roll(five ? "1d6" : firstLevelHpFormula()).evaluate();
+    max = first.total;
+    rolls.push(first);
+    notes.push(F("KNAVERY.Gen.HpRoll", { level: 1, rolled: first.total, max }));
+  }
   for (let l = 2; l <= level; l++) {
-    const hp = await rollLevelHp(l, max);
-    rolls.push(hp.roll);
-    notes.push(F("KNAVERY.Gen.HpRoll", { level: l, rolled: hp.rolled, max: hp.max }));
+    const hp = await rollLevelHp(l, max, { take5 });
+    if (hp.roll) rolls.push(hp.roll);
+    notes.push(hp.took ? F("KNAVERY.Gen.HpTook", { level: l, max: hp.max }) : F("KNAVERY.Gen.HpRoll", { level: l, rolled: hp.rolled, max: hp.max }));
     max = hp.max;
   }
   return { max, rolls, notes };
@@ -104,6 +126,7 @@ export const rollHpForLevel = async (level) => {
 /** One sentence: how max HP will change on reaching `level` from `max`. */
 export const hpRuleHint = (level, max) => {
   const hpMode = hpRule();
+  if (takeFiveHp()) return F("KNAVERY.HpHint.TakeFive", { max });
   if (hpMode === "add1d6") return F("KNAVERY.HpHint.Add", { max });
   if (hpMode === "knave1e") return F("KNAVERY.HpHint.Knave1e", { formula: levelHpFormula(level), max, next: max + 1 });
   return F(hpMode === "rerollBest" ? "KNAVERY.HpHint.Best" : "KNAVERY.HpHint.Reroll", { formula: levelHpFormula(level), max, next: max + 1 });
@@ -113,7 +136,7 @@ export const hpRuleHint = (level, max) => {
  * Apply one level to an actor. `picks` are the abilities to raise; omitted
  * means random. Posts a chat card and returns the new level.
  */
-export const applyLevelUp = async (actor, picks = null) => {
+export const applyLevelUp = async (actor, picks = null, { take5 = false } = {}) => {
   // The stored values, not the ones Active Effects modify: what is written back
   // must not fold a career's bonus into the character for good.
   const s = actor._source.system;
@@ -121,7 +144,7 @@ export const applyLevelUp = async (actor, picks = null) => {
   const values = Object.fromEntries(ABILITIES.map((k) => [k, s.abilities[k].value]));
   const chosen = (picks?.length ? picks : randomAbilityPicks(values)).slice(0, LEVEL_UP_ABILITIES);
   const level = s.level + 1;
-  const hp = await rollLevelHp(level, s.hp.max);
+  const hp = await rollLevelHp(level, s.hp.max, { take5 });
   const update = { "system.level": level, "system.hp.max": hp.max, "system.hp.value": s.hp.value + Math.max(0, hp.max - s.hp.max) };
   for (const k of chosen) update[`system.abilities.${k}.value`] = Math.min(ABILITY_MAX, values[k] + 1);
   await actor.update(update, { knLogAction: "KNAVERY.LevelUp", knLevelUp: true });
@@ -131,10 +154,11 @@ export const applyLevelUp = async (actor, picks = null) => {
     title: L(`KNAVERY.LevelTitle.${level}`),
     abilities: listOf(chosen.map((k) => L(`KNAVERY.AbilityShort.${k}`))),
     hpNote: hp.note,
-    rollHtml: await hp.roll.render(),
+    // Took 5: nothing was rolled.
+    rollHtml: hp.roll ? await hp.roll.render() : "",
   });
   await ChatMessage.create({
-    speaker: ChatMessage.getSpeaker({ actor }), content, rolls: [hp.roll],
+    speaker: ChatMessage.getSpeaker({ actor }), content, rolls: hp.roll ? [hp.roll] : [],
     flags: { [FLAG_SCOPE]: { levelUp: level } },
   }, { messageMode: currentMessageMode() });
   return level;
@@ -163,8 +187,14 @@ const levelUpWindow = async (actor) => {
     return `<label class="kn-levelup-ability${capped ? " capped" : ""}"><input type="checkbox" name="pick" value="${k}"${capped ? " disabled" : ""} />`
       + ` <strong>${L(`KNAVERY.AbilityShort.${k}`)}</strong> ${v} → ${Math.min(ABILITY_MAX, v + 1)}</label>`;
   }).join("");
+  // Take 5 hit points (user, 2026-12-22): the player takes the 5 or chances the 1d6, above the HP hint.
+  const hpRow = takeFiveHp()
+    ? `<div class="kn-levelup-hp"><strong>${L("KNAVERY.HpChoice")}:</strong>`
+      + ` <label><input type="radio" name="hp" value="take5" checked /> ${L("KNAVERY.HpTakeFive")}</label>`
+      + ` <label><input type="radio" name="hp" value="roll" /> ${L("KNAVERY.HpRollD6")}</label></div>`
+    : "";
   const content = `<div class="kn-levelup"><p>${F("KNAVERY.LevelUpBody", { level: s.level + 1, n: LEVEL_UP_ABILITIES })}</p>`
-    + `<div class="kn-levelup-grid">${rows}</div><p class="hint">${hpRuleHint(s.level + 1, actor._source.system.hp.max)}</p></div>`;
+    + `<div class="kn-levelup-grid">${rows}</div>${hpRow}<p class="hint">${hpRuleHint(s.level + 1, actor._source.system.hp.max)}</p></div>`;
   const picks = await foundry.applications.api.DialogV2.wait({
     window: { title: F("KNAVERY.LevelUpTitle", { name: actor.name }), icon: "fas fa-angles-up" },
     classes: ["knavery"],
@@ -181,22 +211,29 @@ const levelUpWindow = async (actor) => {
     buttons: [
       // A plain button: Enter on a ticked box submits through the first submit
       // button, which must be Level Up, not Random.
-      { action: "random", type: "button", label: "KNAVERY.LevelUpRandom", icon: "fas fa-dice", callback: () => "random" },
+      {
+        action: "random", type: "button", label: "KNAVERY.LevelUpRandom", icon: "fas fa-dice",
+        callback: (_e, button) => ({ random: true, hp: button.form?.elements.hp?.value ?? null }),
+      },
       {
         action: "ok", label: "KNAVERY.LevelUp", icon: "fas fa-angles-up", default: true,
-        callback: (_e, button) => [...button.form.querySelectorAll('input[name="pick"]:checked')].map((b) => b.value),
+        callback: (_e, button) => ({
+          random: false,
+          hp: button.form.elements.hp?.value ?? null,
+          picks: [...button.form.querySelectorAll('input[name="pick"]:checked')].map((b) => b.value),
+        }),
       },
     ],
     rejectClose: false,
   });
   if (!picks) return;
   // Nothing ticked is not Random: Random is its own button (user, 2026-12-13, review #4).
-  const random = picks === "random";
+  const random = picks.random === true;
   const openCount = ABILITIES.filter((k) => s.abilities[k].value < ABILITY_MAX).length;
-  if (!random && picks.length < Math.min(LEVEL_UP_ABILITIES, openCount)) {
+  if (!random && (picks.picks?.length ?? 0) < Math.min(LEVEL_UP_ABILITIES, openCount)) {
     return ui.notifications.warn("KNAVERY.Notify.PickThree", { format: { n: LEVEL_UP_ABILITIES } });
   }
   // The XP may have been spent while the window was open.
   if (!actor.system.canLevelUp) return ui.notifications.warn("KNAVERY.Notify.NotEnoughXp", { localize: true });
-  await applyLevelUp(actor, random ? null : picks);
+  await applyLevelUp(actor, random ? null : picks.picks, { take5: takeFiveHp() && picks.hp === "take5" });
 };

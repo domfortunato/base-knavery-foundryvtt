@@ -78,7 +78,7 @@
   <div class="kn-defend-weapon"><button type="button" data-kn-break-weapon="{{weaponUuid}}" data-tooltip="KNAVERY.DefendRoll.WeaponHint"><i class="fas fa-link-slash"></i> <span class="kn-defend-weapon-label">{{localize "KNAVERY.DefendRoll.BreakWeapon"}}</span></button></div>
   {{/if}}
   {{#if natural20}}<p class="card-note kn-defend-natural"><i class="fas fa-dice-d20"></i> {{localize "KNAVERY.DefendRoll.Natural20"}}</p>{{/if}}
-  {{#if maneuver}}<p class="card-note maneuver kn-defend-maneuver" data-tooltip="KNAVERY.DefendRoll.ManeuverTip"><i class="fas fa-person-running"></i> {{localize "KNAVERY.DefendRoll.Maneuver"}}</p>{{/if}}
+  {{#if maneuver}}<p class="card-note maneuver kn-defend-maneuver" data-tooltip="KNAVERY.DefendRoll.ManeuverTip"><i class="fas fa-person-running"></i> {{maneuverLine}}</p>{{/if}}
   {{#if canRollDamage}}
   <div class="card-apply kn-defend-roll"><button type="button" class="kn-roll-damage" data-kn-defend-damage><i class="fas fa-dice-d6"></i> {{localize "KNAVERY.DefendRoll.RollDamage"}}</button></div>
   {{/if}}

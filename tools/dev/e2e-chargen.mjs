@@ -8305,6 +8305,7 @@ await withSettings(gm, async () => {
           rollBtn: !!q("[data-kn-defend-damage]"), crit: !!q(".card-note.crit"), wearArmor: q("[data-kn-wear]")?.dataset.knWear ?? null,
           wearWeapon: !!q("[data-kn-wear-weapon]"), breakWeapon: !!q("[data-kn-break-weapon]"), weaponNote: !!q(".kn-defend-weapon-note"),
           natural20: !!q(".kn-defend-natural"), maneuver: !!q(".kn-defend-maneuver"),
+          maneuverText: q(".kn-defend-maneuver")?.textContent.trim() ?? "",
           flags: m?.getFlag("base-knavery", "defend") ?? null,
         };
       };
@@ -8675,6 +8676,39 @@ await withSettings(gm, async () => {
           return { adv: await once("attackerAdvantage", 15), dis: await once("attackerDisadvantage", 5) };
         }, [s.ids.knave, s.tok, s.ids.spear], { label: "the attacker's edges from the window" });
 
+        // W2. Roll with an ability (user, 2026-12-22): the window hides the attack, way and damage rows, shows Its
+        // level prefilled from the attacker, and the live line reads 11 + the level.
+        r.abWindow = await writeInPage(alice, async ([id, tok]) => {
+          const K = globalThis.knDefend;
+          const a = game.actors.get(id);
+          await K.until(() => !document.querySelector(".knavery-defend-prompt"), 4000);
+          a.sheet.element?.querySelector(".knavery-rail-defend")?.click();
+          const dlg = await K.until(() => document.querySelector(".knavery-defend-prompt"), 6000);
+          const form = dlg?.querySelector("form") ?? dlg;
+          const change = (el) => el?.dispatchEvent(new Event("change", { bubbles: true }));
+          const select = form.querySelector('select[name="attacker"]');
+          select.value = tok.goblin;
+          change(select);
+          const withSel = form.querySelector('select[name="rollWith"]');
+          const out = { hasBox: !!withSel, armor: withSel?.value ?? null };
+          if (withSel) { withSel.value = "STR"; change(withSel); }
+          const beat = () => form.querySelector(".kn-defend-beat")?.textContent.trim() ?? "";
+          const level = form.querySelector('input[name="abilityLevel"]');
+          out.level = level?.value ?? null;
+          out.levelShown = !form.querySelector(".kn-defend-level")?.hidden;
+          out.attacksHidden = !!form.querySelector(".kn-defend-attacks")?.hidden;
+          out.damageHidden = !!form.elements.rollDamage?.closest(".form-group")?.hidden;
+          out.you = form.querySelector(".kn-defend-you")?.textContent.trim() ?? "";
+          out.beat = beat();
+          if (level) { level.value = "4"; level.dispatchEvent(new Event("input", { bubbles: true })); }
+          out.beat4 = beat();
+          if (withSel) { withSel.value = "armor"; change(withSel); }
+          out.back = { attacksHidden: !!form.querySelector(".kn-defend-attacks")?.hidden, levelShown: !form.querySelector(".kn-defend-level")?.hidden };
+          await [...foundry.applications.instances.values()].find((x) => x.element?.classList.contains("knavery-defend-prompt"))?.close();
+          await K.until(() => !document.querySelector(".knavery-defend-prompt"), 4000);
+          return out;
+        }, [s.ids.knave, s.tok], { label: "the Roll with box" });
+
         // E. Knave 2e from the API: a natural 10 + 2 = 12 does not beat 12.
         r.e2hit = await roll(spear(), [10]);
         // A name the GM hid stays hidden: the shade's Another attack.
@@ -8740,11 +8774,21 @@ await withSettings(gm, async () => {
         await setAll("weapon-mods", false);
         // O. Not on the map: level 3, d8.
         r.manual = await roll({ attackerId: "manual", manual: { name: "Probe Defend Ogre", level: 3, damage: "d8" }, edge: "normal", rollDamage: true }, [5]);
+        // O2. Roll with an ability (user, 2026-12-22): a reversed opposed STR check against 11 + its level — no
+        // damage, no naturals, no maneuver. The knave's STR is 0; the level passed is the goblin's 2.
+        r.ab = await roll(spear({ rollWith: "STR", abilityLevel: 2, rollDamage: true }), [10]);
+        r.abWin = await roll(spear({ rollWith: "STR", abilityLevel: 2 }), [14]);
+        r.abAdv = await roll(spear({ rollWith: "STR", abilityLevel: 2, edge: "disadvantage" }), [10]);
+        r.abNat = await roll(spear({ rollWith: "STR", abilityLevel: 2 }), [20]);
+        r.abLow = await roll(spear({ rollWith: "STR", abilityLevel: 2 }), [1]);
 
         // F, G, J, K. Knave 1e.
         await edition("1e");
         r.f10 = await roll(spear(), [10]);
         r.f9 = await roll(spear(), [9]);
+        // Roll with an ability under Knave 1e: an opposed save, beat 10 + its level; a natural 1 is no critical hit.
+        r.ab1e = await roll(spear({ rollWith: "STR", abilityLevel: 2 }), [13]);
+        r.abCrit1e = await roll(spear({ rollWith: "STR", abilityLevel: 2 }), [1]);
         r.dis1e = await roll(spear({ edge: "disadvantage", rollDamage: true }), [15, 1]);
         r.adv1e = await roll(spear({ edge: "advantage" }), [1, 15]);
         r.crit = await roll(spear({ rollDamage: true }), [1]);
@@ -9068,13 +9112,35 @@ await withSettings(gm, async () => {
       && r.noBreak?.natural20 && !r.noBreak.weaponNote && r.noBreak.flags?.breaks === false,
       "Knave 2e, the user's house ruling: Alice's natural 20 says the attacker's weapon breaks, and only the GM gets Break its weapon (Probe Defend Spear), which breaks it and whispers so; with A natural 1 breaks the weapon off, a plain natural 20",
       JSON.stringify({ alice: r.break, gm: r.breakGm, off: r.noBreak }));
-    ok(live && r.man2?.maneuver && r.man2.flags?.maneuver === true && r.man2.flags.total === 4 && r.man3?.maneuver === false && r.man3.flags?.maneuver === false,
-      "Knave 2e: a total of 4, where its own roll would have been 21, shows the attacker's free maneuver; 5 does not", JSON.stringify({ two: r.man2, three: r.man3 }));
+    ok(live && r.man2?.maneuver && r.man2.flags?.maneuver === true && r.man2.flags.total === 4 && r.man2.flags.theirs === 21
+      && /comes to 21/.test(r.man2.maneuverText) && r.man3?.maneuver === false && r.man3.flags?.maneuver === false,
+      "Knave 2e: a total of 4, where its own roll would have been 21, shows the attacker's free maneuver naming that 21 (user, 2026-12-22); 5 does not", JSON.stringify({ two: r.man2, three: r.man3 }));
     ok(live && r.mods?.flags?.beat === 13 && r.mods.flags.bonus === 3 && r.mods.damage === "1d6 + 2" && r.mods.flags.damageFormula === "1d6" && r.mods.flags.damageMod === 2,
       "with weapon modifiers on, the spear's To hit 1 makes it Beat 13 and its Damage 2 rolls 1d6 + 2; the card keeps the base 1d6 and the +2 apart", JSON.stringify(r.mods ?? null));
     ok(live && r.manual?.title === "Defend: Probe Defend Ogre" && r.manual.flags?.beat === 13 && r.manual.flags.attackerUuid === null
       && r.manual.flags.total === 7 && r.manual.flags.success === false && r.manual.damage === "1d8",
       "Not on the map: a typed attacker of level 3 with d8 damage is Beat 13, rolls 1d8 on a hit, and the card names it", JSON.stringify(r.manual ?? null));
+    ok(live && r.ab?.flags?.ability === "STR" && r.ab.flags.bonus === 2 && r.ab.flags.target === 13 && r.ab.flags.success === false
+      && r.ab.title === "Defend: Probe Defend Goblin, STR check" && r.ab.result === "It wins the contest: 10 falls short of 13"
+      && !r.ab.rollBtn && r.ab.damage === null
+      && r.abWin?.flags?.success === true && r.abWin.result === "You win the contest: 14 beats 13",
+      "Roll with STR (Knave 2e): a reversed opposed check against 11 + its level — the knave's bare 10 falls short of 13 and the creature wins, 14 beats it; no damage is rolled or offered even with the box ticked",
+      JSON.stringify({ ab: r.ab, win: r.abWin }));
+    ok(live && r.abAdv?.flags?.target === 18 && r.abAdv.flags.edgeShift === 5 && r.abAdv.formula === "1d20" && r.abAdv.result.includes("10 falls short of 18")
+      && r.abNat?.breakWeapon === false && r.abNat.natural20 === false && r.abNat.flags?.breaks === false && r.abNat.flags.success === true
+      && r.abLow?.maneuver === false && r.abLow.flags?.maneuver === false,
+      "an ability check: the attacker's advantage still moves the number (13 becomes 18, the roll stays 1d20), and no natural, breakage or maneuver hangs on it",
+      JSON.stringify({ adv: r.abAdv, nat: r.abNat, low: r.abLow }));
+    ok(live && r.ab1e?.flags?.ability === "STR" && r.ab1e.flags.beat === 12 && r.ab1e.result === "You win the contest: 13 beats 12"
+      && r.abCrit1e?.flags?.crit === false && !r.abCrit1e.crit && r.abCrit1e.wearArmor === null && r.abCrit1e.result === "It wins the contest: 1 doesn't beat 12",
+      "Knave 1e: the same check is an opposed save, beat 10 + its level; a natural 1 on it is no critical hit and wears no armor",
+      JSON.stringify({ ab1e: r.ab1e, crit: r.abCrit1e }));
+    ok(live && r.abWindow?.hasBox && r.abWindow.armor === "armor" && r.abWindow.level === "2" && r.abWindow.levelShown
+      && r.abWindow.attacksHidden && r.abWindow.damageHidden && r.abWindow.you.includes("Strength")
+      && r.abWindow.beat === "Meet or beat 13 and the attack misses." && r.abWindow.beat4 === "Meet or beat 15 and the attack misses."
+      && r.abWindow.back.attacksHidden === false && r.abWindow.back.levelShown === false,
+      "the window's Roll with box: Armor by default; STR hides the attack and damage rows, shows Its level prefilled with the goblin's 2, the live line reads 11 + the level and follows an edit; back on Armor everything returns",
+      JSON.stringify(r.abWindow ?? null));
     ok(live && r.f10?.flags?.total === 13 && r.f10.flags.success === true && r.f10.result === "The attack misses: 13 beats 12"
       && r.f9?.flags?.total === 12 && r.f9.flags.success === false && r.f9.result === "The attack hits: 12 doesn't beat 12",
       "Knave 1e: d20 + 3, the armor bonus (AC 13 − 10): a natural 10 makes 13 and beats 12; a natural 9 does not", JSON.stringify({ f10: r.f10, f9: r.f9 }));
@@ -10355,6 +10421,185 @@ await withSettings(gm, async () => {
       JSON.stringify(a?.sale ?? null));
     ok(restored === true, "the rules, the GM's hotbar slots, the macros, combat, scenes, tables, actors and chat cards the part made are put back or deleted",
       JSON.stringify({ restored }));
+  });
+
+  await section("51. Batch 2026-12-22: the dashboard's buttons wear Lorc's Overdrive (a CSS mask, no clipboard left on the HUD button); a book button in the left toolbar opens the rulebook, the GM's always and under the dashboard's, a player's only while a book is set and Players may read it is on, leaving when it goes off; Hit points: take 5 or roll (Configure Homebrew Rules, off by default, after Ranged ammo): on, the Create Character window asks Take 5 (ticked) or Roll 1d6, createCharacter with take5 makes a 5 HP knave and with roll the 1d6's face, Level Up adds +5 taken or the 1d6 rolled and its window carries the radio with the Take-5 hint; off, no radio; the Guide says so on Homebrew Rules, the rulebook page says a Spreads PDF names its sheets, and the players' Defending explains Roll with.", async () => {
+    let r = null;
+    let a = null;
+    let gone = null;
+    let restored = false;
+    try {
+      r = await writeInPage(gm, async ([sys, scale]) => {
+        const ns = "base-knavery";
+        const F = (k, d) => game.i18n.format(k, d);
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        const until = async (fn, ms = 8000) => {
+          const end = Date.now() + ms * scale;
+          for (;;) {
+            const v = await fn();
+            if (v) return v;
+            if (Date.now() > end) return null;
+            await wait(100);
+          }
+        };
+        const keep = globalThis.knProbeBatch51 = {
+          settings: Object.fromEntries(["hp-take-5", "rulebook-for-players", "rulebook-pdf"].map((k) => [k, game.settings.get(ns, k)])),
+          actors: [], messages: game.messages.map((m) => m.id),
+        };
+        const S = await import(`${sys}/settings.js`);
+        const LU = await import(`${sys}/level-up.js`);
+        const CG = await import(`${sys}/character-generator.js`);
+        const out = {};
+        // 1. The setting, in the Homebrew group right after Ranged ammo.
+        const cfg = game.settings.settings.get(`${ns}.hp-take-5`);
+        const homebrew = S.SETTING_GROUPS?.find((g) => g.id === "homebrew")?.keys ?? [];
+        out.setting = {
+          has: !!cfg, boolean: cfg?.type === Boolean, default: cfg?.default ?? null, scope: cfg?.scope ?? null,
+          afterAmmo: homebrew.indexOf("hp-take-5") === homebrew.indexOf("ranged-ammo") + 1,
+        };
+        if (!out.setting.has) return out;
+        // 2. The overdrive glyph on the dashboard's buttons.
+        const hudIcon = document.querySelector("#knavery-dashboard-hud i");
+        const mask = hudIcon ? (getComputedStyle(hudIcon).maskImage ?? "") + (getComputedStyle(hudIcon).webkitMaskImage ?? "") : "";
+        out.icon = {
+          hud: !!hudIcon?.classList.contains("kn-icon-overdrive"),
+          clipboard: !!document.querySelector("#knavery-dashboard-hud .fa-clipboard-list"),
+          mask: /overdrive\.svg/.test(mask),
+          actors: !!document.querySelector("#knavery-directory-buttons i.kn-icon-overdrive"),
+          settingsTab: !!document.querySelector(".knavery-sidebar-tools i.kn-icon-overdrive"),
+        };
+        // 3. The rulebook's book button: the GM's always, under the dashboard's; a player's once the book is shared.
+        const book = document.getElementById("knavery-rulebook-hud");
+        out.book = {
+          gm: !!book, under: book?.previousElementSibling?.id === "knavery-dashboard-hud",
+          icon: !!book?.querySelector("i.fa-book-open"),
+        };
+        await game.settings.set(ns, "rulebook-pdf", "knavery-rulebook/probe-book.pdf");
+        await game.settings.set(ns, "rulebook-for-players", true);
+        // 4. Take 5 hit points.
+        await game.settings.set(ns, "hp-take-5", true);
+        const closeDialog = async (mark) => {
+          [...foundry.applications.instances.values()].find((x) => x.element?.matches?.(mark) || x.element?.querySelector?.(mark))?.close();
+          await until(() => !document.querySelector(mark), 4000);
+        };
+        CG.createCharacterInteractive();
+        let dlg = await until(() => document.querySelector(".knavery-create"));
+        out.createOn = dlg ? {
+          take5: !!dlg.querySelector('input[name="hp"][value="take5"]'),
+          ticked: dlg.querySelector('input[name="hp"][value="take5"]')?.checked === true,
+          roll: !!dlg.querySelector('input[name="hp"][value="roll"]'),
+        } : null;
+        await closeDialog(".knavery-create .kn-create-hp");
+        // The API: Take 5 gives a 5 HP knave; the roll, with every die at its top face, a 6.
+        const k5 = await CG.createCharacter({ mode: "random", level: 1, name: "Probe Take5 Knave", hp: "take5" });
+        if (k5) keep.actors.push(k5.id);
+        out.take5 = { max: k5?._source.system.hp.max ?? null, value: k5?._source.system.hp.value ?? null };
+        const real = CONFIG.Dice.randomUniform;
+        CONFIG.Dice.randomUniform = () => 0.0001;
+        let k6 = null;
+        try {
+          k6 = await CG.createCharacter({ mode: "random", level: 1, name: "Probe Roll6 Knave", hp: "roll" });
+        } finally { CONFIG.Dice.randomUniform = real; }
+        if (k6) keep.actors.push(k6.id);
+        out.rolled = { max: k6?._source.system.hp.max ?? null };
+        // Level up: +5 taken, the 1d6 rolled.
+        await LU.applyLevelUp(k5, ["STR", "DEX", "CON"], { take5: true });
+        out.lvl5 = k5._source.system.hp.max;
+        CONFIG.Dice.randomUniform = () => 0.0001;
+        try {
+          await LU.applyLevelUp(k5, ["STR", "DEX", "CON"], { take5: false });
+        } finally { CONFIG.Dice.randomUniform = real; }
+        out.lvl6 = k5._source.system.hp.max;
+        // The Level Up window carries the radio and the Take-5 hint.
+        out.hint = LU.hpRuleHint(2, 5);
+        out.hintWant = F("KNAVERY.HpHint.TakeFive", { max: 5 });
+        out.windowHintWant = F("KNAVERY.HpHint.TakeFive", { max: k5._source.system.hp.max });
+        await k5.update({ "system.xp": 100000 }, { knNoLog: true });
+        LU.openLevelUp(k5);
+        dlg = await until(() => document.querySelector(".kn-levelup")?.closest(".application") ?? null);
+        out.lvlWindow = dlg ? {
+          radio: !!dlg.querySelector('.kn-levelup-hp input[name="hp"][value="take5"]'),
+          hint: dlg.querySelector(".kn-levelup .hint")?.textContent.trim() ?? "",
+        } : null;
+        await closeDialog(".kn-levelup");
+        // Off: no radio.
+        await game.settings.set(ns, "hp-take-5", false);
+        CG.createCharacterInteractive();
+        dlg = await until(() => document.querySelector(".knavery-create"));
+        out.createOff = dlg ? { radio: !!dlg.querySelector('input[name="hp"]') } : null;
+        await closeDialog(".knavery-create");
+        // 5. The Guide.
+        const guide = await game.packs.get(`${ns}.guide`).getDocuments();
+        const pageText = (name) => guide[0]?.pages.find((p) => p.name === name)?.text.content ?? "";
+        const rolling = pageText("Rolling and Fighting (players)");
+        out.guide = {
+          homebrew: /Hit points: take 5 or roll/.test(pageText("Rules: Knave, Knave 2e or a Mix (GM)")),
+          rulebook: /Two book pages to a sheet/.test(pageText("Your Rulebook and the Tables (GM)")),
+          defending: /Roll with/.test(rolling) && /opposed check/.test(rolling),
+        };
+        return out;
+      }, [SYS, TIME_SCALE], { label: "part 51's checks" });
+
+      // Alice's book button appears while the book is shared.
+      a = await writeInPage(alice, async (scale) => {
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        const end = Date.now() + 10000 * scale;
+        let btn = null;
+        while (!btn && Date.now() < end) { btn = document.getElementById("knavery-rulebook-hud"); if (!btn) await wait(200); }
+        return btn ? {
+          shown: true, icon: !!btn.querySelector("i.fa-book-open"), top: btn.parentElement?.id === "ui-left-column-1",
+          dashboard: !!document.getElementById("knavery-dashboard-hud"),
+        } : { shown: false };
+      }, TIME_SCALE, { label: "Alice's book button" });
+    } finally {
+      restored = await writeInPage(gm, async ([scale]) => {
+        const ns = "base-knavery";
+        const keep = globalThis.knProbeBatch51;
+        if (!keep) return false;
+        for (const [k, v] of Object.entries(keep.settings)) if (game.settings.get(ns, k) !== v) await game.settings.set(ns, k, v);
+        for (const id of keep.actors) await game.actors.get(id)?.delete();
+        for (let i = 0; i < 2; i++) {
+          const fresh = game.messages.filter((m) => !keep.messages.includes(m.id)).map((m) => m.id);
+          if (fresh.length) await ChatMessage.implementation.deleteDocuments(fresh);
+          await new Promise((res) => setTimeout(res, 500 * scale));
+        }
+        delete globalThis.knProbeBatch51;
+        return Object.entries(keep.settings).every(([k, v]) => game.settings.get(ns, k) === v)
+          && keep.actors.every((id) => !game.actors.has(id)) && game.messages.every((m) => keep.messages.includes(m.id));
+      }, [TIME_SCALE], { label: "part 51's cleanup" }).catch(() => false);
+      // The book shared no more: Alice's button leaves.
+      gone = await writeInPage(alice, async (scale) => {
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        const end = Date.now() + 10000 * scale;
+        while (document.getElementById("knavery-rulebook-hud") && Date.now() < end) await wait(200);
+        return !document.getElementById("knavery-rulebook-hud");
+      }, TIME_SCALE, { label: "Alice's book button gone" }).catch(() => null);
+    }
+    const x = r ?? {};
+    const has = (o, want) => !!o && Object.entries(want).every(([k, v]) => o[k] === v);
+    ok(has(x.setting, { has: true, boolean: true, default: false, scope: "world", afterAmmo: true }),
+      "Hit points: take 5 or roll is a world switch, off by default, in Configure Homebrew Rules right after Ranged ammo", JSON.stringify(x.setting ?? null));
+    ok(has(x.icon, { hud: true, clipboard: false, mask: true, actors: true, settingsTab: true }),
+      "the dashboard's buttons wear Lorc's Overdrive: the HUD button's glyph is the masked overdrive.svg with no clipboard left, and the Actors-header and Settings-sidebar buttons carry it too",
+      JSON.stringify(x.icon ?? null));
+    ok(has(x.book, { gm: true, under: true, icon: true }),
+      "the GM's book button sits under the dashboard's in the left toolbar, a book glyph, before any book is set", JSON.stringify(x.book ?? null));
+    ok(a?.shown === true && a.icon === true && a.top === true && a.dashboard === false,
+      "with a book set and Players may read it on, Alice gets the book button at the top of her left toolbar, and no dashboard button", JSON.stringify(a ?? null));
+    ok(gone === true, "the book shared no more, Alice's button leaves without a reload", JSON.stringify({ gone }));
+    ok(has(x.createOn, { take5: true, ticked: true, roll: true }) && has(x.createOff, { radio: false }),
+      "the Create Character window asks Take 5 (ticked) or Roll 1d6 while the switch is on, and not at all once it is off",
+      JSON.stringify({ on: x.createOn ?? null, off: x.createOff ?? null }));
+    ok(has(x.take5, { max: 5, value: 5 }) && has(x.rolled, { max: 6 }),
+      "createCharacter: Take 5 makes a 5 HP knave; the roll, every die at its top face, a 6 HP one", JSON.stringify({ take5: x.take5, rolled: x.rolled }));
+    ok(x.lvl5 === 10 && x.lvl6 === 16,
+      "Level Up: +5 taken makes 10, then the 1d6 rolled (a 6) makes 16 — the edition's reroll rule is replaced", JSON.stringify({ lvl5: x.lvl5, lvl6: x.lvl6 }));
+    ok(!!x.hint && x.hint === x.hintWant && has(x.lvlWindow, { radio: true }) && x.lvlWindow.hint === x.windowHintWant,
+      "the HP hint reads the Take-5 sentence, in the Level Up window too, whose radio is there", JSON.stringify({ hint: x.hint, window: x.lvlWindow ?? null, want: x.windowHintWant }));
+    ok(has(x.guide, { homebrew: true, rulebook: true, defending: true }),
+      "the Guide: Homebrew Rules lists Hit points: take 5 or roll; the rulebook page says a Spreads PDF names its sheets; the players' Defending explains Roll with",
+      JSON.stringify(x.guide ?? null));
+    ok(restored === true, "the settings, actors and chat cards the part made are put back or deleted", JSON.stringify({ restored }));
   });
 
   // Cleanup.

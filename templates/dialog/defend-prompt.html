@@ -9,6 +9,16 @@
   <p class="roll-locked-edge"><i class="fas fa-lock"></i> {{lockedEdge}}</p>
   {{/if}}
   <p class="kn-defend-you"><i class="fas fa-shield-halved"></i> {{yourRoll}}</p>
+  {{!-- Armor against its attack, or an ability for a reversed opposed check (a grapple, a shove; user, 2026-12-22). --}}
+  <div class="form-group kn-defend-with" data-tooltip="KNAVERY.DefendRoll.RollWithTip">
+    <label for="kn-defend-with-{{idp}}">{{localize "KNAVERY.DefendRoll.RollWith"}}</label>
+    <div class="form-fields">
+      <select id="kn-defend-with-{{idp}}" name="rollWith">
+        <option value="armor" selected>{{localize "KNAVERY.DefendRoll.RollArmor"}}</option>
+        {{#each abilities}}<option value="{{this.key}}">{{this.label}}</option>{{/each}}
+      </select>
+    </div>
+  </div>
   <div class="form-group kn-defend-attacker">
     <label for="kn-defend-attacker-{{idp}}">{{localize "KNAVERY.DefendRoll.Attacker"}}</label>
     <div class="form-fields">
@@ -50,6 +60,13 @@
       <div class="form-fields"><input type="text" id="kn-defend-other-{{idp}}" name="otherDamage" value="{{otherDamage}}" /></div>
     </div>
   </fieldset>
+  {{!-- An ability check's difficulty side: the creature's level, prefilled from the chosen attacker, editable. --}}
+  <div class="form-group kn-defend-level" hidden>
+    <label for="kn-defend-ability-level-{{idp}}">{{localize "KNAVERY.DefendRoll.Level"}}</label>
+    <div class="form-fields">
+      <input type="number" id="kn-defend-ability-level-{{idp}}" name="abilityLevel" min="0" max="20" step="1" value="1" />
+    </div>
+  </div>
   <fieldset class="kn-attack-mode kn-defend-mode" data-tooltip="KNAVERY.DefendRoll.ModeTip" hidden>
     <legend>{{localize "KNAVERY.AttackMode.Legend"}}</legend>
     <label class="kn-attack-way"><input type="radio" name="defendMode" value="melee" checked /> <span class="kn-mode-melee"></span></label>

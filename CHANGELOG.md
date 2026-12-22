@@ -64,6 +64,12 @@
 - The licence notes the Knave 1e price list, henchmen and tables stay CC BY, and TRANSLATING.md's item words list lamp oil; the translation check accepts them.
 - Guide: Start Here names the Dice page, and the Drop and Dropped Items paragraphs sit where they belong.
 - With the player marketplace off, a player's sale is refused even from a sheet that still shows the coin.
+- The defend card's free-maneuver line says why: "Its attack comes to 23 — 21 or more, so it also gets a free maneuver."
+- The Defend window's Roll with: Armor, or an ability for an opposed check (a grapple, a shove) against 11 + its level, editable; no damage, naturals or maneuver hang on a check.
+- The Game Master dashboard's buttons wear Lorc's Overdrive glyph in place of the clipboard.
+- A book button in the left toolbar opens the rulebook: the GM's under the dashboard's; a player's appears while the book is shared.
+- A Spreads PDF says so in a strip above the reader, naming the book pages on the sheet shown, so nobody wonders where the missing pages went.
+- Hit points: take 5 or roll (Configure Homebrew Rules, off): each level — random creation and every level up — gives 5 max HP or the player's 1d6 roll, replacing the edition's hit point rules.
 
 ## 1.0.0
 

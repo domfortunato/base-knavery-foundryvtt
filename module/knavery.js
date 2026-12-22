@@ -33,7 +33,7 @@ import { registerMoreBelow } from "./more-below.js";
 import { openTableImporter, importRows, parseRows } from "./table-importer.js";
 import { rollAttack, rollCheck, rollDieOfFate, rollSave } from "./rolls.js";
 import {
-  canReadRulebook, hasRulebook, openRulebook, registerRulebook, showRulebookPage, toggleRulebook,
+  canReadRulebook, hasRulebook, openRulebook, registerRulebook, showRulebookPage, syncRulebookHud, toggleRulebook,
 } from "./rulebook.js";
 import { maybeOpenWelcome, openGuide, openWelcome } from "./welcome.js";
 import { applyRules, currentRules, offerRulesSwitch, stampRules } from "./rules.js";
@@ -253,7 +253,7 @@ Hooks.on("renderActorDirectory", (_app, html) => {
   if (allowGen) btn("fa-dice-d6", "KNAVERY.CreateCharacter", () => createCharacterInteractive());
   if (game.user.isGM) {
     btn("fa-users", "KNAVERY.CreateNpc", () => createNpcInteractive());
-    btn("fa-clipboard-list", "KNAVERY.Dashboard.Title", () => openGmDashboard());
+    btn("kn-icon-overdrive", "KNAVERY.Dashboard.Title", () => openGmDashboard());
   }
   if (row.children.length) header.append(row);
 });
@@ -268,7 +268,7 @@ Hooks.on("getSceneControlButtons", (controls) => {
   tools.knaveryDashboard = {
     name: "knaveryDashboard",
     title: "KNAVERY.Dashboard.Title",
-    icon: "fas fa-clipboard-list",
+    icon: "kn-icon-overdrive",
     order: Object.keys(tools).length,
     button: true,
     visible: game.user.isGM,
@@ -282,19 +282,23 @@ Hooks.on("getSceneControlButtons", (controls) => {
  * button covering them. The controls re-render only their own element, so it stays.
  */
 Hooks.on("renderSceneControls", () => {
-  if (!game.user.isGM || document.getElementById("knavery-dashboard-hud")) return;
   const column = document.getElementById("ui-left-column-1");
   if (!column) return;
-  const b = document.createElement("button");
-  b.type = "button";
-  b.id = "knavery-dashboard-hud";
-  b.className = "knavery-dashboard-hud";
-  b.setAttribute("aria-label", L("KNAVERY.Dashboard.Title"));
-  b.dataset.tooltip = L("KNAVERY.Dashboard.Title");
-  b.dataset.tooltipDirection = "RIGHT";
-  b.innerHTML = '<i class="fas fa-clipboard-list" inert></i>';
-  b.addEventListener("click", () => openGmDashboard());
-  column.prepend(b);
+  if (game.user.isGM && !document.getElementById("knavery-dashboard-hud")) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.id = "knavery-dashboard-hud";
+    b.className = "knavery-hud-button";
+    b.setAttribute("aria-label", L("KNAVERY.Dashboard.Title"));
+    b.dataset.tooltip = L("KNAVERY.Dashboard.Title");
+    b.dataset.tooltipDirection = "RIGHT";
+    // Lorc's Overdrive (user, 2026-12-22, in place of the clipboard), a CSS mask so it takes the button's colour.
+    b.innerHTML = '<i class="kn-icon-overdrive" inert></i>';
+    b.addEventListener("click", () => openGmDashboard());
+    column.prepend(b);
+  }
+  // The rulebook under it, players' too (user, 2026-12-22, "an easier way to open the rule book").
+  syncRulebookHud();
 });
 
 Hooks.on("hotbarDrop", (_bar, data, slot) => {
@@ -350,7 +354,7 @@ Hooks.on("renderSettings", (_app, html) => {
   }
   // The Guide, on its reader's page (a player: Your Knave; the GM: Start Here), without the welcome.
   btn("fa-solid fa-book-open-reader", "KNAVERY.Welcome.OpenGuide", () => openGuide());
-  if (game.user.isGM) btn("fa-solid fa-clipboard-list", "KNAVERY.Dashboard.Title", () => openGmDashboard());
+  if (game.user.isGM) btn("kn-icon-overdrive", "KNAVERY.Dashboard.Title", () => openGmDashboard());
   info.after(section);
 });
 

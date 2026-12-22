@@ -119,7 +119,7 @@ export const SETTING_GROUPS = [
     button: "KNAVERY.Settings.GroupHomebrewButton",
     hint: "KNAVERY.Settings.GroupHomebrewHint",
     icon: "fa-solid fa-mortar-pestle",
-    keys: ["#homebrew2e", "dex-ac", "dex-ranged", "weapon-mods", "#house", "hard-mode-wounds", "ranged-ammo"],
+    keys: ["#homebrew2e", "dex-ac", "dex-ranged", "weapon-mods", "#house", "hard-mode-wounds", "ranged-ammo", "hp-take-5"],
   },
   {
     id: "rulebook",
@@ -160,6 +160,10 @@ export const registerSettings = () => {
   // A house rule of this system (1.0.0, ammo.js), on in every world: a character's ranged shot uses up one of their
   // ammo. Outside RULES_PRESETS, so it never changes which edition a world reads as (rules.js currentRules).
   reg("ranged-ammo", { label: "RangedAmmo", type: Boolean, default: true });
+  // Take 5 hit points (user, 2026-12-22): each level — random creation and every level up — gives 5 max HP, or the
+  // player's 1d6 roll. Replaces the edition's HP rules while on; outside RULES_PRESETS, like the row above. Open
+  // sheets redraw so the Growth page's HP hint follows.
+  reg("hp-take-5", { label: "HpTake5", type: Boolean, default: false, onChange: rerenderActorSheets });
   // Homebrew Rules (user, 2026-12-13), off by default: DEX to AC without armor, DEX for ranged attacks (the two exclude
   // each other: EXCLUSIVE below), and weapons' To hit and Damage modifiers. Actors are prepared again (AC) and open
   // sheets redrawn (taglines, the weapon's boxes, the attack rows).

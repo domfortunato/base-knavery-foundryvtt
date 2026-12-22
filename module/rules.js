@@ -85,6 +85,12 @@ export const dexRanged = () => !dexAc() && setting("dex-ranged", false) === true
 /** Weapons carry the GM's To hit and Damage modifiers (homebrew.js weaponMod). */
 export const weaponMods = () => setting("weapon-mods", false) === true;
 /**
+ * Take 5 hit points (user, 2026-12-22): each level — at random character creation and every level up — gives 5 max HP,
+ * or 1d6 if the player chances the roll. Replaces the edition's hit point rules while on (level-up.js,
+ * character-generator.js); outside RULES_PRESETS, so it never changes which edition a world reads as.
+ */
+export const takeFiveHp = () => setting("hp-take-5", false) === true;
+/**
  * Players roll to defend (defend.js; user, 2026-12-20): a Defend button under Attack on characters' rails. Both books
  * let the player roll in place of the attacker (Knave 1e p4, Knave 2e p7), so it sits in Rules as Written under
  * Combat, off by default and outside RULES_PRESETS: currentRules() never reads it, and the Rules choice leaves it be.

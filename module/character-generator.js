@@ -34,7 +34,7 @@ import { emit, onSocket } from "./socket.js";
 import { isDutyGM, whenDutyGM } from "./duty.js";
 import { mayEditCareers } from "./edit-gates.js";
 import { traitShown } from "./settings.js";
-import { abilityHint, creationAbilities, currentRules, startingKit, usesCareers, usesPrices1e } from "./rules.js";
+import { abilityHint, creationAbilities, currentRules, startingKit, takeFiveHp, usesCareers, usesPrices1e } from "./rules.js";
 import { ammoOf, isAmmoFor, kindOf as ammoKind } from "./ammo.js";
 
 /** A career's art: a tied scroll (user, 2026-11-14). Careers made earlier carry the shattered heart. */
@@ -558,7 +558,7 @@ const rollAbilities = async () => {
  * Build a character's data at `level`. Pure data; nothing is written.
  * @returns {Promise<{system:object, careers:object[], items:object[], name:string, img:string, token:string, notes:string[]}>}
  */
-export const buildCharacter = async ({ level = 1, abilities = null, rolled = null, weapon = null } = {}) => {
+export const buildCharacter = async ({ level = 1, abilities = null, rolled = null, weapon = null, hp = null } = {}) => {
   const notes = [];
   const lowest = creationAbilities() === "lowest";
   const placed = lowest ? null : validPoints(abilities);
@@ -587,17 +587,26 @@ export const buildCharacter = async ({ level = 1, abilities = null, rolled = nul
   const kit = startingKit();
   const startingInt = kit === "knave1e" ? 0 : values.INT;
 
-  const hpRoll = await new Roll(firstLevelHpFormula()).evaluate();
-  let hpMax = hpRoll.total;
-  notes.push(F("KNAVERY.Gen.HpRoll", { level: 1, rolled: hpRoll.total, max: hpMax }));
+  // Take 5 hit points (user, 2026-12-22): while the Homebrew switch is on, each level — the first included — gives 5
+  // max HP, or a 1d6 roll, the player's one choice for the whole build. Off, the edition's rules as before.
+  const take5 = takeFiveHp() && hp === "take5";
+  let hpMax;
+  if (take5) {
+    hpMax = 5;
+    notes.push(F("KNAVERY.Gen.HpTook", { level: 1, max: hpMax }));
+  } else {
+    const hpRoll = await new Roll(takeFiveHp() ? "1d6" : firstLevelHpFormula()).evaluate();
+    hpMax = hpRoll.total;
+    notes.push(F("KNAVERY.Gen.HpRoll", { level: 1, rolled: hpRoll.total, max: hpMax }));
+  }
   for (let l = 2; l <= level; l++) {
     const picks = randomAbilityPicks(values);
     for (const k of picks) values[k] = Math.min(ABILITY_MAX, values[k] + 1);
-    const hp = await rollLevelHp(l, hpMax);
-    notes.push(F("KNAVERY.Gen.LevelStep", {
-      level: l, abilities: listOf(picks.map((k) => L(`KNAVERY.AbilityShort.${k}`))), rolled: hp.rolled, max: hp.max,
+    const hpStep = await rollLevelHp(l, hpMax, { take5 });
+    notes.push(F(hpStep.took ? "KNAVERY.Gen.LevelStepTook" : "KNAVERY.Gen.LevelStep", {
+      level: l, abilities: listOf(picks.map((k) => L(`KNAVERY.AbilityShort.${k}`))), rolled: hpStep.rolled, max: hpStep.max,
     }));
-    hpMax = hp.max;
+    hpMax = hpStep.max;
   }
 
   const careers = [];
@@ -906,6 +915,8 @@ export const createCharacterInteractive = async () => {
     levelLine: levelLine(level),
     // Knave 1e rolls every score: there are no points to place.
     placeAllowed: creationAbilities() !== "lowest",
+    // Take 5 hit points (user, 2026-12-22): the choice shows only while the Homebrew switch is on.
+    hpChoice: takeFiveHp(),
   });
   const choice = await foundry.applications.api.DialogV2.wait({
     window: { title: L("KNAVERY.CreateCharacter"), icon: "fas fa-user-plus" },
@@ -929,6 +940,7 @@ export const createCharacterInteractive = async () => {
         callback: (_e, b) => ({
           mode: "random", level, name: b.form.elements.name.value.trim(),
           place: !!b.form.elements.place?.checked,
+          hp: ["take5", "roll"].includes(b.form.elements.hp?.value) ? b.form.elements.hp.value : null,
         }),
       },
       // A blank sheet is the Game Master's tool (user ruling 2026-11-14).
@@ -955,7 +967,7 @@ export const createCharacterInteractive = async () => {
     if (!game.users.activeGM) return ui.notifications.warn("KNAVERY.Notify.NoGmForCreation", { localize: true });
     emit("generatePC", {
       mode: choice.mode, level: choice.level, name: choice.name.slice(0, 80), abilities: choice.abilities ?? null,
-      rolled: choice.rolled ?? null, weapon: choice.weapon ?? null,
+      rolled: choice.rolled ?? null, weapon: choice.weapon ?? null, hp: choice.hp ?? null,
     });
     return ui.notifications.info("KNAVERY.Notify.CreationRequested", { localize: true });
   }
@@ -973,7 +985,7 @@ export const buildEdition = () => {
 };
 
 /** Create (and, if random, generate) a character owned by `owner`. */
-export const createCharacter = async ({ mode = "random", level = 1, name = "", owner = null, abilities = null, rolled = null, weapon = null } = {}) => {
+export const createCharacter = async ({ mode = "random", level = 1, name = "", owner = null, abilities = null, rolled = null, weapon = null, hp = null } = {}) => {
   const ownership = { default: 0 };
   if (owner && !game.users.get(owner)?.isGM) ownership[owner] = CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER;
   const actor = await Actor.create({
@@ -986,7 +998,7 @@ export const createCharacter = async ({ mode = "random", level = 1, name = "", o
   });
   if (!actor) return null;
   if (mode === "random") {
-    const built = await buildCharacter({ level, abilities, rolled, weapon });
+    const built = await buildCharacter({ level, abilities, rolled, weapon, hp });
     if (name) built.name = name;
     await applyBuilt(actor, built);
   } else {
@@ -1022,6 +1034,7 @@ export const registerCreationSocket = () => {
         mode: "random", level, name: String(msg.name ?? "").slice(0, 80), owner: senderId,
         abilities: validPoints(msg.abilities), rolled: validRolled(msg.rolled),
         weapon: typeof msg.weapon === "string" ? msg.weapon.slice(0, 120) : null,
+        hp: ["take5", "roll"].includes(msg.hp) ? msg.hp : null,
       });
       answer(actor ? { actorId: actor.id } : { failed: true });
     } catch (err) {

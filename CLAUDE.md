@@ -868,6 +868,39 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   A light that breaks while lit goes out (user, 2026-12-21, "Torches that are broken while lit should be extinguished").
   The builder's details: candles and lanterns too; a torch or candle row left at ×0 goes with it, as one put out; a
   broken light will not light until repaired; a lit broken one from before keeps its flame to be put out, no migration.
+- The 2026-12-22 batch (the user's five asks, answers in brackets):
+  - The defend card's maneuver line says why [the user's pick: show its number]: `defend.js` passes `maneuverLine`
+    (`KNAVERY.DefendRoll.Maneuver`, "Its attack comes to {theirs} — 21 or more, so it also gets a free maneuver.");
+    the tooltip explains the mirror and still calls it a house rule of this system (never p7's).
+  - Roll with (the user: "Maybe the defense roll should default to AC but then have a drop box to choose an
+    ability?"): the Defend window's `rollWith` select, Armor by default, or an ability for the opposed check both
+    books reverse (2e p7, 1e p4's opposed saves); the target is 11 + the creature's level [the user's pick: always
+    its level], typed in `abilityLevel` (prefilled from the attacker's token, editable), the attacker's edge moving
+    the number as a defend already does. The builder's details: in ability mode the defender rolls d20 +
+    `abilityBonus(key)` and `defendOutcome` takes `myBonus`/`check`; no attack, damage, way or ideal; no crit, wear,
+    breakage, natural 20 or maneuver (a check is no attack, this system's reading, the Guide states it); the card's
+    title is "Defend: {attacker}, {ability} check", its result CheckWins/CheckLoses with CheckTip/CheckTip1e; flags
+    carry `ability` and `theirs`; a locked GM request keeps Armor (the select disabled).
+  - The dashboard's buttons wear game-icons.net Lorc's Overdrive in place of the clipboard (the user named the
+    icon): `icons/overdrive.svg` (a bare glyph, credited in `icons/CREDITS.md`), CSS class `.kn-icon-overdrive`
+    (a `mask` with `background: currentColor`, so it takes the interface's colour) on the HUD button, the
+    Actors-header and Settings-sidebar buttons, the scene tool and the dashboard window's title bar; the change-log
+    macro keeps its clipboard (a document image, not the dashboard). The HUD buttons share the class
+    `knavery-hud-button` (the dashboard button keeps its id).
+  - The rulebook is easier to reach [the user's pick: a left-nav book button]: `rulebook.js` `syncRulebookHud`, a
+    `#knavery-rulebook-hud` book button under the GM's dashboard button (with no book it opens Configure Rulebook),
+    a player's alone atop the toolbar while a book is set and Players may read it is on, kept in step by
+    `knaveryRulebookChanged` (no reload); the B key and the Settings-sidebar button stay. A Spreads PDF says so
+    (the user: "Otherwise the GM or player scrolls and wonders why pages are missing"): a strip above the reader's
+    iframe (`.kn-rulebook-spreads`, `Rulebook.Spreads`/`SpreadsOne`) naming the book pages on the sheet shown,
+    updated as pages turn; hidden when the layout holds no spreads.
+  - Hit points: take 5 or roll [the user's pick: +5 or +1d6 each level, replacing the edition's HP rule while on]:
+    world setting `hp-take-5` (Configure Homebrew Rules, off by default, outside `RULES_PRESETS`; `rules.js`
+    `takeFiveHp`). On, random creation's window and Level Up's ask Take 5 (ticked first) or Roll 1d6; the choice
+    rides `createCharacter`'s `hp` ("take5"/"roll"/null) and the `generatePC` socket payload (validated GM-side),
+    `rollLevelHp`/`rollHpForLevel`/`applyLevelUp` take `{take5}`, `hpRuleHint` says so, and the level-up card
+    renders no roll when the 5 was taken. `regenerateCharacter` and Blank Sheet are unchanged (hp null rolls 1d6 a
+    level while on). VoV2e was studied (its Take 5 is creation-only and ungated); no VoV name in shipped text.
 
 
 ## Foundry v14 gotchas met so far

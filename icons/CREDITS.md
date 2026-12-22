@@ -6,7 +6,9 @@ used under the **Creative Commons Attribution 3.0 Unported (CC BY 3.0)** licence
 
 They are the class icons shown for gear, spellbooks, transports, containers and
 monsters throughout the system. Each is a white glyph on a black field; the
-system does not recolour them.
+system does not recolour them. The one exception is `overdrive.svg`, a bare
+glyph used as a CSS mask for the Game Master dashboard's buttons, which takes
+the interface's own colour.
 
 ## Attribution
 
@@ -46,3 +48,4 @@ credited under CC BY 3.0. The icons used here are by **Lorc**, **Delapouite**,
 | `barrel.svg` | barrels | Barrel | Delapouite | <https://game-icons.net/1x1/delapouite/barrel.html> |
 | `box.svg` | boxes | Cardboard Box Closed | Delapouite | <https://game-icons.net/1x1/delapouite/cardboard-box-closed.html> |
 | `thought-bubble.svg` | the Air Bladder item | Thought Bubble | SeregaCthtuf | <https://game-icons.net/1x1/seregacthtuf/thought-bubble.html> |
+| `overdrive.svg` | the Game Master dashboard's buttons | Overdrive | Lorc | <https://game-icons.net/1x1/lorc/overdrive.html> |

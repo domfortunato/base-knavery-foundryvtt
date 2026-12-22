@@ -128,7 +128,7 @@ export class GmDashboard extends HandlebarsApplicationMixin(ApplicationV2) {
     id: "knavery-gm-dashboard",
     tag: "form",
     classes: ["knavery", "knavery-gm-dashboard", "knavery-railed"],
-    window: { title: "KNAVERY.Dashboard.Title", icon: "fas fa-clipboard-list", resizable: true },
+    window: { title: "KNAVERY.Dashboard.Title", icon: "kn-icon-overdrive", resizable: true },
     position: { width: 640, height: 720 },
     form: { submitOnChange: false, closeOnSubmit: false },
     actions: {

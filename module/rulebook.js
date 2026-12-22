@@ -23,7 +23,7 @@ import { RULEBOOK, SETTINGS_NS, SYS_PATH } from "./config.js";
 import { emit, onSocket } from "./socket.js";
 import { cataloguePage } from "./rulebook-catalogue.js";
 import { bookPageOf, pdfPageOf, readLayout } from "./rulebook-tables.js";
-import { L } from "./i18n.js";
+import { F, L } from "./i18n.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -222,9 +222,26 @@ export class RulebookReader extends HandlebarsApplicationMixin(ApplicationV2) {
     await app.initializedPromise;
     // Links out of the book open a new tab, never inside the frame.
     try { app.pdfLinkService.externalLinkTarget = 2; } catch { /* older viewer */ }
+    // A spreads PDF (DriveThruRPG's "Spreads": two book pages to a landscape sheet) must be obviously one (user,
+    // 2026-12-22, "Otherwise the GM or player scrolls and wonders why pages are missing"): a strip above the viewer
+    // says so and names the book pages on the sheet shown, as the pages turn.
+    const strip = this.element?.querySelector(".kn-rulebook-spreads");
+    const spreads = !!this.#layout?.length && this.#layout.some((p) => p.half !== "full");
+    const showSpread = (pdfPage) => {
+      if (!strip || !spreads) return;
+      const count = this.#layout.filter((p) => p.pdf === pdfPage).length || 1;
+      const left = toPrinted(pdfPage, pageOffset(), this.#layout);
+      strip.textContent = F(count > 1 ? "KNAVERY.Rulebook.Spreads" : "KNAVERY.Rulebook.SpreadsOne", {
+        pages: this.#layout.length, sheets: app.pagesCount, left, right: left + count - 1,
+      });
+      strip.hidden = false;
+    };
+    if (strip && !spreads) strip.hidden = true;
     // Remember the page as it turns, so a reload of the frame comes back to it.
     app.eventBus?.on("pagechanging", (e) => {
-      if (Number.isFinite(e?.pageNumber)) this.#page = toPrinted(e.pageNumber, pageOffset(), this.#layout);
+      if (!Number.isFinite(e?.pageNumber)) return;
+      this.#page = toPrinted(e.pageNumber, pageOffset(), this.#layout);
+      showSpread(e.pageNumber);
     });
     app.eventBus?.on("pagesinit", () => {
       const path = rulebookPath();
@@ -237,6 +254,7 @@ export class RulebookReader extends HandlebarsApplicationMixin(ApplicationV2) {
       const page = this.#pending ?? this.#page;
       this.#pending = null;
       if (page) app.page = toIndex(page, pageOffset(), this.#layout);
+      showSpread(app.page);
     });
     // Key presses inside the PDF never reach Foundry's keyboard manager, so the
     // reader's own key (B by default) is heard here too, to close it again.
@@ -392,6 +410,33 @@ export const showRulebookPage = (page) => {
   ui.notifications.info("KNAVERY.Rulebook.ShownPlayers", { format: { page: printed } });
 };
 
+/**
+ * The left-nav book button (user, 2026-12-22, "players need an easier way to open the rule book"): under the GM's
+ * dashboard button, alone atop a player's toolbar. The GM always has it (with no book it opens Configure Rulebook);
+ * a player's shows while a book is set and Players may read it is on. Called at renderSceneControls (knavery.js)
+ * and kept in step by knaveryRulebookChanged. The Settings-sidebar button and the B key stay.
+ */
+export const syncRulebookHud = () => {
+  const column = document.getElementById("ui-left-column-1");
+  if (!column) return;
+  const show = game.user.isGM || (hasRulebook() && canReadRulebook());
+  const old = document.getElementById("knavery-rulebook-hud");
+  if (!show) return void old?.remove();
+  if (old) return;
+  const b = document.createElement("button");
+  b.type = "button";
+  b.id = "knavery-rulebook-hud";
+  b.className = "knavery-hud-button";
+  b.setAttribute("aria-label", L("KNAVERY.Rulebook.Title"));
+  b.dataset.tooltip = L("KNAVERY.Rulebook.Title");
+  b.dataset.tooltipDirection = "RIGHT";
+  b.innerHTML = '<i class="fa-solid fa-book-open" inert></i>';
+  b.addEventListener("click", () => toggleRulebook());
+  const dash = document.getElementById("knavery-dashboard-hud");
+  if (dash) dash.after(b);
+  else column.prepend(b);
+};
+
 /** Socket and settings wiring, called once from init. */
 export const registerRulebook = () => {
   onSocket("showRulebookPage", (msg, senderId) => {
@@ -431,5 +476,6 @@ export const registerRulebook = () => {
     foundry.applications.instances.get("knavery-gm-dashboard")?.render();
     foundry.applications.instances.get("knavery-welcome")?.render();
     ui.settings?.render();
+    syncRulebookHud();
   });
 };

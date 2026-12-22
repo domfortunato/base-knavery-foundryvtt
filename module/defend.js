@@ -14,6 +14,11 @@
  * or from an NPC's Attack window (locked to that NPC and its weapon, the GM's button the attacker's edge). The request
  * (gm-dashboard.js requestDefend, socket action requestRoll, kind "defend") opens `openDefend(actor, {request})`.
  *
+ * The Roll with box (user, 2026-12-22) turns the defend into a reversed opposed ability check (Knave 2e p7, Knave 1e
+ * p4's opposed saves): the knave rolls the ability instead of armor, against 11 + the creature's level (under Knave 1e,
+ * beat 10 + it), the attacker's edge still moving the number. A check is no attack: no damage, no naturals, no
+ * maneuver, no wear or breakage (this system's reading; those hang on attack rolls). A locked request keeps Armor.
+ *
  * The roll is the exact complement of the attacker's own (rolls.js attackWith), edges included: the attacker's d20 x is
  * the defender's 21 - x, its edge the defender's opposite one and its modifiers the defender's turned round, so the
  * odds are the same whoever rolls (`defendOutcome`).
@@ -28,7 +33,7 @@
  * Only the weapon's owner (the GM for a monster) wears or breaks it, from the card, once (`bindDefendCard`): a claw or a
  * bite can be left alone, and no GM needs to be online when the player rolls.
  */
-import { AC_BASE, ADVANTAGE_BONUS, CHECK_BASE, FLAG_SCOPE, MANEUVER_THRESHOLD, SETTINGS_NS, SYS_PATH } from "./config.js";
+import { ABILITIES, AC_BASE, ADVANTAGE_BONUS, CHECK_BASE, FLAG_SCOPE, MANEUVER_THRESHOLD, SETTINGS_NS, SYS_PATH } from "./config.js";
 import { defendRolls, rangedAbility, rule, usesQuality } from "./rules.js";
 import { markWorn, qualityOf, wearItem, wearTaken } from "./quality.js";
 import { isNatural } from "./natural.js";
@@ -65,14 +70,16 @@ export const defendBonus = (ac, quality = usesQuality()) => (Number(ac) || 0) - 
  * `target`: beat + 1, Knave 2e p7's target number, the same line drawn the 2e book's way. `theirs` carries the shift
  * too, so the free maneuver is untouched by where the 5 sits. `theirs`: the attacker's total this roll stands for (its d20 is 21 - ours, its modifiers ours
  * turned round), so `maneuver` (Knave 2e attacks only) is that total reaching MANEUVER_THRESHOLD.
+ * An ability defend (a reversed opposed check, user 2026-12-22) passes `myBonus` (the defender's ability bonus, in
+ * place of the armor's) and `check: true`: maneuvers and naturals are attack-roll things, so a check never gives one.
  * @param {number} total
- * @param {{ac: number, attackerBonus: number, quality?: boolean}} o
+ * @param {{ac: number, attackerBonus: number, quality?: boolean, edgeShift?: number, myBonus?: number|null, check?: boolean}} o
  */
-export const defendOutcome = (total, { ac, attackerBonus, quality = usesQuality(), edgeShift = 0 }) => {
+export const defendOutcome = (total, { ac, attackerBonus, quality = usesQuality(), edgeShift = 0, myBonus = null, check = false }) => {
   const bonus = Number(attackerBonus) || 0;
   const beat = CHECK_BASE - 1 + bonus + edgeShift;
-  const theirs = D20_FLIP + defendBonus(ac, quality) + bonus + edgeShift - total;
-  return { beat, target: beat + 1, success: total > beat, theirs, maneuver: !quality && theirs >= MANEUVER_THRESHOLD };
+  const theirs = D20_FLIP + (myBonus ?? defendBonus(ac, quality)) + bonus + edgeShift - total;
+  return { beat, target: beat + 1, success: total > beat, theirs, maneuver: !quality && !check && theirs >= MANEUVER_THRESHOLD };
 };
 
 /** What the attacker's edge adds to the number under the ±5 rule, from the DEFENDER's edge; 0 under 2d20. */
@@ -327,7 +334,8 @@ const resolveChoice = (defender, choice) => {
  * @param {Actor} actor
  * @param {object} [preset]  for macros and probes; with `edge` given no window opens:
  *   {attackerId (a token id, or MANUAL), manual: {name, level, damage}, attackId (an item id, rolls.js IMPROVISED_ID
- *   or OTHER_ID), mode, otherDamage, edge, modifier, rollDamage, ideal}
+ *   or OTHER_ID), mode, otherDamage, edge, modifier, rollDamage, ideal, rollWith (an ability key for a reversed
+ *   opposed check), abilityLevel (its level then, for a listed attacker)}
  *   or a GM's request, `{request}` (gm-dashboard.js requestDefend): the window opens on its attacker, attack, edge and
  *   modifier, locked to them when it came from an Attack window, and its card answers the request.
  * @returns {Promise<object|null>}
@@ -369,6 +377,14 @@ export const openDefend = async (actor, preset = null) => {
     ui.notifications.warn("KNAVERY.DefendRoll.RequestGone", { localize: true });
     return null;
   }
+  // An ability picked in the Roll with box (user, 2026-12-22): a reversed opposed check, not an attack. The creature's
+  // side is its level (the window's editable field; Not on the map keeps the level typed there), and there is no
+  // attack, damage, way, maneuver or natural to speak of.
+  const ability = ABILITIES.includes(choice.rollWith) ? choice.rollWith : null;
+  if (ability) {
+    const level = picked.tokenId ? Math.max(0, Math.trunc(Number(choice.abilityLevel)) || 0) : picked.bonus;
+    picked = { ...picked, ability, attack: null, attackId: null, item: null, damage: "", mode: null, both: false, bonus: level };
+  }
   return defendWith(actor, picked, { ...choice, requestId: request?.requestId || null, reason: request?.reason ?? "" });
 };
 
@@ -388,6 +404,8 @@ const promptDefend = async (actor, { list, chosen, quality, request = null }) =>
       ? F("KNAVERY.Roll.EdgeSetByGm", { edge: attackerEdgeLabel(request.edge) || L("KNAVERY.Roll.Straight") }) : "",
     lock,
     yourRoll: F(quality ? "KNAVERY.DefendRoll.YourRoll1e" : "KNAVERY.DefendRoll.YourRoll", { ac, bonus: signed(defendBonus(ac, quality)) }),
+    // Roll with: Armor, or an ability for a reversed opposed check (a grapple, a shove; user, 2026-12-22).
+    abilities: ABILITIES.map((k) => ({ key: k, label: L(`KNAVERY.Ability.${k}`) })),
     attackers: list.map((e) => ({ ...e, selected: e.id === chosen })),
     manualId: MANUAL,
     manualSelected: chosen === MANUAL,
@@ -430,6 +448,8 @@ const promptDefend = async (actor, { list, chosen, quality, request = null }) =>
       modifier: Number(f.modifier?.value) || 0,
       rollDamage: !!f.rollDamage?.checked,
       ideal: quality && !!f.ideal?.checked,
+      rollWith: ABILITIES.includes(f.rollWith?.value) ? f.rollWith.value : null,
+      abilityLevel: Math.max(0, Math.trunc(Number(f.abilityLevel?.value)) || 0),
     };
   };
   return DialogV2.wait({
@@ -449,6 +469,14 @@ const promptDefend = async (actor, { list, chosen, quality, request = null }) =>
       const manual = form.querySelector(".kn-defend-manual");
       const modeBox = form.querySelector(".kn-defend-mode");
       const beatLine = form.querySelector(".kn-defend-beat");
+      const withSel = form.querySelector('select[name="rollWith"]');
+      const levelGroup = form.querySelector(".kn-defend-level");
+      const levelInput = form.elements.abilityLevel;
+      const dmgGroup = form.elements.rollDamage?.closest(".form-group");
+      const idealGroup = form.querySelector(".ideal-group");
+      const youLine = root.querySelector(".kn-defend-you");
+      const youHtml = youLine?.innerHTML ?? "";
+      const abilityMode = () => !!withSel && ABILITIES.includes(withSel.value);
       if (!select || !listEl) return;
       // A hidden player character chosen falls back to the first attacker still listed, else Not on the map.
       bindHidePcs(select, box, (s) => [...s.options].find((o) => !o.disabled)?.value ?? MANUAL);
@@ -456,6 +484,8 @@ const promptDefend = async (actor, { list, chosen, quality, request = null }) =>
       const asked = (id) => !!request && select.value === request.attackerId && id === request.attackId;
       if (lock) {
         select.disabled = true;
+        // A locked request (from an Attack window) is the attack as the GM sent it: Armor only.
+        if (withSel) withSel.disabled = true;
         // The GM's numbers from the Attack window: its modifier (turned round) and, under Knave 1e, the ideal weapon.
         for (const el of form.querySelectorAll('[name="otherDamage"], [name="modifier"], .kn-defend-manual input')) el.readOnly = true;
         const ideal = form.querySelector('input[name="ideal"]');
@@ -472,7 +502,10 @@ const promptDefend = async (actor, { list, chosen, quality, request = null }) =>
       if (beatLine) beatLine.dataset.tooltip = quality1e ? "KNAVERY.DefendRoll.BeatTip" : "KNAVERY.DefendRoll.TargetTip";
       const update = () => {
         let bonus;
-        if (select.value === MANUAL) {
+        if (abilityMode() && select.value !== MANUAL) {
+          // A reversed opposed check: the creature's level, prefilled by fill(), stands for its bonus.
+          bonus = Math.max(0, Math.trunc(Number(levelInput?.value)) || 0);
+        } else if (select.value === MANUAL) {
           bonus = lock && fallback ? fallback.bonus : Math.max(0, Math.trunc(Number(form.elements.manualLevel?.value)) || 0);
         } else {
           const row = chosenRow();
@@ -485,6 +518,28 @@ const promptDefend = async (actor, { list, chosen, quality, request = null }) =>
             ? F("KNAVERY.DefendRoll.Beat", { target: CHECK_BASE - 1 + bonus })
             : F("KNAVERY.DefendRoll.Target", { target: CHECK_BASE + bonus });
         }
+      };
+      // Armor, or an ability (a grapple, a shove): an ability needs no attack, way, damage or ideal weapon.
+      const syncWith = () => {
+        const ability = abilityMode() ? withSel.value : null;
+        if (youLine) {
+          youLine.innerHTML = ability
+            ? `<i class="fas fa-shield-halved"></i> ${esc(F("KNAVERY.DefendRoll.YourRollAbility", { bonus: signed(actor.abilityBonus(ability)), ability: L(`KNAVERY.Ability.${ability}`) }))}`
+            : youHtml;
+        }
+        if (dmgGroup) dmgGroup.hidden = !!ability;
+        if (idealGroup) idealGroup.hidden = !!ability;
+        if (ability) modeBox.hidden = true;
+        if (beatLine) {
+          if (ability) {
+            delete beatLine.dataset.tooltip;
+            beatLine.dataset.tooltipText = F(quality1e ? "KNAVERY.DefendRoll.CheckTip1e" : "KNAVERY.DefendRoll.CheckTip", { ability: L(`KNAVERY.Ability.${ability}`) });
+          } else {
+            delete beatLine.dataset.tooltipText;
+            beatLine.dataset.tooltip = quality1e ? "KNAVERY.DefendRoll.BeatTip" : "KNAVERY.DefendRoll.TargetTip";
+          }
+        }
+        update();
       };
       // A "Melee or ranged" attack shows the pair, its labels from the row, starting on Melee.
       const syncMode = () => {
@@ -511,8 +566,15 @@ const promptDefend = async (actor, { list, chosen, quality, request = null }) =>
       };
       const fill = () => {
         const isManual = select.value === MANUAL;
+        const ability = abilityMode();
         manual.hidden = !isManual;
-        attacks.hidden = isManual;
+        attacks.hidden = isManual || ability;
+        if (levelGroup) levelGroup.hidden = !ability || isManual;
+        // The chosen attacker's level prefills the check's difficulty side (user, 2026-12-22: always its level), editable.
+        if (levelInput && !isManual) {
+          const lvl = Number(canvas.tokens?.get(select.value)?.actor?.system.level);
+          levelInput.value = Number.isFinite(lvl) ? Math.max(0, Math.trunc(lvl)) : 1;
+        }
         listEl.replaceChildren();
         if (!isManual) {
           const rows = rowsFor(select.value);
@@ -521,13 +583,15 @@ const promptDefend = async (actor, { list, chosen, quality, request = null }) =>
           for (const r of rows) if (!lock || r.id === start) listEl.append(rowEl(r, r.id === start));
         }
         syncMode();
-        update();
+        syncWith();
       };
       select.addEventListener("change", fill);
       box?.addEventListener("change", fill);
-      listEl.addEventListener("change", () => { syncMode(); update(); });
+      withSel?.addEventListener("change", fill);
+      listEl.addEventListener("change", () => { syncMode(); syncWith(); });
       modeBox.addEventListener("change", update);
       form.elements.manualLevel?.addEventListener("input", update);
+      levelInput?.addEventListener("input", update);
       fill();
     },
     buttons: defendButtons(read, request?.edge ?? null),
@@ -548,24 +612,27 @@ const defendWith = async (actor, picked, choice) => {
   }
   const quality = usesQuality();
   const ac = actor.system.ac;
+  // An ability in place of the armor (user, 2026-12-22): a reversed opposed check. No naturals, no maneuver, no damage.
+  const ability = picked.ability ?? null;
+  const myBonus = ability ? actor.abilityBonus(ability) : defendBonus(ac, quality);
   // Under ±5 the knave's roll stays d20 + armor (+ any modifier): the attacker's edge moves the number instead
   // (defendEdgeShift). Under 2d20 the edge stays in the dice.
   const edgeShift = defendEdgeShift(choice.edge);
-  const formula = d20Formula(defendBonus(ac, quality), edgeShift ? "normal" : choice.edge, Number(choice.modifier) || 0);
+  const formula = d20Formula(myBonus, edgeShift ? "normal" : choice.edge, Number(choice.modifier) || 0);
   const roll = await new Roll(formula).evaluate();
   const natural = naturalOf(roll);
-  const out = defendOutcome(roll.total, { ac, attackerBonus: picked.bonus, quality, edgeShift });
+  const out = defendOutcome(roll.total, { ac, attackerBonus: picked.bonus, quality, edgeShift, myBonus, check: !!ability });
   const hit = !out.success;
   const weapon = picked.item;
   // A natural attack, a claw or a bite, has nothing to wear or break (natural.js; user, 2026-12-20).
-  const breakable = !!weapon && !isNatural(weapon);
+  const breakable = !!weapon && !isNatural(weapon) && !ability;
   // Knave 1e (p5): the defender's natural 1 is the attacker's critical hit; its natural 20 wears the attacker's weapon.
-  const crit = quality && natural === 1 && hit;
-  const ideal = quality && !!choice.ideal;
+  const crit = quality && natural === 1 && hit && !ability;
+  const ideal = quality && !!choice.ideal && !ability;
   const wear = quality && natural === 20 && breakable;
   // Knave 2e, the user's house ruling: a natural 20 is the attacker's unmodified 1, so its weapon breaks.
   const breaks = !quality && natural === 20 && breakable && game.settings.get(SETTINGS_NS, "weapon-breaks-on-1") === true;
-  const natural20 = natural === 20 && !wear && !breaks;
+  const natural20 = natural === 20 && !wear && !breaks && !ability;
   // The flags keep the base formula: the dice a critical hit or the ideal weapon add, and a weapon's Damage, are added
   // once, here or by rollDamage (Roll its damage).
   const base = normalizeDice(picked.damage);
@@ -584,9 +651,10 @@ const defendWith = async (actor, picked, choice) => {
     lastAttack.set(picked.tokenId, picked.attackId);
   }
   const modeLabel = picked.both ? L(picked.mode === "ranged" ? "KNAVERY.Ranged" : "KNAVERY.Melee") : null;
-  const title = !picked.attack ? F("KNAVERY.DefendRoll.TitleOnly", { attacker: picked.attacker })
-    : (modeLabel ? F("KNAVERY.DefendRoll.TitleMode", { attacker: picked.attacker, attack: picked.attack, mode: modeLabel })
-      : F("KNAVERY.DefendRoll.Title", { attacker: picked.attacker, attack: picked.attack }));
+  const title = ability ? F("KNAVERY.DefendRoll.TitleAbility", { attacker: picked.attacker, ability: L(`KNAVERY.AbilityShort.${ability}`) })
+    : !picked.attack ? F("KNAVERY.DefendRoll.TitleOnly", { attacker: picked.attacker })
+      : (modeLabel ? F("KNAVERY.DefendRoll.TitleMode", { attacker: picked.attacker, attack: picked.attack, mode: modeLabel })
+        : F("KNAVERY.DefendRoll.Title", { attacker: picked.attacker, attack: picked.attack }));
   const damageLabel = picked.attack ? F("KNAVERY.DefendRoll.DamageName", { attacker: picked.attacker, attack: picked.attack }) : picked.attacker;
   const defenderUuid = actor.token?.uuid ?? actor.uuid;
   const content = await renderCard({
@@ -597,8 +665,11 @@ const defendWith = async (actor, picked, choice) => {
     edge: attackerEdgeLabel(choice.edge),
     rollHtml: await roll.render(),
     success: out.success,
-    resultLabel: L(out.success ? "KNAVERY.DefendRoll.Misses" : "KNAVERY.DefendRoll.Hits"),
-    resultTip: L(quality ? "KNAVERY.DefendRoll.ResultTip1e" : "KNAVERY.DefendRoll.ResultTip")
+    resultLabel: ability ? L(out.success ? "KNAVERY.DefendRoll.CheckWins" : "KNAVERY.DefendRoll.CheckLoses")
+      : L(out.success ? "KNAVERY.DefendRoll.Misses" : "KNAVERY.DefendRoll.Hits"),
+    resultTip: (ability
+      ? F(quality ? "KNAVERY.DefendRoll.CheckTip1e" : "KNAVERY.DefendRoll.CheckTip", { ability: L(`KNAVERY.Ability.${ability}`) })
+      : L(quality ? "KNAVERY.DefendRoll.ResultTip1e" : "KNAVERY.DefendRoll.ResultTip"))
       + (edgeShift ? ` ${F(edgeShift > 0 ? "KNAVERY.DefendRoll.TargetRaised" : "KNAVERY.DefendRoll.TargetLowered", { n: Math.abs(edgeShift) })}` : ""),
     // The total against each book's own number (user, 2026-12-22): Knave 2e p7's target number, "15 beats 8",
     // "13 meets 13", "17 falls short of 18"; Knave 1e p4's defense, "13 beats 12". The attacker's edge is already in
@@ -612,6 +683,8 @@ const defendWith = async (actor, picked, choice) => {
     breaks,
     natural20,
     maneuver: out.maneuver,
+    // Why the maneuver: the mirrored attack total, named on the card (user, 2026-12-22).
+    maneuverLine: out.maneuver ? F("KNAVERY.DefendRoll.Maneuver", { theirs: out.theirs }) : "",
     weaponUuid: weapon?.uuid ?? "",
     defenderUuid,
     damage,
@@ -621,7 +694,8 @@ const defendWith = async (actor, picked, choice) => {
   await postRolls(actor, rolls, content, {
     defend: {
       attacker: picked.attacker, attackerUuid: picked.attackerUuid, attack: picked.attack, weaponUuid: weapon?.uuid ?? null,
-      mode: picked.mode, bonus: picked.bonus, beat: out.beat, target: out.target, edgeShift, total: roll.total, natural, success: out.success, crit, ideal,
+      mode: picked.mode, ability, bonus: picked.bonus, beat: out.beat, target: out.target, edgeShift, theirs: out.theirs,
+      total: roll.total, natural, success: out.success, crit, ideal,
       wear, breaks, maneuver: out.maneuver, damage: damage?.total ?? null, damageFormula: rollable ? base : null, damageMod,
       damageLabel, defenderUuid, requestId: choice.requestId ?? null,
     },
