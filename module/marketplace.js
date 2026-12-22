@@ -252,6 +252,15 @@ export const openMarketplace = async (actor) => {
   let busy = false;
   await dialog.render(true);
   const root = dialog.element;
+  // The purse and the slot count follow the knave and the payer while the shop is open: a sale from the sheet, the GM's
+  // coins, a wound (review #5: they kept what they opened with, and Buy stayed off).
+  const watched = (doc) => {
+    const a = doc instanceof Actor ? doc : doc?.parent;
+    return a instanceof Actor && (a === actor || a === payerFor(actor));
+  };
+  const follow = (doc) => { if (watched(doc)) refresh(); };
+  const hooks = ["updateActor", "createItem", "updateItem", "deleteItem"].map((name) => [name, Hooks.on(name, follow)]);
+  dialog.addEventListener("close", () => { for (const [name, id] of hooks) Hooks.off(name, id); }, { once: true });
   root.querySelector(".mkt-list").addEventListener("click", async (ev) => {
     const btn = ev.target.closest(".mkt-buy, .mkt-take");
     if (btn) {

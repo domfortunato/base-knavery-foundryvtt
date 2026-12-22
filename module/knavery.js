@@ -10,7 +10,7 @@ import * as KNAVERY from "./config.js";
 import { ACTOR_DATA_MODELS, ITEM_DATA_MODELS } from "./data-models.js";
 import { KnaveryActor } from "./documents/actor.js";
 import { KnaveryItem } from "./documents/item.js";
-import { KnaveryCombat } from "./initiative.js";
+import { KnaveryCombat, KnaveryCombatant } from "./initiative.js";
 import { KnaveryCombatTracker } from "./combat-tracker.js";
 import { KnaveryActorSheet } from "./sheets/actor-sheet.js";
 import { KnaveryItemSheet } from "./sheets/item-sheet.js";
@@ -75,11 +75,17 @@ Hooks.once("init", () => {
   CONFIG.Combat.initiative = { formula: "1d20 + @CHA", decimals: 0 };
   // Under a side rule (`initiative-rule`: 1e d6 or 2e leaders) the sides are ordered instead (initiative.js).
   CONFIG.Combat.documentClass = KnaveryCombat;
+  // A pile never joins a fight; another module's actor type rolls a plain d20 (review #5).
+  CONFIG.Combatant.documentClass = KnaveryCombatant;
   CONFIG.ui.combat = KnaveryCombatTracker;
 
   const { DocumentSheetConfig } = foundry.applications.apps;
-  DocumentSheetConfig.registerSheet(Actor, SETTINGS_NS, KnaveryActorSheet, { makeDefault: true, label: "KNAVERY.SheetLabel" });
-  DocumentSheetConfig.registerSheet(Item, SETTINGS_NS, KnaveryItemSheet, { makeDefault: true, label: "KNAVERY.SheetLabel" });
+  // Each for the system's own types (review #5): offered for every type, the Knave sheet could be set on a pile, which
+  // then never opened again, and a module's actor type with no sheet of its own got one that could not draw it.
+  DocumentSheetConfig.registerSheet(Actor, SETTINGS_NS, KnaveryActorSheet, { types: ["character", "npc"], makeDefault: true, label: "KNAVERY.SheetLabel" });
+  DocumentSheetConfig.registerSheet(Item, SETTINGS_NS, KnaveryItemSheet, {
+    types: ["item", "weapon", "armor", "spellbook", "career", "transport"], makeDefault: true, label: "KNAVERY.SheetLabel",
+  });
   DocumentSheetConfig.registerSheet(Actor, SETTINGS_NS, KnaveryPileSheet, { types: ["pile"], makeDefault: true, label: "KNAVERY.PileSheetLabel" });
 
   registerSettings();
@@ -163,11 +169,18 @@ Hooks.once("init", () => {
       if (!game.user.isGM) return ui.notifications.warn("KNAVERY.Notify.GmOnly", { localize: true });
       await setToggle(key, !game.settings.get(SETTINGS_NS, key));
     },
-    /** Hotbar: roll an owned weapon's attack or cast an owned spellbook. */
-    rollItemMacro: async (actorId, itemId) => {
-      const actor = game.actors.get(actorId);
-      const item = actor?.items.get(itemId);
-      if (!item) return ui.notifications.warn("KNAVERY.Notify.MacroItemMissing", { localize: true });
+    /**
+     * Hotbar: roll an owned weapon's attack or cast an owned spellbook. By the item's uuid (review #5: an unlinked
+     * token's own copy), or by a world actor's id and the item's id, as macros made before it read.
+     */
+    rollItemMacro: async (uuidOrActorId, itemId) => {
+      const item = itemId === undefined
+        ? await fromUuid(String(uuidOrActorId ?? "")).catch(() => null)
+        : game.actors.get(uuidOrActorId)?.items.get(itemId);
+      const actor = item?.parent;
+      if (!item || !(actor instanceof Actor) || !["character", "npc"].includes(actor.type)) {
+        return ui.notifications.warn("KNAVERY.Notify.MacroItemMissing", { localize: true });
+      }
       if (item.type === "weapon") return rollAttack(actor, item);
       if (item.type === "spellbook") return (await import("./rolls.js")).castSpell(actor, item);
       return item.sheet.render(true);
@@ -289,12 +302,19 @@ Hooks.on("hotbarDrop", (_bar, data, slot) => {
   const item = fromUuidSync(data.uuid);
   // A character's or NPC's own: an item pile's weapon (every player owns Dropped Items) is nothing to roll.
   if (!["character", "npc"].includes(item?.actor?.type) || !["weapon", "spellbook"].includes(item.type)) return;
+  // A user who may not write script macros gets core's own drop.
+  if (!game.user.can("MACRO_SCRIPT")) return;
   (async () => {
-    const command = `game.knavery.rollItemMacro("${item.actor.id}", "${item.id}");`;
-    let macro = game.macros.find((m) => m.command === command);
+    // By the item's uuid: an unlinked token's copy, not the sidebar actor's (review #5).
+    const command = `game.knavery.rollItemMacro("${item.uuid}");`;
+    // Reused only when this user owns it and may run it: a plain Player's script macro runs for others only once a GM
+    // approves it (14.371, client/documents/macro.mjs canUserExecute), and core's own drop never reuses one. Their own
+    // first.
+    const usable = (m) => m.command === command && m.isOwner && m.canExecute;
+    let macro = game.macros.find((m) => usable(m) && m.isAuthor) ?? game.macros.find(usable);
     macro ??= await Macro.create({ name: `${item.actor.name}: ${item.name}`, type: "script", img: item.img, command });
-    await game.user.assignHotbarMacro(macro, slot);
-  })();
+    if (macro) await game.user.assignHotbarMacro(macro, slot);
+  })().catch((err) => console.error("Base Knavery | the hotbar macro was not made", err));
   return false;
 });
 

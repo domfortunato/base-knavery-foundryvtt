@@ -12,7 +12,8 @@
  *   - The disclaimer is the same sentence in en.json, README.md and LICENSE.txt.
  *   - Plural keys (module/i18n.js P) are sections of plural forms with an `other`; one is used
  *     only through P("KEY", n …) or {{knPlural "KEY" n}} (localize would print the key).
- *   - Every other lang/*.json (translations): no key English lacks (plural forms aside), no
+ *   - Every other lang/*.json (translations): no key English lacks (plural forms aside, and the two sections only a
+ *     translation gives, TRANSLATING.md: `ItemWords.<kind>` for a kind keys.js knows, `TableName.<key>`), no
  *     {placeholder} English lacks, the same HTML tags, and listed in system.json. Missing keys
  *     are not errors (Foundry falls back to English): the coverage is printed, and
  *     `--status` lists each language's missing keys for its translator.
@@ -25,6 +26,16 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".
 const en = JSON.parse(fs.readFileSync(path.join(root, "lang/en.json"), "utf8"));
 const manifest = JSON.parse(fs.readFileSync(path.join(root, "system.json"), "utf8"));
 const config = await import(pathToFileURL(path.join(root, "module/config.js")).href);
+/**
+ * The item kinds a language file may give words for (`KNAVERY.ItemWords.<kind>`, keys.js KIND_PATTERNS), read from
+ * keys.js's source: the module needs Foundry to load.
+ */
+const KINDS = (() => {
+  const src = fs.readFileSync(path.join(root, "module/keys.js"), "utf8");
+  const body = src.match(/export const KIND_PATTERNS = \{([\s\S]*?)\n\};/)?.[1] ?? "";
+  return new Set([...body.matchAll(/^\s*(?:"([\w-]+)"|([\w-]+)):/gm)].map((m) => m[1] ?? m[2]));
+})();
+if (!KINDS.size) throw new Error("i18n-check: no kinds read from module/keys.js KIND_PATTERNS");
 
 const lookup = (key) => key.split(".").reduce((o, k) => (o && typeof o === "object" ? o[k] : undefined), en);
 const has = (key) => typeof lookup(key) === "string";
@@ -183,6 +194,13 @@ for (const file of fs.readdirSync(path.join(root, "lang")).filter((f) => f.endsW
   if (!listed.has(rel)) problems.push(`${rel}: not listed in system.json languages`);
   const tr = leaves(JSON.parse(fs.readFileSync(path.join(root, rel), "utf8")));
   for (const [key, s] of tr) {
+    // Only a translation gives these (English needs none): a kind's words, a table's name in the language.
+    const words = key.match(/^KNAVERY\.ItemWords\.([^.]+)$/);
+    if (words) {
+      if (!KINDS.has(words[1])) problems.push(`${rel}: ${key} names no item kind (${[...KINDS].join(", ")})`);
+      continue;
+    }
+    if (/^KNAVERY\.TableName\.[a-z0-9-]+$/.test(key)) continue;
     const parent = key.slice(0, key.lastIndexOf("."));
     const pluralForm = isPlural(parent) && PLURAL_FORMS.includes(key.slice(key.lastIndexOf(".") + 1));
     const source = pluralForm ? lookup(parent) : enLeaves.get(key);

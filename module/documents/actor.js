@@ -194,7 +194,8 @@ export class KnaveryActor extends Actor {
   /**
    * Lay the inventory out slot by slot, the way the rules read wounds: they
    * fill slots from the highest down, and whatever sits in a wounded slot must
-   * be dropped. Returns a map itemId -> { first, last, wounded }.
+   * be dropped. Returns a map itemId -> { first, last, wounded }: the whole slots an item touches, so two items of
+   * Slots 0.5 are both in one slot, wounded with it (review #5: the first had taken no slot number at all).
    */
   slotLayout() {
     const s = this.system;
@@ -203,7 +204,8 @@ export class KnaveryActor extends Actor {
     const layout = new Map();
     const inv = this.inventory;
     const groups = slotGroups(inv);
-    let cursor = 1;
+    // The slots filled so far, halves included.
+    let used = 0;
     for (const item of inv) {
       const n = slotsForItem(item);
       if (!n) { layout.set(item.id, { first: null, last: null, wounded: false }); continue; }
@@ -212,17 +214,18 @@ export class KnaveryActor extends Actor {
       if (key) {
         const list = groups.get(key);
         const at = list.indexOf(item);
-        const first = at === 0 ? cursor : layout.get(list[0].id).first;
-        if (at === 0) cursor = first + 1;
+        // A slot of its own, after any part-filled one.
+        const first = at === 0 ? Math.ceil(used) + 1 : layout.get(list[0].id).first;
+        if (at === 0) used = first;
         layout.set(item.id, {
           first, last: first, wounded: (s.wounds ?? 0) > 0 && first >= firstWounded,
           shared: at === 0 ? "first" : at === list.length - 1 ? "last" : "mid",
         });
         continue;
       }
-      const first = cursor;
-      const last = cursor + n - 1;
-      cursor = last + 1;
+      const first = Math.floor(used) + 1;
+      used += n;
+      const last = Math.max(first, Math.ceil(used));
       layout.set(item.id, { first, last, wounded: (s.wounds ?? 0) > 0 && last >= firstWounded });
     }
     return layout;

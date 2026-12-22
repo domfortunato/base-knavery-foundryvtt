@@ -6,6 +6,7 @@
  */
 import { FLAG_SCOPE, SYS_PATH } from "../config.js";
 import { DROPPED_FLAG, isPile } from "../dropped.js";
+import { isTransport } from "../transport.js";
 import { rangedAbility } from "../rules.js";
 import { hackBundle, INVENTORY_TYPES } from "./actor.js";
 import { stripLockedItemChanges } from "../edit-gates.js";
@@ -129,6 +130,11 @@ export class KnaveryItem extends Item {
     }
     // A light that breaks while lit goes out in the same write (lights.js; user, 2026-12-21).
     goOutWhenBroken(this, changed);
+    // Gear on an animal, a vehicle or a pile is carried, never wielded or worn (review #5: the item sheet's box). Taking
+    // one off still works.
+    if (foundry.utils.getProperty(changed, "system.equipped") === true && (isTransport(this.parent) || isPile(this.parent))) {
+      foundry.utils.setProperty(changed, "system.equipped", false);
+    }
     return true;
   }
 

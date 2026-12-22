@@ -17,6 +17,7 @@ import { mayEditTransport } from "../edit-gates.js";
 import { enrichForSheet } from "../clean-html.js";
 import { L } from "../i18n.js";
 import { isPile } from "../dropped.js";
+import { isTransport } from "../transport.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
@@ -82,6 +83,9 @@ export class KnaveryItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       // A transport's Capacity, Crew and Speed are the GM's (user ruling 2026-12-13): disabled for the rest, so a row
       // waiting for its Lead out keeps what it was bought with (edit-gates.js drops them from any other path).
       transportLocked: item.type === "transport" && !mayEditTransport(),
+      // Gear on an animal, a vehicle or a pile is carried, never wielded or worn: no Equipped box, but one still worn
+      // from before shows, to take it off (review #5; KnaveryItem._preUpdate refuses the rest).
+      canEquip: !(isTransport(item.parent) || isPile(item.parent)) || s.equipped === true,
       featureTypes: FEATURE_TYPES.map((t) => ({ value: t, label: L(`KNAVERY.FeatureType.${t}`) })),
       features: (s.features ?? []).map((f, i) => ({ ...f, index: i })),
       startingItems: (s.startingItems ?? []).map((entry, i) => ({

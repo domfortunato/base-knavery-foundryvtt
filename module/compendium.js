@@ -111,6 +111,36 @@ export const drawFrom = async (name, { warn = true } = {}) => {
   return { result, text: plainText(resultText(result)), table, roll };
 };
 
+/** The system's own copy of a table, by key then name: its compendium's, never a world table. */
+const shippedTable = async (name) => {
+  for (const pack of tablePacks().filter((p) => p.metadata.packageType === "system" && p.metadata.packageName === game.system.id)) {
+    const entry = findByKey(pack.index, name);
+    if (entry) return pack.getDocument(entry._id);
+  }
+  return null;
+};
+
+/**
+ * A drawn row's English text, for a rule that reads it (the Knave 1e starting gear): the row's own `en` flag (a shipped
+ * row, or Babele's translation of one); else, for a world table standing in for the system's under another name (pasted
+ * in another language with the importer's Use as, or named by the language file's TableName) with the same dice, the
+ * shipped row of the same range (review #5: a French armor table gave items named "Aucune armure"); else its text. A
+ * world table under the system's own name is the GM's, rows and all.
+ * @param {{result: TableResult, text: string, table: RollTable}} draw  what drawFrom returned
+ * @param {string} name  the table's English name
+ */
+export const englishRowText = async (draw, name) => {
+  const en = draw?.result?.flags?.[FLAG_SCOPE]?.en;
+  if (en) return en;
+  const table = draw?.table;
+  if (!table || table.pack || keyOf(table.name) === keyOf(name)) return draw?.text ?? "";
+  const shipped = await shippedTable(name);
+  if (!shipped || shipped.formula !== table.formula) return draw.text;
+  const [lo, hi] = draw.result.range ?? [];
+  const row = realResults(shipped).find((r) => r.range?.[0] === lo && r.range?.[1] === hi);
+  return row ? (row.flags?.[FLAG_SCOPE]?.en ?? plainText(resultText(row))) : draw.text;
+};
+
 /**
  * The pick-list: show every real row of a table and return the chosen one.
  * The `fa-list-ul` button on every generated field opens this.

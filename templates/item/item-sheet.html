@@ -62,7 +62,7 @@
       <input type="text" id="kn-ammo-{{idp}}" name="system.ammoType" value="{{ammo.value}}" list="kn-ammo-kinds-{{idp}}" maxlength="60" placeholder="{{ammo.placeholder}}" />
       <datalist id="kn-ammo-kinds-{{idp}}">{{#each ammo.kinds}}<option value="{{this.value}}"></option>{{/each}}</datalist></div>
     {{/if}}
-    <div class="form-group"><label>{{localize "KNAVERY.Equipped"}}</label><input type="checkbox" name="system.equipped" {{checked system.equipped}} /></div>
+    {{#if canEquip}}<div class="form-group"><label>{{localize "KNAVERY.Equipped"}}</label><input type="checkbox" name="system.equipped" {{checked system.equipped}} /></div>{{/if}}
   </div>
   {{/if}}
 
@@ -71,7 +71,7 @@
     <div class="form-group"><label>{{localize "KNAVERY.ArmorTypeLabel"}}</label>
       <select name="system.armorType">{{#each armorTypes}}<option value="{{this.value}}" {{#if this.selected}}selected{{/if}}>{{this.label}}</option>{{/each}}</select></div>
     <div class="form-group"><label>{{localize "KNAVERY.ArmorPoints"}}</label><input type="number" name="system.points" value="{{system.points}}" min="0" max="7" data-dtype="Number" /></div>
-    <div class="form-group"><label>{{localize "KNAVERY.Equipped"}}</label><input type="checkbox" name="system.equipped" {{checked system.equipped}} /></div>
+    {{#if canEquip}}<div class="form-group"><label>{{localize "KNAVERY.Equipped"}}</label><input type="checkbox" name="system.equipped" {{checked system.equipped}} /></div>{{/if}}
   </div>
   {{/if}}
 

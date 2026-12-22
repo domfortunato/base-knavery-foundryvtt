@@ -43,6 +43,23 @@
 - While a knave is wounded, every wounded slot shows a broken heart beside its number, and the names stay lined up.
 - On a narrow sheet, a row's tags wrap under its name, no longer under the slot number and cut off.
 - A torch, candle or lantern that breaks while lit goes out, and a broken one will not light until it is repaired.
+- Dropped Items and other item piles never join a fight; Roll All no longer stops on one, or on a module's own actor.
+- A weapon dragged to the hotbar makes your own macro: the GM no longer gets a player's macro that waits for approval.
+- A hotbar macro from a token's sheet uses that token's own weapon, not the sidebar actor's.
+- An emptied stack (×0) can no longer be given, dropped or dragged to another sheet: Give handed over one from nothing.
+- Give no longer lists item piles, so it warns when there is no one to give to.
+- A drop from a monster names it only as its nameplate shows to everyone, else Unknown creature; a hidden token's drop is told only to the GMs.
+- A double click on a light's flame lights it once, and an empty lantern takes one flask.
+- Gear packed on an animal, a vehicle or a pile can no longer be equipped from its item sheet.
+- A roll a GM requested reaches the GM even when the player's chat is set to Self.
+- Two half-slot items share one slot number, and a wound there makes both Unusable without a second Wound row.
+- The Marketplace's purse and slot count follow the knave while it is open.
+- A token's own light that shines only at some darkness swaps with its carried torch when the scene's darkness changes.
+- A Knave 1e starting-gear table pasted in another language (the importer's Use as) gives the right armor, helmet and shield.
+- The Knave sheets are offered only for characters, NPCs and the system's item types, so a pile can no longer be switched to one it cannot open.
+- "1 was left to place", "1 spell left today" and "1 table read" in the singular; the players' title bar and Forage's fallback rations translate.
+- The licence notes the Knave 1e price list, henchmen and tables stay CC BY, and TRANSLATING.md's item words list lamp oil; the translation check accepts them.
+- Guide: Start Here names the Dice page, and the Drop and Dropped Items paragraphs sit where they belong.
 
 ## 1.0.0
 

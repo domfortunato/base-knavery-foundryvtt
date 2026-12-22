@@ -878,7 +878,10 @@ export class GmDashboard extends HandlebarsApplicationMixin(ApplicationV2) {
       const n = (await new Roll("1d6").evaluate()).total;
       const { findItemByName } = await import("./character-generator.js");
       const doc = await findItemByName("Rations");
-      const data = doc ? doc.toObject() : { name: "Rations", type: "item", system: { slots: 1 } };
+      // No Rations anywhere (a world with the gear packs gone): plain rations, named in the user's language, still eaten.
+      const data = doc ? doc.toObject() : {
+        name: L("KNAVERY.Time.ForageRations"), type: "item", system: { slots: 1 }, flags: { [FLAG_SCOPE]: { key: "rations", kind: "rations" } },
+      };
       for (const k of ["_id", "folder", "ownership", "sort", "_stats"]) delete data[k];
       data.system = { ...data.system, quantity: n };
       await actor.addItems([data], { knNoLog: true });
@@ -1055,7 +1058,7 @@ export const partyRows = () => {
       coins: s.coins ?? 0,
       books: books.length,
       // Knave 2e caps spells a day at INT; Knave 1e only once a book (rules.js spell-rule).
-      booksLine: capped && !npc ? F("KNAVERY.Party.BooksCapped", { ready, total: books.length, left: spellsLeft })
+      booksLine: capped && !npc ? P("KNAVERY.Party.BooksCapped", spellsLeft, { ready, total: books.length })
         : F("KNAVERY.Party.Books", { ready, total: books.length }),
       // Lit as the token shows it (token-light.js givesLight): never a broken one, an emptied stack or a mule's.
       lights: a.items.filter((i) => isLight(i)).map((i) => ({

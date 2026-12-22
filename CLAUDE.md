@@ -65,6 +65,8 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
 - The goal: the interface and the Knave 1e rules the system ships can be fully localized. Knave 2e is
   English only; if it is ever translated, we work with its translators on the 2e side (`TRANSLATING.md`).
 - Interface: we ship volunteers' language files, and fans may publish translation modules.
+- The i18n check accepts the two sections only a translation gives: `ItemWords.<kind>` (a kind of keys.js
+  `KIND_PATTERNS`, read from its source) and `TableName.<key>` (review #5).
 - Content: through Babele. `babele-template/` (`npm run build:babele`, checked by `npm run check`) holds every
   translatable entry keyed by English name; never rename a document in the generator (the ids freeze it).
   Knave 1e rows keep their English text in `flags.base-knavery.en` (the 1e gear roll reads it).
@@ -74,7 +76,10 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
 - Human translations only; an AI draft needs a line in the welcome's AI disclosure.
 
 ## Layout
-- `module/knavery.js`: entry point; hooks, the `game.knavery` API.
+- `module/knavery.js`: entry point; hooks, the `game.knavery` API. The Knave sheets are registered for their own types
+  only (actor: character, npc; item: the six), so a pile or a module's type never gets one (review #5). A weapon or
+  spellbook dragged to the hotbar makes `game.knavery.rollItemMacro("<item uuid>")` (an unlinked token's own copy; the
+  old `(actorId, itemId)` form still runs), reusing a macro only one this user owns and may run (`canExecute`).
 - `module/config.js`: every mechanics number (levels, AC, slots…);
   `RULES_PRESETS`, each edition's value for every rule setting; the NPC lines
   (`HIRELINGS`, `NPC_PERSON`, `HENCHMEN_1E`); `SYSTEM_TABLE_NAMES`, the system's
@@ -119,7 +124,8 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   other choice closes the open picture and opens it again.
 - Feature modules:
   - `rolls.js`: the edge prompt, checks, attacks, spells, dice; an item's chat card (`postItemCard`, 1.0.0)
-    and the Inventory row's tags it shares (`itemTags`)
+    and the Inventory row's tags it shares (`itemTags`). `postRolls` sends a card answering a request (a `requestId` in
+    its flags) as a private GM roll when the player's mode is Self (review #5).
   - `damage.js`: chat-card buttons and the GM relay
   - `defend.js` (2026-12-20): defend rolls behind `defend-roll` (`rules.js` `defendRolls`). The rail's Defend
     (`data-action` `defend`, under Attack, characters only) opens `openDefend` (`game.knavery.rollDefend`, a preset with
@@ -152,8 +158,12 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     torches), quantity the count; 3. a length (`measuredName`: ’ ′ ' ft foot feet, before or after the name) as the
     plain gear "<Name> (<n>')" or "<Name> (<n> ft)" (`findFirstItem`, both names at each step), quantity 1; 4. a
     plain one-slot item as written (`shopItemFor` does 2 and 3). `rollKnave1eGear` runs `shopItemFor` off the 1e price
-    list, after its pack lookup and armor.
-  - `initiative.js`: `KnaveryCombat`; the rule `initiative-rule` (0.3.0): `1e-d6` one d6 a round
+    list, after its pack lookup and armor. It reads each row's English through `compendium.js` `englishRowText` (review #5):
+    the `en` flag, else, for a world table standing in under another name with the same dice (Use as, TableName), the
+    shipped row of the same range; a world table under the system's own name keeps its rows.
+  - `initiative.js`: `KnaveryCombat`, and `KnaveryCombatant` (`CONFIG.Combatant.documentClass`, review #5): a pile never
+    joins (`_preCreate` refuses, `Dropped.NoCombat`), another module's actor type rolls a plain d20 (`@CHA` unresolved
+    threw Roll All); `fights` (character or NPC) also filters `pickLeaders` and the breaking-point members. The rule `initiative-rule` (0.3.0): `1e-d6` one d6 a round
     orders the sides (the GM rolls; a round a player advances is rolled by the active GM's client),
     `2e-leaders` one CHA check between the sides' leaders (`pickLeaders`, flag `leaders`) once a
     fight, `individual` core's. `setSides`, `setSurprise`, `nextSide`, acted ticks (Combatant flag
@@ -200,7 +210,8 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     passing `givesLight`, the one that reaches furthest, torch > lantern > candle; null for other types or with world
     setting `token-light` off, Configure General, default on, read through `rules.js` `setting`) and pushes a marker
     (`LIGHT_MARK`, no token field) into `tokenActiveEffectChanges.final`, so core redraws its tokens on every client
-    (token.mjs `_onRelatedUpdate` needs a non-empty list). `KnaveryTokenDocument` (`CONFIG.Token.documentClass`,
+    (token.mjs `_onRelatedUpdate` needs a non-empty list). A scene's darkness change refreshes its light carriers' tokens
+    (`registerTokenLight`'s `updateScene` hook): core prepares no token then, and the own-light-or-torch choice reads it. `KnaveryTokenDocument` (`CONFIG.Token.documentClass`,
     `registerTokenLight`) lays the light on "final" through `ActiveEffect.applyChange` into prepared data and
     `overrides`, in the scene's units (`feetToUnits`: ft, m ×0.3, yd, mi, km; else a grid space is 5 feet), every field
     of `LIGHT_LOOK` (darkness 0 to 1: at any time of day), unless the token's own light (Token Config or an effect)
@@ -217,7 +228,8 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     one first pours one flask (`oilFlasks`: the actor's own `inventory` of kind `oil`, keys.js, with any left; the last
     flask's row deleted) filling it to its max (`Refilled`), refused with none (`NoOil`). `putOutLight` (the flame, the
     Party page's Put out, `hazard.js` burn, `game.knavery.putOutLight`): `lit` false, nothing back; a torch or candle
-    row at ×0 is deleted. All `knNoLog`. A plain `update({"system.lit"})` stays a raw write (macros, probes' set-up).
+    row at ×0 is deleted. Both run one at a time an item (`oneAtATime`), and the flame ignores a double click's second
+    click (review #5). All `knNoLog`. A plain `update({"system.lit"})` stays a raw write (macros, probes' set-up).
     The row's tooltip `lightTip` (`LightOne`, `LightLantern`); the lantern's "Oil n/m" tag is `rolls.js` `itemTags`.
     A broken light will not light (`KNAVERY.Lighting.Broken`; the row's `canLight` hides the flame unless it is lit), and
     one that breaks while lit goes out: `goOutWhenBroken` (from `KnaveryItem._preUpdate`, every way it breaks) adds
@@ -236,7 +248,12 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     in the Party folder. `dropItem` (the row's Drop, `data-action` `itemDrop`; `canDropItem`: the owner's world actor,
     gear types Give offers, never a pile) creates the copy first (unequipped, flag `dropped` = `{scene, by}`, the active
     scene or null), then deletes the original (`knNoLog`) and posts a public line (`Dropped.ChatIn` or `Chat`, flag
-    `droppedLine`, `messageMode: "public"`, spoken by the knave). `takeItem` (`takersFor`: a GM's Party characters, a
+    `droppedLine`, `messageMode: "public"`, spoken by the knave). `dropperOf` (review #5) names the dropper as the table
+    may read it, in the line, its speaker alias and the row's `by`: a character's or a player's NPC's name, else its
+    token's while the nameplate shows to everyone, else "Unknown creature"; hidden when its token (an unlinked actor's
+    own, else its linked tokens on the drop's scene) all are. An emptied stack (×0, `treasure.js` `isEmptied`) is never
+    dropped, given (`canOfferItem`) or dragged to another sheet (`_onDropItem`), warning `Notify.EmptyStack`; Give lists
+    characters and NPCs only (`canReceiveOffer`). `takeItem` (`takersFor`: a GM's Party characters, a
     player's character and NPCs owned by name, `user.character` first; several get a chooser) creates on the taker,
     then deletes from the pile. `KnaveryItem._preCreate` drops the `dropped` flag anywhere but a pile and unequips on
     one. Guards, client-side: `stripPileChanges` (the Actor's `_preUpdate`) drops a non-GM's change to Dropped Items
@@ -296,7 +313,8 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     `role`, `capacity`, `crew` and `speed` or an update making an NPC one (client-side, like the other gates; no
     `gmOnlyFields`; the sheet's `transportLocked` disables those four, and a player's Role select offers no
     "transport"); `capacityVerdict` (`item-offer.js`) never refuses an overload for a transport. Gear on a
-    transport is carried, never wielded or worn: it arrives unequipped (`KnaveryItem._preCreate`), its rows get no d20
+    transport is carried, never wielded or worn: it arrives unequipped (`KnaveryItem._preCreate`), its item sheet has no
+    Equipped box and `KnaveryItem._preUpdate` refuses equipping it, on a pile too (review #5), its rows get no d20
     or hand, and a fist only to take off what it wore before it became one (the sheet's `canAttack`, `canCast`,
     `canEquip`, refused in the handlers too); `calcArmorPoints` is 0. Elsewhere `isTransport` spares it: the Actor's
     `applyDamage` (HP max 0: nothing, `noHp` and `KNAVERY.Damage.NoHp` on the card; then HP only, never wounds or
@@ -452,7 +470,9 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   outside Knave 1e (`rules.js` `sharesSmallItems`, 1e p4 bundles only identical items); the sheet's owner and the GM.
   Stored as `system.slotGroup` (gear only), a key the items of one slot share; `slotGroups` ignores a key on one item
   alone. `actor.inventory` pulls a slot's other items up under its first, so sheet, wounds, ammo and print read one
-  order; `slotLayout` gives them one slot (`shared` first/mid/last) and `calcSlotsUsed` counts it once. The builder's
+  order; `slotLayout` gives them one slot (`shared` first/mid/last) and `calcSlotsUsed` counts it once. `slotLayout`
+  numbers the whole slots an item touches, so two Slots 0.5 items share one number and its wound (review #5); a shared
+  slot starts after any part-filled one. The builder's
   details: after a switch to 1e a shared slot still counts and can be split, never joined; no cap on what shares; NPC
   and mule sheets too; an item arriving on an actor gets a slot of its own (`KnaveryItem._preCreate`); dragging a
   slot's first row moves the slot, another row dragged out leaves it (`actor-sheet.js` `_onSortItem`); the printed
@@ -625,6 +645,7 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   - Hiding a shipped gallery (user, 2026-12-13): a setting, all on by default, untick to hide. It already existed
     on the dashboard's Toggles page; Configure Creation gained the same switches over the same stored value
     (`portrait-galleries`), no second copy.
+  - The shop window's purse and slot count follow its actor and payer while open (hooks, off on close; review #5).
   - The Marketplace on NPC sheets (user, 2026-12-13): the Inventory's Marketplace control shows on any sheet the user
     may edit (`showShop`), NPCs included, under the same player switch. Buy on an NPC's shop: the item lands on the
     NPC and the knave it belongs to pays (user's choice: `marketplace.js` `payerFor`, the NPC's `system.employer`,

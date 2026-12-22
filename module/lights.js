@@ -60,7 +60,22 @@ export const lightTip = (item) => L(isLantern(item) ? "KNAVERY.Lighting.LightLan
  * @param {Item} item
  * @returns {Promise<Item|null>}
  */
-export const lightItem = async (item) => {
+export const lightItem = (item) => oneAtATime(item, () => lightNow(item));
+
+/**
+ * Lights this tab is lighting or putting out now, by uuid (review #5): a second press while the first write is on its
+ * way does nothing, so a double click on a torch's flame no longer lights it and puts it out, one torch gone.
+ */
+const changing = new Set();
+/** Run `fn` for `item` unless this tab is already changing its light; null when it is. */
+const oneAtATime = async (item, fn) => {
+  const key = item?.uuid;
+  if (!key || changing.has(key)) return null;
+  changing.add(key);
+  try { return await fn(); } finally { changing.delete(key); }
+};
+
+const lightNow = async (item) => {
   const actor = item?.parent;
   if (!(actor instanceof Actor) || actor.pack || !item.isOwner || !isLight(item) || item.system.lit === true) return null;
   if (isTransport(actor)) return null;
@@ -102,7 +117,9 @@ export const lightItem = async (item) => {
  * @param {Item} item
  * @returns {Promise<{gone: boolean}|null>}
  */
-export const putOutLight = async (item) => {
+export const putOutLight = (item) => oneAtATime(item, () => putOutNow(item));
+
+const putOutNow = async (item) => {
   if (!item?.isOwner || !isLight(item) || item.system.lit !== true) return null;
   const onActor = item.parent instanceof Actor && !item.parent.pack;
   if (onActor && !isLantern(item) && countOf(item) < 1) {

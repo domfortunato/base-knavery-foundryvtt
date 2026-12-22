@@ -23,7 +23,7 @@ import {
   ABILITIES, ABILITY_MAX, CREATION_POINTS, FLAG_SCOPE, GEAR_1E_PACK, LEVELS, LOWEST_DIE_MAX, SETTINGS_NS, STARTING_COINS, SYS_PATH,
   SYSTEM_ID, TABLES,
 } from "./config.js";
-import { drawFrom, pickFromList, plainText, realResults, findTable, resultText, spellTableName } from "./compendium.js";
+import { drawFrom, englishRowText, pickFromList, plainText, realResults, findTable, resultText, spellTableName } from "./compendium.js";
 import { docKey, keyOf, kindOfWords } from "./keys.js";
 import { hackBundle } from "./documents/actor.js";
 import { esc, F, L, listOf } from "./i18n.js";
@@ -459,7 +459,9 @@ const KNAVE_1E_ARMOR = { Gambeson: 1, Brigandine: 2, Chain: 3 };
  * plain one-slot items. Returns {items, names}.
  *
  * A shipped row keeps its English text in `flags.base-knavery.en`, so a translated table still
- * gives the item its English row names (found by key, keys.js); the names shown are the row's own.
+ * gives the item its English row names (found by key, keys.js); the names shown are the row's own. A table pasted in
+ * another language with the importer's Use as has no such flag: its row reads as the shipped row of the same range
+ * (compendium.js englishRowText). Helmet and Shield are named as the gear pack names them.
  *
  * Off the 1e price list (the aliases are its names), a row the gear packs do not know by name may still name the
  * shop's item with a count or a length, as a career's starting item does (shopItemFor; user, 2026-12-20): "Candles,
@@ -472,7 +474,7 @@ export const rollKnave1eGear = async () => {
   for (const t of [T.armor, T.helmets, T.dungeon, T.dungeon, T.general1, T.general2]) {
     const r = await drawFrom(t, { warn: false });
     if (!r) continue;
-    const en = r.result?.flags?.[FLAG_SCOPE]?.en ?? r.text;
+    const en = await englishRowText(r, t);
     if (en === "Helmet and Shield") picks.push({ name: "Helmet" }, { name: "Shield" });
     else if (!["No armor", "None"].includes(en)) picks.push({ name: en, label: r.text });
   }
@@ -482,7 +484,7 @@ export const rollKnave1eGear = async () => {
     // On the 1e price list the gear comes from it (with its price and quality), by the list's own name.
     const alias = usesPrices1e() ? GEAR_1E_ALIASES[name] : null;
     const known = await findItemByName(alias?.name ?? name);
-    const shown = label ?? name;
+    const shown = label ?? known?.name ?? name;
     names.push(shown);
     if (known && alias?.quantity) items.push(itemData(known, { system: { quantity: alias.quantity, bundle: alias.quantity } }));
     else if (known) items.push(itemData(known));

@@ -75,10 +75,15 @@ export const sellEach = (item) => unitPrice(item) * (item?.system?.treasure ? 1 
 /** What `n` of an item fetch, in whole coins (rounded down: a 1c item sells for nothing). */
 export const sellPrice = (item, n = 1) => Math.floor(Math.round(sellEach(item) * n * 1e6) / 1e6);
 
+/**
+ * An emptied stack, none of it left (the last arrow shot, ammo.js; the last torch lit, lights.js): its row stays for +,
+ * but there is nothing to sell, give, drop or move (review #5: Give handed over one from nothing).
+ */
+export const isEmptied = (item) => !!item && item.type !== "career" && Number(item.system?.quantity ?? 1) <= 0;
+
 /** An item worth selling, carried by an actor (a career is not for sale). */
 export const canSell = (item) => Boolean(item?.actor) && item.type !== "career"
-  // An emptied stack (the last arrow shot, ammo.js) has nothing left to sell.
-  && !(item.type === "item" && item.system.quantity === 0)
+  && !isEmptied(item)
   && sellPrice(item, Math.max(1, item.system.quantity ?? 1)) > 0;
 
 /**

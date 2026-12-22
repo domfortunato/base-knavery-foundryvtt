@@ -162,7 +162,17 @@ export const printContext = async (actor) => {
       lastSlot = Math.max(lastSlot, pos.last);
       continue;
     }
-    for (let n = pos.first; n <= pos.last; n++) rows.set(n, n === pos.first ? itemRow(item, quality, pos.wounded) : { continued: true });
+    for (let n = pos.first; n <= pos.last; n++) {
+      const here = rows.get(n);
+      if (n !== pos.first) {
+        if (!here) rows.set(n, { continued: true });
+        continue;
+      }
+      const one = itemRow(item, quality, pos.wounded);
+      // Part-slot items in one slot (Slots 0.5, review #5): one row, the names joined, as a shared slot prints.
+      if (here?.name) Object.assign(here, { name: `${here.name}, ${one.name}`, chits: [...new Set([...here.chits, ...one.chits])] });
+      else rows.set(n, one);
+    }
     lastSlot = Math.max(lastSlot, pos.last);
   }
   const coinSlots = s.coinSlots ?? 0;

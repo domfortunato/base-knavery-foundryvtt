@@ -111,7 +111,8 @@ export const LIGHT_LOOK = {
 /**
  * Lay the carried light over a prepared token, unless its own light shines at the scene's darkness and reaches as far
  * or is a darkness source. An own light switched off at this darkness (Token Config's darkness range) never hides the
- * carried one; a scene's darkness change prepares its tokens again, so the choice follows day and night.
+ * carried one; a scene's darkness change prepares its light carriers again (`registerTokenLight`), so the choice follows
+ * day and night.
  */
 const layCarriedLight = (token) => {
   const kind = token.actor?.carriedLight?.kind;
@@ -168,9 +169,17 @@ export const refreshTokens = () => {
   for (const scene of game.scenes) for (const token of scene.tokens) token.refreshCarriedLight?.();
 };
 
-/** At init: the token class. */
+/**
+ * At init: the token class, and a scene's darkness change followed. Core only animates the canvas then and prepares no
+ * token (client/documents/scene.mjs), so a token whose own light shines only at some darkness kept the old choice
+ * between it and the carried one until it next changed (review #5). Every client, no writes.
+ */
 export const registerTokenLight = () => {
   CONFIG.Token.documentClass = KnaveryTokenDocument;
+  Hooks.on("updateScene", (scene, changed) => {
+    if (!foundry.utils.hasProperty(changed, "environment.darknessLevel")) return;
+    for (const token of scene.tokens) if (token.actor?.carriedLight) token.refreshCarriedLight?.();
+  });
 };
 
 /**

@@ -31,11 +31,12 @@ Copy `lang/en.json` and translate the values, never the keys. Anything you leave
   "NSlots": { "one": "{n} emplacement", "other": "{n} emplacements" }
   ```
 
-- **Item words.** Rations get eaten, torches burn and a shot uses up arrows, sling stones or bolts by their names. Tell
-  the system your words, separated by `|`:
+- **Item words.** Rations get eaten, torches burn, a lantern is filled from a flask of oil and a shot uses up arrows,
+  sling stones or bolts by their names. Tell the system your words, separated by `|` (English needs none, so these keys
+  are only in your file):
 
   ```json
-  "ItemWords": { "rations": "ration|rations", "torch": "torche|torches", "candle": "bougie|bougies", "lantern": "lanterne", "arrows": "flèche|flèches", "sling-stones": "pierre de fronde|pierres de fronde", "bolts": "carreau|carreaux" }
+  "ItemWords": { "rations": "ration|rations", "torch": "torche|torches", "candle": "bougie|bougies", "lantern": "lanterne", "arrows": "flèche|flèches", "sling-stones": "pierre de fronde|pierres de fronde", "bolts": "carreau|carreaux", "oil": "huile à lampe|fiole d'huile" }
   ```
 
   The same words let a career's counted item find the shop's: with the words above, a career giving `10 bougies`

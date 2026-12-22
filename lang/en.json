@@ -77,6 +77,7 @@
       "Hint": "What the party dropped, by the scene it was dropped in. Take a thing, or drag it onto your sheet.",
       "Missing": "There is no Dropped Items actor, and you may not make one. Ask the Game Master to log in once: nothing was changed.",
       "CannotDrop": "You can only drop what your own knave or NPC carries.",
+      "NoCombat": "{name} is an item pile: it takes no part in a fight.",
       "Failed": "Could not drop {item}: nothing was changed.",
       "TwoNow": "{item} reached Dropped Items, but could not be taken off {actor}: there are two now. Delete one.",
       "NoTaker": "You have no knave to take it.",
@@ -436,6 +437,7 @@
     "ShowPortraitAsk": "Show {name}'s portrait to everyone?",
     "ShowPortraitHideName": "Hide the name",
     "TitlePc": "PC: {name}",
+    "TitlePlayers": "{players}: {name}",
 
     "RollCharacter": "Roll Character",
     "RollNpc": "Roll NPC",
@@ -570,7 +572,10 @@
       "Slots": "Slots used of the maximum",
       "Overloaded": "Carrying more than their slots: overloaded",
       "Books": "{ready}/{total} ready",
-      "BooksCapped": "{ready}/{total} ready, {left} spells left today",
+      "BooksCapped": {
+        "one": "{ready}/{total} ready, {n} spell left today",
+        "other": "{ready}/{total} ready, {n} spells left today"
+      },
       "BooksTip": "Spellbooks not yet cast today",
       "Dead": "dead",
       "Unconscious": "unconscious",
@@ -1016,6 +1021,7 @@
       "ForageWho": "Who forages",
       "ForageGo": "Roll WIS",
       "ForageReason": "Foraging",
+      "ForageRations": "Rations",
       "ForageFound": {
         "one": "{name} forages: one ration found.",
         "other": "{name} forages: {n} rations found."
@@ -1490,7 +1496,10 @@
       "PortraitShown": "Showing {name}'s portrait to everyone.",
       "RandomizationDisabled": "The Game Master has turned off Char Gen Mode for players.",
       "TwoCareers": "A knave has two careers. Change one on the Growth page.",
-      "AbilityBudget": "At level {level} a knave has {max} ability points in all; {n} were left to place.",
+      "AbilityBudget": {
+        "one": "At level {level} a knave has {max} ability points in all; {n} was left to place.",
+        "other": "At level {level} a knave has {max} ability points in all; {n} were left to place."
+      },
       "AbilityCap": "At level {level} no ability can be above {cap}.",
       "CareersLocked": "Careers change only at level 1, in Char Gen Mode (the Game Master can always change them).",
       "CareersCharactersOnly": "Only a character takes a career. An NPC's abilities and gear are set on its sheet.",
@@ -1521,6 +1530,7 @@
       "NpcRollManual": "NPCs aren't rolled; drop stats in from the bestiary.",
       "GmOnly": "Only the Game Master can do that.",
       "MacroItemMissing": "That item is gone.",
+      "EmptyStack": "None of the {item} is left to give, drop or move.",
       "NotADamageFormula": "\"{formula}\" is not a dice formula, so no damage was rolled.",
       "EmbeddedStartingItem": "That item belongs to an actor in a compendium. Drag it from the Items sidebar or an Items compendium instead.",
       "NoSettingsPermission": "Your user may not change world settings (core permission: Modify Configuration Settings).",
@@ -1797,7 +1807,10 @@
       "Reading": "Reading the tables in your rulebook…",
       "ReadFailed": "Your rulebook's tables could not be read. See the browser console.",
       "Intro": "These are the tables read from your copy of the book. Open one to check or correct its rows (one per line, as the table importer reads them), untick any you do not want, then build. They become world roll tables in the From your rulebook folder; the system rolls on Careers, Spells, Names, Surnames and Reaction at once. A table you made or edited yourself is never overwritten.",
-      "Summary": "{complete} of {n} tables read complete",
+      "Summary": {
+        "one": "{complete} of {n} table read complete",
+        "other": "{complete} of {n} tables read complete"
+      },
       "SelectAll": "Select all",
       "SelectNone": "Select none",
       "UsedBySystem": "used by the system",

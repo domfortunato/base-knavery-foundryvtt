@@ -265,13 +265,21 @@ export const currentMessageMode = () => {
 /** Is `formula` a dice formula Foundry can roll? */
 export const isRollable = (formula) => !!formula && foundry.dice.Roll.validate(String(formula));
 
-export const postRolls = async (actor, rolls, content, flags = {}) => ChatMessage.create({
-  speaker: speakerFor(actor),
-  rolls,
-  content,
-  sound: CONFIG.sounds.dice,
-  flags: { [FLAG_SCOPE]: flags },
-}, { messageMode: currentMessageMode() });
+/**
+ * Post a roll card. One that answers a GM's request (a `requestId` in its flags) reaches the GMs: a player's Self becomes
+ * a private GM roll (review #5: under Self the Defend card's result and its weapon buttons were hidden from the GM).
+ */
+export const postRolls = async (actor, rolls, content, flags = {}) => {
+  const requested = Object.values(flags).some((f) => f?.requestId);
+  const mode = currentMessageMode();
+  return ChatMessage.create({
+    speaker: speakerFor(actor),
+    rolls,
+    content,
+    sound: CONFIG.sounds.dice,
+    flags: { [FLAG_SCOPE]: flags },
+  }, { messageMode: requested && mode === "self" ? "gm" : mode });
+};
 
 /* -------------------------------------------- */
 /*  Checks and saves                             */

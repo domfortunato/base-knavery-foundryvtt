@@ -332,7 +332,7 @@ export class RulebookTablesReview extends HandlebarsApplicationMixin(Application
     rows.sort((a, b) => Number(b.system) - Number(a.system));
     return {
       tables: rows,
-      summary: F("KNAVERY.RulebookTables.Summary", { n: rows.length, complete: rows.filter((r) => r.complete).length }),
+      summary: P("KNAVERY.RulebookTables.Summary", rows.length, { complete: rows.filter((r) => r.complete).length }),
       otherEdition: this.#pages !== RULEBOOK.pdfPages
         ? F("KNAVERY.Rulebook.OtherEdition", { pages: this.#pages, expected: RULEBOOK.pdfPages }) : "",
     };

@@ -9884,6 +9884,410 @@ await withSettings(gm, async () => {
       JSON.stringify({ restored }));
   });
 
+  await section("50. Review #5 fixes: Dropped Items never joins a fight and a module's actor rolls a plain d20, so Roll All works; a hotbar macro is reused only when this user may run it (the GM never gets Alice's) and names the item by its uuid, an unlinked token's own copy; an emptied stack (×0) is not given, dropped or dragged, and Give never offers a pile; the drop line names a monster only as its nameplate shows it, a hidden token's told only to the GMs; a double press lights one torch, and a lantern takes one flask; gear on a mule cannot be equipped and its sheet has no Equipped box; a requested roll in Self mode reaches the GM; two half-slot items share one wounded slot with no Wound row beside them; the shop's purse follows the knave; a scene's darkness change swaps a token's own light and its torch; a Knave 1e table pasted in another language reads as the shipped rows; the Knave sheets are offered only for their own types; three plurals, the players' title and the Guide's three slips.", async () => {
+    let r = null;
+    let a = null;
+    let g = null;
+    let restored = false;
+    try {
+      r = await writeInPage(gm, async ([sys, scale]) => {
+        const ns = "base-knavery";
+        const L = (k) => game.i18n.localize(k);
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        // Poll until fn() gives something, for at most ms (scaled like T()).
+        const until = async (fn, ms) => {
+          const end = Date.now() + ms * scale;
+          let v = await fn();
+          while (!v && Date.now() < end) { await wait(100); v = await fn(); }
+          return v;
+        };
+        const R = await import(`${sys}/rules.js`);
+        const I18N = await import(`${sys}/i18n.js`);
+        const Off = await import(`${sys}/item-offer.js`);
+        const Drop = await import(`${sys}/dropped.js`);
+        const T = await import(`${sys}/treasure.js`);
+        const Lights = await import(`${sys}/lights.js`);
+        const Comp = await import(`${sys}/compendium.js`);
+        const C = await import(`${sys}/config.js`);
+        const M = await import(`${sys}/marketplace.js`);
+        const keys = await import(`${sys}/keys.js`);
+        // Kept for the cleanup, which runs even when the part throws.
+        const keep = globalThis.knProbeR5 = {
+          rules: Object.fromEntries(R.RULE_KEYS.map((k) => [k, game.settings.get(ns, k)])),
+          other: Object.fromEntries(["token-light"].map((k) => [k, game.settings.get(ns, k)])),
+          actors: [], scenes: [], tables: [], combats: [], macros: [], messages: game.messages.map((m) => m.id),
+          slots: { 49: game.user.hotbar?.[49] ?? null, 50: game.user.hotbar?.[50] ?? null },
+        };
+        const warned = [];
+        const realWarn = ui.notifications.warn.bind(ui.notifications);
+        ui.notifications.warn = (msg, opts) => {
+          warned.push(opts?.format ? game.i18n.format(msg, opts.format) : (opts?.localize ? L(msg) : String(msg)));
+          return realWarn(msg, opts);
+        };
+        const out = {};
+        try {
+          await game.settings.set(ns, "token-light", true);
+          const alice = game.users.getName("Alice");
+          const OWNER = CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER;
+          const mk = async (data) => {
+            const made = await Actor.create(data, { knNoLog: true });
+            keep.actors.push(made.id);
+            return made;
+          };
+          const kind = (k) => ({ [ns]: { kind: k, key: k } });
+          const knave = await mk({ name: "Probe R5 Knave", type: "character", ownership: { default: 0, [alice.id]: OWNER } });
+          const other = await mk({ name: "Probe R5 Other", type: "character" });
+          const pile = await mk({ name: "Probe R5 Pile", type: "pile" });
+          const [sword, arrows0, torch0, arrows5, torch3, lantern, flask] = await knave.createEmbeddedDocuments("Item", [
+            { name: "Probe R5 Sword", type: "weapon", system: { damage: "d6", attackType: "melee" } },
+            { name: "Probe R5 Arrows", type: "item", system: { quantity: 0, bundle: 20 }, flags: kind("arrows") },
+            { name: "Probe R5 Torch Out", type: "item", system: { quantity: 0 }, flags: kind("torch") },
+            { name: "Probe R5 Arrows Left", type: "item", system: { quantity: 5, bundle: 20 }, flags: kind("arrows") },
+            { name: "Probe R5 Torch", type: "item", system: { quantity: 3 }, flags: kind("torch") },
+            { name: "Probe R5 Lantern", type: "item", system: { uses: { value: 0, max: 3 } }, flags: kind("lantern") },
+            { name: "Probe R5 Oil", type: "item", system: { quantity: 1 }, flags: kind("oil") },
+          ], { knNoLog: true });
+          // The last torch, lit at ×0 (a raw write: lighting at ×0 is refused).
+          await torch0.update({ "system.lit": true }, { knNoLog: true });
+          out.ids = { knave: knave.id, sword: sword.uuid };
+
+          // The combat: a pile is refused; a pile's formula would be a plain d20; Roll All under Individual works.
+          await game.settings.set(ns, "initiative-rule", "individual");
+          const goblin = await mk({ name: "Probe R5 Goblin", type: "npc" });
+          const combat = await Combat.create({ scene: null });
+          keep.combats.push(combat.id);
+          await combat.createEmbeddedDocuments("Combatant", [{ actorId: pile.id }, { actorId: goblin.id }, { actorId: other.id }]);
+          const Cls = CONFIG.Combatant.documentClass;
+          out.combat = {
+            cls: Cls.name, size: combat.combatants.size, pileIn: combat.combatants.some((c) => c.actorId === pile.id),
+            pileFormula: new Cls({ actorId: pile.id }, { parent: combat })._getInitiativeFormula(),
+            knaveFormula: combat.combatants.find((c) => c.actorId === other.id)?._getInitiativeFormula() ?? null,
+            warned: warned.includes(game.i18n.format("KNAVERY.Dropped.NoCombat", { name: pile.name })),
+          };
+          try {
+            await combat.rollAll();
+            out.combat.rolled = combat.combatants.every((c) => Number.isFinite(c.initiative));
+          } catch (err) { out.combat.rolled = `threw: ${err.message}`; }
+
+          // An emptied stack: not offered, dropped or dragged; Give never offers a pile.
+          const emptyWarn = (item) => game.i18n.format("KNAVERY.Notify.EmptyStack", { item: item.name });
+          out.empty = {
+            offer0: Off.canOfferItem(arrows0), offer5: Off.canOfferItem(arrows5), drop0: Drop.canDropItem(torch0),
+            drop5: Drop.canDropItem(arrows5), sell0: T.canSell(arrows0),
+            pileTarget: Off.canReceiveOffer(pile, knave), otherTarget: Off.canReceiveOffer(other, knave),
+          };
+          const before = warned.length;
+          await Off.promptOfferTarget(arrows0);
+          const offerWindow = [...foundry.applications.instances.values()].some((w) => w.element?.classList.contains("knavery-picker"));
+          const pileCount = pile.items.size;
+          const dropped = await Drop.dropItem(torch0, { pile });
+          let dragged;
+          try { dragged = await other.sheet._onDropItem({}, torch0); } catch (err) { dragged = `threw: ${err.message}`; }
+          out.empty.refused = {
+            offerWindow, dropped: dropped === null, dragged: dragged === null, stillThere: knave.items.has(torch0.id),
+            otherHas: other.items.some((i) => i.name === torch0.name), pileSame: pile.items.size === pileCount,
+            warnedOffer: warned.slice(before).includes(emptyWarn(arrows0)), warnedMove: warned.slice(before).filter((w) => w === emptyWarn(torch0)).length,
+          };
+
+          // A double press: one torch lit; an empty lantern takes one flask.
+          const both = await Promise.all([Lights.lightItem(torch3), Lights.lightItem(torch3)]);
+          out.flame = { results: both.map((x) => !!x), qty: torch3.system.quantity, lit: torch3.system.lit };
+          try {
+            const lan = await Promise.all([Lights.lightItem(lantern), Lights.lightItem(lantern)]);
+            out.lantern = { results: lan.map((x) => !!x), flaskGone: !knave.items.has(flask.id), oil: lantern.system.uses?.value, lit: lantern.system.lit };
+          } catch (err) { out.lantern = { threw: err.message }; }
+
+          // Gear on a mule: never equipped, no Equipped box on its sheet; a character's shield keeps its box.
+          const mule = await mk({ name: "Probe R5 Mule", type: "npc", system: { role: "transport", capacity: 10 } });
+          const [mShield] = await mule.createEmbeddedDocuments("Item", [{ name: "Probe R5 Shield", type: "armor", system: { points: 1 } }]);
+          const [kShield] = await other.createEmbeddedDocuments("Item", [{ name: "Probe R5 Shield", type: "armor", system: { points: 1 } }]);
+          await mShield.update({ "system.equipped": true });
+          const box = async (item) => {
+            await item.sheet.render({ force: true });
+            await until(() => item.sheet.rendered && item.sheet.element, 5000);
+            const has = !!item.sheet.element?.querySelector('input[name="system.equipped"]');
+            await item.sheet.close();
+            return has;
+          };
+          out.equip = { mule: mShield.system.equipped, muleBox: await box(mShield), knaveBox: await box(kShield) };
+
+          // The drop line: a hidden token's told only to the GMs, a monster named only as its nameplate shows it.
+          const ogre = await mk({ name: "Probe R5 Ogre", type: "npc", prototypeToken: { actorLink: false } });
+          await ogre.createEmbeddedDocuments("Item", [{ name: "Probe R5 Club", type: "weapon", system: { damage: "d6" } }]);
+          const scene = await Scene.create({ name: "Probe R5 Scene", width: 1000, height: 1000, grid: { size: 100 } });
+          keep.scenes.push(scene.id);
+          const DM = CONST.TOKEN_DISPLAY_MODES;
+          const tok = async (x, extra) => ({ ...(await ogre.getTokenDocument({ x, y: 100 })).toObject(), actorLink: false, ...extra });
+          const [hid, shown] = await scene.createEmbeddedDocuments("Token", [
+            await tok(100, { hidden: true, displayName: DM.NONE }),
+            await tok(300, { displayName: DM.ALWAYS, name: "Probe R5 Big Ogre" }),
+          ]);
+          const seen = new Set(game.messages.map((m) => m.id));
+          const d1 = await Drop.dropItem(hid.actor.items.contents[0], { pile });
+          const d2 = await Drop.dropItem(shown.actor.items.contents[0], { pile });
+          const lines = game.messages.filter((m) => !seen.has(m.id) && m.getFlag(ns, "droppedLine"));
+          const unknown = L("KNAVERY.Roll.UnknownTarget");
+          const gmIds = game.users.filter((u) => u.isGM).map((u) => u.id).sort();
+          const line = (m) => m ? {
+            unknown: m.content.includes(unknown), actorName: m.content.includes("Probe R5 Ogre"), tokenName: m.content.includes("Probe R5 Big Ogre"),
+            alias: m.speaker?.alias ?? null, gmOnly: m.whisper.length > 0 && [...m.whisper].sort().join() === gmIds.join(), public: m.whisper.length === 0,
+          } : null;
+          out.drop = {
+            lines: lines.length, hidden: line(lines[0]), shown: line(lines[1]),
+            byHidden: d1?.getFlag(ns, "dropped")?.by ?? null, byShown: d2?.getFlag(ns, "dropped")?.by ?? null, unknown,
+          };
+
+          // Two half-slot items in the last slot, which a wound fills: both Unusable, no Wound row beside them.
+          const halves = await mk({ name: "Probe R5 Halves", type: "character", system: { coins: 0 } });
+          const max = halves.system.slotsMax ?? 10;
+          await halves.createEmbeddedDocuments("Item", [
+            ...Array.from({ length: max - 1 }, (_, i) => ({ name: `Probe R5 Rock ${i + 1}`, type: "item", system: { slots: 1 } })),
+            { name: "Probe R5 Half A", type: "item", system: { slots: 0.5 } },
+            { name: "Probe R5 Half B", type: "item", system: { slots: 0.5 } },
+          ], { knNoLog: true });
+          await halves.update({ "system.wounds": 1 }, { knNoLog: true });
+          const layout = halves.slotLayout();
+          const pos = (n) => layout.get(halves.items.getName(n)?.id) ?? null;
+          await halves.sheet.render({ force: true });
+          await until(() => halves.sheet.rendered && halves.sheet.element?.querySelector(".knavery-items-list-row"), 5000);
+          out.halves = {
+            max, a: pos("Probe R5 Half A"), b: pos("Probe R5 Half B"), rock: pos(`Probe R5 Rock ${max - 1}`),
+            woundRows: [...(halves.sheet.element?.querySelectorAll(".wound-slot-row") ?? [])].map((e) => e.dataset.slot),
+          };
+          await halves.sheet.close();
+
+          // The shop's purse follows the knave; its hooks go when it closes.
+          const shopper = await mk({ name: "Probe R5 Shopper", type: "character", system: { coins: 0 } });
+          const hooksBefore = (Hooks.events.updateActor ?? []).length;
+          await M.openMarketplace(shopper);
+          const shop = [...foundry.applications.instances.values()].find((w) => w.element?.classList.contains("knavery-marketplace"));
+          const purse = () => shop?.element?.querySelector(".mkt-coins")?.textContent ?? null;
+          const coins0 = purse();
+          await shopper.update({ "system.coins": 50 }, { knNoLog: true });
+          const coins1 = await until(() => (purse() === "50" ? "50" : null), 3000) ?? purse();
+          await shop?.close();
+          out.shop = { found: !!shop, coins0, coins1, hooksBack: (Hooks.events.updateActor ?? []).length === hooksBefore };
+
+          // A scene's darkness change: the token's own light (60 ft, at darkness 0.5 to 1) and its carried torch swap.
+          const lit = await mk({ name: "Probe R5 Lit", type: "character" });
+          const [lt] = await lit.createEmbeddedDocuments("Item", [{ name: "Probe R5 Lit Torch", type: "item", system: { quantity: 2 }, flags: kind("torch") }]);
+          await lt.update({ "system.lit": true }, { knNoLog: true });
+          const dark = await Scene.create({
+            name: "Probe R5 Dark", width: 1000, height: 1000, grid: { size: 100, distance: 5, units: "ft" }, environment: { darknessLevel: 0 },
+          });
+          keep.scenes.push(dark.id);
+          const [lightTok] = await dark.createEmbeddedDocuments("Token", [{
+            ...(await lit.getTokenDocument({ x: 100, y: 100 })).toObject(), light: { dim: 60, bright: 0, darkness: { min: 0.5, max: 1 } },
+          }]);
+          const reach = () => lightTok.light.dim;
+          out.dark = { carried: lit.carriedLight?.kind ?? null, day: reach() };
+          await dark.update({ "environment.darknessLevel": 1 });
+          out.dark.night = await until(() => (reach() === 60 ? 60 : null), 3000) ?? reach();
+          await dark.update({ "environment.darknessLevel": 0 });
+          out.dark.dayAgain = await until(() => (reach() === 40 ? 40 : null), 3000) ?? reach();
+
+          // A Knave 1e armor table pasted in another language (Use as): its rows read as the shipped rows of the same range.
+          const armorName = C.TABLES.gear1e.armor;
+          const pack = game.packs.find((p) => p.documentName === "RollTable" && p.metadata.packageName === ns);
+          const entry = keys.findByKey(pack.index, armorName);
+          const shippedT = entry ? await pack.getDocument(entry._id) : null;
+          const rows = Comp.realResults(shippedT);
+          const english = (row) => row.getFlag(ns, "en") ?? Comp.plainText(Comp.resultText(row));
+          const asRows = (prefix) => rows.map((row, i) => ({ type: row.type, name: `${prefix} ${i}`, range: [...row.range], weight: row.weight }));
+          const fr = await RollTable.create({ name: "Probe R5 Armure", formula: shippedT?.formula, flags: { [ns]: { key: keys.keyOf(armorName) } }, results: asRows("Probe FR") });
+          const own = await RollTable.create({ name: armorName, formula: shippedT?.formula, results: asRows("Probe Own") });
+          keep.tables.push(fr.id, own.id);
+          const read = async (table) => {
+            if (typeof Comp.englishRowText !== "function") return null;
+            return Promise.all(table.results.contents.map((row) => Comp.englishRowText({ result: row, text: row.name, table }, armorName)));
+          };
+          const want = fr.results.contents.map((row) => english(rows.find((s) => s.range[0] === row.range[0])));
+          out.gear = {
+            rows: rows.length, fr: await read(fr), want, own: await read(own), ownWant: own.results.contents.map((row) => row.name),
+          };
+
+          // Words: three plurals, the players' title, the Forage fallback's name.
+          out.words = {
+            budget: I18N.P("KNAVERY.Notify.AbilityBudget", 1, { level: 1, max: 3 }),
+            books: I18N.P("KNAVERY.Party.BooksCapped", 1, { ready: 1, total: 2 }),
+            summary: I18N.P("KNAVERY.RulebookTables.Summary", 1, { complete: 1 }),
+            title: knave.sheet.title, titleKey: game.i18n.has("KNAVERY.TitlePlayers"), forage: game.i18n.has("KNAVERY.Time.ForageRations"),
+          };
+
+          // The sheets offered for each type.
+          const ends = (list, cls) => Object.keys(list ?? {}).some((k) => k.endsWith(cls));
+          out.sheets = {
+            pileKnave: ends(CONFIG.Actor.sheetClasses.pile, "KnaveryActorSheet"), pileOwn: ends(CONFIG.Actor.sheetClasses.pile, "KnaveryPileSheet"),
+            character: ends(CONFIG.Actor.sheetClasses.character, "KnaveryActorSheet"), npc: ends(CONFIG.Actor.sheetClasses.npc, "KnaveryActorSheet"),
+            items: ["item", "weapon", "armor", "spellbook", "career", "transport"].every((t) => ends(CONFIG.Item.sheetClasses[t], "KnaveryItemSheet")),
+          };
+
+          // The Guide.
+          const guide = await game.packs.get(`${ns}.guide`).getDocuments();
+          const page = (title) => keys.findByKey(guide[0].pages, title)?.text.content ?? "";
+          const start = page("Start Here (GM)");
+          const you = page("Your Knave (players)");
+          const dash = page("The Game Master's Dashboard (GM)");
+          const dropAt = you.indexOf("<b>Drop</b> puts the item");
+          out.guide = {
+            dice: /Party, Dice, XP/.test(start) && !/Party, Random, XP/.test(start),
+            dropPlace: dropAt > you.indexOf("<b>Post to chat:</b>") && dropAt < you.search(/<h2[^>]*>Animals and vehicles<\/h2>/),
+            empty: /A stack at ×0 has nothing left to drop, give or move/.test(you),
+            partyOrder: dash.indexOf("Only they appear here") > 0 && dash.indexOf("Only they appear here") < dash.indexOf("<b>Dropped Items</b>, an item pile"),
+            fight: /never joins a fight/.test(dash), self: /set to Self rolls it as a private GM roll/.test(dash),
+          };
+        } finally {
+          ui.notifications.warn = realWarn;
+        }
+        return out;
+      }, [SYS, TIME_SCALE], { label: "part 50's GM checks" });
+
+      // Alice: her hotbar drop of her knave's sword, and two roll cards in Self mode, one answering a request.
+      a = await writeInPage(alice, async ([sys, scale, swordUuid, knaveId]) => {
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        const until = async (fn, ms) => {
+          const end = Date.now() + ms * scale;
+          let v = await fn();
+          while (!v && Date.now() < end) { await wait(100); v = await fn(); }
+          return v;
+        };
+        const Rolls = await import(`${sys}/rolls.js`);
+        const prevSlot = game.user.hotbar?.[50] ?? null;
+        Hooks.call("hotbarDrop", ui.hotbar, { type: "Item", uuid: swordUuid }, 50);
+        const macroId = await until(() => { const id = game.user.hotbar?.[50]; return id && id !== prevSlot ? id : null; }, 5000);
+        const macro = game.macros.get(macroId);
+        const prevMode = game.settings.get("core", "messageMode");
+        const actor = game.actors.get(knaveId);
+        let req = null;
+        let plain = null;
+        try {
+          await game.settings.set("core", "messageMode", "self");
+          const roll = async () => new Roll("1d20").evaluate();
+          req = await Rolls.postRolls(actor, [await roll()], "<p>Probe R5 requested</p>", { check: { requestId: "probe-r5" } });
+          plain = await Rolls.postRolls(actor, [await roll()], "<p>Probe R5 plain</p>", { check: { requestId: null } });
+        } finally {
+          await game.settings.set("core", "messageMode", prevMode);
+        }
+        // Her slot as it was.
+        await game.user.assignHotbarMacro(game.macros.get(prevSlot) ?? null, 50);
+        return {
+          macroId, command: macro?.command ?? null, author: macro?.author?.name ?? null,
+          req: req ? { id: req.id, whisper: [...req.whisper] } : null, plain: plain ? { id: plain.id, whisper: [...plain.whisper] } : null,
+          alice: game.user.id,
+        };
+      }, [SYS, TIME_SCALE, r.ids.sword, r.ids.knave], { label: "part 50's Alice steps" });
+
+      // The GM drops the same sword, then an unlinked token's weapon.
+      g = await writeInPage(gm, async ([scale, swordUuid, aliceMacro]) => {
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        const until = async (fn, ms) => {
+          const end = Date.now() + ms * scale;
+          let v = await fn();
+          while (!v && Date.now() < end) { await wait(100); v = await fn(); }
+          return v;
+        };
+        const keep = globalThis.knProbeR5;
+        if (aliceMacro) keep.macros.push(aliceMacro);
+        const drop = async (uuid, slot) => {
+          const prev = game.user.hotbar?.[slot] ?? null;
+          Hooks.call("hotbarDrop", ui.hotbar, { type: "Item", uuid }, slot);
+          const id = await until(() => { const x = game.user.hotbar?.[slot]; return x && x !== prev ? x : null; }, 5000);
+          if (id && id !== aliceMacro) keep.macros.push(id);
+          return game.macros.get(id) ?? null;
+        };
+        const mine = await drop(swordUuid, 50);
+        const scene = game.scenes.getName("Probe R5 Scene");
+        const tok = scene?.tokens.find((t) => t.name === "Probe R5 Big Ogre");
+        // The ogre's club was dropped; give the token's own copy a weapon of its own.
+        const [spear] = tok ? await tok.actor.createEmbeddedDocuments("Item", [{ name: "Probe R5 Token Spear", type: "weapon", system: { damage: "d6" } }]) : [];
+        const tokMacro = spear ? await drop(spear.uuid, 49) : null;
+        const uuidIn = (cmd) => String(cmd ?? "").match(/rollItemMacro\("([^"]+)"\)/)?.[1] ?? null;
+        const target = tokMacro ? await fromUuid(uuidIn(tokMacro.command) ?? "") : null;
+        return {
+          mine: mine ? { id: mine.id, author: mine.author?.name ?? null, command: mine.command, canExecute: mine.canExecute } : null,
+          token: tokMacro ? { command: tokMacro.command, isToken: target?.parent?.isToken === true, sameItem: target?.id === spear.id } : null,
+        };
+      }, [TIME_SCALE, r.ids.sword, a?.macroId ?? null], { label: "part 50's GM hotbar drops" });
+    } finally {
+      restored = await writeInPage(gm, async () => {
+        const ns = "base-knavery";
+        const keep = globalThis.knProbeR5;
+        if (!keep) return false;
+        for (const app of [...foundry.applications.instances.values()]) {
+          if (app.element?.classList.contains("knavery-marketplace") || app.element?.classList.contains("knavery-picker")) await app.close();
+        }
+        for (const [k, v] of Object.entries(keep.rules)) if (game.settings.get(ns, k) !== v) await game.settings.set(ns, k, v);
+        for (const [k, v] of Object.entries(keep.other)) if (game.settings.get(ns, k) !== v) await game.settings.set(ns, k, v);
+        for (const slot of [49, 50]) await game.user.assignHotbarMacro(game.macros.get(keep.slots[slot]) ?? null, slot);
+        for (const id of keep.macros) await game.macros.get(id)?.delete();
+        for (const id of keep.combats) await game.combats.get(id)?.delete();
+        for (const id of keep.scenes) await game.scenes.get(id)?.delete();
+        for (const id of keep.tables) await game.tables.get(id)?.delete();
+        for (const id of keep.actors) await game.actors.get(id)?.delete();
+        const old = new Set(keep.messages);
+        const fresh = game.messages.filter((m) => !old.has(m.id)).map((m) => m.id);
+        if (fresh.length) await ChatMessage.deleteDocuments(fresh);
+        delete globalThis.knProbeR5;
+        return true;
+      }, null, { label: "part 50's cleanup" }).catch(() => false);
+    }
+    const x = r ?? {};
+    const has = (o, want) => !!o && Object.entries(want).every(([k, v]) => o[k] === v);
+    ok(has(x.combat, { cls: "KnaveryCombatant", size: 2, pileIn: false, pileFormula: "1d20", knaveFormula: "1d20 + @CHA", warned: true, rolled: true }),
+      "Dropped Items is refused from a combat with a warning, a pile or a module's actor would roll a plain d20, a knave d20 + CHA, and Roll All under Individual gives everyone initiative",
+      JSON.stringify(x.combat ?? null));
+    ok(has(x.empty, { offer0: false, offer5: true, drop0: false, drop5: true, sell0: false, pileTarget: false, otherTarget: true })
+      && has(x.empty?.refused, { offerWindow: false, dropped: true, dragged: true, stillThere: true, otherHas: false, pileSame: true, warnedOffer: true, warnedMove: 2 }),
+      "an emptied stack (×0) is not offered, dropped, dragged to another sheet or sold, each refusal saying none is left, the lit ×0 torch staying where it was; a stack with any left still is; Give never offers a pile",
+      JSON.stringify(x.empty ?? null));
+    ok(has(x.flame, { qty: 2, lit: true }) && x.flame.results.filter(Boolean).length === 1
+      && has(x.lantern, { flaskGone: true, oil: 2, lit: true }) && x.lantern.results?.filter(Boolean).length === 1,
+      "a double press lights one torch (×3 to ×2, lit) and the second press does nothing; an empty lantern pressed twice takes its one flask once, filled to 3 and lit at 2",
+      JSON.stringify({ flame: x.flame ?? null, lantern: x.lantern ?? null }));
+    ok(has(x.equip, { mule: false, muleBox: false, knaveBox: true }), "a shield packed on a mule stays unequipped when its Equipped is written, and its sheet has no Equipped box; a knave's shield keeps its box",
+      JSON.stringify(x.equip ?? null));
+    const u = x.drop?.unknown;
+    ok(x.drop?.lines === 2 && has(x.drop.hidden, { unknown: true, actorName: false, gmOnly: true, alias: u })
+      && has(x.drop.shown, { tokenName: true, actorName: false, public: true, alias: "Probe R5 Big Ogre" })
+      && x.drop.byHidden === u && x.drop.byShown === "Probe R5 Big Ogre",
+      "a drop from a hidden monster token with no nameplate is told only to the GMs as Unknown creature, and the pile row says so; one from a token whose nameplate shows to everyone names the token, in public",
+      JSON.stringify(x.drop ?? null));
+    const hv = x.halves ?? {};
+    ok(!!hv.a && hv.a.first === hv.max && hv.a.last === hv.max && hv.a.wounded === true && hv.b?.first === hv.max && hv.b.last === hv.max && hv.b.wounded === true
+      && hv.rock?.first === hv.max - 1 && hv.rock.wounded === false && Array.isArray(hv.woundRows) && hv.woundRows.length === 0,
+      "two half-slot items after a full pack both sit in the last slot, both wounded by its one wound, and the sheet draws no Wound row beside them",
+      JSON.stringify(hv));
+    ok(has(x.shop, { found: true, coins0: "0", coins1: "50", hooksBack: true }), "the shop's purse turns from 0 to 50 when the knave's coins change while it is open, and its hooks go when it closes",
+      JSON.stringify(x.shop ?? null));
+    ok(has(x.dark, { carried: "torch", day: 40, night: 60, dayAgain: 40 }),
+      "a token whose own light shines only at darkness 0.5 to 1 shows its carried torch (40 ft) by day, its own 60 ft once the scene's darkness goes to 1, and the torch again at 0",
+      JSON.stringify(x.dark ?? null));
+    ok((x.gear?.rows ?? 0) > 0 && JSON.stringify(x.gear.fr) === JSON.stringify(x.gear.want) && JSON.stringify(x.gear.own) === JSON.stringify(x.gear.ownWant),
+      "a Knave 1e armor table pasted under another name (Use as) with the same dice reads each row as the shipped row of its range; a world table under the system's own name keeps its own rows",
+      JSON.stringify(x.gear ?? null));
+    ok(/; 1 was left to place\.$/.test(x.words?.budget ?? "") && /, 1 spell left today$/.test(x.words?.books ?? "") && x.words?.summary === "1 of 1 table read complete"
+      && x.words.title === "Alice: Probe R5 Knave" && x.words.titleKey === true && x.words.forage === true,
+      "the ability budget, the spells left today and the tables read say 1 in the singular; the title bar reads \"Alice: Probe R5 Knave\" through its own key; the Forage fallback's name has a key",
+      JSON.stringify(x.words ?? null));
+    ok(has(x.sheets, { pileKnave: false, pileOwn: true, character: true, npc: true, items: true }),
+      "the Knave actor sheet is offered for characters and NPCs but not for piles, which keep their own; the item sheet for each of the system's item types",
+      JSON.stringify(x.sheets ?? null));
+    ok(has(x.guide, { dice: true, dropPlace: true, empty: true, partyOrder: true, fight: true, self: true }),
+      "the Guide: Start Here names the Dice page; Drop sits with the Inventory's actions, before Animals and vehicles, and says a ×0 stack moves nowhere; Only they appear here follows the Party folder's paragraph again, Dropped Items after it, never joining a fight; Requests says a Self answer reaches the GM",
+      JSON.stringify(x.guide ?? null));
+    ok(!!a?.macroId && a.author === "Alice" && /rollItemMacro\("Actor\.[^"]+\.Item\.[^"]+"\)/.test(a.command ?? "")
+      && !!g?.mine && g.mine.id !== a.macroId && g.mine.author === "Gamemaster" && g.mine.canExecute === true && g.mine.command === a.command,
+      "Alice's hotbar drop makes her macro by the sword's uuid; the GM's drop of the same sword makes the GM's own, not Alice's unapproved one",
+      JSON.stringify({ alice: a ? { macroId: a.macroId, author: a.author, command: a.command } : null, gm: g?.mine ?? null }));
+    ok(has(g?.token, { isToken: true, sameItem: true }) && /rollItemMacro\("Scene\.[^"]+\.Token\.[^"]+\.Actor\.[^"]+\.Item\.[^"]+"\)/.test(g.token.command),
+      "a hotbar macro from an unlinked token's weapon names the token's own copy", JSON.stringify(g?.token ?? null));
+    ok(!!a?.req && !!a.plain && a.req.whisper.length > 0 && !a.req.whisper.includes(a.alice) && a.plain.whisper.length === 1 && a.plain.whisper[0] === a.alice,
+      "in Self mode a roll card answering a request goes to the GMs as a private GM roll; one answering none stays Alice's own",
+      JSON.stringify({ req: a?.req ?? null, plain: a?.plain ?? null }));
+    ok(restored === true, "the rules, the GM's hotbar slots, the macros, combat, scenes, tables, actors and chat cards the part made are put back or deleted",
+      JSON.stringify({ restored }));
+  });
+
   // Cleanup.
   await writeInPage(gm, async (tables) => {
     for (const app of [...foundry.applications.instances.values()]) if (app.id !== "sidebar") app.close?.();

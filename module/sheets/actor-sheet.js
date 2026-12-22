@@ -16,7 +16,7 @@ import { mayEditAbilities, mayEditCareers, mayEditLevelXp, mayEditTransport, may
 import { KNAVE_PAGE_TRAITS, traitShown } from "../settings.js";
 import { abilityHint, defendRolls, dexRanged, healingRule, sharesSmallItems, usesCareers, usesQuality, usesWounds } from "../rules.js";
 import { canRepair, repairAny, repairCost, repairsByQuality } from "../quality.js";
-import { canSell, sellItem } from "../treasure.js";
+import { canSell, isEmptied, sellItem } from "../treasure.js";
 import {
   attackRow, castSpell, itemTags, openAttack, postItemCard, rollAttack, rollCheck, rollDamage, rollDieOfFate, rollMorale,
 } from "../rolls.js";
@@ -39,7 +39,7 @@ import { givesLight, isLight } from "../token-light.js";
 import { lightItem, lightTip, putOutLight } from "../lights.js";
 import { blessingCount, blessingOn, hasBlessing, setBlessing } from "../relics.js";
 import { isCarrier, isTransport, mayLetGo, requestLeadOut, requestLetGo, withYou } from "../transport.js";
-import { F, L, listOf } from "../i18n.js";
+import { F, L, listOf, P } from "../i18n.js";
 import { playerNamesOf } from "../players.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -415,7 +415,7 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
         if (value > top) {
           warning = old(k) + room >= Math.max(old(k), budget.cap)
             ? F("KNAVERY.Notify.AbilityCap", budget)
-            : F("KNAVERY.Notify.AbilityBudget", { level: budget.level, max: budget.total, n: room });
+            : P("KNAVERY.Notify.AbilityBudget", room, { level: budget.level, max: budget.total });
           value = top;
         }
       }
@@ -467,7 +467,7 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
       return this.document.type === "character"
         ? F("KNAVERY.TitlePc", { name: this.document.name || this.document.id }) : super.title;
     }
-    return `${listOf(names)}: ${this.document.name || this.document.id}`;
+    return F("KNAVERY.TitlePlayers", { players: listOf(names), name: this.document.name || this.document.id });
   }
 
   /** The title bar set again when the ownership or the knave it belongs to changes, as core does for a rename. */
@@ -943,6 +943,11 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
       await addCareer(this.actor, item);
       return null;
     }
+    // An emptied stack has nothing to move (review #5: the last lit torch, ×0, arrived as a ×0 row nobody could clear).
+    if (item.parent instanceof Actor && isEmptied(item)) {
+      ui.notifications.warn("KNAVERY.Notify.EmptyStack", { format: { item: item.name } });
+      return null;
+    }
     // A move between two sheets this user owns: create here, delete there. A compendium's actor is a source, never
     // emptied by a drag (review #4).
     const result = await super._onDropItem(event, item);
@@ -1280,7 +1285,10 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
    * A torch, candle or lantern lit or put out (lights.js): lighting uses one up, a torch or candle off its stack, a
    * lantern's oil; putting out gives nothing back. An animal or vehicle only puts one out (token-light.js).
    */
-  static async #onItemToggleLit(_event, target) {
+  static async #onItemToggleLit(event, target) {
+    // A double click is one press (review #5: it lit a torch and put it out, one gone); lights.js also refuses a second
+    // press while the first write is on its way.
+    if (event?.detail > 1) return;
     const item = this.#itemFrom(target);
     if (!item || !isLight(item)) return;
     if (item.system.lit) await putOutLight(item);

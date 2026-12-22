@@ -12,6 +12,7 @@ import { emit, onSocket } from "./socket.js";
 import { whenDutyTab } from "./duty.js";
 import { isTransport } from "./transport.js";
 import { stacksWith } from "./documents/actor.js";
+import { isEmptied } from "./treasure.js";
 import { esc, L, listOf } from "./i18n.js";
 
 const FLAG = "itemOffer";
@@ -30,10 +31,12 @@ const inFlight = new Map();
 /*  Eligibility and payload                      */
 /* -------------------------------------------- */
 
-export const canOfferItem = (item) => !!item?.actor?.isOwner && OFFERABLE.includes(item.type);
+/** An item its owner may give: never an emptied stack, which would hand over one from nothing (review #5). */
+export const canOfferItem = (item) => !!item?.actor?.isOwner && OFFERABLE.includes(item.type) && !isEmptied(item);
 
+/** A character or NPC in the world, not the giver: an item pile takes things by Drop (dropped.js), never an offer. */
 export const canReceiveOffer = (actor, giver = null) =>
-  !!actor && !actor.pack && !actor.isToken && actor.uuid !== giver?.uuid;
+  !!actor && !actor.pack && !actor.isToken && actor.uuid !== giver?.uuid && ["character", "npc"].includes(actor.type);
 
 const buildItemData = (item) => {
   const data = item.toObject();
@@ -86,6 +89,7 @@ const authorGives = (message, offer) => {
 /** Choose who to give `item` to, then post the offer. */
 export const promptOfferTarget = async (item) => {
   const giver = item.actor;
+  if (isEmptied(item)) return ui.notifications.warn("KNAVERY.Notify.EmptyStack", { format: { item: item.name } });
   if (!canOfferItem(item)) return ui.notifications.warn("KNAVERY.Offer.CannotGive", { localize: true });
   // Player characters are always offered (the party knows who is in it);
   // anything else only when this user can see it.
@@ -395,6 +399,10 @@ export const registerOfferSocket = () => {
 /** Dropping an item onto a sheet this user does not own offers it instead. */
 export const offerFromDrop = async (targetActor, item) => {
   const giver = item?.actor;
+  if (isEmptied(item)) {
+    ui.notifications.warn("KNAVERY.Notify.EmptyStack", { format: { item: item.name } });
+    return null;
+  }
   if (!canReceiveOffer(targetActor, giver) || !giver?.isOwner || !canOfferItem(item)) {
     ui.notifications.warn("KNAVERY.Offer.CannotGive", { localize: true });
     return null;

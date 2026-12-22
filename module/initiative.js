@@ -47,6 +47,31 @@ const signed = (n) => (n >= 0 ? `+${n}` : String(n));
  */
 const chaBonus = (c) => Number(c?.actor?.abilityBonus?.("CHA") ?? 0) || 0;
 
+/** A character or NPC, the actors that fight: an item pile is not one, nor another module's own actor type. */
+export const fights = (actor) => actor?.type === "character" || actor?.type === "npc";
+
+/**
+ * A combatant. An item pile never joins a fight (review #5: Dropped Items, every player's, sat on the PCs' side and threw
+ * Roll All); another module's actor type rolls a plain d20, having no CHA for the formula (`@CHA` left unresolved threw
+ * on evaluate, and core rolls every combatant before it writes any, so one throw stopped Roll All).
+ */
+export class KnaveryCombatant extends foundry.documents.Combatant {
+  /** @inheritDoc */
+  async _preCreate(data, options, user) {
+    if ((await super._preCreate(data, options, user)) === false) return false;
+    if (this.actor?.type === "pile") {
+      if (user.id === game.user.id) ui.notifications.warn("KNAVERY.Dropped.NoCombat", { format: { name: this.actor.name } });
+      return false;
+    }
+    return true;
+  }
+
+  /** @inheritDoc */
+  _getInitiativeFormula() {
+    return this.actor && !fights(this.actor) ? "1d20" : super._getInitiativeFormula();
+  }
+}
+
 export class KnaveryCombat extends foundry.documents.Combat {
   /** This combat's last side roll, {round, pcsFirst, how}, or null. */
   get groupInitiative() { return this.getFlag(FLAG_SCOPE, "groupInitiative") ?? null; }
@@ -61,8 +86,8 @@ export class KnaveryCombat extends foundry.documents.Combat {
   pickLeaders() {
     const set = this.leaders;
     const best = (list, score) => [...list].sort((a, b) => score(b) - score(a))[0] ?? null;
-    const pcs = this.combatants.filter((c) => onPcSide(c) && c.actor && !isTransport(c.actor));
-    const foes = this.combatants.filter((c) => !onPcSide(c) && c.actor && !isTransport(c.actor));
+    const pcs = this.combatants.filter((c) => onPcSide(c) && fights(c.actor) && !isTransport(c.actor));
+    const foes = this.combatants.filter((c) => !onPcSide(c) && fights(c.actor) && !isTransport(c.actor));
     return {
       pc: (set.pc && this.combatants.get(set.pc)) || best(pcs, chaBonus),
       enemy: (set.enemy && this.combatants.get(set.enemy)) || best(foes, (c) => Number(c.actor?.system?.level ?? 0) || 0),

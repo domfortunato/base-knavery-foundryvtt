@@ -18,7 +18,7 @@
  */
 import { FLAG_SCOPE } from "./config.js";
 import { usesQuality } from "./rules.js";
-import { onPcSide } from "./initiative.js";
+import { fights, onPcSide } from "./initiative.js";
 import { esc, F, L, P, listOf } from "./i18n.js";
 import { isDutyGM, whenDutyGM } from "./duty.js";
 import { emit, onSocket } from "./socket.js";
@@ -86,7 +86,7 @@ export const checkBreakingPoints = async (actor) => {
   if (!found) return;
   const { combat, combatant: mine } = found;
   const side = sideKey(mine);
-  const members = combat.combatants.filter((c) => sideKey(c) === side && c.actor && !isTransport(c.actor));
+  const members = combat.combatants.filter((c) => sideKey(c) === side && fights(c.actor) && !isTransport(c.actor));
   const down = members.filter(fallen);
   const standing = members.filter((c) => !fallen(c));
   const testers = standing.filter((c) => testsMorale(c.actor)).map((c) => c.actor);

@@ -21,6 +21,7 @@ import { FLAG_SCOPE, SYS_PATH } from "./config.js";
 import { isDutyGM } from "./duty.js";
 import { F, L } from "./i18n.js";
 import { partyCharacters, partyFolder } from "./party.js";
+import { isEmptied } from "./treasure.js";
 
 /**
  * A pile's picture: the system's chest, a white glyph on a black square, readable on the parchment sidebar and on a dark
@@ -90,10 +91,31 @@ export const stampDroppedItems = async () => {
   return createDroppedItems();
 };
 
-/** Whether this user may drop `item`: an inventory item on an actor they own, never on a pile or in a compendium. */
+/**
+ * Whether this user may drop `item`: an inventory item on an actor they own, never on a pile or in a compendium, and
+ * never an emptied stack (review #5: the last lit torch, ×0, landed on the pile as a ×0 row nobody could clear).
+ */
 export const canDropItem = (item) => {
   const source = item?.parent;
-  return source instanceof Actor && !source.pack && !isPile(source) && source.isOwner && DROPPABLE.includes(item.type);
+  return source instanceof Actor && !source.pack && !isPile(source) && source.isOwner && DROPPABLE.includes(item.type)
+    && !isEmptied(item);
+};
+
+/**
+ * Who dropped it, as the table may read it (review #5): a character's or a player's NPC's name (a hireling's, a mule's);
+ * another NPC's while its token's nameplate shows it to everyone, else "Unknown creature", as an attack card names a
+ * target. Its token: an unlinked actor's own, else its tokens on the drop's scene; hidden when every one of them is.
+ */
+const dropperOf = (source, scene) => {
+  const tokens = source.token ? [source.token]
+    : (scene?.tokens.filter((t) => t.actorLink && t.actorId === source.id) ?? []);
+  const token = tokens.find((t) => !t.hidden) ?? tokens[0] ?? null;
+  const hidden = tokens.length > 0 && tokens.every((t) => t.hidden);
+  if (source.type === "character" || source.hasPlayerOwner) return { name: source.name, token, hidden };
+  const M = CONST.TOKEN_DISPLAY_MODES;
+  const look = token ?? source.prototypeToken;
+  const open = look?.disposition !== CONST.TOKEN_DISPOSITIONS.SECRET && [M.ALWAYS, M.HOVER].includes(look?.displayName);
+  return { name: open ? (token?.name || source.name) : L("KNAVERY.Roll.UnknownTarget"), token, hidden };
 };
 
 /**
@@ -103,6 +125,10 @@ export const canDropItem = (item) => {
 export const dropItem = (item, options = {}) => once(item, () => dropNow(item, options));
 
 const dropNow = async (item, { pile = null } = {}) => {
+  if (isEmptied(item)) {
+    ui.notifications.warn("KNAVERY.Notify.EmptyStack", { format: { item: item.name } });
+    return null;
+  }
   if (!canDropItem(item)) {
     ui.notifications.warn("KNAVERY.Dropped.CannotDrop", { localize: true });
     return null;
@@ -121,11 +147,12 @@ const dropNow = async (item, { pile = null } = {}) => {
     }
   }
   const scene = game.scenes?.active ?? null;
+  const dropper = dropperOf(source, scene);
   const data = item.toObject();
   delete data._id;
   data.system = { ...(data.system ?? {}), equipped: false };
   data.flags = data.flags ?? {};
-  data.flags[FLAG_SCOPE] = { ...(data.flags[FLAG_SCOPE] ?? {}), [DROPPED_FLAG]: { scene: scene?.id ?? null, by: source.name } };
+  data.flags[FLAG_SCOPE] = { ...(data.flags[FLAG_SCOPE] ?? {}), [DROPPED_FLAG]: { scene: scene?.id ?? null, by: dropper.name } };
   let created = null;
   try { created = (await box.createEmbeddedDocuments("Item", [data]))?.[0] ?? null; } catch (err) {
     console.error("Base Knavery | a drop failed", err);
@@ -148,11 +175,11 @@ const dropNow = async (item, { pile = null } = {}) => {
   // The scene as the players' navigation names it; a hidden token's drop (a GM's monster) tells only the GMs.
   const sceneName = scene ? (scene.navName || scene.name) : "";
   const content = scene
-    ? F("KNAVERY.Dropped.ChatIn", { knave: `<b>${esc(source.name)}</b>`, item: `<b>${esc(item.name)}</b>`, scene: `<b>${esc(sceneName)}</b>` })
-    : F("KNAVERY.Dropped.Chat", { knave: `<b>${esc(source.name)}</b>`, item: `<b>${esc(item.name)}</b>` });
-  const hidden = source.token?.hidden === true;
+    ? F("KNAVERY.Dropped.ChatIn", { knave: `<b>${esc(dropper.name)}</b>`, item: `<b>${esc(item.name)}</b>`, scene: `<b>${esc(sceneName)}</b>` })
+    : F("KNAVERY.Dropped.Chat", { knave: `<b>${esc(dropper.name)}</b>`, item: `<b>${esc(item.name)}</b>` });
+  const hidden = dropper.hidden;
   await ChatMessage.implementation.create({
-    speaker: ChatMessage.implementation.getSpeaker({ actor: source }),
+    speaker: ChatMessage.implementation.getSpeaker({ actor: source, token: dropper.token ?? undefined, alias: dropper.name }),
     content: `<p class="kn-dropped-line"><i class="fas fa-arrow-down-to-bracket"></i> ${content}</p>`,
     flags: { [FLAG_SCOPE]: { droppedLine: true } },
     ...(hidden ? { whisper: ChatMessage.implementation.getWhisperRecipients("GM").map((u) => u.id) } : {}),
