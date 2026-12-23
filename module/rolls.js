@@ -202,11 +202,12 @@ export const promptEdge = async ({
  */
 export const edgeButtons = (read, lockEdge = null) => (lockEdge
   ? [{ action: lockEdge, label: `KNAVERY.Roll.${{ advantage: "WithAdvantage", disadvantage: "WithDisadvantage" }[lockEdge] ?? "Straight"}`,
-    icon: { advantage: "fas fa-angles-up", disadvantage: "fas fa-angles-down" }[lockEdge] ?? "fas fa-dice-d20", default: true, callback: read(lockEdge) }]
+    icon: "fas fa-dice-d20", default: true, callback: read(lockEdge) }]
   : [
-    { action: "disadvantage", type: "button", label: "KNAVERY.Roll.WithDisadvantage", icon: "fas fa-angles-down", callback: read("disadvantage") },
+    // All three wear the d20 (user, 2026-12-22, "missing D20 icons like the normal flat roll has").
+    { action: "disadvantage", type: "button", label: "KNAVERY.Roll.WithDisadvantage", icon: "fas fa-dice-d20", callback: read("disadvantage") },
     { action: "normal", label: "KNAVERY.Roll.Straight", icon: "fas fa-dice-d20", default: true, callback: read("normal") },
-    { action: "advantage", type: "button", label: "KNAVERY.Roll.WithAdvantage", icon: "fas fa-angles-up", callback: read("advantage") },
+    { action: "advantage", type: "button", label: "KNAVERY.Roll.WithAdvantage", icon: "fas fa-dice-d20", callback: read("advantage") },
   ]);
 
 /**
@@ -222,6 +223,12 @@ export const edgeSubs = (root, texts) => {
     let sub = button.querySelector(".kn-edge-sub");
     if (!sub) {
       button.classList.add("kn-has-sub");
+      // The icon and label go in one span, so the button can be a column with the pill at its foot
+      // and the three pills sit on one line (user, 2026-12-22, "pills under each roll option").
+      const main = document.createElement("span");
+      main.className = "kn-edge-main";
+      main.append(...button.childNodes);
+      button.append(main);
       sub = document.createElement("small");
       sub.className = "kn-edge-sub";
       button.append(sub);

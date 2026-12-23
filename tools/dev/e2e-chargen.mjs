@@ -6489,9 +6489,16 @@ await withSettings(gm, async () => {
         const dmg = dlg.querySelector('input[name="rollDamage"]');
         if (dmg) dmg.checked = false;
         const rect = dlg.getBoundingClientRect();
+        // The three edge buttons (user, 2026-12-22): the same size, all wearing the d20, the roll in a pill.
+        const fb = [...dlg.querySelectorAll("footer button[data-action]")];
+        const buttons = {
+          heights: fb.map((x) => x.offsetHeight),
+          icons: fb.map((x) => x.querySelector("i")?.className ?? ""),
+          pills: fb.map((x) => !!x.querySelector(".kn-edge-main") && !!x.querySelector(".kn-edge-sub")),
+        };
         globalThis.knProbeBothRoll = { pr, app, seen: new Set(game.messages.map((m) => m.id)) };
         return { seen: true, dialog: true, tag: [...dlg.querySelectorAll(".kn-attack-weapon")].find((e) => e.textContent.includes("Probe Dagger"))?.querySelector(".knavery-item-tag")?.textContent.trim() ?? null,
-          sword, dagger, asRanged, shot: { x: Math.max(0, rect.left), y: Math.max(0, rect.top), width: Math.round(rect.width), height: Math.round(rect.height) } };
+          sword, dagger, asRanged, buttons, shot: { x: Math.max(0, rect.left), y: Math.max(0, rect.top), width: Math.round(rect.width), height: Math.round(rect.height) } };
       }, [SYS, r, TIME_SCALE], { label: "Alice's Attack window opened" });
       if (a?.shot) await alice.screenshot({ path: `${SHOTS}/attack-mode.png`, clip: a.shot }).catch(() => {});
       b = await writeInPage(alice, async ([sys, ctx, scale]) => {
@@ -6577,6 +6584,10 @@ await withSettings(gm, async () => {
       && JSON.stringify(x.asRanged?.subs) === JSON.stringify(["d20 +0 \u2212 5", "d20 +0", "d20 +0 + 5"]),
       "each edge button carries its live formula: the dagger's melee d20 +2 (\u22125 / straight / +5), and switching to Ranged turns them to d20 +0",
       JSON.stringify({ dagger: x.dagger?.subs, asRanged: x.asRanged?.subs }));
+    ok(x.buttons?.heights?.length === 3 && x.buttons.heights.every((h) => h > 0 && h === x.buttons.heights[0])
+      && x.buttons.icons.every((i) => i.includes("fa-dice-d20")) && x.buttons.pills.every(Boolean),
+    "the three edge buttons stand the same height, all wear the d20, and each formula sits in its pill (user, 2026-12-22)",
+    JSON.stringify(x.buttons ?? null));
     const y = b ?? {};
     ok(y.card?.mode === "ranged" && y.card.bonus === 0 && y.card.title && y.arrows === 20,
       "a ranged attack with it rolls d20 + WIS (0, not STR's 2), its card is titled \"Attack: Probe Dagger (Ranged)\", and the arrows Alice carries stay 20", JSON.stringify({ card: y.card, arrows: y.arrows }));
@@ -10607,13 +10618,30 @@ await withSettings(gm, async () => {
           offer: !!dlg.querySelector(".kn-create-hp-offer"),
           glow: getComputedStyle(dlg.querySelector('.form-footer button[data-action="builder"]')).boxShadow !== "none",
         } : null;
-        // The choice rides into the builder's own HP section, still ticked on Take 5.
+        // The choice rides into the builder's own HP section, still ticked on Take 5. The section
+        // explains the offer, and taking the 5 rolls nothing: one line, no die (user, 2026-12-22,
+        // "rerolling Hit points makes no sense").
         dlg?.querySelector('.form-footer button[data-action="builder"]')?.click();
         dlg = await until(() => document.querySelector(".knavery-builder .kn-builder-foot") && document.querySelector(".knavery-builder"), 20000);
+        const hpSec = () => document.querySelector('.knavery-builder [data-section="hp"]');
         out.builderOn = dlg ? {
           take5: !!dlg.querySelector('input[name="hp-choice"][value="take5"]'),
           ticked: dlg.querySelector('input[name="hp-choice"][value="take5"]')?.checked === true,
+          offer: hpSec()?.querySelector(".kn-b-hint")?.textContent.trim() === game.i18n.localize("KNAVERY.Chooser.HpOffer"),
+          noDie: !hpSec()?.querySelector(".kn-b-die"),
+          tookLine: [...(hpSec()?.querySelectorAll(".kn-b-note") ?? [])].map((n) => n.textContent.trim()),
         } : null;
+        // Chancing the roll brings the die back, and each level's line says what the rule did.
+        const rollRadio = dlg?.querySelector('input[name="hp-choice"][value="roll"]');
+        if (rollRadio) {
+          rollRadio.checked = true;
+          rollRadio.dispatchEvent(new Event("change", { bubbles: true }));
+          await until(() => hpSec()?.querySelector(".kn-b-die"), 8000);
+          out.builderRoll = {
+            die: !!hpSec()?.querySelector(".kn-b-die"),
+            lines: [...(hpSec()?.querySelectorAll(".kn-b-note") ?? [])].map((n) => n.textContent.trim()),
+          };
+        }
         await closeDialog(".knavery-builder");
         // The API: Take 5 gives a 5 HP knave; the roll, with every die at its top face, a 6.
         const k5 = await CG.createCharacter({ mode: "random", level: 1, name: "Probe Take5 Knave", hp: "take5" });
@@ -10727,6 +10755,11 @@ await withSettings(gm, async () => {
       && has(x.createOff, { radio: false, offer: false }),
     "the chooser asks Take 5 (ticked) or Roll 1d6 while the switch is on — the Game Master's offer said above the radios, the builder tile glowing, the builder's HP section carrying it — and not at all once it is off",
     JSON.stringify({ on: x.createOn ?? null, builder: x.builderOn ?? null, off: x.createOff ?? null }));
+    ok(x.builderOn?.offer === true && x.builderOn.noDie === true
+      && x.builderOn.tookLine?.length === 1 && /Took 5 each level/.test(x.builderOn.tookLine[0])
+      && x.builderRoll?.die === true && /^Level 1: /.test(x.builderRoll.lines?.[0] ?? ""),
+    "the builder's HP section states the offer; taking the 5 shows one line and no die, and chancing the roll brings the die and the level lines back (user, 2026-12-22)",
+    JSON.stringify({ on: x.builderOn ?? null, roll: x.builderRoll ?? null }));
     ok(has(x.take5, { max: 5, value: 5 }) && has(x.rolled, { max: 6 }),
       "createCharacter: Take 5 makes a 5 HP knave; the roll, every die at its top face, a 6 HP one", JSON.stringify({ take5: x.take5, rolled: x.rolled }));
     ok(x.lvl5 === 10 && x.lvl6 === 16,
@@ -10939,25 +10972,40 @@ await withSettings(gm, async () => {
         out.placeOff = !!await until(() => app.draft.abilities?.mode !== "points" && !el().querySelector(".kn-points")
           && el().querySelector('input[name="place"]') && !el().querySelector('input[name="place"]:checked'), 8000);
 
-        // 4. Knave 2e p4's weapons and armor: the Kit's pick adds a row with its ×, and the × takes it back.
+        // 4. Knave 2e p4's weapons and armor: the Kit's pick adds a row with its ×, and the × takes
+        // it back. A pick past the slots is allowed and the footer count turns red (user, 2026-12-22:
+        // the careers kit often fills every slot, so the old refusal read as broken).
         const R = await import(`${sys}/rules.js`);
         out.armsOn = R.usesCareers();
         out.arms = { select: !!el().querySelector('select[name="arms-add"]') };
         if (out.arms.select) {
-          // Headroom for the pick, whatever the careers brought: p4's grant stops at what the
-          // knave can carry, and a low CON can leave no room at all. The carry check reads the draft.
-          app.draft.abilities.base.CON = 10;
+          // No headroom on purpose: CON 0 leaves the careers kit at or past the base slots.
+          app.draft.abilities.base.CON = 0;
           await app.render(true);
           const sel = () => el().querySelector('select[name="arms-add"]');
-          const opt = sel().querySelector("optgroup option");
-          out.arms.option = opt?.value ?? null;
-          sel().value = opt.value;
-          sel().dispatchEvent(new Event("change", { bubbles: true }));
-          out.arms.added = !!await until(() => app.draft.arms.length === 1
-            && [...el().querySelectorAll(".kn-b-items .kn-b-item-name")].some((n) => n.textContent.trim().startsWith(opt.value)), 8000);
-          const rm = await until(() => el().querySelector('button[data-action="removeArms"]'), 8000);
-          rm?.click();
-          out.arms.removed = !!await until(() => app.draft.arms.length === 0 && !el().querySelector('button[data-action="removeArms"]'), 8000);
+          const picks = [...sel().querySelectorAll("optgroup option")].map((o) => o.value);
+          out.arms.option = picks[0] ?? null;
+          const add = async (name) => {
+            const n = app.draft.arms.length;
+            sel().value = name;
+            sel().dispatchEvent(new Event("change", { bubbles: true }));
+            return !!await until(() => app.draft.arms.length === n + 1, 8000);
+          };
+          out.arms.added = await add(picks[0])
+            && [...el().querySelectorAll(".kn-b-items .kn-b-item-name")].some((n) => n.textContent.trim().startsWith(picks[0]));
+          // Add the pick again until the kit is past the slots: the adds still land and the count goes red.
+          for (let i = 0; i < 12 && !el().querySelector(".kn-b-derived.peril"); i++) {
+            if (!await add(picks[0])) break;
+          }
+          out.arms.overloadedAdds = app.draft.arms.length >= 2;
+          out.arms.red = !!el().querySelector(".kn-b-derived.peril");
+          // The × takes each back.
+          while (el().querySelector('button[data-action="removeArms"]')) {
+            const n = app.draft.arms.length;
+            el().querySelector('button[data-action="removeArms"]').click();
+            if (!await until(() => app.draft.arms.length === n - 1, 8000)) break;
+          }
+          out.arms.removed = app.draft.arms.length === 0 && !el().querySelector('button[data-action="removeArms"]');
         }
 
         // 5. The portrait samples: at most one NAMED tile per gallery that is on; a click picks it,
@@ -11001,9 +11049,11 @@ await withSettings(gm, async () => {
     ok(r.placeBudget?.label.includes(String(r.placeBudget?.want)) && r.placeBudget.left.includes(String(r.placeBudget.want)) && r.placeBudget.raisesGone === true,
       "placing covers the starting level's whole allowance: the box names it, the points left show it, and no rolled raises remain",
       JSON.stringify(r.placeBudget ?? null));
-    ok(r.armsOn ? (r.arms?.select && r.arms.added === true && r.arms.removed === true) : r.arms?.select === false,
-      "Knave 2e p4's weapons and armor: the Kit's pick adds the piece as a row with its ×, and the × takes it back (absent outside a careers kit)",
-      JSON.stringify({ armsOn: r.armsOn, ...r.arms }));
+    ok(r.armsOn
+      ? (r.arms?.select && r.arms.added === true && r.arms.overloadedAdds === true && r.arms.red === true && r.arms.removed === true)
+      : r.arms?.select === false,
+    "Knave 2e p4's weapons and armor: the Kit's pick adds the piece as a row with its ×; picks past the slots still land and the footer count turns red; the × takes each back (absent outside a careers kit)",
+    JSON.stringify({ armsOn: r.armsOn, ...r.arms }));
     ok(r.portrait?.withinOn && r.portrait.named === true && r.portrait.bigOpens === true && r.portrait.picked === true && r.portrait.marked === true
       && r.portrait.gallery === true,
     "the portrait row samples each gallery that is on, named; a click becomes the portrait, marked chosen, and a double-click opens the portrait browser",

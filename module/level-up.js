@@ -132,7 +132,9 @@ export const rollHpForLevel = async (level, { take5 = false } = {}) => {
   for (let l = 2; l <= level; l++) {
     const hp = await rollLevelHp(l, max, { take5 });
     if (hp.roll) rolls.push(hp.roll);
-    notes.push(hp.took ? F("KNAVERY.Gen.HpTook", { level: l, max: hp.max }) : F("KNAVERY.Gen.HpRoll", { level: l, rolled: hp.rolled, max: hp.max }));
+    // The step's own note says what the rule did with the roll (user, 2026-12-22: "HP roll 5,
+    // max 7" read as nonsense under the keep-or-+1 rules).
+    notes.push(F("KNAVERY.Gen.HpLevel", { level: l, hp: hp.note }));
     max = hp.max;
   }
   return { max, rolls, notes };

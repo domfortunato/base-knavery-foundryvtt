@@ -590,6 +590,21 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   land), a double-click opens that gallery in the sheet's own `pickArt` (`#openGallery`, `current` = the sample so
   its tab starts), and the big portrait is a button into the browser (`openPortraits`); a browser pick lands via
   `pairedTokenFor`.
+  The third round (user, 2026-12-22, "still needs work"): the Attack, check and Defend windows' three edge buttons
+  stand the same height (the footer `align-items: stretch`, the button a flex column), all wear `fa-dice-d20`
+  (`edgeButtons`, `DEFEND_BUTTONS`), and the live roll sits in a pill at the button's foot (`edgeSubs` wraps icon
+  and label in `.kn-edge-main`, `.kn-edge-sub` is the pill, `margin-top: auto` so the three pills line up); a roll
+  window's hint hugs its row (`row-gap: 2px` on a `.form-group:has(> p.hint)` — the Power attack gap). Place the
+  points myself is an on/off switch (the user's question, answered yes): the same checkbox wearing `.kn-switch`
+  (appearance none, track and knob, box-shadow cleared). HP lines say what the rule did (the user's "makes no
+  sense" card): `applyHpStep`'s own `note` carried into the builder's steps (`rollHp` stores `line`), the card
+  (`Gen.LevelStep` "+1 {abilities}. {hp}", `Gen.HpLevel`, `LevelStepTook` folded in) and `rollHpForLevel`; the
+  builder's HP section states the offer (`Chooser.HpOffer` as its hint) and taking the 5 shows ONE line
+  (`Builder.HpTookAll`) and no die; `Gen.AbilityRoll` and `Builder.Faces` name what the three dice did
+  (`facesBumps`, 1 = STR … 6 = CHA). A p4 arms pick past the slots LANDS and the footer count turns red (the
+  transport-overload pattern; `CantCarry` removed — the careers kit often fills every base slot, so the refusal
+  read as broken). My hand-test cleanup had turned the dev world's `hp-take-5` off, which is why the offer
+  "vanished" for the user: restored true on knavery-dev.
 - Item order: a new inventory item is placed by band (weapons, armor, spellbooks, the rest)
   under the last row of its band, whatever sort it brings (`KnaveryItem._preCreateOperation`).
 - Alignment and Background (Knave 1e traits) are hidden unless their switch (`show-alignment`,

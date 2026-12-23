@@ -99,7 +99,8 @@
         </div>
       {{/if}}
       {{#if placeAllowed}}
-        <label class="kn-b-place"><input type="checkbox" name="place" {{#if placeMode}}checked{{/if}}
+        {{!-- An on/off switch, not a checkbox (user, 2026-12-22): it flips the section's mode. --}}
+        <label class="kn-b-place"><input type="checkbox" class="kn-switch" name="place" {{#if placeMode}}checked{{/if}}
                {{#if locks.abilities}}disabled{{/if}} /> {{placeLabel}}</label>
       {{/if}}
       {{#each raises}}<p class="kn-b-note">{{this}}</p>{{/each}}
@@ -143,14 +144,18 @@
       <header class="kn-b-head">
         <h3>{{localize "KNAVERY.Builder.Hp"}}</h3>
         <span class="kn-b-hp-max">{{hpMax}}</span>
+        {{!-- No die while the 5 is taken (user, 2026-12-22, "rerolling Hit points makes no sense"): nothing rolls. --}}
+        {{#unless hpTook}}
         <button type="button" class="kn-b-die" data-action="rerollSection" data-section="hp"
                 data-tooltip="KNAVERY.Builder.Reroll" aria-label="{{localize 'KNAVERY.Builder.Reroll'}}"
                 {{#if locks.hp}}disabled{{/if}}><i class="fas fa-dice-d6" inert></i></button>
+        {{/unless}}
         <button type="button" class="kn-b-lock" data-action="lockSection" data-section="hp"
                 data-tooltip="{{#if locks.hp}}KNAVERY.Builder.Lock{{else}}KNAVERY.Builder.Unlock{{/if}}">
           <i class="fas {{#if locks.hp}}fa-lock{{else}}fa-lock-open{{/if}}" inert></i></button>
       </header>
       {{#if hpFive}}
+      <p class="kn-b-hint">{{localize "KNAVERY.Chooser.HpOffer"}}</p>
       <div class="kn-create-hp-fields" data-tooltip="KNAVERY.Settings.HpTake5Hint">
         <label><input type="radio" name="hp-choice" value="take5" {{#if (eq hpChoice "take5")}}checked{{/if}}
                {{#if locks.hp}}disabled{{/if}} /> {{localize "KNAVERY.HpTakeFive"}}</label>

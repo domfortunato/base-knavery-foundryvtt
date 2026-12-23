@@ -143,9 +143,10 @@ export const flipEdge = (edge) => ({ advantage: "disadvantage", disadvantage: "a
  * Attacker has Advantage rolls the knave's d20 with disadvantage, Attacker has Disadvantage with advantage.
  */
 const DEFEND_BUTTONS = {
-  disadvantage: { action: "attackerAdvantage", label: "KNAVERY.DefendRoll.AttackerAdvantage", icon: "fas fa-angles-up" },
+  // All three wear the d20 (user, 2026-12-22, "missing D20 icons like the normal flat roll has").
+  disadvantage: { action: "attackerAdvantage", label: "KNAVERY.DefendRoll.AttackerAdvantage", icon: "fas fa-dice-d20" },
   normal: { action: "normal", label: "KNAVERY.Roll.Straight", icon: "fas fa-dice-d20" },
-  advantage: { action: "attackerDisadvantage", label: "KNAVERY.DefendRoll.AttackerDisadvantage", icon: "fas fa-angles-down" },
+  advantage: { action: "attackerDisadvantage", label: "KNAVERY.DefendRoll.AttackerDisadvantage", icon: "fas fa-dice-d20" },
 };
 
 /**

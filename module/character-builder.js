@@ -16,8 +16,9 @@ import { ABILITIES, ABILITY_MAX, AC_BASE, MAX_ARMOR_POINTS, SETTINGS_NS, SLOT_BA
 import { drawFrom, findTable, plainText, realResults, resultText } from "./compendium.js";
 import {
   applyBuilt, ARMS_MAX, armorChoices, buildCharacter, careerChoiceList, careerFromResult, createCharacter,
-  drawKnave1eGearRows, drawSpellRows, findItemByName, gearFromRows, KNAVE_1E_KIT, levelLine, resolveCareerChoice,
-  resolveStartingItem, rollNameParts, rollLowestAbilities, rollTraits, STANDARD_KIT, startLevel, weaponChoices,
+  drawKnave1eGearRows, drawSpellRows, facesBumps, findItemByName, gearFromRows, KNAVE_1E_KIT, levelLine,
+  resolveCareerChoice, resolveStartingItem, rollNameParts, rollLowestAbilities, rollTraits, STANDARD_KIT,
+  startLevel, weaponChoices,
 } from "./character-generator.js";
 import { FAMILY, GIVEN } from "./names.js";
 import { slotsForItem } from "./documents/actor.js";
@@ -302,11 +303,13 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
     } else {
       const roll = await new Roll(five ? "1d6" : firstLevelHpFormula()).evaluate();
       max = roll.total;
-      steps.push({ level: 1, rolled: max, max });
+      steps.push({ level: 1, rolled: max, max, line: F("KNAVERY.Gen.HpRoll", { level: 1, rolled: max, max }) });
     }
     for (let l = 2; l <= this.draft.level; l++) {
       const s = await rollLevelHp(l, max, { take5 });
-      steps.push({ level: l, rolled: s.rolled, took: s.took, max: s.max });
+      // Each line keeps the rule's own words (user, 2026-12-22, "makes no sense"): applyHpStep's
+      // note says what the roll did — kept, replaced, or the +1.
+      steps.push({ level: l, rolled: s.rolled, took: s.took, max: s.max, line: F("KNAVERY.Gen.HpLevel", { level: l, hp: s.note }) });
       max = s.max;
     }
     this.draft.hp = { choice, steps, max };
@@ -358,17 +361,16 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
     return all;
   }
 
-  /** Take a weapon or armor piece (Knave 2e p4): refused once it is more than the knave can carry. */
+  /**
+   * Take a weapon or armor piece (Knave 2e p4). A pick past the slots is allowed and the footer's
+   * count turns red (user, 2026-12-22: the careers kit often fills every slot, so a refusal read
+   * as broken) — the transport overload's pattern, the player or the GM settles it.
+   */
   async #addArms(name) {
     if (this.draft.locks.kit || this.draft.arms.length >= ARMS_MAX) return;
     const doc = (await findItemByName(name, "weapon")) ?? (await findItemByName(name, "armor"));
     if (!doc) return;
     const item = { img: doc.img, name: doc.name, type: doc.type, system: doc.toObject().system };
-    const used = this.#kitAll().reduce((n, x) => n + slotsForItem(x.item), 0);
-    const max = SLOT_BASE + (this.finalValues().CON ?? 0);
-    if (used + slotsForItem(item) > max) {
-      return ui.notifications.warn("KNAVERY.Builder.CantCarry", { format: { name: doc.name } });
-    }
     this.draft.arms.push({ name: doc.name, item });
     this.render();
   }
@@ -447,7 +449,7 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
       pointsLeft: (budget.total ?? 0) - placed,
       pointsHint: F("KNAVERY.Gen.PointsBody", { n: budget.total ?? 0, cap: budget.cap }),
       abilityRows,
-      faces: !lowest && !placeMode && a.faces ? F("KNAVERY.Builder.Faces", { faces: listOf(a.faces) }) : null,
+      faces: !lowest && !placeMode && a.faces ? F("KNAVERY.Builder.Faces", { faces: listOf(a.faces), list: facesBumps(a.faces) }) : null,
       swapOptions,
       swapA: a.swap?.[0] ?? "",
       swapB: a.swap?.[1] ?? "",
@@ -461,7 +463,11 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
       hpFive: takeFiveHp(),
       hpChoice: s.hp?.choice ?? "take5",
       hpMax: s.hp?.max ?? 0,
-      hpSteps: (s.hp?.steps ?? []).map((st) => F(st.took ? "KNAVERY.Gen.HpTook" : "KNAVERY.Gen.HpRoll", { level: st.level, rolled: st.rolled, max: st.max })),
+      // Taking the 5 rolls nothing: one line and no die, in place of a ladder of certainties.
+      hpTook: takeFiveHp() && (s.hp?.choice ?? "take5") === "take5",
+      hpSteps: takeFiveHp() && (s.hp?.choice ?? "take5") === "take5"
+        ? [F("KNAVERY.Builder.HpTookAll", { max: s.hp?.max ?? 0 })]
+        : (s.hp?.steps ?? []).map((st) => st.line).filter(Boolean),
       weaponOn: kit === "knave1e",
       weapon: s.weapon,
       weaponOptions: this.lists.weapons,

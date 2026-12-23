@@ -664,6 +664,13 @@ export const validRolled = (rolled) => {
   return { values: mins, rolls: Object.fromEntries(ABILITIES.map((k) => [k, [...rolled.rolls[k]]])), swap };
 };
 
+/** "+1 STR, +2 CON": what the three creation dice did, each face raising its ability (1 = STR … 6 = CHA). */
+export const facesBumps = (faces) => {
+  const n = {};
+  for (const f of faces) { const k = ABILITIES[f - 1]; if (k) n[k] = (n[k] ?? 0) + 1; }
+  return listOf(ABILITIES.filter((k) => n[k]).map((k) => `+${n[k]} ${L(`KNAVERY.AbilityShort.${k}`)}`));
+};
+
 /** 3d6, each face raising its ability (Knave 2e). Returns {values, faces}. */
 const rollAbilities = async () => {
   const roll = await new Roll("3d6").evaluate();
@@ -697,14 +704,15 @@ export const buildCharacter = async ({ level = 1, abilities = null, rolled = nul
     }
   } else if (placed) {
     values = { ...placed };
-    // Placed by hand, or the builder's three dice (their faces ride along so the card says which).
-    notes.push(p.faces?.length ? F("KNAVERY.Gen.AbilityRoll", { faces: listOf(p.faces) }) : F("KNAVERY.Gen.AbilityPoints", {
+    // Placed by hand, or the builder's three dice (their faces ride along so the card says which
+    // — and what each face did, 1 = STR … 6 = CHA; user, 2026-12-22, "makes no sense").
+    notes.push(p.faces?.length ? F("KNAVERY.Gen.AbilityRoll", { faces: listOf(p.faces), list: facesBumps(p.faces) }) : F("KNAVERY.Gen.AbilityPoints", {
       list: listOf(ABILITIES.filter((k) => placed[k]).map((k) => F("KNAVERY.AbilityValue", { ability: L(`KNAVERY.AbilityShort.${k}`), value: placed[k] }))),
     }));
   } else {
     const rolled = await rollAbilities();
     values = rolled.values;
-    notes.push(F("KNAVERY.Gen.AbilityRoll", { faces: listOf(rolled.faces) }));
+    notes.push(F("KNAVERY.Gen.AbilityRoll", { faces: listOf(rolled.faces), list: facesBumps(rolled.faces) }));
   }
   // One spellbook per point of INT the character STARTS with: a point of INT
   // gained at a later level brings no book. Knave 1e starts without one (p1).
@@ -727,13 +735,13 @@ export const buildCharacter = async ({ level = 1, abilities = null, rolled = nul
     // Placed by hand, the placement already covers every level's points (user, 2026-12-22): no raises on top.
     const raise = placed ? null : p.raises?.[l - 2] ?? randomAbilityPicks(values);
     if (raise) for (const k of raise) values[k] = Math.min(ABILITY_MAX, values[k] + 1);
-    const hpStep = take5 ? { took: true, rolled: 5, max: hpMax + 5 }
+    // Each level line carries applyHpStep's own note — kept, replaced, or the +1 — so the card
+    // says what the rule did (user, 2026-12-22: "HP roll 5, max 7" read as nonsense).
+    const hpStep = take5 ? { took: true, rolled: 5, max: hpMax + 5, note: F("KNAVERY.LevelUpHpTook", { max: hpMax + 5 }) }
       : steps ? applyHpStep(l, hpMax, steps[l - 1]) : await rollLevelHp(l, hpMax, { take5 });
     notes.push(raise
-      ? F(hpStep.took ? "KNAVERY.Gen.LevelStepTook" : "KNAVERY.Gen.LevelStep", {
-        level: l, abilities: listOf(raise.map((k) => L(`KNAVERY.AbilityShort.${k}`))), rolled: hpStep.rolled, max: hpStep.max,
-      })
-      : F(hpStep.took ? "KNAVERY.Gen.HpTook" : "KNAVERY.Gen.HpRoll", { level: l, rolled: hpStep.rolled, max: hpStep.max }));
+      ? F("KNAVERY.Gen.LevelStep", { level: l, abilities: listOf(raise.map((k) => L(`KNAVERY.AbilityShort.${k}`))), hp: hpStep.note })
+      : F("KNAVERY.Gen.HpLevel", { level: l, hp: hpStep.note }));
     hpMax = hpStep.max;
   }
 

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- The Attack, check and Defend windows' three roll buttons stand the same height, all wear the d20, and each roll sits in a pill at the button's foot.
+- A hint hugs its row in the roll windows: no more gap between Power attack and its description.
+- "Place the ability points myself" is an on/off switch now, not a checkbox.
+- The builder's Hit points section states the Game Master's offer above its Take 5 and Roll 1d6 radios; taking the 5 shows one line and no reroll die.
+- Hit point lines say what the rule did — "Rolled 5, not above the old maximum: max HP is now 7" — in the builder and on the creation card alike.
+- The creation card says what the three ability dice did: "3d6 rolled 1, 3 and 3 — each die raises its ability: +1 STR, +2 CON".
+- A weapons-and-armor pick past the slots lands anyway and the builder's slot count turns red, as an overloaded mule's does; no more refusal.
 - The Actors sidebar's button is Create Knave now, and asks first: Roll Everything (a whole knave at once), Use the Character Builder (it glows), or the Game Master's Use blank sheet.
 - The chooser says the Take 5 offer in words — "The Game Master's offer: each level gives 5 hit points, or 1d6 if you chance the roll" — above its radios, when that homebrew rule is on.
 - The builder's name is Forename and Surname fields, labelled, each with its own die and pick list (the Names and Surnames tables, else the system's own); typing stays free.

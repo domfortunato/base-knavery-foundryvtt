@@ -4196,6 +4196,9 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 /* Core makes .form-fields width: 100% (foundry2.css .standard-form .form-fields), which pushed the box to a line of its own. */
 .knavery-roll-prompt .form-group:has(> .form-fields > input[type="checkbox"]) > .form-fields { flex: 0 0 auto; width: auto; }
 .knavery-roll-prompt .form-group:has(> .form-fields > input[type="checkbox"]) > p.hint { flex: 0 0 100%; margin: 0; }
+/* A hint hugs its row (user, 2026-12-22, "a big gap between Power Attack and its description"):
+   the wrap line lands 2px under the row, not core's full 8px gap, in every Base Knavery prompt. */
+.knavery-roll-prompt .form-group:has(> p.hint) { row-gap: 2px; }
 /* The Attack window's weapon list: one radio row per equipped weapon. */
 .knavery-roll-prompt .kn-attack-weapons {
     display: flex; flex-direction: column; gap: 4px; margin: 0 0 6px; padding: 4px 8px 6px;
@@ -5413,14 +5416,20 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 }
 .knavery-defend-prompt .kn-defend-damage label { font-weight: bold; }
 .knavery-defend-prompt .kn-defend-damage label i { color: var(--kn-accent-ink); margin-right: 2px; }
-/* The edge buttons' live formulas (rolls.js edgeSubs; user, 2026-12-22): icon and label on the first
-   line, the roll it makes on a small second one, in the button's own ink for both themes. */
+/* The edge buttons' live formulas (rolls.js edgeSubs; user, 2026-12-22): icon and label in one
+   span, the roll it makes in a pill at the button's foot. The footer stretches its row, so the
+   three buttons stand the same height and the pills sit on one line (user, same day). */
+.knavery .form-footer:has(> button.kn-has-sub) { align-items: stretch; }
 .knavery .form-footer button.kn-has-sub {
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 4px;
-    height: auto; padding-top: 3px; padding-bottom: 3px; line-height: 1.25;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px;
+    height: auto; padding-top: 4px; padding-bottom: 5px; line-height: 1.25;
+}
+.knavery .form-footer button.kn-has-sub .kn-edge-main {
+    display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 4px;
 }
 .knavery .form-footer button.kn-has-sub .kn-edge-sub {
-    flex: 0 0 100%; font-size: 11px; font-weight: normal; opacity: 0.85; color: inherit;
+    margin-top: auto; padding: 0 8px; border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+    border-radius: 999px; font-size: 11px; font-weight: normal; opacity: 0.9; color: inherit; white-space: nowrap;
 }
 /* A request from an Attack window (user, 2026-12-20): the attacker, its attack and way are the GM's; the player rolls. */
 .knavery-defend-prompt .kn-defend-locked select:disabled { opacity: 1; color: var(--kn-ink); }
@@ -5510,9 +5519,22 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .kn-b-ab-val { display: block; font-weight: bold; font-size: var(--font-size-16); }
 .kn-b-ab-dice { display: block; font-size: 10px; color: var(--kn-faint); }
 .kn-b-swap, .kn-b-place, .kn-b-career, .kn-b-weapon, .kn-b-arms { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
-/* Core's appearance-none checkbox has no firm box of its own, so the flex label could squeeze it
-   and its 20px glyph painted over the words (user's screenshot, 2026-12-22). */
-.kn-b-place input[type="checkbox"] { flex: 0 0 auto; width: var(--checkbox-size); height: var(--checkbox-size); }
+/* Place the points myself is an on/off switch, not a checkbox (user's question, 2026-12-22): it
+   flips the whole abilities section between rolled and placed. The input stays a checkbox under
+   the hood; box-shadow cleared per the v14 LIGHT-theme naked-input gotcha. */
+.knavery input[type="checkbox"].kn-switch {
+    flex: 0 0 auto; appearance: none; -webkit-appearance: none; box-sizing: border-box;
+    width: 34px; height: 18px; margin: 0; padding: 0; position: relative; cursor: pointer;
+    border: 1px solid var(--kn-line); border-radius: 999px; background: var(--kn-wash);
+    box-shadow: none; outline: none; transition: background 0.15s ease, border-color 0.15s ease;
+}
+.knavery input[type="checkbox"].kn-switch::before {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px;
+    border-radius: 50%; background: var(--kn-muted); transition: left 0.15s ease, background 0.15s ease;
+}
+.knavery input[type="checkbox"].kn-switch:checked { background: var(--kn-accent-wash); border-color: var(--kn-accent); }
+.knavery input[type="checkbox"].kn-switch:checked::before { left: 18px; background: var(--kn-accent-ink); }
+.knavery input[type="checkbox"].kn-switch:focus-visible { outline: 2px solid var(--kn-accent); outline-offset: 1px; }
 /* Forename and surname side by side, labelled, each with its die and pick list (user, 2026-12-22). */
 .kn-b-name-fields { display: flex; gap: 8px; }
 .kn-b-name-field { flex: 1 1 50%; min-width: 0; }
