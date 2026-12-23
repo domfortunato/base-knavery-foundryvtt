@@ -195,8 +195,11 @@ const employerChoices = (actor) => {
   return list;
 };
 
-/** A character sheet's width. NPCs keep DEFAULT_OPTIONS' 640. */
-const CHARACTER_SHEET_WIDTH = 440;
+/**
+ * A character sheet's width. NPCs keep DEFAULT_OPTIONS' 640. 476px since 2026-12-23 (440 before; the user's pick): the
+ * extra width goes to the abilities column, where the taglines then break cleanly between their items.
+ */
+const CHARACTER_SHEET_WIDTH = 476;
 /**
  * The height a character's sheet opens at before it fits the Knave page (`#fitKnavePage`): tall enough for that page
  * and no more; the longer pages scroll (user, 2026-11-14).

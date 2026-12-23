@@ -705,8 +705,8 @@ await withSettings(gm, async () => {
       out.enabled = !pc.sheet.element.querySelector("#attack-button")?.disabled;
       return out;
     }, ids.a, { label: "the narrow sheet measured" });
-    const exp = 440 * r.k;
-    ok(Math.abs(r.width - exp) < 30 && Math.abs(r.npcWidth - 640 * r.k) < 40, "a character sheet opens narrow (440px); an NPC's stays at 640", JSON.stringify(r));
+    const exp = 476 * r.k;
+    ok(Math.abs(r.width - exp) < 30 && Math.abs(r.npcWidth - 640 * r.k) < 40, "a character sheet opens narrow (476px since 2026-12-23); an NPC's stays at 640", JSON.stringify(r));
     ok(r.height >= 660 * r.k - 40 && r.over !== null && (r.over <= 1 || r.height >= r.vh - 2),
       "and opens tall enough for the whole Knave page (or the whole screen)", JSON.stringify(r));
     ok(r.over2 !== null && r.height2 > 660 * r.k && (r.over2 <= 1 || r.height2 >= r.vh - 2),

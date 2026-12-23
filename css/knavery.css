@@ -4608,12 +4608,11 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery .knavery-ability-name:focus-visible { text-shadow: 0 0 6px var(--kn-accent), 0 0 14px var(--kn-accent); }
 .knavery .knavery-ability-name:hover .roll-icon,
 .knavery .knavery-ability-name:focus-visible .roll-icon { opacity: 1; text-shadow: 0 0 6px var(--kn-accent), 0 0 16px var(--kn-accent); }
-/* The defense sits on the name's line, so the tagline has the row's whole width under both; it breaks only
-   between its items (knKeepItems), on even lines: no word or two left alone (user, 2026-12-23, option B). */
-.knavery-ability-head { display: flex; align-items: center; gap: 6px; }
+/* A tagline breaks only between its items (knKeepItems), on even lines: no word or two left alone (user,
+   2026-12-23; the sheet widened to 476px for it). */
 .knavery-ability-hint { font-size: var(--font-size-13); font-style: italic; color: var(--kn-muted); text-wrap: balance; }
 .knavery .kn-hint-item { white-space: nowrap; }
-.knavery .knavery-ability .ability-defense { flex: 0 0 auto; margin-left: auto; font-size: var(--font-size-15); color: var(--kn-faint); padding-right: 2px; }
+.knavery .knavery-ability .ability-defense { flex: 0 0 auto; font-size: var(--font-size-15); color: var(--kn-faint); padding-right: 2px; }
 /* A score above 0 stands out: a gold ring and number, its defense in ink. A 0 sits back. */
 .knavery-ability:not(.raised) .knavery-ability-circle { border: 1px solid var(--kn-rule); }
 .knavery .knavery-ability:not(.raised) .knavery-ability-circle input { color: var(--kn-muted); font-weight: normal; }

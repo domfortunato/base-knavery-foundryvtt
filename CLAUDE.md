@@ -110,7 +110,7 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   (user, 2026-12-13), which players open too (the group's `players: true`, registered unrestricted), seeing and saving
   only user-scope settings (`settings.js` `mayChange`, the builder's way); near that edge of the screen it moves to the other side (`railHangsLeft`, the builder's choice).
   The Knave page carries the head; Inventory, Growth and Description follow.
-  A character's sheet is narrow (440px: abilities | vitals; user
+  A character's sheet is narrow (476px since 2026-12-23, 440px before: abilities | vitals; user
   ruling 2026-11-14); its Attack button opens one window to choose an equipped
   weapon and the edge (`rolls.js` `openAttack`). NPC sheets keep 640px and their
   attacks column.
@@ -1107,13 +1107,14 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   The probe `fontscale` (`e2e-fontscale.mjs`) shoots the main windows at an 18px root, checks the default is unchanged
   and fails on any fixed px font size; its shots of a green run stay on the fleet's GPU box. Window widths stay fixed
   (the user's pick), but the kit picker's, 30rem.
-  The ability taglines (user, same day, "fix the tagline lines too"; the user's pick B of the mockups, "Move the defense
-  number beside the name"): each character's defense number sits on its ability's name line (`.knavery-ability-head`),
-  so the tagline has the row's width under both, and it breaks only between its items on even lines (`i18n.js`
-  `keepItems`, helper `knKeepItems`: an item of up to three words in a nowrap `.kn-hint-item`, the hint
-  `text-wrap: balance`). The wording stays (edm00se's). Knave 1e's Charisma, three items wider than the column, still
-  splits one and two, and Knave 2e's four one-word items two and two. Probe `fontscale` checks both editions at 16px and
-  18px: the defense beside the name, no tagline of four words or more ending on a word or two alone.
+  The ability taglines (user, same day, "fix the tagline lines too"): a tagline breaks only between its items on even
+  lines (`i18n.js` `keepItems`, helper `knKeepItems`: an item of up to three words in a nowrap `.kn-hint-item`, the
+  hint `text-wrap: balance`), and the character sheet is 476px wide, not 440 (the user: "make the sheet 476px and put
+  the defense back"; the defense number had moved beside the name for a day, faaaf96). The extra width is the
+  abilities column's. Measured on the mockups: at the default size every tagline is clean; a step or two up only Knave
+  1e's Charisma ("Persuasion, henchmen, blessings") splits one and two. The wording stays (edm00se's). Probe
+  `fontscale` checks both editions at 16px and 18px: the defense where it was, no tagline of four words or more ending
+  on a word or two alone.
 - Readable on parchment (user, 2026-12-20, "fix anything else that is not readable on a light background"): the
   Wounded and Overburdened banners had white text and no fill; every banner now has one (`--kn-banner`,
   `--kn-banner-wound`, `--kn-banner-load`). The builder's details, from an audit against core's parchment (#dad8cd on

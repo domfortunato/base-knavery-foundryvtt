@@ -1,7 +1,7 @@
 {{!-- The six abilities as a column: the score in a circle, the name (a d20
-      check) and, for a character, beside it the defense (11 + score) an opposed check
-      must reach, then the tagline under both, breaking only between its items
-      (knKeepItems; user, 2026-12-23). --}}
+      check) over its tagline, which breaks only between its items (knKeepItems;
+      user, 2026-12-23), and for a character the defense (11 + score) an opposed
+      check must reach. --}}
 <div class="knavery-abilities">
   {{#each abilities as |ability|}}
   <div class="knavery-ability {{ability.key}}-ability{{#if (gt ability.value 0)}} raised{{/if}}">
@@ -9,12 +9,10 @@
       <input type="number" min="0" max="10" step="1" class="stat-input" name="system.abilities.{{ability.key}}.value" value="{{ability.value}}"{{{ability.effAttrs}}} data-dtype="Number" aria-label="{{ability.name}}"{{#unless @root.mayEditAbilities}} disabled{{/unless}} />
     </div>
     <div class="knavery-ability-words">
-      <div class="knavery-ability-head">
-        <a class="resource-roll knavery-ability-name" data-action="rollAbility" data-ability="{{ability.key}}" data-always-live data-tooltip="{{ability.tip}}"><i class="fas fa-dice-d20 roll-icon" inert></i><span>{{ability.name}}</span></a>
-        {{#if @root.isCharacter}}<span class="ability-defense" data-tooltip="KNAVERY.DefenseTip">{{ability.defense}}</span>{{/if}}
-      </div>
+      <a class="resource-roll knavery-ability-name" data-action="rollAbility" data-ability="{{ability.key}}" data-always-live data-tooltip="{{ability.tip}}"><i class="fas fa-dice-d20 roll-icon" inert></i><span>{{ability.name}}</span></a>
       <span class="knavery-ability-hint">{{knKeepItems ability.hint}}</span>
     </div>
+    {{#if @root.isCharacter}}<span class="ability-defense" data-tooltip="KNAVERY.DefenseTip">{{ability.defense}}</span>{{/if}}
   </div>
   {{/each}}
 </div>
