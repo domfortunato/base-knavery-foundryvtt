@@ -551,7 +551,9 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   ACTOR_CREATE sends `generatePC` with `build` (career values, spell and gear row ids, hp step rolls, raises,
   traits, portrait); the duty GM's `picksFromRequest` validates every piece against the tables and dice bounds
   (`validRaises`, `validHpSteps`, `validSpellRows`, `validGearRows`) — unlimited rerolls make forging numbers
-  pointless, so bounds checks suffice. Spellbooks follow base INT even when the kit is locked (`#syncSpells`).
+  pointless, so bounds checks suffice. Spellbooks follow base INT even when the kit is locked (`#syncSpells`). The
+  1e swap: `#applySwap` returns before work when the pair equals the current swap, since the re-render would reset
+  the first select before the second is picked (the fleet caught it: no swap could ever complete).
 - Item order: a new inventory item is placed by band (weapons, armor, spellbooks, the rest)
   under the last row of its band, whatever sort it brings (`KnaveryItem._preCreateOperation`).
 - Alignment and Background (Knave 1e traits) are hidden unless their switch (`show-alignment`,
@@ -921,6 +923,16 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     `rollLevelHp`/`rollHpForLevel`/`applyLevelUp` take `{take5}`, `hpRuleHint` says so, and the level-up card
     renders no roll when the 5 was taken. `regenerateCharacter` and Blank Sheet are unchanged (hp null rolls 1d6 a
     level while on). VoV2e was studied (its Take 5 is creation-only and ungated); no VoV name in shipped text.
+  - The windows say what the buttons do (user, same day, "it would be cool for the player to see what advantage
+    or disadvantage does to the roll"; picks: formula under each button, accent callout row): every edge button in
+    the Attack, check and Defend prompts carries a small live second line (`rolls.js` `edgeSubs`, class
+    `kn-edge-sub` on a `kn-has-sub` button), showing only what MOVES under the paradigm — ±5 in the roll on an
+    attack or check ("d20 +4 + 5", `edgeSubTexts`, keys `Roll.Sub*`; the chosen weapon row's `data-hit-melee`/
+    `data-hit-ranged` from `attackRow`'s `toHit`, plus the Modifier, live; `promptEdge` takes `hit`, a number or
+    {melee, ranged}), the moving TARGET on a defend ("meet or beat 17 / 12 / 7", 1e "beat …", `DefendRoll.SubTarget`/
+    `SubBeat`, in `update()`), and under 2d20 the dice themselves. The Defend window's "Roll its damage at the same
+    time" is an accent-washed callout row with a die (`kn-defend-damage`). A locked request's single button gets its
+    one subline; the tooltips stay.
 
 
 ## Foundry v14 gotchas met so far

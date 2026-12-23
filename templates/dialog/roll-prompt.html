@@ -42,7 +42,7 @@
   <fieldset class="kn-attack-weapons">
     <legend>{{localize "KNAVERY.AttackChoose"}}</legend>
     {{#each weapons}}
-    <label class="kn-attack-weapon{{#if this.broken}} broken{{/if}}{{#if this.improvised}} improvised{{/if}}" data-melee="{{#if this.melee}}1{{else}}0{{/if}}"{{#if this.both}} data-both="1" data-melee-tag="{{this.both.melee}}" data-ranged-tag="{{this.both.ranged}}" data-mode="{{this.both.mode}}"{{/if}}{{#if this.hint}} data-tooltip-text="{{this.hint}}"{{/if}}>
+    <label class="kn-attack-weapon{{#if this.broken}} broken{{/if}}{{#if this.improvised}} improvised{{/if}}" data-melee="{{#if this.melee}}1{{else}}0{{/if}}" data-hit-melee="{{this.toHit.melee}}" data-hit-ranged="{{this.toHit.ranged}}"{{#if this.both}} data-both="1" data-melee-tag="{{this.both.melee}}" data-ranged-tag="{{this.both.ranged}}" data-mode="{{this.both.mode}}"{{/if}}{{#if this.hint}} data-tooltip-text="{{this.hint}}"{{/if}}>
       <input type="radio" name="weapon" value="{{this.id}}" {{checked this.checked}} />
       <strong>{{this.name}}</strong>
       {{#if this.both}}<span class="knavery-item-tag">{{this.both.melee}} · {{this.both.ranged}}</span>

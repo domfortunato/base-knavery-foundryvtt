@@ -433,6 +433,9 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
   async #applySwap(swap) {
     const a = this.draft.abilities;
     if (!a?.rolls) return;
+    // An unchanged swap (the first select picked, its pair still empty) must not render: the render
+    // would reset the select the player just picked, and no swap could ever be completed.
+    if (JSON.stringify(swap ?? null) === JSON.stringify(a.swap ?? null)) return;
     const base = Object.fromEntries(ABILITIES.map((k) => [k, Math.min(...a.rolls[k])]));
     if (swap) [base[swap[0]], base[swap[1]]] = [base[swap[1]], base[swap[0]]];
     a.swap = swap;

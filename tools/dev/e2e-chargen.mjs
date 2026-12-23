@@ -6444,7 +6444,8 @@ await withSettings(gm, async () => {
         const power = dlg.querySelector(".power-group");
         const pick = (n) => { const l = [...dlg.querySelectorAll(".kn-attack-weapon")].find((e) => e.textContent.includes(n)); const i = l?.querySelector("input"); if (i) { i.checked = true; i.dispatchEvent(new Event("change")); } };
         const read = () => ({ hidden: box?.hidden ?? null, melee: box?.querySelector(".kn-mode-melee")?.textContent.trim() ?? null, ranged: box?.querySelector(".kn-mode-ranged")?.textContent.trim() ?? null,
-          way: box?.querySelector('input[name="attackMode"]:checked')?.value ?? null, power: power ? !power.hidden : null });
+          way: box?.querySelector('input[name="attackMode"]:checked')?.value ?? null, power: power ? !power.hidden : null,
+          subs: [...dlg.querySelectorAll("footer button")].map((x) => x.querySelector(".kn-edge-sub")?.textContent.trim() ?? "") });
         pick("Probe Sword");
         const sword = read();
         pick("Probe Dagger");
@@ -6543,6 +6544,10 @@ await withSettings(gm, async () => {
       && x.tag === "Melee STR +2 · Ranged WIS +0",
       "the Attack window shows Attack as only while the dagger is chosen: Melee STR +2 or Ranged WIS +0, Melee first, Power attack offered; the row names both", JSON.stringify({ sword: x.sword, dagger: x.dagger, tag: x.tag }));
     ok(x.asRanged?.way === "ranged" && x.asRanged.power === false, "choosing Ranged hides Power attack", JSON.stringify(x.asRanged ?? null));
+    ok(JSON.stringify(x.dagger?.subs) === JSON.stringify(["d20 +2 \u2212 5", "d20 +2", "d20 +2 + 5"])
+      && JSON.stringify(x.asRanged?.subs) === JSON.stringify(["d20 +0 \u2212 5", "d20 +0", "d20 +0 + 5"]),
+      "each edge button carries its live formula: the dagger's melee d20 +2 (\u22125 / straight / +5), and switching to Ranged turns them to d20 +0",
+      JSON.stringify({ dagger: x.dagger?.subs, asRanged: x.asRanged?.subs }));
     const y = b ?? {};
     ok(y.card?.mode === "ranged" && y.card.bonus === 0 && y.card.title && y.arrows === 20,
       "a ranged attack with it rolls d20 + WIS (0, not STR's 2), its card is titled \"Attack: Probe Dagger (Ranged)\", and the arrows Alice carries stay 20", JSON.stringify({ card: y.card, arrows: y.arrows }));
@@ -8622,7 +8627,8 @@ await withSettings(gm, async () => {
             },
             leak: /Probe Defend (Shade|Lurker|Corpse|Mule)/.test(dlg.innerHTML),
             // The buttons in the attacker's words, in the user's order, their tooltips by the GM's paradigm (2e: ±5).
-            footer: [...dlg.querySelectorAll("footer button")].map((b) => ({ action: b.dataset.action, text: b.textContent.trim(), tip: b.dataset.tooltip ?? "" })),
+            footer: [...dlg.querySelectorAll("footer button")].map((b) => ({ action: b.dataset.action, text: b.textContent.replace(b.querySelector(".kn-edge-sub")?.textContent ?? "", "").trim(), tip: b.dataset.tooltip ?? "", sub: b.querySelector(".kn-edge-sub")?.textContent.trim() ?? "" })),
+            damage: !!form.querySelector(".kn-defend-damage input[name='rollDamage']"),
             hints: /Turn its modifiers|If the attacker would have/.test(dlg.textContent),
           };
           pick(tok.shade);
@@ -8632,6 +8638,7 @@ await withSettings(gm, async () => {
           if (level) { level.value = "3"; change(level, "input"); }
           out.manual = {
             shown: form.querySelector(".kn-defend-manual")?.hidden === false, attacksHidden: form.querySelector(".kn-defend-attacks")?.hidden === true, beat: beat(),
+            subs: [...dlg.querySelectorAll("footer button")].map((b) => b.querySelector(".kn-edge-sub")?.textContent.trim() ?? ""),
           };
           if (box) { box.checked = false; change(box); }
           out.bobShown = opts().find((o) => o.value === tok.bob)?.off === false;
@@ -8826,6 +8833,22 @@ await withSettings(gm, async () => {
 
         // F, G, J, K. Knave 1e.
         await edition("1e");
+        // The window under 2d20: the buttons' sublines show the dice; the target holds on the line, in 1e's words.
+        r.subs1e = await writeInPage(alice, async ([id]) => {
+          const K = globalThis.knDefend;
+          const a = game.actors.get(id);
+          await K.until(() => !document.querySelector(".knavery-defend-prompt"), 4000);
+          a.sheet.element?.querySelector(".knavery-rail-defend")?.click();
+          const dlg = await K.until(() => document.querySelector(".knavery-defend-prompt"), 6000);
+          if (!dlg) return null;
+          const out = {
+            beat: dlg.querySelector(".kn-defend-beat")?.textContent.trim() ?? "",
+            subs: [...dlg.querySelectorAll("footer button")].map((b) => b.querySelector(".kn-edge-sub")?.textContent.trim() ?? ""),
+          };
+          await [...foundry.applications.instances.values()].find((x) => x.element?.classList.contains("knavery-defend-prompt"))?.close();
+          await K.until(() => !document.querySelector(".knavery-defend-prompt"), 4000);
+          return out;
+        }, [s.ids.knave], { label: "the 1e window's dice sublines" });
         r.f10 = await roll(spear(), [10]);
         r.f9 = await roll(spear(), [9]);
         // Roll with an ability under Knave 1e: an opposed save, beat 10 + its level; a natural 1 is no critical hit.
@@ -9107,6 +9130,10 @@ await withSettings(gm, async () => {
       && w.hints === false,
       "the window's buttons read Attacker has Advantage | Straight Roll | Attacker has Disadvantage, in that order, their tooltips saying the target number rises or falls by 5 (Knave 2e ±5), the roll untouched; the two old hints are gone",
       JSON.stringify({ footer: w.footer, hints: w.hints }));
+    ok(live && JSON.stringify(w.footer?.map((b) => b.sub)) === JSON.stringify(["meet or beat 18", "meet or beat 13", "meet or beat 8"])
+      && JSON.stringify(w.manual?.subs) === JSON.stringify(["meet or beat 19", "meet or beat 14", "meet or beat 9"]) && w.damage === true,
+      "each button carries its own live number (the goblin's 13: 18 / 13 / 8; Not on the map at level 3: 19 / 14 / 9), and Roll its damage at the same time sits in the accent callout row",
+      JSON.stringify({ subs: w.footer?.map((b) => b.sub), manual: w.manual?.subs, damage: w.damage }));
     ok(live && r.edges?.adv?.formula === "1d20 + 2" && r.edges.adv.flags?.total === 17 && r.edges.adv.flags.target === 18 && r.edges.adv.flags.success === false
       && r.edges.adv.result === "The attack hits: 17 falls short of 18" && r.edges.adv.edge === "Attacker has advantage"
       && r.edges?.dis?.formula === "1d20 + 2" && r.edges.dis.flags?.total === 7 && r.edges.dis.flags.target === 8 && r.edges.dis.flags.success === false
@@ -9193,6 +9220,10 @@ await withSettings(gm, async () => {
       && r.adv1e.edge === "Attacker has disadvantage",
       "edges: Knave 1e's disadvantage rolls 2d20kl + 3 and reads the kept die (15 and 1: a natural 1, a critical hit with 2d6), its advantage the higher (1 and 15: 15); Knave 2e's edge moves the target instead (the knave's disadvantage: 1d20 + 2 against 18); the cards name the attacker's edge, advantage for the knave's disadvantage",
       JSON.stringify({ dis1e: r.dis1e, adv1e: r.adv1e, dis2e: r.dis2e }));
+    ok(live && !!r.subs1e && JSON.stringify(r.subs1e.subs) === JSON.stringify(["2d20, keep the lower", "one d20", "2d20, keep the higher"])
+      && /^Beat \d+ and the attack misses\./.test(r.subs1e.beat),
+      "under Knave 1e's 2d20, the buttons' sublines show the dice (keep the lower / one d20 / keep the higher) while the line holds the target, in 1e's words",
+      JSON.stringify(r.subs1e));
     ok(live && r.crit?.crit && r.crit.flags?.crit === true && r.crit.damage === "2d6" && r.crit.wearArmor === s.uuids.knave
       && r.critBare?.rollBtn && r.critPress?.formula === "2d6",
       "Knave 1e: Alice's natural 1 is the attacker's critical hit, 2d6 rolled with the card or by Roll its damage (never 3d6), with Wear armor for her knave",

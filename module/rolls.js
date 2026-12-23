@@ -57,7 +57,7 @@ const advantageMode = () => rule("advantage-mode");
 export const promptEdge = async ({
   title, reason = "", attack = false, melee = false, difficulty = false,
   defaultDifficulty = DEFAULT_DIFFICULTY, lockDifficulty = false, weapons = null, actor = null, lockEdge = null, modePick = null,
-  defendFrom = false,
+  defendFrom = false, hit = null,
 } = {}) => {
   const mode = advantageMode();
   // The Attack window's Target list: the tokens this user can see on the viewed scene.
@@ -126,6 +126,25 @@ export const promptEdge = async ({
       const form = dialog.element.querySelector("form") ?? dialog.element;
       // Each edge says what it does to the roll, by the GM's paradigm.
       edgeTips(dialog.element, mode);
+      // And carries its live formula: the chosen way's bonus plus the Modifier, as either changes
+      // (user, 2026-12-22). `hit` is the caller's number (a check's ability), or a weapon's
+      // {melee, ranged}; with a weapon list each row brings its own numbers.
+      const rangedPicked = () => form.querySelector('input[name="attackMode"]:checked')?.value === "ranged";
+      const subUpdate = () => {
+        const modifier = Number(form.elements.modifier?.value) || 0;
+        let base = typeof hit === "number" ? hit : 0;
+        if (weapons) {
+          const row = form.querySelector('input[name="weapon"]:checked')?.closest(".kn-attack-weapon");
+          const ranged = row?.dataset.both === "1" ? rangedPicked() : row?.dataset.melee !== "1";
+          base = Number(ranged ? row?.dataset.hitRanged : row?.dataset.hitMelee) || 0;
+        } else if (hit && typeof hit === "object") {
+          base = hit[rangedPicked() ? "ranged" : "melee"] ?? 0;
+        }
+        edgeSubs(dialog.element, edgeSubTexts(base + modifier, mode));
+      };
+      form.elements.modifier?.addEventListener("input", subUpdate);
+      form.querySelectorAll('input[name="weapon"], input[name="attackMode"]').forEach((r) => r.addEventListener("change", subUpdate));
+      subUpdate();
       // "Hide other player characters" takes them out of the Target list; a hidden choice falls back to No target.
       bindHidePcs(form.querySelector('select[name="target"]'), form.querySelector('input[name="hidePcs"]'), "");
       // "Let the player defend" shows while the Target is a knave whose player is online, naming them.
@@ -189,6 +208,39 @@ export const edgeButtons = (read, lockEdge = null) => (lockEdge
     { action: "normal", label: "KNAVERY.Roll.Straight", icon: "fas fa-dice-d20", default: true, callback: read("normal") },
     { action: "advantage", type: "button", label: "KNAVERY.Roll.WithAdvantage", icon: "fas fa-angles-up", callback: read("advantage") },
   ]);
+
+/**
+ * Each edge button's live formula (user, 2026-12-22, "it would be cool for the player to see what
+ * advantage or disadvantage does to the roll"): a small second line inside the button, showing only
+ * what MOVES under the GM's paradigm — the ±5 on the roll, or the two d20s. `texts` is keyed by the
+ * button's action; a button the window does not show (a locked request's) is skipped.
+ */
+export const edgeSubs = (root, texts) => {
+  for (const [action, text] of Object.entries(texts)) {
+    const button = root?.querySelector(`footer button[data-action="${action}"]`);
+    if (!button) continue;
+    let sub = button.querySelector(".kn-edge-sub");
+    if (!sub) {
+      button.classList.add("kn-has-sub");
+      sub = document.createElement("small");
+      sub.className = "kn-edge-sub";
+      button.append(sub);
+    }
+    sub.textContent = text;
+  }
+};
+
+/** The attack and check prompts' three sublines for a d20 bonus (edgeSubs), by the GM's paradigm. */
+export const edgeSubTexts = (total, mode = advantageMode()) => {
+  const bonus = signed(total);
+  return mode === "2d20"
+    ? { disadvantage: F("KNAVERY.Roll.SubLow", { bonus }), normal: F("KNAVERY.Roll.SubD20", { bonus }), advantage: F("KNAVERY.Roll.SubHigh", { bonus }) }
+    : {
+      disadvantage: F("KNAVERY.Roll.SubMinus", { bonus, n: ADVANTAGE_BONUS }),
+      normal: F("KNAVERY.Roll.SubD20", { bonus }),
+      advantage: F("KNAVERY.Roll.SubPlus", { bonus, n: ADVANTAGE_BONUS }),
+    };
+};
 
 /** Each edge button's tooltip says what it does to the roll, by the GM's paradigm (±5, or two d20s). */
 export const edgeTips = (root, mode = advantageMode()) => {
@@ -310,7 +362,7 @@ export const rollCheck = async (actor, ability, {
   else {
     choice = await promptEdge({
       title, reason, difficulty: true, lockDifficulty: difficulty !== null,
-      defaultDifficulty: difficulty ?? DEFAULT_DIFFICULTY, lockEdge,
+      defaultDifficulty: difficulty ?? DEFAULT_DIFFICULTY, lockEdge, hit: actor.abilityBonus(ability),
     });
   }
   if (!choice) return null;
@@ -418,13 +470,16 @@ export const rollAttack = async (actor, weapon, { reason = "" } = {}) => {
   if (weapon.parent && weapon.parent.uuid !== actor.uuid) return null;
   const melee = weapon.system.attackType !== "ranged";
   // A "Melee or ranged" weapon asks which way, starting on the way last used with it (user, 2026-12-13).
-  const both = weapon.system.attackType === "both" ? attackRow(actor, weapon).both : null;
+  const row = attackRow(actor, weapon);
+  const both = weapon.system.attackType === "both" ? row.both : null;
   // The GM attacking with an NPC while players roll to defend: a knave's players may roll it instead (user, 2026-12-20).
   const defendFrom = game.user.isGM && actor.type === "npc" && !isTransport(actor) && defendRolls();
   const choice = await promptEdge({
     title: F("KNAVERY.Roll.AttackTitle", { weapon: weapon.name }), reason, attack: true, melee: melee && canPowerAttack(actor), actor,
     modePick: both ? { mode: lastMode.get(weapon.uuid) ?? "melee", melee: both.melee, ranged: both.ranged } : null,
     defendFrom,
+    // The buttons' live formulas: a "both" weapon follows the way picked; the rest have one number.
+    hit: both ? row.toHit : row.toHit[melee ? "melee" : "ranged"],
   });
   if (!choice) return null;
   if (defendFrom && choice.letDefend) return letThemDefend(actor, weapon, choice, { reason });
@@ -488,6 +543,8 @@ export const attackRow = (actor, w) => {
     return { kind: L(mode === "ranged" ? "KNAVERY.Ranged" : "KNAVERY.Melee"), ability: L(`KNAVERY.AbilityShort.${ability}`), bonus: bonus >= 0 ? `+${bonus}` : `${bonus}` };
   };
   const main = way(attackModeOf(w));
+  // The numbers behind the tags, for the edge buttons' live formulas (edgeSubs).
+  const toHit = { melee: actor.abilityBonus(abilityFor(w, "melee")) + hit, ranged: actor.abilityBonus(abilityFor(w, "ranged")) + hit };
   const text = (x) => F("KNAVERY.AttackWay", x);
   // A "Melee or ranged" weapon names both ways: "Melee STR +2", "Ranged WIS +0".
   const both = w.system.attackType === "both" ? { melee: text(way("melee")), ranged: text(way("ranged")), mode: lastMode.get(w.uuid) ?? "melee" } : null;
@@ -496,6 +553,7 @@ export const attackRow = (actor, w) => {
     kind: main.kind,
     ability: main.ability,
     bonus: main.bonus,
+    toHit,
     both,
     range: w.system.range,
     ammo: attackAmmo(actor, w),

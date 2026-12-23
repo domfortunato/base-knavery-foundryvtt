@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The Attack and Defend windows' edge buttons carry their roll on a small second line, live: "d20 +4 + 5" on an attack, "meet or beat 17" on a defend, the two d20s in a 2d20 world.
+- The Defend window's "Roll its damage at the same time" sits in an accent-washed callout row with a die, no longer a plain line.
+- The character builder's two swap dropdowns work again in a Knave 1e world: picking the first no longer resets it before the second is chosen.
 - Create Character is one window now: abilities, careers, hit points, kit, traits, name and portrait, each with its own reroll die and a lock, a Roll everything unlocked button, the knave's HP, slots and AC live at the foot, and nothing written until Create.
 - Players pick in the builder too: a career, a trait or Knave 1e's weapon comes from the same lists the Game Master sees.
 - Roll Character opens the same builder and lands the build on that knave.

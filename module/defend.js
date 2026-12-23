@@ -41,7 +41,7 @@ import { isTransport } from "./transport.js";
 import { onPcSide } from "./initiative.js";
 import { signed, weaponMod, withDamageMod } from "./homebrew.js";
 import {
-  abilityFor, addDie, attackModeOf, attackRow, bindHidePcs, d20Formula, improvisedWeapon, isRollable, naturalOf,
+  abilityFor, addDie, attackModeOf, attackRow, bindHidePcs, d20Formula, edgeSubs, improvisedWeapon, isRollable, naturalOf,
   normalizeDice, postRolls, renderCard, rollDamage, speakerFor, tokenName, visibleTargets,
 } from "./rolls.js";
 import { actorFromUuid } from "./damage.js";
@@ -519,6 +519,18 @@ const promptDefend = async (actor, { list, chosen, quality, request = null }) =>
             ? F("KNAVERY.DefendRoll.Beat", { target: CHECK_BASE - 1 + bonus })
             : F("KNAVERY.DefendRoll.Target", { target: CHECK_BASE + bonus });
         }
+        // Each button's live number (user, 2026-12-22): under ±5 the attacker's edge moves the TARGET,
+        // so each button names its own; under 2d20 the target holds and the dice change instead.
+        const subFor = (defenderEdge) => (quality1e
+          ? F("KNAVERY.DefendRoll.SubBeat", { n: CHECK_BASE - 1 + bonus + defendEdgeShift(defenderEdge) })
+          : F("KNAVERY.DefendRoll.SubTarget", { n: CHECK_BASE + bonus + defendEdgeShift(defenderEdge) }));
+        edgeSubs(root, rule("advantage-mode") === "2d20"
+          ? {
+            attackerAdvantage: L("KNAVERY.DefendRoll.Sub2d20Low"),
+            normal: L("KNAVERY.DefendRoll.Sub2d20One"),
+            attackerDisadvantage: L("KNAVERY.DefendRoll.Sub2d20High"),
+          }
+          : { attackerAdvantage: subFor("disadvantage"), normal: subFor("normal"), attackerDisadvantage: subFor("advantage") });
       };
       // Armor, or an ability (a grapple, a shove): an ability needs no attack, way, damage or ideal weapon.
       const syncWith = () => {
