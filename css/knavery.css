@@ -5434,16 +5434,20 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
    three buttons stand the same height and the pills sit on one line (user, same day). */
 .knavery .form-footer:has(> button.kn-has-sub) { align-items: stretch; }
 .knavery .form-footer button.kn-has-sub {
-    display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px;
-    height: auto; padding-top: 4px; padding-bottom: 5px; line-height: 1.25;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px;
+    height: auto; padding: 7px 6px 6px; line-height: 1.25;
 }
-/* The d20 stays beside the words, never above them (user, 2026-12-22: "the d20s are squished
-   on top of the text"); only the label wraps to a second line. */
+/* The d20 stands alone on the top line, centred, with room under it, and the words are centred
+   beneath, balanced over at most two lines (user, 2026-12-23: the icon may sit above the label,
+   only not squished onto it; beside it, the narrow side buttons wrapped the words into ragged
+   lines pushed off centre). */
 .knavery .form-footer button.kn-has-sub .kn-edge-main {
-    display: flex; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 5px; min-width: 0;
+    display: flex; flex-direction: column; align-items: center; gap: 5px; width: 100%; min-width: 0;
 }
-.knavery .form-footer button.kn-has-sub .kn-edge-main > i { flex: 0 0 auto; margin: 0; }
-.knavery .form-footer button.kn-has-sub .kn-edge-label { white-space: normal; line-height: 1.2; }
+.knavery .form-footer button.kn-has-sub .kn-edge-main > i { flex: 0 0 auto; margin: 0; font-size: 18px; line-height: 1; }
+.knavery .form-footer button.kn-has-sub .kn-edge-label {
+    display: block; width: 100%; text-align: center; white-space: normal; line-height: 1.2; text-wrap: balance;
+}
 .knavery .form-footer button.kn-has-sub .kn-edge-sub {
     margin-top: auto; padding: 0 9px; border: 1px solid color-mix(in srgb, currentColor 60%, transparent);
     border-radius: 999px; background: var(--kn-wash); line-height: 1.5;

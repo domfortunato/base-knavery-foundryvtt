@@ -225,8 +225,8 @@ export const edgeSubs = (root, texts) => {
       button.classList.add("kn-has-sub");
       // The icon and label go in one span, so the button can be a column with the pill at its foot
       // and the three pills sit on one line (user, 2026-12-22, "pills under each roll option").
-      // The words get their own span beside the icon, so a two-line label wraps on its own and
-      // the d20 stays at its left (user, same day: "the d20s are squished on top of the text").
+      // The words get their own span under the icon, so a two-line label wraps on its own and
+      // centred, the d20 alone on the line above it (user, 2026-12-23).
       const main = document.createElement("span");
       main.className = "kn-edge-main";
       const label = document.createElement("span");

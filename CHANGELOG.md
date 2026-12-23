@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- The roll windows' d20 sits beside its button's words, never on top of them, and the roll pills at their feet are full-size and legible.
+- The roll windows' buttons stand their d20 alone above the words, centred and clear of them, with full-size, legible roll pills at their feet.
 - The Create Knave chooser is tighter, and the Game Master's Take 5 offer reads at full size.
 - "Place the ability points myself" is a clean toggle while checked: no glyph painted over the track.
 - The builder's small print grew a step: portrait sample names, hints and the dice lines.

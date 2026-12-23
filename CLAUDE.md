@@ -607,8 +607,11 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   "vanished" for the user: restored true on knavery-dev.
   The fourth round (user, 2026-12-22, "the d20s are squished on top of the text. The 'meet or beat' pills are
   illegible", "text is red box is too god damn small", "WHY IS THIS TEXT SO SMALL", "it should be a toggle!!!"):
-  the edge buttons' d20 sits BESIDE the words (`edgeSubs` wraps the text in `.kn-edge-label`, `.kn-edge-main`
-  nowrap) and the pill is full-size over `--kn-wash`; the chooser's `.dialog-content` gap is 8px (DialogV2 nests
+  the edge buttons' words get their own span (`edgeSubs` wraps the text in `.kn-edge-label`); the d20 sat beside
+  them until the user's next screenshot (2026-12-23: "I NEVER SAID THAT THE D20 ICON MUST NOT BE ABOVE THE BUTTON
+  LABEL"; beside, the narrow side buttons wrapped the words ragged and off centre), so `.kn-edge-main` is a column:
+  the 18px d20 alone on top, a 5px gap, the label centred and `text-wrap: balance` (probe part 41l checks the icon
+  sits above the label, centred, 3px clear); "squished" meant touching, not above. The pill is full-size over `--kn-wash`; the chooser's `.dialog-content` gap is 8px (DialogV2 nests
   two `.standard-form`s, 16px each) and the offer line 15px plain ink; the switch clears core's CHECKED glyph too
   (foundry2.css paints `\f14a` on BOTH pseudo-elements: `::after { content: none }`, the v14 gotcha below) and
   grew to 40×22; the builder's small print is 12-13px (nothing below 11); a roll window's hint hugs its label in

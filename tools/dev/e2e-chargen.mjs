@@ -6494,12 +6494,19 @@ await withSettings(gm, async () => {
         if (dmg) dmg.checked = false;
         const rect = dlg.getBoundingClientRect();
         // The three edge buttons (user, 2026-12-22): the same size, all wearing the d20, the words in
-        // their own span beside it (round 4: the icon never wraps above the label), the roll in a pill.
+        // their own span, the roll in a pill. The d20 stands alone above the words, centred over them
+        // with a gap, never squished onto them (user, 2026-12-23).
         const fb = [...dlg.querySelectorAll("footer button[data-action]")];
+        const centre = (r) => (r.left + r.right) / 2;
         const buttons = {
           heights: fb.map((x) => x.offsetHeight),
           icons: fb.map((x) => x.querySelector("i")?.className ?? ""),
           pills: fb.map((x) => !!x.querySelector(".kn-edge-main") && !!x.querySelector(".kn-edge-label") && !!x.querySelector(".kn-edge-sub")),
+          stacked: fb.map((x) => {
+            const i = x.querySelector(".kn-edge-main > i")?.getBoundingClientRect();
+            const l = x.querySelector(".kn-edge-label")?.getBoundingClientRect();
+            return !!(i && l && i.bottom + 3 <= l.top && Math.abs(centre(i) - centre(l)) < 3);
+          }),
           // Round 4: the hint sits straight under its own words (the grid, read at sword time, when
           // the group showed), and the Attack window's damage row wears the Defend window's callout.
           powerGrid: sword.powerGrid ?? dagger.powerGrid ?? null,
@@ -6595,8 +6602,9 @@ await withSettings(gm, async () => {
       JSON.stringify({ dagger: x.dagger?.subs, asRanged: x.asRanged?.subs }));
     ok(x.buttons?.heights?.length === 3 && x.buttons.heights.every((h) => h > 0 && h === x.buttons.heights[0])
       && x.buttons.icons.every((i) => i.includes("fa-dice-d20")) && x.buttons.pills.every(Boolean)
+      && x.buttons.stacked?.every(Boolean)
       && x.buttons.powerGrid !== false && x.buttons.damageCallout === true,
-    "the three edge buttons stand the same height, all wear the d20 beside their own label span, each formula sits in its pill, the Power attack hint hugs its words (the grid) and the damage row wears the accent callout (user, 2026-12-22)",
+    "the three edge buttons stand the same height, all wear the d20 alone above their own label span, centred with a gap, each formula sits in its pill, the Power attack hint hugs its words (the grid) and the damage row wears the accent callout (user, 2026-12-22)",
     JSON.stringify(x.buttons ?? null));
     const y = b ?? {};
     ok(y.card?.mode === "ranged" && y.card.bonus === 0 && y.card.title && y.arrows === 20,
