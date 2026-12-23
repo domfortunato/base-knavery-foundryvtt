@@ -38,25 +38,27 @@ const SECTIONS = ["abilities", "careers", "hp", "kit", "traits", "name", "portra
 /** The one open builder: a second Create Knave brings it forward instead of stacking windows. */
 let openBuilder = null;
 
-const DIE_FACES = [4, 6, 8, 10, 12, 20];
+const DIE_FACES = [4, 6, 8, 10, 12, 20, 100];
 
 /**
  * The icon for a die that rolls on `spec` (user, 2026-12-23: dice "that more closely resemble the total number of
- * items in the table"): a table's formula, or the length of a list with no table. One die of 4 to 20 faces is that
- * die; a d100 is two overlapping d10s (`kn-d100`, the user's pick: Font Awesome has no percentile icon); a list the
- * smallest die that holds it; anything else, or several rolls at once, the two-dice icon.
+ * items in the table"): a table's formula (one die), or the length of a list with no table. The smallest die that
+ * holds it, so a d20 table shows a d20 and a d3 a d4; a d100 is two overlapping d10s (`kn-d100`, the user's pick:
+ * Font Awesome has no percentile icon). Past 100 (the book's d200 Names), or several rolls at once, no die looks
+ * like it: the two-dice icon, the user's fallback.
  */
 export const dieIcon = (spec) => {
   let faces = null;
-  if (typeof spec === "number") faces = spec > 0 ? (DIE_FACES.find((f) => f >= spec) ?? 100) : null;
+  if (typeof spec === "number") faces = spec;
   else if (spec) {
     try {
       const dice = new Roll(String(spec)).dice;
       if (dice.length === 1) faces = dice[0].faces;
     } catch { faces = null; }
   }
-  if (DIE_FACES.includes(faces)) return `fas fa-dice-d${faces}`;
-  return faces === 100 ? "fas fa-dice-d10 kn-d100" : "fas fa-dice";
+  const die = faces > 0 ? DIE_FACES.find((f) => f >= faces) : null;
+  if (!die) return "fas fa-dice";
+  return die === 100 ? "fas fa-dice-d10 kn-d100" : `fas fa-dice-d${die}`;
 };
 
 export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {

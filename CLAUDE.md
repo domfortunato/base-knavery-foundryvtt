@@ -648,9 +648,9 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   centred lines get `balance`. Probe part 51 measures each tile line's last-line word count.
   The fifth round (user, 2026-12-23, "We have more work to do on the character builder"): each builder die shows
   what it rolls on, "dice icons that more closely resemble the total number of items in the table", else the
-  two-dice icon (`character-builder.js` `dieIcon`: one die term of 4/6/8/10/12/20 faces is that die, a list's
-  length the smallest die that holds it, a d100 or past 20 `fa-dice-d10 kn-d100`, anything else `fa-dice`; the
-  formulas kept at load in `this.dice`). Font Awesome has no percentile die, so the user picked two d10s (mockups
+  two-dice icon (`character-builder.js` `dieIcon`: a one-die formula's faces or a list's length, shown as the
+  smallest of d4/d6/d8/d10/d12/d20/d100 that holds it, a d100 as `fa-dice-d10 kn-d100`; past 100, such as the
+  book's d200 Names, or several dice at once, `fa-dice`; the formulas kept at load in `this.dice`). Font Awesome has no percentile die, so the user picked two d10s (mockups
   shown): `.kn-d100` draws the glyph again in `::after` (`content: var(--fa) / ""`), smaller, behind and below.
   The Kit only offers, SUPERSEDING round 4's ticked boxes and round 3's arms past the slots landing red (the user:
   "it should not allow you to fill more slots than the PC has available", "should not automatically give someone

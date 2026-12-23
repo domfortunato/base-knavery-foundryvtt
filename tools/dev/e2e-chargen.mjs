@@ -11040,7 +11040,8 @@ await withSettings(gm, async () => {
           wantCareers: R0.usesCareers() ? CB.dieIcon(app.dice.careers) : "off",
           hp: dieOf('[data-section="hp"] .kn-b-head .kn-b-die'),
           wantHp: R0.takeFiveHp() ? null : CB.dieIcon(LU0.firstLevelHpFormula()),
-          pure: [CB.dieIcon("1d100"), CB.dieIcon("1d20"), CB.dieIcon("1d4 + 2"), CB.dieIcon("1d6 + 1d8"), CB.dieIcon(12), CB.dieIcon(37), CB.dieIcon(null)],
+          pure: [CB.dieIcon("1d100"), CB.dieIcon("1d20"), CB.dieIcon("1d4 + 2"), CB.dieIcon("1d6 + 1d8"), CB.dieIcon(12), CB.dieIcon(37), CB.dieIcon(null),
+            CB.dieIcon("1d3"), CB.dieIcon("1d200"), CB.dieIcon(250)],
           // The d100's second d10 is drawn behind the first.
           pairAfter: pair ? getComputedStyle(pair, "::after").content : "none shown",
         };
@@ -11212,9 +11213,10 @@ await withSettings(gm, async () => {
     const dz = r.dice ?? {};
     ok(dz.first === dz.wantFirst && dz.last === dz.wantLast && dz.abilities === "fas fa-dice-d6" && dz.kit === "fas fa-dice"
       && dz.portrait === "fas fa-dice" && dz.careers === dz.wantCareers && (dz.wantHp === null || dz.hp === dz.wantHp)
-      && JSON.stringify(dz.pure) === JSON.stringify(["fas fa-dice-d10 kn-d100", "fas fa-dice-d20", "fas fa-dice-d4", "fas fa-dice", "fas fa-dice-d12", "fas fa-dice-d10 kn-d100", "fas fa-dice"])
+      && JSON.stringify(dz.pure) === JSON.stringify(["fas fa-dice-d10 kn-d100", "fas fa-dice-d20", "fas fa-dice-d4", "fas fa-dice", "fas fa-dice-d12", "fas fa-dice-d10 kn-d100", "fas fa-dice",
+        "fas fa-dice-d4", "fas fa-dice", "fas fa-dice"])
       && dz.pairAfter !== "none" && dz.pairAfter !== "normal",
-    "each builder die shows what it rolls on: the name and career dice their tables' (two d10s for a d100), a d6 for the abilities, the hit points' own die, the pair of dice for the kit and portrait; the d100's second d10 is drawn (user, 2026-12-23)",
+    "each builder die shows what it rolls on: the smallest die that holds its table (two d10s for a d100, a d4 for a d3), the pair of dice past 100 rows or for several rolls — a d6 for the abilities, the hit points' own die, the pair for the kit and portrait; the d100's second d10 is drawn (user, 2026-12-23)",
     JSON.stringify(dz));
     ok(!r.armsOn || !!r.rolledArms && ((r.rolledArms.weapons >= 1 && r.rolledArms.armor >= 1) || r.rolledArms.free < 1),
       "Roll Everything arms the knave like a player would: a weapon and armor aboard in a careers world, unless the kit left no slot (user, 2026-12-22)",
