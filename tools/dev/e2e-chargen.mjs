@@ -12106,8 +12106,9 @@ await withSettings(gm, async () => {
         app.draft.arms = [];
         app.draft.pickOrder = [];
         app.draft.kitTake = {};
-        app.draft.abilities.base.CON = 6;
-        app.draft.abilities.base.INT = 2;
+        // A level-1 spread Create accepts (validPoints: exactly 3 points, none above 3): INT 2 for two spellbooks. CON 6 had
+        // made the generator roll fresh abilities, and a fresh INT cut the spellbooks shown.
+        app.draft.abilities.base = { STR: 0, DEX: 0, CON: 1, INT: 2, WIS: 0, CHA: 0 };
         await app.rollKit();
         await app.render();
         const rowOf = (name) => [...el().querySelectorAll(".kn-b-items li")].find((li) => li.querySelector(".kn-b-item-name")?.textContent.trim().startsWith(name));
