@@ -6,11 +6,12 @@
  *
  * Shoots the windows a GM and a player meet most at an 18px root, twice: with the stylesheet as it is ("now") and with
  * every fixed px font size turned into Foundry's rem sizes in the page ("rem": var(--font-size-N) where Foundry has
- * one, else N/16 rem), so a run shows the pass before the stylesheet changes. Once the stylesheet is converted the two
- * match. Shots land in <MB_SHOTS>/fontscale/ as <window>-now.png and <window>-rem.png.
+ * one, else N/16 rem), so a run showed the pass before the stylesheet changed. The stylesheet is converted since
+ * 2026-12-23 (the user's go-ahead on these shots), so the two now match: the shots show the windows at the larger
+ * scale. Shots land in <MB_SHOTS>/fontscale/ as <window>-now.png and <window>-rem.png.
  *
- * Checks: each shot was taken; at the default 16px root the conversion changes no element's computed font size, so
- * nobody at the default Font Scale sees a change; no console errors.
+ * Checks: the stylesheet has no fixed px font size left; each shot was taken; at the default 16px root the conversion
+ * changes no element's computed font size, so nobody at the default Font Scale sees a change; no console errors.
  *
  *   FOUNDRY_URL=http://<your-foundry-host>:30000 node tools/dev/e2e-fontscale.mjs   (npm run dev:fontscale; fleet only)
  */
@@ -147,6 +148,9 @@ await withSettings(page, async () => {
   }, ids, { label: "the probe's actors and card deleted" });
 });
 
+const fixed = await page.evaluate(async () => [...(await (await fetch("/systems/base-knavery/css/knavery.css")).text())
+  .matchAll(/font-size: *[0-9.]+px/g)].length);
+ok(fixed === 0, "the stylesheet sizes text only in core's rem tokens: no fixed px font size (user, 2026-12-23)", `${fixed} left`);
 ok(taken.length === 12, `the 12 screenshots were taken (${OUT})`, `only: ${taken.join(", ")}`);
 for (const [name, diff] of same16) {
   ok(diff.length === 0, `at the default 16px root, the converted stylesheet leaves ${name}'s font sizes as they are`, diff.slice(0, 6).join("; "));

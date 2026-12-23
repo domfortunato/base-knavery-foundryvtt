@@ -1100,6 +1100,13 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   things; a drop asks nothing (it can be taken back); a whole stack drops; Take has no capacity refusal, as a drag.
 - "PC: <name>" (user, 2026-12-20): a character's title bar with no player named reads "PC: Aldric", not core's
   "Character: Aldric"; the players' names form ("Alice: Aldric") stays.
+- Text grows with Foundry's text size (user, 2026-12-23, after the kit picker's "very small" dice and slots; the user's go-ahead
+  on the probe's mockups, "convert as shown"): every `font-size` in `css/knavery.css` is one of core's rem tokens
+  (`var(--font-size-N)`, else N/16 rem), never a fixed px. Core sets the root from each user's Font Scale (16px by default,
+  18px a step up: game.mjs `configureUI`), so a fixed 12px stayed small while core's text grew. At 16px nothing moved.
+  The probe `fontscale` (`e2e-fontscale.mjs`) shoots the main windows at an 18px root, checks the default is unchanged
+  and fails on any fixed px font size; its shots of a green run stay on the fleet's GPU box. Window widths stay fixed
+  (the user's pick), but the kit picker's, 30rem.
 - Readable on parchment (user, 2026-12-20, "fix anything else that is not readable on a light background"): the
   Wounded and Overburdened banners had white text and no fill; every banner now has one (`--kn-banner`,
   `--kn-banner-wound`, `--kn-banner-load`). The builder's details, from an audit against core's parchment (#dad8cd on

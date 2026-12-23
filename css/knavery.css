@@ -471,7 +471,7 @@
 .container-sheet-grid .container-class {
     font-family: "Alegreya", Times, "Times New Roman", Georgia, serif;
     font-variant: small-caps;
-    font-size: 18px;
+    font-size: var(--font-size-18);
 }
 
 .container-sheet-grid .container-owner::before {
@@ -599,7 +599,7 @@
 .background-description {
     grid-column: 1 / 3;
     grid-row: 3;
-    font-size: 13px;
+    font-size: var(--font-size-13);
 }
 
 .background-description :first-child {
@@ -713,7 +713,7 @@
     border: none !important;
     color: var(--kn-on-bar) !important;
     font-family: "Alegreya", Times, "Times New Roman", Georgia, serif !important;
-    font-size: 23px !important;
+    font-size: 1.4375rem !important;
     font-variant: small-caps;
     font-weight: 500;
     padding: 8px !important;
@@ -724,7 +724,7 @@
     background: none !important;
     border: none !important;
     font-family: "Alegreya", Times, "Times New Roman", Georgia, serif !important;
-    font-size: 17px !important;
+    font-size: 1.0625rem !important;
     font-variant: small-caps;
     /* Fill the background line so the content-source note sits at its end. */
     flex: 1 1 auto;
@@ -748,7 +748,7 @@
     background-color: var(--kn-bar);
     color: var(--kn-on-bar);
     font-family: "Alegreya", Times, "Times New Roman", Georgia, serif;
-    font-size: 17px;
+    font-size: 1.0625rem;
     font-weight: 500;
     line-height: 32px;
     text-align: center;
@@ -971,7 +971,7 @@
     border-top: 2px solid var(--kn-line);
     flex-grow: 1;
     font-family: "Alegreya", Times, "Times New Roman", Georgia, serif;
-    font-size: 17px;
+    font-size: 1.0625rem;
     font-weight: bold;
     line-height: 32px;
 }
@@ -1043,7 +1043,7 @@
     box-sizing: border-box;
     display: inline-flex;
     gap: 3px;
-    font-size: 12px;
+    font-size: var(--font-size-12);
     line-height: 1;
     padding: 0 3px;
     height: 18px;
@@ -1054,7 +1054,7 @@
 }
 
 .knavery-item-uses i {
-    font-size: 10px;
+    font-size: var(--font-size-10);
 }
 
 .knavery-item-controls {
@@ -1201,7 +1201,7 @@
     text-align: left;
     /* Slightly smaller so "Restore Abilities" + its icon fits the 140px column
        without truncating once the label is left-aligned. */
-    font-size: 12px;
+    font-size: var(--font-size-12);
     padding-left: 6px;
     padding-right: 2px;
 }
@@ -1244,7 +1244,7 @@
    TEXT only: the sender name and the generation-rolls card set their own sizes
    below and are deliberately not dragged along by this. */
 .chat-message .message-content {
-    font-size: 15px;
+    font-size: var(--font-size-15);
 }
 
 /* The FLAVOR line is not part of .message-content and the rule above misses it
@@ -1255,7 +1255,7 @@
    with Mace" too, which is the same element. Raised globally rather than
    per-card for that reason. */
 .chat-message .flavor-text {
-    font-size: 15px;
+    font-size: var(--font-size-15);
 }
 
 .chat-message .flavor-dice-roll {
@@ -1288,7 +1288,7 @@
     justify-content: center;
     min-width: 28px;
     min-height: 28px;
-    font-size: 20px;
+    font-size: var(--font-size-20);
     line-height: 1;
     color: var(--color-level-error, #ce0707);
 }
@@ -1372,7 +1372,7 @@
    still reading teal. Constant across light and dark, so it reads on either. */
 .chat-message .knavery-scar-banner {
     font-weight: 700;
-    font-size: 17px;
+    font-size: 1.0625rem;
     text-align: center;
     margin: 8px 0 4px;
     text-shadow: 0 0 8px var(--color-level-error, #ce0707);
@@ -1425,7 +1425,7 @@
    Colours come from the tokens, so it follows the viewer's scheme like every
    other surface. */
 .chat-message .knavery-generation-rolls {
-    font-size: 18px;
+    font-size: var(--font-size-18);
 }
 .chat-message .knavery-generation-rolls .gen-rolls-title {
     font-weight: 700;
@@ -1451,7 +1451,7 @@
 /* Speaker name on chat cards: much larger + bold so the roller reads at a glance.
    (Foundry's default .message-sender is 14px / weight 400.) */
 .chat-message .message-sender {
-    font-size: 18px;
+    font-size: var(--font-size-18);
     font-weight: 700;
 }
 
@@ -1605,7 +1605,7 @@
     display: flex;
     gap: 20px;
     font-weight: bold;
-    font-size: 15px;
+    font-size: var(--font-size-15);
     padding: 2px 4px 6px;
     border-bottom: 2px solid var(--color-border);
 }
@@ -1617,7 +1617,7 @@
 .marketplace .mkt-hint {
     font-style: italic;
     opacity: 0.75;
-    font-size: 12px;
+    font-size: var(--font-size-12);
     margin: 6px 4px 2px;
 }
 
@@ -1631,7 +1631,7 @@
 .marketplace .mkt-cat-name {
     font-variant: small-caps;
     font-weight: bold;
-    font-size: 15px;
+    font-size: var(--font-size-15);
     letter-spacing: 0.04em;
     margin: 10px 0 2px;
     padding: 2px 4px;
@@ -1670,7 +1670,7 @@
 }
 
 .marketplace .mkt-chip {
-    font-size: 10px;
+    font-size: var(--font-size-10);
     background: var(--color-data-background);
     border: 1px solid var(--color-border);
     border-radius: 3px;
@@ -1681,7 +1681,7 @@
 
 .marketplace .mkt-desc {
     padding: 2px 6px 8px 6px;
-    font-size: 13px;
+    font-size: var(--font-size-13);
     opacity: 0.9;
 }
 
@@ -1693,14 +1693,14 @@
     margin-left: auto;
     flex: 0 1 180px;
     height: 24px;
-    font-size: 12px;
+    font-size: var(--font-size-12);
 }
 
 .marketplace .mkt-slots {
     flex: 0 0 auto;
     width: 54px;
     text-align: right;
-    font-size: 11px;
+    font-size: var(--font-size-11);
     opacity: 0.7;
     white-space: nowrap;
 }
@@ -1715,7 +1715,7 @@
 
 .marketplace .mkt-cost i {
     opacity: 0.6;
-    font-size: 11px;
+    font-size: var(--font-size-11);
 }
 
 .marketplace .mkt-actions {
@@ -1728,7 +1728,7 @@
     width: 48px;
     line-height: 22px;
     padding: 0;
-    font-size: 12px;
+    font-size: var(--font-size-12);
     cursor: pointer;
 }
 
@@ -2035,7 +2035,7 @@ textarea.omen-input {
     text-overflow: ellipsis;
     white-space: nowrap;
     font-family: "Alegreya", Times, "Times New Roman", Georgia, serif;
-    font-size: 17px;
+    font-size: 1.0625rem;
     font-variant: small-caps;
 }
 
@@ -2043,7 +2043,7 @@ textarea.omen-input {
 .background-label {
     flex: 0 0 auto;
     font-family: "Alegreya", Times, "Times New Roman", Georgia, serif;
-    font-size: 17px;
+    font-size: 1.0625rem;
     font-variant: small-caps;
     color: var(--kn-muted);
 }
@@ -2052,7 +2052,7 @@ textarea.omen-input {
     flex: 0 0 auto;
     margin-left: auto;
     white-space: nowrap;
-    font-size: 12px;
+    font-size: var(--font-size-12);
     font-variant: small-caps;
     color: var(--kn-muted);
 }
@@ -2063,7 +2063,7 @@ textarea.omen-input {
    No small-caps — a licence code and two proper names are not decoration. */
 .background-credit {
     margin: 8px 0 0;
-    font-size: 11px;
+    font-size: var(--font-size-11);
     line-height: 1.4;
     color: var(--kn-muted);
 }
@@ -2075,7 +2075,7 @@ textarea.omen-input {
     flex: 0 0 auto;
     color: var(--kn-muted);
     cursor: pointer;
-    font-size: 12px;
+    font-size: var(--font-size-12);
 }
 
 .background-roll:hover,
@@ -2162,7 +2162,7 @@ textarea.omen-input {
 
 .bg-pick-tag {
     grid-column: 2;
-    font-size: 12px;
+    font-size: var(--font-size-12);
     color: var(--color-text-subtle);
 }
 
@@ -2188,7 +2188,7 @@ textarea.omen-input {
 /* The authoring pointer under the list — spans both picker columns. */
 .bg-pick-foot {
     grid-column: 1 / -1;
-    font-size: 12px;
+    font-size: var(--font-size-12);
     color: var(--color-text-subtle);
     border-top: 1px solid var(--color-border);
     padding-top: 4px;
@@ -2207,7 +2207,7 @@ textarea.omen-input {
 }
 
 .bg-pick-desc {
-    font-size: 13px;
+    font-size: var(--font-size-13);
     overflow-y: auto;
     max-height: 380px;
     padding-right: 4px;
@@ -2257,7 +2257,7 @@ textarea.omen-input {
 }
 
 .reroll-dialog .reroll-note {
-    font-size: 12px;
+    font-size: var(--font-size-12);
     color: var(--color-text-subtle);
     margin: 6px 0 0;
 }
@@ -2274,12 +2274,12 @@ textarea.omen-input {
     padding: 6px 10px;
     border-radius: 4px;
     margin-bottom: 6px;
-    font-size: 13px;
+    font-size: var(--font-size-13);
 }
 
 .status-banner i {
     flex: 0 0 auto;
-    font-size: 15px;
+    font-size: var(--font-size-15);
 }
 
 .status-dead { background: #1a1a1a; }
@@ -2325,7 +2325,7 @@ textarea.omen-input {
    both schemes, and the ledger should read as chat, not as a status banner. */
 .chat-message .change-log .change-log-user {
     margin: 0;
-    font-size: 12px;
+    font-size: var(--font-size-12);
     opacity: 0.8;
 }
 
@@ -2355,7 +2355,7 @@ textarea.omen-input {
     width: auto;
     background: none;
     color: var(--kn-peril);
-    font-size: 11px;
+    font-size: var(--font-size-11);
     line-height: 1;
     opacity: 0;
     cursor: pointer;
@@ -2424,7 +2424,7 @@ textarea.omen-input {
 
 /* The d20 save-roll icon at the left of the STR/DEX/WIL labels. */
 .resource-roll .roll-icon {
-    font-size: 11px;
+    font-size: var(--font-size-11);
     margin-right: 3px;
     opacity: 0.9;
 }
@@ -2457,7 +2457,7 @@ textarea.omen-input {
     justify-content: center;
     gap: 3px;
     padding: 2px 0;
-    font-size: 12px;
+    font-size: var(--font-size-12);
     line-height: 1.6;
 }
 /* ✕ is an action on the field, not a die — it never stretches like one. */
@@ -2494,7 +2494,7 @@ ol.combat-tracker .knavery-bucket-divider {
     padding: 2px 8px 0;
     font-variant: small-caps;
     letter-spacing: 0.5px;
-    font-size: 12px;
+    font-size: var(--font-size-12);
     opacity: 0.75;
 }
 ol.combat-tracker .knavery-bucket-divider::after {
@@ -2506,7 +2506,7 @@ ol.combat-tracker .knavery-bucket-divider::after {
 ol.combat-tracker .knavery-bucket-word {
     font-variant: small-caps;
     letter-spacing: 0.3px;
-    font-size: 13px;
+    font-size: var(--font-size-13);
     opacity: 0.9;
 }
 
@@ -2555,7 +2555,7 @@ ol.combat-tracker li.combatant.knavery-drop-below {
 .knavery-reorder-hint {
     display: none;
     padding: 8px 4px 2px;
-    font-size: 12px;
+    font-size: var(--font-size-12);
     font-style: italic;
     color: var(--kn-muted);
 }
@@ -2573,7 +2573,7 @@ ol.combat-tracker li.combatant.knavery-drop-below {
 .knavery-grant-hint {
     display: none;
     padding: 8px 4px 2px;
-    font-size: 12px;
+    font-size: var(--font-size-12);
     font-style: italic;
     color: var(--kn-muted);
 }
@@ -2651,7 +2651,7 @@ ol.combat-tracker li.combatant.knavery-drop-below {
 .knavery .portrait-show {
     align-self: center;
     margin-top: 3px;
-    font-size: 12px;
+    font-size: var(--font-size-12);
     line-height: 16px;
     color: var(--kn-muted);
     white-space: nowrap;
@@ -2659,7 +2659,7 @@ ol.combat-tracker li.combatant.knavery-drop-below {
 }
 
 .knavery .portrait-show i {
-    font-size: 11px;
+    font-size: var(--font-size-11);
     margin-right: 2px;
 }
 
@@ -2732,7 +2732,7 @@ ol.combat-tracker li.combatant.knavery-drop-below {
 .knavery-portrait-credit {
     margin-top: 4px;
     text-align: center;
-    font-size: 11px;
+    font-size: var(--font-size-11);
     font-style: italic;
     opacity: 0.7;
 }
@@ -2771,7 +2771,7 @@ ol.combat-tracker li.combatant.knavery-drop-below {
 }
 
 .knavery-portrait-tab.kn-tab-wrapped {
-    font-size: 11px;
+    font-size: var(--font-size-11);
 }
 
 .knavery-portrait-tab.active {
@@ -2788,7 +2788,7 @@ ol.combat-tracker li.combatant.knavery-drop-below {
 
 .knavery-portrait-empty {
     text-align: center;
-    font-size: 12px;
+    font-size: var(--font-size-12);
     font-style: italic;
     opacity: 0.7;
     padding: 16px 8px;
@@ -2841,7 +2841,7 @@ ol.combat-tracker li.combatant.knavery-drop-below {
     margin: 6px 2px 0;
     padding-bottom: 2px;
     border-bottom: 1px solid var(--kn-rule);
-    font-size: 11px;
+    font-size: var(--font-size-11);
     letter-spacing: 0.04em;
     text-transform: uppercase;
     opacity: 0.7;
@@ -2872,7 +2872,7 @@ ol.combat-tracker li.combatant.knavery-drop-below {
 .knavery-icon-folder span {
     flex: 1 1 auto;
     min-width: 0;
-    font-size: 12px;
+    font-size: var(--font-size-12);
     overflow-wrap: break-word;
 }
 
@@ -2963,7 +2963,7 @@ ol.combat-tracker li.combatant.knavery-drop-below {
     gap: 6px;
     font-family: "Alegreya", Times, "Times New Roman", Georgia, serif;
     font-variant: small-caps;
-    font-size: 15px;
+    font-size: var(--font-size-15);
     color: var(--kn-ink-muted, inherit);
     cursor: pointer;
 }
@@ -3001,7 +3001,7 @@ ol.combat-tracker li.combatant.knavery-drop-below {
 .knavery-npc-sheet .day-rate-suffix {
     flex: 0 0 auto;
     opacity: 0.7;
-    font-size: 12px;
+    font-size: var(--font-size-12);
 }
 
 .knavery-npc-sheet .name-roll,
@@ -3009,7 +3009,7 @@ ol.combat-tracker li.combatant.knavery-drop-below {
     flex: 0 0 auto;
     cursor: pointer;
     opacity: 0.55;
-    font-size: 12px;
+    font-size: var(--font-size-12);
 }
 
 .knavery-npc-sheet .name-roll:hover,
@@ -3092,7 +3092,7 @@ ol.combat-tracker li.combatant.knavery-drop-below {
    child and the activated .editor-content. font-size ONLY: setting `display`
    here breaks activation (see the warning at the `.knavery prose-mirror` rule). */
 .knavery-npc-sheet .npc-description-section prose-mirror {
-    font-size: 16px;
+    font-size: var(--font-size-16);
 }
 
 
@@ -3127,13 +3127,13 @@ ol.combat-tracker li.combatant.knavery-drop-below {
 
 .hp-counter .resource-input-wrapper input[name$=".max"],
 .character-sheet-section-abilities .resource-input-wrapper input[name$=".max"] {
-    font-size: 12px;
+    font-size: var(--font-size-12);
     color: var(--kn-faint);
 }
 
 .hp-counter .resource-input-wrapper span,
 .character-sheet-section-abilities .resource-input-wrapper span {
-    font-size: 13px;
+    font-size: var(--font-size-13);
     color: var(--kn-faint);
 }
 
@@ -3209,7 +3209,7 @@ ol.combat-tracker li.combatant.knavery-drop-below {
 
 .knavery-compat-caption {
     margin-top: 6px;
-    font-size: 11px;
+    font-size: var(--font-size-11);
     font-style: italic;
     opacity: 0.7;
     text-align: center;
@@ -3624,7 +3624,7 @@ ol.combat-tracker li.combatant.knavery-drop-below {
    dresses the dialog's warning paragraph. */
 .kwi-options .kwi-hint {
     margin: 0 0 4px;
-    font-size: 12px;
+    font-size: var(--font-size-12);
     font-style: italic;
     color: var(--kn-muted);
 }
@@ -3819,7 +3819,7 @@ ol.combat-tracker li.combatant.knavery-drop-below {
 
 .knavery-shown-table .knavery-show-formula {
     margin-bottom: 4px;
-    font-size: 12px;
+    font-size: var(--font-size-12);
     color: var(--kn-muted);
 }
 
@@ -3847,7 +3847,7 @@ ol.combat-tracker li.combatant.knavery-drop-below {
     margin: 18px 0 8px;
     padding-bottom: 2px;
     border-bottom: 1px solid var(--kn-hairline);
-    font-size: 13px;
+    font-size: var(--font-size-13);
     font-weight: 600;
     color: var(--kn-muted);
 }
@@ -3864,7 +3864,7 @@ ol.combat-tracker li.combatant.knavery-drop-below {
     gap: 6px;
     align-items: center;
     margin: 4px 0 6px;
-    font-size: 16px;
+    font-size: var(--font-size-16);
     color: var(--kn-muted);
 }
 
@@ -3872,7 +3872,7 @@ ol.combat-tracker li.combatant.knavery-drop-below {
     flex: 1;
     height: auto;
     min-height: var(--input-height, 32px);
-    font-size: 16px;
+    font-size: var(--font-size-16);
 }
 
 .knavery-dashboard .knavery-dashboard-footer {
@@ -3901,7 +3901,7 @@ ol.combat-tracker li.combatant.knavery-drop-below {
     margin: 8px 0 2px;
     padding-bottom: 2px;
     border-bottom: 1px solid var(--kn-line);
-    font-size: 12px;
+    font-size: var(--font-size-12);
     font-weight: 600;
     color: var(--kn-muted);
 }
@@ -4043,7 +4043,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
     border-left: 1px solid var(--kn-rule-strong) !important;
     font-family: "Alegreya", Times, "Times New Roman", Georgia, serif !important;
     font-style: italic;
-    font-size: 15px !important;
+    font-size: var(--font-size-15) !important;
     text-align: center;
 }
 .knavery .pronouns-input::placeholder { color: var(--kn-on-bar); opacity: 0.5; }
@@ -4051,7 +4051,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery .career-line {
     display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
     font-family: "Alegreya", Times, "Times New Roman", Georgia, serif;
-    font-size: 16px; font-variant: small-caps;
+    font-size: var(--font-size-16); font-variant: small-caps;
 }
 .knavery .career-line .background-label { font-weight: bold; }
 .knavery .career-chip a { cursor: pointer; }
@@ -4065,12 +4065,12 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery .level-line {
     display: flex; align-items: center; gap: 6px;
     font-family: "Alegreya", Times, "Times New Roman", Georgia, serif;
-    font-size: 15px;
+    font-size: var(--font-size-15);
 }
 .knavery .level-line label { font-weight: bold; font-variant: small-caps; }
 .knavery .level-line .level-input { width: 38px; text-align: center; }
 .knavery .level-line .xp-input { width: 80px; text-align: right; }
-.knavery .level-line .level-title { font-size: 13px; font-style: italic; color: var(--kn-muted); margin-right: 8px; }
+.knavery .level-line .level-title { font-size: var(--font-size-13); font-style: italic; color: var(--kn-muted); margin-right: 8px; }
 .knavery .level-line .attacks-text { flex: 1; }
 .knavery .level-up-button {
     flex: 0 0 auto; width: auto; height: 26px; margin-left: auto; padding: 0 8px;
@@ -4090,7 +4090,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery .ac-counter.armor-overridden input { color: var(--kn-amber-ink); }
 
 /* ---- Abilities: two columns of three, value and defense -------------------- */
-.knavery .ability-defense { color: var(--kn-faint); font-size: 12px; padding-right: 4px; }
+.knavery .ability-defense { color: var(--kn-faint); font-size: var(--font-size-12); padding-right: 4px; }
 .knavery .npc-no-abilities { display: flex; align-items: center; }
 
 /* ---- Attacks ---------------------------------------------------------------- */
@@ -4106,7 +4106,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 
 /* ---- Inventory rows: slot index, wounded and broken rows ------------------- */
 .knavery .knavery-slot-index {
-    min-width: 30px; text-align: right; color: var(--kn-faint); font-size: 12px; padding-right: 2px;
+    min-width: 30px; text-align: right; color: var(--kn-faint); font-size: var(--font-size-12); padding-right: 2px;
 }
 .knavery .knavery-item-title { cursor: pointer; }
 .knavery .knavery-items-list-row[data-item-id] { cursor: grab; }
@@ -4136,10 +4136,10 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery .gold-slot-row .gold-slot-icon { flex: 0 0 auto; width: 20px; margin-right: 4px; text-align: center; }
 /* While the knave has a wound, every row has a column right of its number: a broken heart on each wounded slot, blank
    on the others, so the names stay lined up (user, 2026-12-21, "Own column"). */
-.knavery .kn-wound-mark { flex: 0 0 auto; width: 16px; font-size: 12px; text-align: center; color: var(--kn-peril); }
+.knavery .kn-wound-mark { flex: 0 0 auto; width: 16px; font-size: var(--font-size-12); text-align: center; color: var(--kn-peril); }
 /* The name and its tags: on a narrow sheet they wrap here, under the name, never under the slot number. */
 .knavery .kn-name-line { display: flex; flex: 1 1 auto; min-width: 0; align-items: center; gap: 2px 4px; }
-.knavery .knavery-item-description { padding: 4px 8px 8px 36px; font-size: 13px; }
+.knavery .knavery-item-description { padding: 4px 8px 8px 36px; font-size: var(--font-size-13); }
 .knavery .item-control.equipped { color: var(--kn-accent-ink); opacity: 1; }
 
 /* ---- Careers and their features ------------------------------------------ */
@@ -4151,18 +4151,18 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-careers > :not(.knavery-career) { grid-column: 1 / -1; }
 .knavery-careers > .knavery-career { margin: 0; min-width: 0; }
 /* A card is narrow now: the name takes its own line, tags and controls wrap under it. */
-.knavery-careers .knavery-career .career-name { flex: 1 1 120px; min-width: 0; font-size: 16px; line-height: 1.15; }
+.knavery-careers .knavery-career .career-name { flex: 1 1 120px; min-width: 0; font-size: var(--font-size-16); line-height: 1.15; }
 /* The Description page's traits, lighter (user, 2026-11-14): regular weight and smaller. */
-.knavery .character-traits .trait-label { font-weight: 400; font-size: 13px; }
-.knavery .character-traits .trait-input { font-weight: 400; font-size: 13px; height: 26px; }
+.knavery .character-traits .trait-label { font-weight: 400; font-size: var(--font-size-13); }
+.knavery .character-traits .trait-input { font-weight: 400; font-size: var(--font-size-13); height: 26px; }
 .knavery-career { border: 1px solid var(--kn-rule-strong); border-radius: 4px; padding: 6px 8px; margin: 6px 0; }
 .knavery-career .career-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .knavery-career .career-head img { width: 28px; height: 28px; border: none; }
 .knavery-career .career-name {
-    font-family: "Alegreya", Times, serif; font-size: 18px; font-variant: small-caps; font-weight: bold; cursor: pointer;
+    font-family: "Alegreya", Times, serif; font-size: var(--font-size-18); font-variant: small-caps; font-weight: bold; cursor: pointer;
 }
 .knavery-career .career-remove { margin-left: auto; cursor: pointer; color: var(--kn-muted); }
-.knavery-career .career-description { font-size: 13px; }
+.knavery-career .career-description { font-size: var(--font-size-13); }
 .knavery-career .career-features {
     display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 4px 12px; margin-top: 4px;
 }
@@ -4243,33 +4243,33 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-roll-prompt .kn-attack-way input { margin: 0; }
 
 .knavery-roll-card .card-title { display: flex; align-items: baseline; gap: 6px; }
-.knavery-roll-card .card-title h3 { margin: 0; border: none; font-size: 16px; }
+.knavery-roll-card .card-title h3 { margin: 0; border: none; font-size: var(--font-size-16); }
 .knavery-roll-card .card-edge {
-    font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em;
+    font-size: var(--font-size-11); text-transform: uppercase; letter-spacing: 0.05em;
     border: 1px solid currentColor; border-radius: 3px; padding: 0 4px;
 }
 .knavery-roll-card .card-result {
-    text-align: center; font-weight: bold; font-size: 16px; padding: 3px; margin: 4px 0;
+    text-align: center; font-weight: bold; font-size: var(--font-size-16); padding: 3px; margin: 4px 0;
     border: 1px solid; border-radius: 4px;
 }
 .knavery-roll-card .card-result.success { color: var(--kn-save-pass-chat); border-color: var(--kn-save-pass-chat); }
 .knavery-roll-card .card-result.failure { color: var(--kn-save-fail-chat); border-color: var(--kn-save-fail-chat); }
-.knavery-roll-card .card-target { font-weight: normal; font-size: 12px; }
+.knavery-roll-card .card-target { font-weight: normal; font-size: var(--font-size-12); }
 .knavery-roll-card .card-targets { list-style: none; margin: 4px 0; padding: 0; }
 .knavery-roll-card .card-targets li { display: flex; gap: 6px; align-items: center; padding: 2px 0; }
 .knavery-roll-card .card-targets li .target-name { flex: 1; }
 /* Hit and Miss as a badge (user, 2026-11-14: "need to be bigger"). */
 .knavery-roll-card .card-targets li strong {
-    font-size: 15px; text-transform: uppercase; letter-spacing: 0.04em;
+    font-size: var(--font-size-15); text-transform: uppercase; letter-spacing: 0.04em;
     border: 2px solid currentColor; border-radius: 4px; padding: 0 6px; line-height: 1.4;
 }
 .knavery-roll-card .card-targets li.success strong { color: var(--kn-save-pass-chat); }
 .knavery-roll-card .card-targets li.failure strong { color: var(--kn-save-fail-chat); }
-.knavery-roll-card .target-ac { font-size: 11px; color: var(--kn-muted); }
-.knavery-roll-card .card-note { margin: 2px 0; font-size: 13px; }
+.knavery-roll-card .target-ac { font-size: var(--font-size-11); color: var(--kn-muted); }
+.knavery-roll-card .card-note { margin: 2px 0; font-size: var(--font-size-13); }
 /* The free maneuver and power-attack notes: dark teal and bold, readable on the card's pale paper. */
 .knavery-roll-card .card-note.maneuver, .knavery-roll-card .card-note.power {
-    color: var(--kn-chat-accent); font-weight: bold; font-size: 14px;
+    color: var(--kn-chat-accent); font-weight: bold; font-size: var(--font-size-14);
 }
 .knavery-roll-card .card-note.fumble, .knavery-roll-card .card-note.broke { color: var(--kn-save-fail-chat); }
 /* Compact cards (user, 2026-11-14): each roll is one row, formula left and total right;
@@ -4281,25 +4281,25 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-roll-card .dice-roll .dice-formula,
 .knavery-roll-card .dice-roll .dice-total { background: none; border: none; box-shadow: none; margin: 0; }
 .knavery-roll-card .dice-roll .dice-formula {
-    grid-column: 1; grid-row: 1; text-align: left; color: var(--kn-chat-muted); font-size: 13px;
+    grid-column: 1; grid-row: 1; text-align: left; color: var(--kn-chat-muted); font-size: var(--font-size-13);
 }
-.knavery-roll-card .dice-roll .dice-total { grid-column: 2; grid-row: 1; font-size: 18px; line-height: 28px; }
+.knavery-roll-card .dice-roll .dice-total { grid-column: 2; grid-row: 1; font-size: var(--font-size-18); line-height: 28px; }
 .knavery-roll-card .dice-roll .dice-tooltip { grid-column: 1 / -1; grid-row: 2; }
 /* Damage is a small label on its roll's row, not a heading. */
 .knavery-roll-card .card-damage { margin-top: 4px; }
 .knavery-roll-card .card-damage-row { display: flex; align-items: center; gap: 8px; }
-.knavery-roll-card .card-damage-label { flex: 0 0 auto; font-weight: bold; font-variant: small-caps; font-size: 14px; }
+.knavery-roll-card .card-damage-label { flex: 0 0 auto; font-weight: bold; font-variant: small-caps; font-size: var(--font-size-14); }
 .knavery-roll-card .card-damage-row .dice-roll { flex: 1 1 auto; min-width: 0; }
 .knavery-roll-card .card-apply { display: flex; gap: 4px; margin-top: 4px; }
 /* Apply's splat in red, like the sheet's Attack button. */
 .knavery-roll-card .card-apply button[data-kn-apply="normal"] { font-weight: bold; }
 .knavery-roll-card .card-apply button[data-kn-apply="normal"] i { color: var(--kn-chat-red); }
 .knavery-roll-card button { line-height: 24px; }
-.knavery-damage-card h3 { font-size: 15px; margin: 0 0 4px; }
+.knavery-damage-card h3 { font-size: var(--font-size-15); margin: 0 0 4px; }
 .knavery-damage-card .dmg-drop { color: var(--kn-save-fail-chat); font-style: italic; }
 .knavery-damage-card .status-banner { margin-top: 4px; }
 .change-log ul { margin: 2px 0 0 16px; padding: 0; }
-.change-log .change-log-user { font-size: 12px; color: var(--kn-muted); margin: 0; }
+.change-log .change-log-user { font-size: var(--font-size-12); color: var(--kn-muted); margin: 0; }
 
 /* ---- Pickers ------------------------------------------------------------- */
 .kn-picker { display: flex; flex-direction: column; gap: 6px; height: 100%; }
@@ -4307,11 +4307,11 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .kn-pick-row { display: flex; align-items: center; gap: 6px; padding: 2px 4px; border-bottom: 1px solid var(--kn-hairline); cursor: pointer; }
 .kn-pick-row:hover { background: var(--kn-wash); }
 .kn-pick-row img { width: 24px; height: 24px; border: none; }
-.kn-pick-prefix { min-width: 34px; color: var(--kn-faint); font-size: 12px; text-align: right; }
+.kn-pick-prefix { min-width: 34px; color: var(--kn-faint); font-size: var(--font-size-12); text-align: right; }
 .knavery-offer-group { margin: 6px 0 2px; border-bottom: 1px solid var(--kn-rule); }
 .knavery-offer-body { display: flex; gap: 6px; align-items: center; }
 .knavery-offer-body img { width: 32px; height: 32px; border: none; }
-.knavery-offer-state { font-style: italic; font-size: 12px; margin: 3px 0; }
+.knavery-offer-state { font-style: italic; font-size: var(--font-size-12); margin: 3px 0; }
 .knavery-offer-actions { display: flex; gap: 4px; }
 
 .kn-levelup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; margin: 6px 0; }
@@ -4338,11 +4338,11 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
    size (user, same day: the 12px muted line was "too god damn small"), on one line in the
    user's own words (2026-12-23). The tiles' titles and hints balance their two lines: no word
    left alone on the second (user, 2026-12-23). */
-.knavery-create-chooser .kn-create-hp-offer { margin: 0; font-size: 15px; text-align: center; }
+.knavery-create-chooser .kn-create-hp-offer { margin: 0; font-size: var(--font-size-15); text-align: center; }
 /* The recommended way in glows (user, 2026-12-22: "should have a glow!"). */
 .knavery-create-chooser .form-footer button[data-action="builder"] { border-color: var(--kn-accent); box-shadow: 0 0 9px var(--kn-accent); }
 .knavery-create-npc .kn-npc-prompt,
-.knavery-create-chooser .kn-npc-prompt { margin: 2px 0 4px; font-size: 15px; font-weight: bold; text-align: center; }
+.knavery-create-chooser .kn-npc-prompt { margin: 2px 0 4px; font-size: var(--font-size-15); font-weight: bold; text-align: center; }
 .knavery-npc-step .kn-npc-hp { gap: 12px; }
 .knavery-npc-step .kn-npc-hp label { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .knavery-npc-step .kn-npc-assign-hint { margin: 2px 0 0; }
@@ -4351,14 +4351,14 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-create .form-footer button {
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
     min-height: 120px; height: auto; padding: 10px 12px; white-space: normal;
-    font-size: 17px; font-weight: bold; line-height: 1.2;
+    font-size: 1.0625rem; font-weight: bold; line-height: 1.2;
 }
-.knavery-create .form-footer button > i { font-size: 30px; margin: 0; }
+.knavery-create .form-footer button > i { font-size: 1.875rem; margin: 0; }
 .knavery-create .form-footer button > span:not(.kn-create-sub) { text-wrap: balance; }
-.knavery-create .form-footer button .kn-create-sub { font-size: 12px; font-weight: normal; color: var(--kn-muted); text-wrap: balance; }
+.knavery-create .form-footer button .kn-create-sub { font-size: var(--font-size-12); font-weight: normal; color: var(--kn-muted); text-wrap: balance; }
 .knavery-create .form-footer button:hover,
 .knavery-create .form-footer button:focus-visible { box-shadow: 0 0 8px var(--kn-accent); }
-.knavery-importer textarea { width: 100%; font-family: var(--font-monospace, monospace); font-size: 12px; }
+.knavery-importer textarea { width: 100%; font-family: var(--font-monospace, monospace); font-size: var(--font-size-12); }
 
 /* ---- Marketplace ---------------------------------------------------------- */
 .knavery-marketplace .mkt-img { width: 22px; height: 22px; border: none; vertical-align: middle; margin-right: 4px; }
@@ -4368,14 +4368,14 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-gm-dashboard .mm-aisle a[data-action="selectAisle"] { flex: 1; cursor: pointer; }
 .knavery-gm-dashboard .mm-aisle.active { background: var(--kn-accent-wash); font-weight: bold; }
 .knavery-gm-dashboard .mm-aisle.hidden-aisle a[data-action="selectAisle"] { text-decoration: line-through; opacity: 0.6; }
-.knavery-gm-dashboard .mm-count { font-size: 11px; color: var(--kn-faint); }
-.knavery-gm-dashboard .mm-badge { font-size: 10px; border: 1px solid var(--kn-chip-border); border-radius: 3px; padding: 0 3px; }
+.knavery-gm-dashboard .mm-count { font-size: var(--font-size-11); color: var(--kn-faint); }
+.knavery-gm-dashboard .mm-badge { font-size: var(--font-size-10); border: 1px solid var(--kn-chip-border); border-radius: 3px; padding: 0 3px; }
 .knavery-gm-dashboard .mm-head { display: flex; align-items: center; gap: 8px; }
 .knavery-gm-dashboard .mm-head h3 { flex: 1; margin: 0; }
 .knavery-gm-dashboard .mm-rows { overflow-y: auto; max-height: 400px; }
 .knavery-gm-dashboard .mm-row { display: grid; grid-template-columns: 26px 1fr 60px 80px 20px; gap: 6px; align-items: center; padding: 2px 0; border-bottom: 1px solid var(--kn-hairline); }
 .knavery-gm-dashboard .mm-row img { width: 24px; height: 24px; border: none; }
-.knavery-gm-dashboard .mm-row-head { font-weight: bold; font-size: 12px; }
+.knavery-gm-dashboard .mm-row-head { font-weight: bold; font-size: var(--font-size-12); }
 .knavery-gm-dashboard .mm-drop { border: 2px dashed var(--kn-rule-strong); border-radius: 6px; padding: 12px; text-align: center; margin: 8px 0; color: var(--kn-muted); }
 
 /* ---- Game Master's Dashboard --------------------------------------------- */
@@ -4384,7 +4384,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-gm-dashboard .dash-pcs { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; }
 .knavery-gm-dashboard .dash-pc { display: flex; align-items: center; gap: 6px; }
 .knavery-gm-dashboard .dash-pc img { width: 26px; height: 26px; border: none; border-radius: 50%; }
-.knavery-gm-dashboard .dash-pc em { font-size: 11px; color: var(--kn-faint); }
+.knavery-gm-dashboard .dash-pc em { font-size: var(--font-size-11); color: var(--kn-faint); }
 .knavery-gm-dashboard .dash-pc.offline span { opacity: 0.6; }
 .knavery-gm-dashboard .request-log { max-height: 280px; overflow-y: auto; }
 .knavery-gm-dashboard .request { border-bottom: 1px solid var(--kn-rule); padding: 4px 0; }
@@ -4400,7 +4400,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-gm-dashboard .table-list { max-height: 360px; overflow-y: auto; }
 .knavery-gm-dashboard .dash-table { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--kn-hairline); padding: 2px 0; }
 .knavery-gm-dashboard .dash-table-name { flex: 1; }
-.knavery-gm-dashboard .dash-table-rows { font-size: 11px; color: var(--kn-faint); min-width: 30px; text-align: right; }
+.knavery-gm-dashboard .dash-table-rows { font-size: var(--font-size-11); color: var(--kn-faint); min-width: 30px; text-align: right; }
 .knavery-gm-dashboard .dash-table a { cursor: pointer; }
 
 /* ---- Item sheet ------------------------------------------------------------ */
@@ -4414,7 +4414,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-item-sheet .item-stats .form-group { margin: 0; }
 .knavery-item-sheet input.short { width: 60px; flex: 0 0 60px; }
 .knavery-item-sheet h3 { display: flex; align-items: center; gap: 6px; margin: 8px 0 4px; }
-.knavery-item-sheet h3 a { cursor: pointer; font-size: 13px; }
+.knavery-item-sheet h3 a { cursor: pointer; font-size: var(--font-size-13); }
 .knavery-item-sheet .starting-items { border: 1px dashed var(--kn-rule-strong); border-radius: 4px; padding: 4px; min-height: 36px; }
 .knavery-item-sheet .starting-item { display: flex; justify-content: space-between; padding: 1px 4px; border-bottom: 1px solid var(--kn-hairline); }
 .knavery-item-sheet .feature-editor-row { display: flex; gap: 4px; align-items: center; margin-bottom: 3px; }
@@ -4430,9 +4430,9 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-counter-row > .resource-counter { grid-row: auto; grid-column: auto; }
 .knavery-counter-row { grid-template-columns: 1.25fr 0.85fr 1.35fr 1fr; }
 .knavery-counter-row .resource-counter > label,
-.knavery-counter-row .resource-counter > a { font-size: 15px; }
+.knavery-counter-row .resource-counter > a { font-size: var(--font-size-15); }
 .knavery-item-sheet h3 {
-    font-family: "Alegreya", Times, serif; font-size: 17px; font-variant: small-caps;
+    font-family: "Alegreya", Times, serif; font-size: 1.0625rem; font-variant: small-caps;
     border-bottom: 1px solid var(--kn-rule); padding-bottom: 2px;
 }
 
@@ -4490,7 +4490,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
     background: transparent;
     box-shadow: none;
     color: var(--kn-ink);
-    font-size: 16px;
+    font-size: var(--font-size-16);
     cursor: pointer;
     transition: background-color 0.12s, color 0.12s;
 }
@@ -4526,7 +4526,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
         height: auto; min-height: 36px; line-height: 1.25; padding: 4px 0;
         flex-wrap: wrap; align-items: center; gap: 2px 12px;
     }
-    .knavery-items-list-header > div:first-child i { display: block; font-weight: normal; font-size: 12px; color: var(--kn-muted); }
+    .knavery-items-list-header > div:first-child i { display: block; font-weight: normal; font-size: var(--font-size-12); color: var(--kn-muted); }
     .items-header-controls { white-space: nowrap; margin-left: auto; }
     .knavery-item-name-and-tags { flex: 1 1 auto; min-width: 0; height: auto; min-height: 26px; }
     .knavery .kn-name-line { flex-wrap: wrap; }
@@ -4540,7 +4540,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-identity .career-line, .knavery-identity .level-line, .knavery-identity .npc-role-line { flex: 0 0 auto; }
 .knavery .npc-role-line {
     display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
-    font-family: "Alegreya", Times, "Times New Roman", Georgia, serif; font-size: 15px;
+    font-family: "Alegreya", Times, "Times New Roman", Georgia, serif; font-size: var(--font-size-15);
 }
 .knavery .npc-role-line label { font-weight: bold; font-variant: small-caps; }
 .knavery .npc-role-line select { width: auto; flex: 0 1 140px; }
@@ -4567,7 +4567,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery .pronouns-line .pronouns-input {
     flex: 1 1 auto; height: 24px !important; background: none !important; color: var(--kn-ink) !important;
     border: none !important; border-bottom: 1px solid var(--kn-rule) !important; border-radius: 0;
-    font-size: 14px !important; text-align: left; padding: 0 2px;
+    font-size: var(--font-size-14) !important; text-align: left; padding: 0 2px;
 }
 .knavery .pronouns-line .pronouns-input::placeholder { color: var(--kn-faint); opacity: 1; }
 
@@ -4593,30 +4593,30 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery .knavery-ability-circle input {
     width: 40px; height: 40px !important; padding: 0;
     background: none !important; border: none !important; box-shadow: none;
-    text-align: center !important; font-size: 18px; font-weight: bold;
+    text-align: center !important; font-size: var(--font-size-18); font-weight: bold;
 }
 .knavery-ability-words { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; line-height: 1.15; }
 .knavery .knavery-ability-name {
     font-family: "Alegreya", Times, "Times New Roman", Georgia, serif;
-    font-size: 18px; font-weight: bold; font-variant: small-caps; cursor: pointer; color: var(--kn-ink);
+    font-size: var(--font-size-18); font-weight: bold; font-variant: small-caps; cursor: pointer; color: var(--kn-ink);
 }
 /* The roll link: a large d20 and the ability's name, one link; hovering either
    lights both (the icon is inert, so the link owns the hover and the tooltip). */
 .knavery .knavery-ability-name { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; }
-.knavery .knavery-ability-name .roll-icon { font-size: 18px; margin: 0; opacity: 0.85; transition: text-shadow 0.15s, opacity 0.15s; }
+.knavery .knavery-ability-name .roll-icon { font-size: var(--font-size-18); margin: 0; opacity: 0.85; transition: text-shadow 0.15s, opacity 0.15s; }
 .knavery .knavery-ability-name:hover,
 .knavery .knavery-ability-name:focus-visible { text-shadow: 0 0 6px var(--kn-accent), 0 0 14px var(--kn-accent); }
 .knavery .knavery-ability-name:hover .roll-icon,
 .knavery .knavery-ability-name:focus-visible .roll-icon { opacity: 1; text-shadow: 0 0 6px var(--kn-accent), 0 0 16px var(--kn-accent); }
-.knavery-ability-hint { font-size: 13px; font-style: italic; color: var(--kn-muted); }
-.knavery .knavery-ability .ability-defense { flex: 0 0 auto; font-size: 15px; color: var(--kn-faint); padding-right: 2px; }
+.knavery-ability-hint { font-size: var(--font-size-13); font-style: italic; color: var(--kn-muted); }
+.knavery .knavery-ability .ability-defense { flex: 0 0 auto; font-size: var(--font-size-15); color: var(--kn-faint); padding-right: 2px; }
 /* A score above 0 stands out: a gold ring and number, its defense in ink. A 0 sits back. */
 .knavery-ability:not(.raised) .knavery-ability-circle { border: 1px solid var(--kn-rule); }
 .knavery .knavery-ability:not(.raised) .knavery-ability-circle input { color: var(--kn-muted); font-weight: normal; }
 .knavery-ability.raised .knavery-ability-circle { border: 2px solid var(--kn-gold); }
 .knavery .knavery-ability.raised .knavery-ability-circle input { color: var(--kn-gold-ink); font-weight: bold; }
 .knavery .knavery-ability.raised .ability-defense { color: var(--kn-ink); }
-.knavery .npc-no-abilities .hint { font-size: 13px; font-style: italic; color: var(--kn-muted); margin: 0; }
+.knavery .npc-no-abilities .hint { font-size: var(--font-size-13); font-style: italic; color: var(--kn-muted); margin: 0; }
 
 .knavery-vitals { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .knavery-shield {
@@ -4627,23 +4627,23 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 }
 .knavery-shield label {
     font-family: "Alegreya", Times, "Times New Roman", Georgia, serif;
-    font-size: 11px; font-weight: bold; font-variant: small-caps; line-height: 1; margin-top: 4px;
+    font-size: var(--font-size-11); font-weight: bold; font-variant: small-caps; line-height: 1; margin-top: 4px;
 }
 .knavery .knavery-shield input.ac-input {
     width: 44px; height: 26px !important; padding: 0;
     background: none !important; border: none !important; box-shadow: none;
-    text-align: center; font-size: 18px; font-weight: bold;
+    text-align: center; font-size: var(--font-size-18); font-weight: bold;
 }
 .knavery .knavery-shield .armor-reset { position: absolute; right: -18px; top: 4px; }
-.knavery-ap { font-size: 12px; font-variant: small-caps; color: var(--kn-muted); margin-top: -2px; }
+.knavery-ap { font-size: var(--font-size-12); font-variant: small-caps; color: var(--kn-muted); margin-top: -2px; }
 /* The AC's − and + under the shield (user, 2026-12-13); an NPC's AC for now, in the override's amber. */
 .knavery .ac-steps { margin-top: -2px; }
 .knavery .knavery-ap.armor-overridden { color: var(--kn-amber-ink); font-weight: bold; }
 .knavery-bars { display: flex; gap: 10px; align-items: flex-end; margin-top: 4px; }
 .knavery-bar-block { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 62px; }
-.knavery-bar-block > label { font-size: 10px; font-weight: bold; font-variant: small-caps; white-space: nowrap; }
-.knavery .knavery-bar-block .bar-max { width: 46px; height: 24px !important; text-align: center; font-size: 13px; }
-.knavery-bar-block .readout { height: 24px; line-height: 24px; font-size: 13px; }
+.knavery-bar-block > label { font-size: var(--font-size-10); font-weight: bold; font-variant: small-caps; white-space: nowrap; }
+.knavery .knavery-bar-block .bar-max { width: 46px; height: 24px !important; text-align: center; font-size: var(--font-size-13); }
+.knavery-bar-block .readout { height: 24px; line-height: 24px; font-size: var(--font-size-13); }
 .knavery-bar {
     position: relative; width: 50px; height: 150px; box-sizing: border-box;
     border: 2px solid var(--kn-line); border-radius: 4px; overflow: hidden; background: var(--kn-wash);
@@ -4653,9 +4653,9 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery .knavery-bar input.bar-value {
     position: absolute; inset: 0; width: 100%; height: 100% !important; padding: 0;
     background: none !important; border: none !important; box-shadow: none;
-    text-align: center !important; font-size: 18px; font-weight: bold;
+    text-align: center !important; font-size: var(--font-size-18); font-weight: bold;
 }
-.knavery-bar-name { font-family: "Alegreya", Times, "Times New Roman", Georgia, serif; font-size: 13px; font-weight: bold; font-variant: small-caps; }
+.knavery-bar-name { font-family: "Alegreya", Times, "Times New Roman", Georgia, serif; font-size: var(--font-size-13); font-weight: bold; font-variant: small-caps; }
 .hp-bar.peril .knavery-bar, .wounds-bar.peril .knavery-bar { border-color: var(--kn-peril); }
 /* The wounds number keeps the ink over its red fill, and an NPC's HP number over the gold (2026-12-20: red on red and
    amber on gold read under 2:1); the bar's red border marks the peril. */
@@ -4664,32 +4664,32 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-vital-buttons { display: flex; flex-direction: column; gap: 3px; width: 100%; margin-top: 4px; }
 .knavery-vital-buttons button { height: 28px; }
 .knavery-vital-buttons .strict-size-button:disabled { opacity: 0.45; }
-.knavery .knavery-vital-buttons .use-abilities-toggle { font-size: 12px; display: flex; align-items: center; gap: 4px; }
+.knavery .knavery-vital-buttons .use-abilities-toggle { font-size: var(--font-size-12); display: flex; align-items: center; gap: 4px; }
 
 /* A character's Knave page: abilities | vitals. Attacks are the Attack button's window. */
 .knavery.sheet.actor:not(.knavery-npc-sheet) .knavery-body { grid-template-columns: minmax(0, 1fr) 172px; }
 /* A character's vitals read large: AC, armor points, max HP and wounds, the bars and the buttons. */
 .knavery.sheet.actor:not(.knavery-npc-sheet) .knavery-shield { width: 66px; height: 72px; }
-.knavery.sheet.actor:not(.knavery-npc-sheet) .knavery-shield label { font-size: 13px; }
-.knavery.sheet.actor:not(.knavery-npc-sheet) .knavery-shield input.ac-input { font-size: 24px; height: 30px !important; }
-.knavery.sheet.actor:not(.knavery-npc-sheet) .knavery-ap { font-size: 14px; }
+.knavery.sheet.actor:not(.knavery-npc-sheet) .knavery-shield label { font-size: var(--font-size-13); }
+.knavery.sheet.actor:not(.knavery-npc-sheet) .knavery-shield input.ac-input { font-size: var(--font-size-24); height: 30px !important; }
+.knavery.sheet.actor:not(.knavery-npc-sheet) .knavery-ap { font-size: var(--font-size-14); }
 .knavery.sheet.actor:not(.knavery-npc-sheet) .knavery-bar-block { width: 78px; }
-.knavery.sheet.actor:not(.knavery-npc-sheet) .knavery-bar-block > label { font-size: 14px; }
-.knavery.sheet.actor:not(.knavery-npc-sheet) .knavery-bar-block .bar-max { width: 54px; height: 28px !important; font-size: 17px; }
-.knavery.sheet.actor:not(.knavery-npc-sheet) .knavery-bar-block .readout { height: 28px; line-height: 28px; font-size: 17px; }
+.knavery.sheet.actor:not(.knavery-npc-sheet) .knavery-bar-block > label { font-size: var(--font-size-14); }
+.knavery.sheet.actor:not(.knavery-npc-sheet) .knavery-bar-block .bar-max { width: 54px; height: 28px !important; font-size: 1.0625rem; }
+.knavery.sheet.actor:not(.knavery-npc-sheet) .knavery-bar-block .readout { height: 28px; line-height: 28px; font-size: 1.0625rem; }
 .knavery.sheet.actor:not(.knavery-npc-sheet) .knavery-bar { width: 58px; }
-.knavery.sheet.actor:not(.knavery-npc-sheet) .knavery-bar input.bar-value { font-size: 26px; }
-.knavery.sheet.actor:not(.knavery-npc-sheet) .knavery-bar-name { font-size: 17px; }
-.knavery.sheet.actor:not(.knavery-npc-sheet) .knavery-vital-buttons button { height: 34px; font-size: 16px; }
+.knavery.sheet.actor:not(.knavery-npc-sheet) .knavery-bar input.bar-value { font-size: 1.625rem; }
+.knavery.sheet.actor:not(.knavery-npc-sheet) .knavery-bar-name { font-size: 1.0625rem; }
+.knavery.sheet.actor:not(.knavery-npc-sheet) .knavery-vital-buttons button { height: 34px; font-size: var(--font-size-16); }
 .knavery-vital-buttons .attack-button { font-weight: bold; }
 /* The Attack button's splat in red (user, 2026-11-14: the mark, not the whole button). */
 .knavery .knavery-vital-buttons .attack-button i.fa-burst { color: var(--kn-attack); }
 /* The bars' current values: read-only numbers, changed by the + and − under each bar. */
 .knavery .knavery-bar .bar-readout {
     position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-    font-size: 18px; font-weight: bold; color: var(--kn-ink);
+    font-size: var(--font-size-18); font-weight: bold; color: var(--kn-ink);
 }
-.knavery.sheet.actor:not(.knavery-npc-sheet) .knavery-bar .bar-readout { font-size: 26px; }
+.knavery.sheet.actor:not(.knavery-npc-sheet) .knavery-bar .bar-readout { font-size: 1.625rem; }
 .knavery .hp-bar.peril .bar-readout { color: var(--kn-peril); }
 /* The number keeps the ink colour over the gold fill, so it never washes out. */
 .knavery .hp-bar.low:not(.peril) .bar-readout { color: var(--kn-ink); }
@@ -4698,7 +4698,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery .bar-steps { display: flex; gap: 4px; justify-content: center; margin-top: 2px; }
 .knavery .bar-steps button {
     --button-size: 26px; width: 28px; height: 26px; min-height: 26px; padding: 0; margin: 0;
-    display: flex; align-items: center; justify-content: center; font-size: 13px;
+    display: flex; align-items: center; justify-content: center; font-size: var(--font-size-13);
 }
 .knavery .bar-steps button i { margin: 0; }
 .knavery .bar-steps button:disabled { opacity: 0.35; }
@@ -4706,7 +4706,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 /* Slots under the vitals' bars (max wounds is the slot count). */
 .knavery-slots-line {
     display: flex; justify-content: center; align-items: baseline; gap: 6px; width: 100%; margin-top: 2px;
-    font-family: "Alegreya", Times, "Times New Roman", Georgia, serif; font-size: 16px;
+    font-family: "Alegreya", Times, "Times New Roman", Georgia, serif; font-size: var(--font-size-16);
 }
 .knavery-slots-line .slots-label { font-weight: bold; font-variant: small-caps; }
 .knavery-slots-line .slots-value { font-weight: bold; }
@@ -4717,19 +4717,19 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-band {
     margin-top: 10px; padding-top: 8px; border-top: 2px solid var(--kn-line);
     display: flex; flex-direction: column; gap: 6px;
-    font-family: "Alegreya", Times, "Times New Roman", Georgia, serif; font-size: 16px;
+    font-family: "Alegreya", Times, "Times New Roman", Georgia, serif; font-size: var(--font-size-16);
 }
 .knavery-page-knave .knavery-body { margin-bottom: 12px; }
 .knavery-band .band-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .knavery-band .band-label { flex: 0 0 56px; font-weight: bold; font-variant: small-caps; }
-.knavery-band .band-value { font-weight: bold; font-size: 18px; }
+.knavery-band .band-value { font-weight: bold; font-size: var(--font-size-18); }
 .knavery-band .level-title { font-style: italic; color: var(--kn-muted); }
 .knavery-band .level-up-button { margin-left: auto; width: auto; }
 .knavery-band .level-input { width: 48px; text-align: center; }
 .knavery-band .xp-input { width: 84px; text-align: right; }
 /* Half the column: the bar needn't span it (user, 2026-11-14). */
 .knavery-band .knavery-xp-bar { flex: 0 1 50%; max-width: 50%; margin: 0; }
-.knavery-band .coins-input { width: 110px; text-align: right; font-size: 16px; }
+.knavery-band .coins-input { width: 110px; text-align: right; font-size: var(--font-size-16); }
 .knavery .level-line input:disabled, .knavery-band input:disabled { background: none !important; border-color: transparent !important; box-shadow: none; opacity: 1; color: var(--kn-ink); }
 /* The rail's Attack button: not a page, so set apart by a rule and the splat in the peril colour. */
 .knavery.knavery-railed > .window-content > nav.knavery-tab-rail .knavery-rail-divider { display: block; height: 1px; margin: 2px 4px; background: var(--kn-rule-strong); }
@@ -4753,13 +4753,13 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-gm-dashboard .dash-party-note button, .knavery-gm-dashboard .dash-party-unfiled button { display: inline-flex; width: auto; margin-left: 6px; padding: 0 8px; line-height: 22px; }
 .knavery-play { min-width: 0; }
 .knavery-play .knavery-items-list-header { height: 30px; line-height: 30px; }
-.knavery-empty { font-size: 12px; font-style: italic; color: var(--kn-muted); margin: 4px 0; }
+.knavery-empty { font-size: var(--font-size-12); font-style: italic; color: var(--kn-muted); margin: 4px 0; }
 
 /* ---- Inventory: the slots strip -------------------------------------------- */
 .knavery-summary-strip {
     display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 2px 2px 6px; margin-bottom: 4px;
     border-bottom: 2px solid var(--kn-line);
-    font-family: "Alegreya", Times, "Times New Roman", Georgia, serif; font-size: 14px; font-variant: small-caps;
+    font-family: "Alegreya", Times, "Times New Roman", Georgia, serif; font-size: var(--font-size-14); font-variant: small-caps;
 }
 .knavery-summary-strip .summary-item i { margin-right: 5px; color: var(--kn-muted); }
 .knavery-summary-strip .summary-item.peril { color: var(--kn-peril); }
@@ -4771,16 +4771,16 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
     border: 2px solid var(--kn-line); border-radius: 4px; overflow: hidden; background: var(--kn-wash);
 }
 .knavery-xp-fill { position: absolute; top: 0; bottom: 0; left: 0; background: var(--kn-xp-fill); }
-.knavery-xp-bar span { position: relative; display: block; text-align: center; line-height: 20px; font-size: 13px; font-weight: bold; }
+.knavery-xp-bar span { position: relative; display: block; text-align: center; line-height: 20px; font-size: var(--font-size-13); font-weight: bold; }
 .knavery-level-ladder { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 16px; }
 .knavery-level-ladder li {
     display: flex; gap: 8px; align-items: baseline; padding: 1px 4px;
-    border-bottom: 1px solid var(--kn-hairline); color: var(--kn-faint); font-size: 12px;
+    border-bottom: 1px solid var(--kn-hairline); color: var(--kn-faint); font-size: var(--font-size-12);
 }
 .knavery-level-ladder li.reached { color: var(--kn-ink); }
 .knavery-level-ladder li.current { background: var(--kn-accent-wash); font-weight: bold; border-radius: 3px; }
 .knavery-level-ladder .ladder-level { flex: 0 0 18px; text-align: right; }
-.knavery-level-ladder .ladder-title { flex: 1; font-family: "Alegreya", Times, "Times New Roman", Georgia, serif; font-variant: small-caps; font-size: 15px; }
+.knavery-level-ladder .ladder-title { flex: 1; font-family: "Alegreya", Times, "Times New Roman", Georgia, serif; font-variant: small-caps; font-size: var(--font-size-15); }
 
 /* ---- Description: biography over notes ------------------------------------- */
 .knavery-notes { margin-top: 12px; }
@@ -4797,16 +4797,16 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery.theme-dark .knavery-compat-footer .knavery-logo-light { display: none; }
 .theme-dark .knavery:not(.theme-light) .knavery-compat-footer .knavery-logo-dark,
 .knavery.theme-dark .knavery-compat-footer .knavery-logo-dark { display: block; }
-.knavery .knavery-compat-caption { margin: 0; font-size: 10px; line-height: 1.3; font-style: normal; opacity: 1; color: var(--kn-muted); text-align: left; }
+.knavery .knavery-compat-caption { margin: 0; font-size: var(--font-size-10); line-height: 1.3; font-style: normal; opacity: 1; color: var(--kn-muted); text-align: left; }
 /* "1e sheet" / "2e sheet": the edition a character was built for, at the footer's right end (user, 2026-12-13). */
-.knavery .knavery-compat-footer .kn-sheet-edition { flex: 0 0 auto; margin-left: auto; font-size: 10px; font-weight: bold; white-space: nowrap; color: var(--kn-muted); }
+.knavery .knavery-compat-footer .kn-sheet-edition { flex: 0 0 auto; margin-left: auto; font-size: var(--font-size-10); font-weight: bold; white-space: nowrap; color: var(--kn-muted); }
 
 /* ---- Rulebook reader: the GM's own PDF in core's pdf.js viewer (rulebook.js) - */
 .knavery-rulebook .window-content { padding: 0; overflow: hidden; }
 .knavery-rulebook .kn-rulebook-body { display: flex; flex-direction: column; height: 100%; }
 .knavery-rulebook .knavery-rulebook-frame { display: block; width: 100%; height: 100%; flex: 1 1 auto; min-height: 0; border: 0; }
 /* A spreads PDF says so, and which book pages the sheet shows (user, 2026-12-22). */
-.knavery-rulebook .kn-rulebook-spreads { flex: 0 0 auto; margin: 0; padding: 3px 10px; font-size: 12px; color: var(--kn-muted); border-bottom: 1px solid var(--kn-rule); }
+.knavery-rulebook .kn-rulebook-spreads { flex: 0 0 auto; margin: 0; padding: 3px 10px; font-size: var(--font-size-12); color: var(--kn-muted); border-bottom: 1px solid var(--kn-rule); }
 
 /* ---- Welcome window (welcome.js) --------------------------------------------- */
 /* Wide and in two columns, so nothing is cut and little scrolls (user, 2026-11-14). The window stops
@@ -4833,14 +4833,14 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-welcome.theme-dark .knavery-logo-dark { display: block; }
 .knavery-welcome-title {
     margin: 0; border: none; font-family: "Alegreya", Times, "Times New Roman", Georgia, serif;
-    font-variant: small-caps; font-weight: bold; font-size: 30px; color: var(--kn-ink);
+    font-variant: small-caps; font-weight: bold; font-size: 1.875rem; color: var(--kn-ink);
 }
-.knavery-welcome-byline { margin: 0; color: var(--kn-muted); font-size: 13px; }
+.knavery-welcome-byline { margin: 0; color: var(--kn-muted); font-size: var(--font-size-13); }
 .knavery-welcome-byline a { color: inherit; }
 /* The intro: what Base Knavery is, the window's lead line: larger, centred, in the light weight (user 2026-11-14). */
 .knavery-welcome-unofficial > span { display: block; }
 .knavery-welcome-unofficial {
-    margin: 0; text-align: center; font-style: italic; font-weight: 400; font-size: 14px; line-height: 1.4; color: var(--kn-muted);
+    margin: 0; text-align: center; font-style: italic; font-weight: 400; font-size: var(--font-size-14); line-height: 1.4; color: var(--kn-muted);
 }
 
 /* The two columns: the rules and what to do; the books, the AI disclosure and the licences. */
@@ -4850,16 +4850,16 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-welcome-heading {
     margin: 8px 0 0; padding-bottom: 2px; border-bottom: 1px solid var(--kn-rule);
     font-family: "Alegreya", Times, "Times New Roman", Georgia, serif; font-variant: small-caps;
-    font-size: 17px; color: var(--kn-ink);
+    font-size: 1.0625rem; color: var(--kn-ink);
 }
 .knavery-welcome-col > .knavery-welcome-heading:first-child { margin-top: 0; }
 .knavery-welcome-subheading {
     margin: 2px 0 0; border: none; font-family: "Alegreya", Times, "Times New Roman", Georgia, serif;
-    font-variant: small-caps; font-weight: bold; font-size: 14px; color: var(--kn-ink);
+    font-variant: small-caps; font-weight: bold; font-size: var(--font-size-14); color: var(--kn-ink);
 }
 
 /* Rules: the three lines, then which rules this world plays. */
-.knavery-welcome-rules { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.45; }
+.knavery-welcome-rules { margin: 0; padding-left: 18px; font-size: var(--font-size-13); line-height: 1.45; }
 .knavery-welcome-rules li { margin: 2px 0; }
 .knavery-welcome-world {
     margin: 0; padding: 4px 10px; border: 1px solid var(--kn-accent); border-radius: 4px; background: var(--kn-accent-wash);
@@ -4868,7 +4868,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-welcome-rulebook {
     display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 8px 10px;
     border: 1px solid var(--kn-accent); border-radius: 4px; background: var(--kn-accent-wash);
-    font-size: 13px;
+    font-size: var(--font-size-13);
 }
 .knavery-welcome-rulebook p { margin: 0; }
 .knavery-welcome-rulebook button { width: auto; }
@@ -4876,21 +4876,21 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-welcome-actions button { flex: 1 1 auto; width: auto; }
 
 /* Get the books: the author, then each book's name in a narrow column, its links and note beside it. */
-.knavery-welcome-author { margin: 0; font-size: 13px; }
+.knavery-welcome-author { margin: 0; font-size: var(--font-size-13); }
 .knavery-welcome-book { display: grid; grid-template-columns: max-content 1fr; align-items: center; gap: 4px 10px; }
-.knavery-welcome-book-name { grid-column: 1; min-width: 60px; font-weight: bold; font-variant: small-caps; font-size: 13px; }
+.knavery-welcome-book-name { grid-column: 1; min-width: 60px; font-weight: bold; font-variant: small-caps; font-size: var(--font-size-13); }
 .knavery-welcome-book .knavery-welcome-links { grid-column: 2; }
-.knavery-welcome-book-note { grid-column: 2; margin: 0; color: var(--kn-muted); font-size: 12px; }
+.knavery-welcome-book-note { grid-column: 2; margin: 0; color: var(--kn-muted); font-size: var(--font-size-12); }
 .knavery-welcome-links { display: flex; flex-wrap: wrap; gap: 6px; }
 .knavery-welcome-link {
-    display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; font-size: 13px;
+    display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; font-size: var(--font-size-13);
     border: 1px solid var(--kn-rule-strong); border-radius: 4px; color: var(--kn-ink); text-decoration: none;
 }
 .knavery-welcome-link:hover, .knavery-welcome-link:focus-visible { background: var(--kn-wash-strong); text-shadow: none; }
 
 /* The AI disclosure: no AI art, then no AI game text, then the code note. */
 .knavery-welcome-ai { display: flex; flex-direction: column; gap: 4px; }
-.knavery-welcome-noai { margin: 0; font-size: 13px; line-height: 1.4; }
+.knavery-welcome-noai { margin: 0; font-size: var(--font-size-13); line-height: 1.4; }
 .knavery-welcome-noai i { color: var(--kn-accent-ink); }
 
 
@@ -4906,7 +4906,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
     position: absolute; right: 48px; bottom: 0; z-index: -1; width: 150px; height: auto; border: none;
     opacity: 0.14; pointer-events: none;
 }
-.knavery-welcome-disclaimer { margin: 0; font-size: 12px; }
+.knavery-welcome-disclaimer { margin: 0; font-size: var(--font-size-12); }
 
 /* Folds as bullets (user, 2026-11-14): each fold's arrow is its bullet; open, the arrow turns and the
    text sits indented under the title. Art licensing, Knave 2e and Knave 1e all look the same. */
@@ -4915,7 +4915,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-welcome-fold > summary {
     display: flex; align-items: baseline; gap: 6px; list-style: none; cursor: pointer;
     font-family: "Alegreya", Times, "Times New Roman", Georgia, serif; font-variant: small-caps; font-weight: bold;
-    font-size: 14px; color: var(--kn-ink);
+    font-size: var(--font-size-14); color: var(--kn-ink);
 }
 .knavery-welcome-fold > summary::-webkit-details-marker { display: none; }
 .knavery-welcome-fold > summary::before {
@@ -4923,7 +4923,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 }
 .knavery-welcome-fold[open] > summary::before { transform: rotate(90deg); }
 .knavery-welcome-fold > summary:hover, .knavery-welcome-fold > summary:focus-visible { color: var(--kn-accent-ink); }
-.knavery-welcome-fold > :not(summary) { margin: 2px 0 4px 16px; color: var(--kn-muted); font-size: 12px; line-height: 1.4; }
+.knavery-welcome-fold > :not(summary) { margin: 2px 0 4px 16px; color: var(--kn-muted); font-size: var(--font-size-12); line-height: 1.4; }
 .knavery-welcome-fold ul { padding-left: 16px; }
 .knavery-welcome-fold a { color: var(--kn-ink); text-decoration: underline; }
 
@@ -4931,7 +4931,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
     display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px;
     padding-top: 8px; border-top: 1px solid var(--kn-rule);
 }
-.knavery-welcome-onstart { display: flex; align-items: center; gap: 4px; color: var(--kn-muted); font-size: 13px; }
+.knavery-welcome-onstart { display: flex; align-items: center; gap: 4px; color: var(--kn-muted); font-size: var(--font-size-13); }
 .knavery-welcome-foot button { flex: 0 0 auto; width: auto; margin-left: auto; }
 
 /* ---- Dashboard: the Rulebook row and each table's book icon ------------------- */
@@ -4961,11 +4961,11 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-rulebook-tables .rt-table summary { display: flex; align-items: center; gap: 8px; padding: 3px 2px; cursor: pointer; }
 .knavery-rulebook-tables .rt-table summary input { flex: 0 0 auto; margin: 0; }
 .knavery-rulebook-tables .rt-name { flex: 1; font-weight: bold; }
-.knavery-rulebook-tables .rt-page, .knavery-rulebook-tables .rt-status { color: var(--kn-muted); font-size: 12px; }
-.knavery-rulebook-tables .rt-count { font-size: 12px; font-variant-numeric: tabular-nums; }
+.knavery-rulebook-tables .rt-page, .knavery-rulebook-tables .rt-status { color: var(--kn-muted); font-size: var(--font-size-12); }
+.knavery-rulebook-tables .rt-count { font-size: var(--font-size-12); font-variant-numeric: tabular-nums; }
 .knavery-rulebook-tables .rt-count.rt-short { color: var(--kn-peril); font-weight: bold; }
 .knavery-rulebook-tables .rt-keep .rt-status, .knavery-rulebook-tables .rt-aside .rt-status { color: var(--kn-amber-ink); }
-.knavery-rulebook-tables .rt-table textarea { width: 100%; margin: 2px 0 6px; font-family: monospace; font-size: 12px; resize: vertical; }
+.knavery-rulebook-tables .rt-table textarea { width: 100%; margin: 2px 0 6px; font-family: monospace; font-size: var(--font-size-12); resize: vertical; }
 .knavery-rulebook-tables .rt-foot { display: flex; justify-content: flex-end; }
 .knavery-rulebook-tables .rt-foot button { width: auto; }
 
@@ -4980,7 +4980,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 
 /* ---- A damage card already applied (damage.js) --------------------------------- */
 .knavery-roll-card .card-apply.applied button { opacity: 0.6; }
-.knavery-roll-card .card-applied { display: block; margin-bottom: 2px; color: var(--kn-muted); font-size: 12px; }
+.knavery-roll-card .card-applied { display: block; margin-bottom: 2px; color: var(--kn-muted); font-size: var(--font-size-12); }
 .knavery.knavery-railed > .window-content > nav.knavery-tab-rail[hidden] { display: none; }
 
 /* ---- Char Gen Mode, Level Up, Growth ----------------------------------------- */
@@ -4995,7 +4995,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery.sheet .window-header button.knavery-levelup-arrow:hover { text-shadow: 0 0 12px var(--kn-accent); }
 
 /* Growth: what a new level brings, and the GM's notes. */
-.knavery .knavery-level-rule { margin: 6px 0 2px; font-size: 13px; font-style: italic; color: var(--kn-muted); }
+.knavery .knavery-level-rule { margin: 6px 0 2px; font-size: var(--font-size-13); font-style: italic; color: var(--kn-muted); }
 .knavery .knavery-level-rule i { color: var(--kn-accent-ink); font-style: normal; margin-right: 4px; }
 .knavery .knavery-gm-notes { margin-top: 12px; }
 .knavery .knavery-gm-notes prose-mirror { min-height: 140px; height: auto; }
@@ -5003,14 +5003,14 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 
 /* The traits' two groups: Knave 2e's (from the GM's PDF), then Knave 1e's (shipped). */
 .character-traits .trait-group-heading {
-    grid-column: 1 / -1; margin-top: 6px; font-size: 12px;
+    grid-column: 1 / -1; margin-top: 6px; font-size: var(--font-size-12);
     font-variant: small-caps; letter-spacing: 0.05em; color: var(--kn-muted); border-bottom: 1px solid var(--kn-line);
 }
 
 /* The character builder's place-the-points rows. */
 .kn-points .kn-points-row { display: flex; align-items: center; gap: 6px; padding: 3px 0; border-bottom: 1px dotted var(--kn-line); }
 .kn-points .kn-points-name { flex: 1 1 auto; min-width: 0; }
-.kn-points .kn-points-hint { display: block; font-size: 11px; font-style: italic; color: var(--kn-muted); }
+.kn-points .kn-points-hint { display: block; font-size: var(--font-size-11); font-style: italic; color: var(--kn-muted); }
 .kn-points .kn-points-step { flex: 0 0 28px; width: 28px; height: 28px; line-height: 1; padding: 0; }
 .kn-points .kn-points-row input { flex: 0 0 36px; width: 36px; text-align: center; font-weight: bold; }
 .kn-points .kn-points-left { margin: 8px 0 0; font-weight: bold; text-align: right; }
@@ -5019,11 +5019,14 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-gm-dashboard .dash-xp-rows { display: flex; flex-direction: column; gap: 2px; }
 .knavery-gm-dashboard .dash-xp-row { display: flex; align-items: center; gap: 10px; }
 .knavery-gm-dashboard .dash-xp-row .dash-pc { flex: 1 1 auto; min-width: 0; }
-.knavery-gm-dashboard .dash-xp-now { flex: 0 0 auto; font-size: 12px; color: var(--kn-faint); }
+.knavery-gm-dashboard .dash-xp-now { flex: 0 0 auto; font-size: var(--font-size-12); color: var(--kn-faint); }
 .knavery-gm-dashboard .dash-xp-each { flex: 0 0 80px; width: 80px; }
 .knavery-gm-dashboard [hidden] { display: none !important; }
 
 /* ---- Every Base Knavery window: the base font size is core's 14px token ---------- */
+/* Every text size is one of core's rem tokens (var(--font-size-N), else N/16 rem), never a fixed px: core sets the
+   root from each user's Font Scale, so Base Knavery's text grows with core's own (user, 2026-12-23; the probe
+   fontscale shoots the main windows at an 18px root and checks the default 16px is unchanged). */
 .application.knavery,
 .application.knavery-settings-menu { font-size: var(--font-size-14, 14px); }
 
@@ -5058,7 +5061,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery .career-slot { display: inline-flex; align-items: center; gap: 6px; padding: 0 6px; border: 1px dashed var(--kn-muted); border-radius: 4px; }
 
 /* Char Gen Mode's ability points: gold while some are left to place, red when over. */
-.knavery-ability-points { margin: 2px 4px 4px 0; text-align: right; font-size: 13px; font-weight: bold; color: var(--kn-muted); }
+.knavery-ability-points { margin: 2px 4px 4px 0; text-align: right; font-size: var(--font-size-13); font-weight: bold; color: var(--kn-muted); }
 .knavery-ability-points.left { color: var(--kn-gold-ink); }
 .knavery-ability-points.over { color: var(--kn-peril); }
 
@@ -5074,8 +5077,8 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-gm-dashboard .dash-time-mode label,
 .knavery-gm-dashboard .dash-time-options label { display: flex; align-items: center; gap: 6px; line-height: 1.3; }
 .knavery-gm-dashboard .dash-time-options { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
-.knavery-gm-dashboard .dash-time-now { font-size: 16px; font-weight: bold; margin: 4px 0; }
-.knavery-gm-dashboard .dash-time-now .hint { font-weight: normal; font-size: 12px; }
+.knavery-gm-dashboard .dash-time-now { font-size: var(--font-size-16); font-weight: bold; margin: 4px 0; }
+.knavery-gm-dashboard .dash-time-now .hint { font-weight: normal; font-size: var(--font-size-12); }
 .knavery-gm-dashboard .dash-end-turn i { color: var(--kn-accent-ink); }
 /* A lit light: the flame glows amber on the row and in its tag. */
 .knavery .item-toggle-lit.lit i, .knavery .knavery-item-tag.lit-tag i { color: var(--kn-amber-ink); }
@@ -5086,8 +5089,8 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-gm-dashboard .dash-wages { display: flex; flex-direction: column; gap: 4px; }
 .knavery-gm-dashboard .dash-wage { display: grid; grid-template-columns: 28px 1fr auto auto auto; align-items: center; gap: 8px; }
 .knavery-gm-dashboard .dash-wage img { width: 26px; height: 26px; border: none; border-radius: 50%; }
-.knavery-gm-dashboard .dash-wage-name em { font-size: 11px; color: var(--kn-faint); margin-left: 4px; }
-.knavery-gm-dashboard .dash-wage-status { font-size: 12px; color: var(--kn-muted); }
+.knavery-gm-dashboard .dash-wage-name em { font-size: var(--font-size-11); color: var(--kn-faint); margin-left: 4px; }
+.knavery-gm-dashboard .dash-wage-status { font-size: var(--font-size-12); color: var(--kn-muted); }
 .knavery-gm-dashboard .dash-wage.overdue .dash-wage-status { color: var(--kn-warn); font-weight: bold; }
 .knavery-gm-dashboard .dash-wage button { flex: none; width: auto; padding: 0 10px; }
 .knavery .npc-role-line .employer-select { width: auto; }
@@ -5096,17 +5099,17 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 /* Alignment and Background, each behind its Knave 1e switch: one line each under the pronouns. */
 .knavery .knave-trait-line { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; min-width: 0; }
 .knavery .knave-trait-line .knave-trait-label {
-    flex: 0 0 auto; font-weight: bold; font-variant: small-caps; font-size: 13px; line-height: 1.3;
+    flex: 0 0 auto; font-weight: bold; font-variant: small-caps; font-size: var(--font-size-13); line-height: 1.3;
 }
 .knavery .knave-trait-line .trait-input {
     flex: 1 1 auto; min-width: 0; height: 24px; background: none; color: var(--kn-ink);
     border: none; border-bottom: 1px solid var(--kn-rule); border-radius: 0; box-shadow: none;
-    font-size: 14px; padding: 0 2px;
+    font-size: var(--font-size-14); padding: 0 2px;
 }
 .knavery .knave-trait-line a { flex: 0 0 auto; }
 /* The backstory's word guide: small and muted, amber past 35. */
 .knavery .knavery-bio .knavery-word-count {
-    display: block; text-align: right; margin-top: 2px; font-size: 11px; color: var(--kn-faint);
+    display: block; text-align: right; margin-top: 2px; font-size: var(--font-size-11); color: var(--kn-faint);
 }
 .knavery .knavery-bio .knavery-word-count.over { color: var(--kn-warn); font-weight: bold; }
 
@@ -5114,7 +5117,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery .knavery-item-badge {
     flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
     width: 20px; height: 20px; margin-right: 4px;
-    border-radius: 50%; border: 1px solid var(--kn-chip-border); font-size: 10px;
+    border-radius: 50%; border: 1px solid var(--kn-chip-border); font-size: var(--font-size-10);
     color: var(--kn-muted); background: var(--kn-wash);
 }
 .knavery .knavery-item-badge.empty { border-color: transparent; background: none; }
@@ -5135,8 +5138,8 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 }
 /* Knave 1e quality and wear (module/quality.js): the card's Wear armor button, the wear window,
    the item sheet's Quality line, a hireling's wage period. */
-.knavery-roll-card .card-targets li .kn-wear-armor { flex: 0 0 auto; width: auto; line-height: 1.4; padding: 0 6px; font-size: 12px; }
-.knavery-roll-card .card-targets li .kn-wear-done { color: var(--kn-muted); font-size: 12px; }
+.knavery-roll-card .card-targets li .kn-wear-armor { flex: 0 0 auto; width: auto; line-height: 1.4; padding: 0 6px; font-size: var(--font-size-12); }
+.knavery-roll-card .card-targets li .kn-wear-done { color: var(--kn-muted); font-size: var(--font-size-12); }
 .knavery-roll-card .card-note.crit { color: var(--kn-chat-accent); font-weight: bold; }
 .knavery-wear .kn-wear-list { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
 .knavery-wear .kn-wear-row { display: flex; align-items: center; gap: 8px; padding: 2px 0; border-bottom: 1px dotted var(--kn-line); }
@@ -5155,7 +5158,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-gm-dashboard .dash-party-name { display: flex; align-items: center; gap: 6px; font-weight: bold; min-width: 0; }
 .knavery-gm-dashboard .dash-party-name img { width: 30px; height: 30px; border: none; border-radius: 50%; flex: none; }
 .knavery-gm-dashboard .dash-party-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.knavery-gm-dashboard .dash-party-players { font-size: 11px; color: var(--kn-faint); text-align: right; }
+.knavery-gm-dashboard .dash-party-players { font-size: var(--font-size-11); color: var(--kn-faint); text-align: right; }
 .knavery-gm-dashboard .dash-party-stats { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 14px; padding-left: 36px; }
 .knavery-gm-dashboard .dash-party-stat { white-space: nowrap; }
 .knavery-gm-dashboard .dash-party-stat i { color: var(--kn-muted); margin-right: 2px; }
@@ -5168,7 +5171,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-gm-dashboard .dash-party-stat.rations.none, .knavery-gm-dashboard .dash-party-stat.rations.none i { color: var(--kn-peril); font-weight: bold; }
 .knavery-gm-dashboard .dash-party-abilities { grid-column: 1 / -1; padding-left: 36px; font-size: 0.9em; color: var(--kn-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .knavery-gm-dashboard .dash-party-row.dead .dash-party-name { color: var(--kn-peril); text-decoration: line-through; }
-.knavery-gm-dashboard .dash-party-lights { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 10px; padding-left: 36px; font-size: 12px; color: var(--kn-faint); }
+.knavery-gm-dashboard .dash-party-lights { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 10px; padding-left: 36px; font-size: var(--font-size-12); color: var(--kn-faint); }
 .knavery-gm-dashboard .dash-party-light.lit { color: inherit; }
 .knavery-gm-dashboard .dash-party-light.lit i { color: var(--kn-amber); }
 /* A lit one is the GM's button to put it out (user, 2026-12-20). */
@@ -5178,7 +5181,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-gm-dashboard .dash-xp-treasure-items { display: flex; flex-direction: column; gap: 2px; margin: 4px 0; }
 .knavery-gm-dashboard .dash-xp-treasure-item { display: flex; align-items: center; gap: 6px; }
 .knavery-gm-dashboard .dash-xp-treasure-item img { width: 22px; height: 22px; border: none; }
-.knavery-gm-dashboard .dash-xp-treasure-item em { font-size: 11px; color: var(--kn-faint); }
+.knavery-gm-dashboard .dash-xp-treasure-item em { font-size: var(--font-size-11); color: var(--kn-faint); }
 .knavery-gm-dashboard .dash-xp-treasure-value { margin-left: auto; }
 .knavery-gm-dashboard .dash-xp-treasure-total { font-weight: bold; }
 /* Treasure on the Inventory, and the free repair beside Broken. */
@@ -5188,17 +5191,17 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-spell-gen .kn-spell-gen { display: flex; flex-direction: column; gap: 8px; padding: 4px; }
 .knavery-spell-gen .kn-spell-gen-words { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .knavery-spell-gen .kn-spell-gen-words li { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) auto; align-items: center; gap: 8px; }
-.knavery-spell-gen .kn-spell-gen-slot { font-size: 12px; color: var(--kn-muted); }
+.knavery-spell-gen .kn-spell-gen-slot { font-size: var(--font-size-12); color: var(--kn-muted); }
 /* Title case is an English habit (a German noun is always capitalised, a French one never): English only. */
 :lang(en) .knavery-spell-gen .kn-spell-gen-slot { text-transform: capitalize; }
 .knavery-spell-gen .kn-spell-gen-word { font-weight: bold; }
 .knavery-spell-gen .kn-spell-gen-reroll { flex: none; width: auto; padding: 0 8px; }
 .knavery-spell-gen .kn-spell-gen-missing { color: var(--kn-peril); }
-.knavery .kn-spell-gen-name { font-size: 16px; text-align: center; margin: 4px 0; }
+.knavery .kn-spell-gen-name { font-size: var(--font-size-16); text-align: center; margin: 4px 0; }
 /* A GM request's set edge, and Requests' All. */
 .knavery-roll-prompt .roll-locked-edge { margin: 0 0 6px; font-weight: bold; color: var(--kn-muted); }
 .knavery-roll-prompt .roll-locked-edge i { color: var(--kn-accent-ink); margin-right: 4px; }
-.knavery-gm-dashboard .dash-select-all { font-size: 12px; margin-left: 6px; }
+.knavery-gm-dashboard .dash-select-all { font-size: var(--font-size-12); margin-left: 6px; }
 /* The GM's dashboard and the rulebook buttons, atop the left toolbar (knavery.js renderSceneControls,
    rulebook.js syncRulebookHud): in the column's flow, so the controls move down rather than being covered. */
 #ui-left-column-1 > .knavery-hud-button {
@@ -5233,7 +5236,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
     -webkit-mask: url("../icons/overdrive.svg") center / contain no-repeat;
     mask: url("../icons/overdrive.svg") center / contain no-repeat;
 }
-.knavery-gm-dashboard .dash-difficulty-guide { margin: -2px 0 8px; padding-left: 1.2em; font-size: 12px; }
+.knavery-gm-dashboard .dash-difficulty-guide { margin: -2px 0 8px; padding-left: 1.2em; font-size: var(--font-size-12); }
 .knavery-gm-dashboard .dash-difficulty-guide li { margin: 0; }
 /* The dashboard's Damage page: the splat in the peril red, as the sheet's Attack button. */
 .knavery-gm-dashboard > .window-content > nav.knavery-tab-rail button[data-tab="damage"] i { color: var(--kn-peril); }
@@ -5246,7 +5249,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 /* Core gives an h3 its 28px heading with 2rem above and 1rem below; the dashboard's pages
    are lists of buttons, so their headings are small caps on a rule, with little air. */
 .knavery-gm-dashboard h3 {
-    font-family: "Alegreya", Times, serif; font-size: 15px; font-variant: small-caps; font-weight: bold;
+    font-family: "Alegreya", Times, serif; font-size: var(--font-size-15); font-variant: small-caps; font-weight: bold;
     margin: 10px 0 4px; padding-bottom: 1px; border-bottom: 1px solid var(--kn-rule);
 }
 .knavery-gm-dashboard .tab > h3:first-child { margin-top: 0; }
@@ -5262,7 +5265,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-settings-menu .form-group > .hint { margin-top: -2px; line-height: 1.3; }
 /* Section headings: small caps on a rule, like the dashboard's pages. */
 .knavery-settings-menu .knavery-settings-section {
-    margin: 14px 0 0; font-family: "Alegreya", Times, serif; font-size: 15px; font-variant: small-caps; font-weight: bold;
+    margin: 14px 0 0; font-family: "Alegreya", Times, serif; font-size: var(--font-size-15); font-variant: small-caps; font-weight: bold;
     color: var(--kn-ink); border-bottom: 1px solid var(--kn-rule); padding-bottom: 1px;
 }
 .knavery-settings-menu .knavery-settings-rows > .knavery-settings-section:first-child { margin-top: 0; }
@@ -5295,10 +5298,10 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-create-item .kn-ci-kind {
     position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
     padding: 6px 2px; border: 1px solid var(--kn-rule); border-radius: 4px; cursor: pointer;
-    font-size: 12px; line-height: 1.15; text-align: center; color: var(--kn-muted);
+    font-size: var(--font-size-12); line-height: 1.15; text-align: center; color: var(--kn-muted);
 }
 .knavery-create-item .kn-ci-kind input { position: absolute; appearance: none; width: 0; height: 0; margin: 0; opacity: 0; }
-.knavery-create-item .kn-ci-kind i { font-size: 20px; }
+.knavery-create-item .kn-ci-kind i { font-size: var(--font-size-20); }
 .knavery-create-item .kn-ci-kind:hover { background: var(--kn-wash); }
 .knavery-create-item .kn-ci-kind.active,
 .knavery-create-item .kn-ci-kind:has(input:checked) { border-color: var(--kn-accent); box-shadow: 0 0 6px var(--kn-accent); color: var(--kn-ink); }
@@ -5319,19 +5322,19 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
    and muted like Show to all, but a chat bubble in its own words, and never by a portrait. */
 .knavery .knavery-item-post { display: flex; justify-content: flex-end; margin-top: 4px; }
 .knavery .item-post-chat {
-    font-size: 12px; line-height: 16px; font-variant: normal; color: var(--kn-muted); white-space: nowrap; cursor: pointer;
+    font-size: var(--font-size-12); line-height: 16px; font-variant: normal; color: var(--kn-muted); white-space: nowrap; cursor: pointer;
 }
-.knavery .item-post-chat i { font-size: 11px; margin-right: 2px; }
+.knavery .item-post-chat i { font-size: var(--font-size-11); margin-right: 2px; }
 .knavery .item-post-chat:hover { color: var(--kn-accent-ink); text-shadow: none; }
 .knavery-item-sheet .item-type-line { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 /* The card: the picture beside its type line and tags, then the description, in the pinned chat tokens. */
 .knavery-roll-card.kind-item .card-item-head { display: flex; align-items: flex-start; gap: 8px; margin: 4px 0; }
 .knavery-roll-card.kind-item .card-item-img { flex: 0 0 48px; width: 48px; height: 48px; object-fit: contain; border: none; }
 .knavery-roll-card.kind-item .card-item-meta { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.knavery-roll-card.kind-item .card-item-type { font-size: 13px; font-style: italic; color: var(--kn-chat-muted); }
+.knavery-roll-card.kind-item .card-item-type { font-size: var(--font-size-13); font-style: italic; color: var(--kn-chat-muted); }
 .knavery-roll-card.kind-item .card-item-tags { display: flex; flex-wrap: wrap; gap: 3px; }
 .knavery-roll-card.kind-item .card-item-tag {
-    font-size: 12px; line-height: 16px; padding: 0 3px; border: 1px solid var(--kn-chat-muted); border-radius: 3px;
+    font-size: var(--font-size-12); line-height: 16px; padding: 0 3px; border: 1px solid var(--kn-chat-muted); border-radius: 3px;
 }
 .knavery-roll-card.kind-item .card-item-text > :first-child { margin-top: 0; }
 .knavery-roll-card.kind-item .card-item-text > :last-child { margin-bottom: 0; }
@@ -5357,13 +5360,13 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery .kn-transport-hint .hint { white-space: normal; }
 /* Let it go (transport.js, user 2026-12-13): under the hint, its own width. */
 .knavery .kn-transport-hint { flex-direction: column; align-items: flex-start; justify-content: center; gap: 6px; }
-.knavery .kn-transport-hint .kn-let-go { flex: 0 0 auto; width: auto; font-size: 12px; line-height: 22px; padding: 0 8px; white-space: nowrap; }
+.knavery .kn-transport-hint .kn-let-go { flex: 0 0 auto; width: auto; font-size: var(--font-size-12); line-height: 22px; padding: 0 8px; white-space: nowrap; }
 .knavery .kn-transport-hint .kn-let-go i { margin-right: 3px; }
 /* A knave's Inventory: "With you:" on its own row under the strip (two items on the strip's line wrapped at 440px),
    each animal or vehicle a link to its sheet, red as the strip's .peril when it is loaded past what it carries. */
 .knavery .kn-with-you {
     display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 0 2px 6px; margin-bottom: 4px;
-    font-family: "Alegreya", Times, "Times New Roman", Georgia, serif; font-size: 14px; font-variant: small-caps;
+    font-family: "Alegreya", Times, "Times New Roman", Georgia, serif; font-size: var(--font-size-14); font-variant: small-caps;
 }
 .knavery .kn-with-you > i { color: var(--kn-muted); margin-right: -5px; }
 .knavery .kn-with-you-entry { cursor: pointer; min-width: 0; overflow-wrap: anywhere; }
@@ -5394,7 +5397,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
     border-radius: 50%;
     background: var(--kn-accent);
     color: var(--kn-on-accent);
-    font-size: 16px;
+    font-size: var(--font-size-16);
     line-height: 1;
     box-shadow: 0 2px 6px var(--kn-shadow);
     cursor: pointer;
@@ -5436,7 +5439,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-defend-prompt .form-group > p.hint { flex: 0 0 100%; margin: 0; }
 /* "Beat 12 and the attack misses": the number that matters, marked in Defend's steel blue. */
 .knavery-defend-prompt .kn-defend-beat {
-    margin: 4px 0 6px; padding: 2px 8px; font-weight: bold; font-size: 15px;
+    margin: 4px 0 6px; padding: 2px 8px; font-weight: bold; font-size: var(--font-size-15);
     border-left: 3px solid var(--kn-defend); background: var(--kn-wash);
 }
 /* "Roll damage at the same time", called out in the accent wash (user, 2026-12-22), in the
@@ -5462,7 +5465,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery .form-footer button.kn-has-sub .kn-edge-main {
     display: flex; flex-direction: column; align-items: center; gap: 5px; width: 100%; min-width: 0;
 }
-.knavery .form-footer button.kn-has-sub .kn-edge-main > i { flex: 0 0 auto; margin: 0; font-size: 18px; line-height: 1; }
+.knavery .form-footer button.kn-has-sub .kn-edge-main > i { flex: 0 0 auto; margin: 0; font-size: var(--font-size-18); line-height: 1; }
 .knavery .form-footer button.kn-has-sub .kn-edge-label {
     display: block; width: 100%; text-align: center; white-space: normal; line-height: 1.2; text-wrap: balance;
 }
@@ -5486,9 +5489,9 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-roll-card.kind-defend .kn-defend-wear,
 .knavery-roll-card.kind-defend .kn-defend-weapon { display: flex; align-items: center; gap: 6px; margin: 2px 0 4px; }
 .knavery-roll-card.kind-defend .kn-wear-armor,
-.knavery-roll-card.kind-defend .kn-defend-weapon button { flex: 0 0 auto; width: auto; line-height: 1.4; padding: 0 6px; font-size: 12px; }
+.knavery-roll-card.kind-defend .kn-defend-weapon button { flex: 0 0 auto; width: auto; line-height: 1.4; padding: 0 6px; font-size: var(--font-size-12); }
 .knavery-roll-card.kind-defend .kn-wear-done,
-.knavery-roll-card.kind-defend .kn-defend-done { color: var(--kn-muted); font-size: 12px; }
+.knavery-roll-card.kind-defend .kn-defend-done { color: var(--kn-muted); font-size: var(--font-size-12); }
 .knavery-roll-card.kind-defend .card-note.kn-defend-weapon-note { color: var(--kn-chat-accent); font-weight: bold; }
 
 /* ---- Show to all asks first (art.js askShowPortrait; user, 2026-12-20, after Pumpkin Coach) ---- */
@@ -5503,14 +5506,14 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .kn-pile-head { display: flex; align-items: center; gap: 10px; }
 .kn-pile-img { flex: 0 0 56px; width: 56px; height: 56px; object-fit: contain; border: 2px solid var(--kn-line); border-radius: 4px; }
 .kn-pile-title { flex: 1 1 auto; min-width: 0; }
-.kn-pile-title input[name="name"] { width: 100%; font-size: 18px; font-weight: bold; color: var(--kn-ink); }
+.kn-pile-title input[name="name"] { width: 100%; font-size: var(--font-size-18); font-weight: bold; color: var(--kn-ink); }
 .kn-pile-title input[name="name"]:disabled { border-color: transparent; background: none; box-shadow: none; opacity: 1; }
-.kn-pile-title .hint { margin: 2px 0 0; font-size: 12px; color: var(--kn-muted); }
+.kn-pile-title .hint { margin: 2px 0 0; font-size: var(--font-size-12); color: var(--kn-muted); }
 .kn-pile-groups { flex: 1 1 auto; min-height: 0; overflow: auto; }
 .kn-pile-empty { color: var(--kn-muted); font-style: italic; }
-.kn-pile-scene { display: flex; align-items: center; gap: 6px; margin: 6px 0 2px; padding-bottom: 2px; font-size: 14px;
+.kn-pile-scene { display: flex; align-items: center; gap: 6px; margin: 6px 0 2px; padding-bottom: 2px; font-size: var(--font-size-14);
     border-bottom: 1px solid var(--kn-rule-strong); color: var(--kn-ink); }
-.kn-pile-scene i { color: var(--kn-muted); font-size: 12px; }
+.kn-pile-scene i { color: var(--kn-muted); font-size: var(--font-size-12); }
 .kn-pile-scene.active i { color: var(--kn-accent-ink); }
 .kn-pile-rows { list-style: none; margin: 0; padding: 0; }
 .kn-pile-row { display: flex; align-items: center; gap: 8px; padding: 3px 2px; border-bottom: 1px solid var(--kn-rule); }
@@ -5518,11 +5521,11 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .kn-pile-row img { flex: 0 0 28px; width: 28px; height: 28px; object-fit: contain; border: none; }
 .kn-pile-name { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
 .kn-pile-qty { color: var(--kn-muted); }
-.kn-pile-by { color: var(--kn-muted); font-size: 11px; font-style: italic; }
+.kn-pile-by { color: var(--kn-muted); font-size: var(--font-size-11); font-style: italic; }
 .kn-pile-controls { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; color: var(--kn-ink); }
 .kn-pile-controls a { color: var(--kn-ink); }
 .kn-pile-controls a:hover, .kn-pile-controls a:focus-visible { color: var(--kn-accent-ink); text-shadow: none; }
-.kn-pile-take { font-size: 12px; white-space: nowrap; }
+.kn-pile-take { font-size: var(--font-size-12); white-space: nowrap; }
 /* The chat line a drop posts (dropped.js). */
 .kn-dropped-line { margin: 0; }
 .kn-dropped-line i { color: var(--kn-chat-muted); margin-right: 2px; }
@@ -5544,7 +5547,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-builder .window-content { display: flex; flex-direction: column; padding: 0; }
 .kn-builder-body { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
 .kn-builder-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 8px 12px 4px; }
-.kn-builder-scroll .kn-create-level { margin: 0 0 8px; color: var(--kn-muted); font-size: 13px; }
+.kn-builder-scroll .kn-create-level { margin: 0 0 8px; color: var(--kn-muted); font-size: var(--font-size-13); }
 .kn-b-section { border: 1px solid var(--kn-line); border-radius: 6px; padding: 6px 10px 8px; margin: 0 0 8px; }
 .kn-b-section.kn-b-locked { border-style: dashed; }
 .kn-b-section.kn-b-locked > :not(.kn-b-head) { opacity: 0.65; }
@@ -5567,9 +5570,9 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .kn-b-section.kn-b-locked .kn-b-lock { color: var(--kn-accent-ink); }
 .kn-b-abilities { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
 .kn-b-ab { text-align: center; border: 1px solid var(--kn-line); border-radius: 4px; padding: 2px 0 3px; }
-.kn-b-ab-key { display: block; font-size: 11px; color: var(--kn-muted); }
+.kn-b-ab-key { display: block; font-size: var(--font-size-11); color: var(--kn-muted); }
 .kn-b-ab-val { display: block; font-weight: bold; font-size: var(--font-size-16); }
-.kn-b-ab-dice { display: block; font-size: 11px; color: var(--kn-faint); }
+.kn-b-ab-dice { display: block; font-size: var(--font-size-11); color: var(--kn-faint); }
 .kn-b-swap, .kn-b-place, .kn-b-career, .kn-b-weapon { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
 /* Place the points myself is an on/off switch, not a checkbox (user's question, 2026-12-22): it
    flips the whole abilities section between rolled and placed. The input stays a checkbox under
@@ -5594,7 +5597,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 /* Forename and surname side by side, labelled, each with its die and pick list (user, 2026-12-22). */
 .kn-b-name-fields { display: flex; gap: 8px; }
 .kn-b-name-field { flex: 1 1 50%; min-width: 0; }
-.kn-b-name-field label { display: block; margin-bottom: 2px; font-size: 12px; color: var(--kn-muted); }
+.kn-b-name-field label { display: block; margin-bottom: 2px; font-size: var(--font-size-12); color: var(--kn-muted); }
 .kn-b-name-row { display: flex; align-items: center; gap: 4px; }
 .kn-b-name-row input { flex: 1 1 auto; min-width: 0; }
 .kn-b-pick { flex: 0 0 auto; width: 28px; height: 26px; padding: 0; line-height: 1; }
@@ -5620,7 +5623,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 /* Only what the knave starts with, under a head naming the right column (user, 2026-12-23: nothing greyed out). */
 .kn-b-items li.kn-b-items-head {
     justify-content: space-between; padding: 0 0 2px; margin-bottom: 2px; border-bottom: 1px solid var(--kn-line);
-    font-size: 11px; color: var(--kn-muted); text-transform: uppercase; letter-spacing: 0.05em;
+    font-size: var(--font-size-11); color: var(--kn-muted); text-transform: uppercase; letter-spacing: 0.05em;
 }
 /* The coins' box (Knave 2e p4's purse): they come taken; put back, the line dims. */
 .kn-b-coins input.kn-b-take { flex: 0 0 auto; --checkbox-size: 16px; margin: 0; }
@@ -5636,18 +5639,18 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .kn-b-badge {
     flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; box-sizing: border-box; height: 20px;
     padding: 0 8px; border: 1px solid var(--kn-chip-border-strong); border-radius: 10px; background: var(--kn-wash);
-    color: inherit; font-size: 13px; line-height: 1; white-space: nowrap; vertical-align: middle;
+    color: inherit; font-size: var(--font-size-13); line-height: 1; white-space: nowrap; vertical-align: middle;
 }
-.kn-b-badge i { font-size: 11px; }
+.kn-b-badge i { font-size: var(--font-size-11); }
 .kn-b-badge.failed-career-tag { border-style: dashed; border-color: var(--kn-muted); color: var(--kn-muted); }
 .kn-b-badge.kn-b-rec { background: var(--kn-accent); border-color: var(--kn-accent); color: var(--kn-on-accent); font-weight: bold; }
 /* A spellbook's own die, the row's size (user, 2026-12-23). */
-.kn-b-items .kn-b-spell-die { width: 22px; height: 20px; min-height: 0; font-size: 12px; }
+.kn-b-items .kn-b-spell-die { width: 22px; height: 20px; min-height: 0; font-size: var(--font-size-12); }
 /* What the player took out, each name putting it back (user, 2026-12-23). */
 .kn-b-left-behind { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .kn-b-put-back {
     flex: 0 0 auto; width: auto; display: inline-flex; align-items: center; gap: 4px; height: 22px; min-height: 0;
-    padding: 0 8px; font-size: 12px; line-height: 1; white-space: nowrap;
+    padding: 0 8px; font-size: var(--font-size-12); line-height: 1; white-space: nowrap;
 }
 .kn-b-slots { flex: 0 0 auto; min-width: 2em; text-align: right; color: var(--kn-ink); font-size: var(--font-size-14); }
 .kn-b-traits { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 8px; align-items: center; }
@@ -5660,14 +5663,14 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .kn-b-portrait-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .kn-b-portrait-pick { flex: 0 0 auto; width: 76px; height: auto; padding: 0; border: 1px solid var(--kn-line); border-radius: 6px; overflow: hidden; background: none; display: flex; flex-direction: column; }
 .kn-b-portrait-pick img { width: 100%; height: 72px; object-fit: cover; border: none; display: block; }
-.kn-b-portrait-name { display: block; padding: 1px 2px 2px; font-size: 12px; line-height: 1.2; text-align: center; color: var(--kn-muted); overflow: hidden; }
+.kn-b-portrait-name { display: block; padding: 1px 2px 2px; font-size: var(--font-size-12); line-height: 1.2; text-align: center; color: var(--kn-muted); overflow: hidden; }
 .kn-b-portrait-pick.kn-b-chosen { border-color: var(--kn-accent); outline: 2px solid var(--kn-accent); outline-offset: -2px; }
 .kn-b-portrait-pick:hover, .kn-b-portrait-pick:focus-visible { box-shadow: 0 0 6px var(--kn-accent); }
 /* No word left alone (user, 2026-12-23): the builder's hints and notes balance their lines;
    pretty alone let "greyed out." hang under the weapons-and-armor hint. */
 .knavery .kn-builder-scroll p { text-wrap: balance; }
 /* The builder's small print reads at arm's length (user, 2026-12-22: "WHY IS THIS text SO SMALL!!"). */
-.kn-b-note, .kn-b-hint { margin: 4px 0 0; font-size: 13px; color: var(--kn-muted); }
+.kn-b-note, .kn-b-hint { margin: 4px 0 0; font-size: var(--font-size-13); color: var(--kn-muted); }
 .kn-builder-foot { flex: 0 0 auto; display: flex; flex-direction: column; gap: 6px; padding: 6px 12px 10px; border-top: 1px solid var(--kn-line); }
 /* Slots and Armor Class atop the Kit (user, 2026-12-23, the mockups' "two boxes"): boxes like the ability
    scores' in the accent wash; the slots red past what the knave carries (a career's own items may overfill). */
@@ -5676,9 +5679,9 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
     border: 1px solid var(--kn-accent); border-radius: 4px; background: var(--kn-accent-wash);
 }
 .kn-b-cap { text-align: center; border: 1px solid var(--kn-line); border-radius: 4px; padding: 2px 0 4px; background: var(--kn-box-fill); }
-.kn-b-cap-key { display: block; font-size: 11px; color: var(--kn-muted); text-transform: uppercase; letter-spacing: 0.05em; }
-.kn-b-cap-val { display: block; font-weight: bold; font-size: 20px; line-height: 1.2; }
-.kn-b-cap-sub { display: block; font-size: 12px; color: var(--kn-muted); }
+.kn-b-cap-key { display: block; font-size: var(--font-size-11); color: var(--kn-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.kn-b-cap-val { display: block; font-weight: bold; font-size: var(--font-size-20); line-height: 1.2; }
+.kn-b-cap-sub { display: block; font-size: var(--font-size-12); color: var(--kn-muted); }
 .kn-b-cap.peril { border-color: var(--kn-peril); }
 .kn-b-cap.peril .kn-b-cap-val, .kn-b-cap.peril .kn-b-cap-sub { color: var(--kn-peril); }
 .kn-b-buttons { display: flex; gap: 6px; }
@@ -5701,12 +5704,12 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .kn-kp-group[hidden], .kn-kp-section[hidden], .kn-kp-row[hidden] { display: none; }
 .kn-kp-group h4 {
     margin: 0 0 2px; padding: 0 0 2px; border-bottom: 1px solid var(--kn-line); font-family: inherit;
-    font-size: 12px; font-weight: bold; color: var(--kn-muted); text-transform: uppercase; letter-spacing: 0.05em;
+    font-size: var(--font-size-12); font-weight: bold; color: var(--kn-muted); text-transform: uppercase; letter-spacing: 0.05em;
 }
 .kn-kp-group[data-group="recommended"] h4 { color: var(--kn-accent-ink); border-color: var(--kn-accent); }
 .kn-kp-group ul { list-style: none; margin: 0; padding: 0; }
 /* The weapons under Melee · one-handed, Melee · two-handed and Ranged (user, 2026-12-23). */
-.kn-kp-section h5 { margin: 5px 0 1px; padding: 0; border: none; font-family: inherit; font-size: 13px; font-weight: bold; color: var(--kn-ink); }
+.kn-kp-section h5 { margin: 5px 0 1px; padding: 0; border: none; font-family: inherit; font-size: var(--font-size-13); font-weight: bold; color: var(--kn-ink); }
 .kn-kp-row {
     display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; gap: 6px;
     padding: 2px 2px; border-radius: 3px;
