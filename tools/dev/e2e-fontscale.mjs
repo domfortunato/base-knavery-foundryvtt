@@ -50,6 +50,8 @@ const setStyle = (mode, root) => page.evaluate(async ([m, r]) => {
   } else st.textContent = window.knFontOriginal;
   document.documentElement.style.fontSize = `${r}px`;
   await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+  // A header control eases its size: measured mid-way it reads between the two roots. Finish the transitions first.
+  for (const a of document.getAnimations()) if (a instanceof CSSTransition) a.finish();
 }, [mode, root]);
 
 // Every element's computed font size in a window, to compare the two stylesheets at the default root.
@@ -126,9 +128,18 @@ await withSettings(page, async () => {
   await page.waitForSelector(".knavery-roll-prompt", { timeout: 15000 });
   await shoot(".knavery-roll-prompt", "attack-window");
   await page.evaluate(() => { for (const app of [...foundry.applications.instances.values()]) if (app.element?.classList?.contains("knavery-roll-prompt")) app.close(); });
-  await writeInPage(page, async (x) => { await game.knavery.rollCheck(game.actors.get(x), "STR", { edge: "normal", reason: "Probe Font" }); }, ids.pc, { label: "a check rolled" });
-  await page.waitForTimeout(1200);
-  await shoot("#sidebar .chat-message", "chat-card");
+  // The card in its own window (core's ChatPopout): the sidebar's copy shot black.
+  await writeInPage(page, async (x) => {
+    const before = game.messages.size;
+    await game.knavery.rollCheck(game.actors.get(x), "STR", { edge: "normal", reason: "Probe Font" });
+    for (let i = 0; i < 40 && game.messages.size === before; i++) await new Promise((res) => setTimeout(res, 100));
+    const message = game.messages.contents.at(-1);
+    const popout = new foundry.applications.sidebar.apps.ChatPopout({ message });
+    await popout.render({ force: true, position: { left: 200, top: 20 } });
+  }, ids.pc, { label: "a check rolled and its card shown" });
+  await page.waitForSelector(".chat-popout", { timeout: 15000 });
+  await shoot(".chat-popout", "chat-card");
+  await page.evaluate(() => { for (const app of [...foundry.applications.instances.values()]) if (app.element?.classList?.contains("chat-popout")) app.close(); });
 
   await writeInPage(page, async (x) => {
     for (const id of [x.pc, x.npc]) await game.actors.get(id)?.delete();
