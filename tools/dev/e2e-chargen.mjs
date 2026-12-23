@@ -1139,7 +1139,7 @@ await withSettings(gm, async () => {
     await gm.screenshot({ path: `${SHOTS}/chargen-create-window.png` });
     await gm.locator('.knavery-builder input[name="name"]').fill("Probe Blank Tile");
     await gm.locator('.knavery-builder button[data-action="blank"]').click();
-    await gm.waitForFunction(() => game.actors.getName("Probe Blank Tile") && !document.querySelector(".knavery-builder"), null, { timeout: T(20000) });
+    await gm.waitForFunction(() => game.actors.getName("Probe Blank Tile")?.system.generationEnabled === false && !document.querySelector(".knavery-builder"), null, { timeout: T(20000) });
     const blankMade = await gm.evaluate(() => {
       const a = game.actors.getName("Probe Blank Tile");
       return { items: a.items.size, gen: a.system.generationEnabled, traits: Object.values(a._source.system.traits ?? {}).filter(Boolean).length };
@@ -10537,7 +10537,7 @@ await withSettings(gm, async () => {
           [...foundry.applications.instances.values()].find((x) => x.element?.matches?.(mark) || x.element?.querySelector?.(mark))?.close();
           await until(() => !document.querySelector(mark), 4000);
         };
-        CG.createCharacterInteractive();
+        game.knavery.createCharacterInteractive();
         let dlg = await until(() => document.querySelector(".knavery-builder .kn-builder-foot") && document.querySelector(".knavery-builder"), 20000);
         out.createOn = dlg ? {
           take5: !!dlg.querySelector('input[name="hp-choice"][value="take5"]'),
@@ -10590,7 +10590,7 @@ await withSettings(gm, async () => {
         await k5.sheet.close();
         // Off: no radio.
         await game.settings.set(ns, "hp-take-5", false);
-        CG.createCharacterInteractive();
+        game.knavery.createCharacterInteractive();
         dlg = await until(() => document.querySelector(".knavery-builder .kn-builder-foot") && document.querySelector(".knavery-builder"), 20000);
         out.createOff = dlg ? { radio: !!dlg.querySelector('input[name="hp-choice"]') } : null;
         await closeDialog(".knavery-builder");
@@ -10716,8 +10716,7 @@ await withSettings(gm, async () => {
         app.draft.abilities = { mode: "points", base: { STR: 0, DEX: 0, CON: 0, INT: 3, WIS: 0, CHA: 0 }, rolls: null, swap: null, faces: null, raises: [] };
         await app.rollAbilities();
         out.spells3 = app.draft.spells.rows.length === 3;
-        app.render();
-        await until(() => app.element.querySelectorAll(".kn-b-items li").length > 0);
+        await app.render();
         out.kitRows = app.element.querySelectorAll(".kn-b-items li").length;
         out.careerNames = app.draft.careers.filter(Boolean).map((c) => c.career.name);
         out.careerItems = app.draft.careers.filter(Boolean).every((c) => c.items.length > 0);
