@@ -80,8 +80,9 @@
       <input type="number" id="kn-defend-modifier-{{idp}}" name="modifier" step="1" value="{{modifier}}" />
     </div>
   </div>
-  {{!-- Called out in the accent wash (user, 2026-12-22: "needs to be called out more visibly"). --}}
-  <div class="form-group kn-defend-damage">
+  {{!-- Called out in the accent wash (user, 2026-12-22: "needs to be called out more visibly");
+        kn-damage-callout carries the look, shared with the Attack window's damage row. --}}
+  <div class="form-group kn-defend-damage kn-damage-callout">
     <label for="kn-defend-roll-damage-{{idp}}"><i class="fas fa-dice-d6"></i> {{localize "KNAVERY.DefendRoll.RollDamageToo"}}</label>
     <div class="form-fields">
       <input type="checkbox" id="kn-defend-roll-damage-{{idp}}" name="rollDamage" {{checked rollDamage}} />

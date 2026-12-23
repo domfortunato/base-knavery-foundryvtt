@@ -6474,6 +6474,8 @@ await withSettings(gm, async () => {
         const pick = (n) => { const l = [...dlg.querySelectorAll(".kn-attack-weapon")].find((e) => e.textContent.includes(n)); const i = l?.querySelector("input"); if (i) { i.checked = true; i.dispatchEvent(new Event("change")); } };
         const read = () => ({ hidden: box?.hidden ?? null, melee: box?.querySelector(".kn-mode-melee")?.textContent.trim() ?? null, ranged: box?.querySelector(".kn-mode-ranged")?.textContent.trim() ?? null,
           way: box?.querySelector('input[name="attackMode"]:checked')?.value ?? null, power: power ? !power.hidden : null,
+          // The grid reads only while the group shows ([hidden] computes as display none).
+          powerGrid: power && !power.hidden ? getComputedStyle(power).display === "grid" : null,
           subs: [...dlg.querySelectorAll("footer button")].map((x) => x.querySelector(".kn-edge-sub")?.textContent.trim() ?? "") });
         pick("Probe Sword");
         const sword = read();
@@ -6489,12 +6491,17 @@ await withSettings(gm, async () => {
         const dmg = dlg.querySelector('input[name="rollDamage"]');
         if (dmg) dmg.checked = false;
         const rect = dlg.getBoundingClientRect();
-        // The three edge buttons (user, 2026-12-22): the same size, all wearing the d20, the roll in a pill.
+        // The three edge buttons (user, 2026-12-22): the same size, all wearing the d20, the words in
+        // their own span beside it (round 4: the icon never wraps above the label), the roll in a pill.
         const fb = [...dlg.querySelectorAll("footer button[data-action]")];
         const buttons = {
           heights: fb.map((x) => x.offsetHeight),
           icons: fb.map((x) => x.querySelector("i")?.className ?? ""),
-          pills: fb.map((x) => !!x.querySelector(".kn-edge-main") && !!x.querySelector(".kn-edge-sub")),
+          pills: fb.map((x) => !!x.querySelector(".kn-edge-main") && !!x.querySelector(".kn-edge-label") && !!x.querySelector(".kn-edge-sub")),
+          // Round 4: the hint sits straight under its own words (the grid, read at sword time, when
+          // the group showed), and the Attack window's damage row wears the Defend window's callout.
+          powerGrid: sword.powerGrid ?? dagger.powerGrid ?? null,
+          damageCallout: !!dlg.querySelector(".kn-damage-callout input[name='rollDamage']"),
         };
         globalThis.knProbeBothRoll = { pr, app, seen: new Set(game.messages.map((m) => m.id)) };
         return { seen: true, dialog: true, tag: [...dlg.querySelectorAll(".kn-attack-weapon")].find((e) => e.textContent.includes("Probe Dagger"))?.querySelector(".knavery-item-tag")?.textContent.trim() ?? null,
@@ -6585,8 +6592,9 @@ await withSettings(gm, async () => {
       "each edge button carries its live formula: the dagger's melee d20 +2 (\u22125 / straight / +5), and switching to Ranged turns them to d20 +0",
       JSON.stringify({ dagger: x.dagger?.subs, asRanged: x.asRanged?.subs }));
     ok(x.buttons?.heights?.length === 3 && x.buttons.heights.every((h) => h > 0 && h === x.buttons.heights[0])
-      && x.buttons.icons.every((i) => i.includes("fa-dice-d20")) && x.buttons.pills.every(Boolean),
-    "the three edge buttons stand the same height, all wear the d20, and each formula sits in its pill (user, 2026-12-22)",
+      && x.buttons.icons.every((i) => i.includes("fa-dice-d20")) && x.buttons.pills.every(Boolean)
+      && x.buttons.powerGrid !== false && x.buttons.damageCallout === true,
+    "the three edge buttons stand the same height, all wear the d20 beside their own label span, each formula sits in its pill, the Power attack hint hugs its words (the grid) and the damage row wears the accent callout (user, 2026-12-22)",
     JSON.stringify(x.buttons ?? null));
     const y = b ?? {};
     ok(y.card?.mode === "ranged" && y.card.bonus === 0 && y.card.title && y.arrows === 20,
@@ -10616,6 +10624,9 @@ await withSettings(gm, async () => {
           roll: !!dlg.querySelector('input[name="hp-choice"][value="roll"]'),
           // The radios say whose offer this is (user, 2026-12-22), and the builder tile glows.
           offer: !!dlg.querySelector(".kn-create-hp-offer"),
+          // Round 4: the offer at full size, the chooser's 16px gaps tightened (user, same day).
+          offerSize: parseFloat(getComputedStyle(dlg.querySelector(".kn-create-hp-offer"))?.fontSize) || 0,
+          contentGap: parseFloat(getComputedStyle(dlg.querySelector(".dialog-content"))?.rowGap) || 0,
           glow: getComputedStyle(dlg.querySelector('.form-footer button[data-action="builder"]')).boxShadow !== "none",
         } : null;
         // The choice rides into the builder's own HP section, still ticked on Take 5. The section
@@ -10752,8 +10763,9 @@ await withSettings(gm, async () => {
       "with a book set and Players may read it on, Alice gets the book button at the top of her left toolbar, and no dashboard button", JSON.stringify(a ?? null));
     ok(gone === true, "the book shared no more, Alice's button leaves without a reload", JSON.stringify({ gone }));
     ok(has(x.createOn, { take5: true, ticked: true, roll: true, offer: true, glow: true }) && has(x.builderOn, { take5: true, ticked: true })
+      && x.createOn?.offerSize >= 14 && x.createOn.contentGap > 0 && x.createOn.contentGap <= 10
       && has(x.createOff, { radio: false, offer: false }),
-    "the chooser asks Take 5 (ticked) or Roll 1d6 while the switch is on — the Game Master's offer said above the radios, the builder tile glowing, the builder's HP section carrying it — and not at all once it is off",
+    "the chooser asks Take 5 (ticked) or Roll 1d6 while the switch is on — the Game Master's offer said above the radios at full size, the chooser's gaps tightened, the builder tile glowing, the builder's HP section carrying it — and not at all once it is off",
     JSON.stringify({ on: x.createOn ?? null, builder: x.builderOn ?? null, off: x.createOff ?? null }));
     ok(x.builderOn?.offer === true && x.builderOn.noDie === true
       && x.builderOn.tookLine?.length === 1 && /Took 5 each level/.test(x.builderOn.tookLine[0])
@@ -10917,6 +10929,14 @@ await withSettings(gm, async () => {
           && a.system.generationEnabled === false && a.items.size > 0), 30000);
         if (pc) keep.actors.push(pc.id);
         out.rolledAtOnce = !!pc && !document.querySelector(".knavery-builder");
+        // Armed like a player would be (user, 2026-12-22, "not assigning a weapon or armor???"):
+        // in a careers world the knave carries a weapon and armor, unless the kit already filled
+        // every slot (rollRandomArms adds only what fits).
+        out.rolledArms = pc ? {
+          weapons: pc.items.filter((i) => i.type === "weapon").length,
+          armor: pc.items.filter((i) => i.type === "armor").length,
+          free: (pc.system.slotsMax ?? 0) - pc.calcSlotsUsed(),
+        } : null;
         await pc?.sheet?.close();
 
         // 2. The builder through the chooser.
@@ -10967,6 +10987,14 @@ await withSettings(gm, async () => {
           raisesGone: app.draft.abilities.raises.length === 0 && !el().querySelector('[data-section="abilities"] .kn-b-note'),
         };
         const place2 = await until(() => el().querySelector('input[name="place"]:checked'), 8000);
+        // A real toggle while checked (user, 2026-12-22, "it should be a toggle!!!"): core paints a
+        // duotone glyph on BOTH pseudo-elements of a checked box (foundry2.css :checked::after), so
+        // the switch must clear ::after too, and stand its 40px track wide.
+        out.placeLook = place2 ? {
+          after: getComputedStyle(place2, "::after").content,
+          width: Math.round(place2.getBoundingClientRect().width),
+          isSwitch: place2.classList.contains("kn-switch"),
+        } : null;
         place2.checked = false;
         place2.dispatchEvent(new Event("change", { bubbles: true }));
         out.placeOff = !!await until(() => app.draft.abilities?.mode !== "points" && !el().querySelector(".kn-points")
@@ -11039,6 +11067,9 @@ await withSettings(gm, async () => {
     }, [SYS, TIME_SCALE], { label: "part 53's checks" });
     ok(r.button === "Create Knave", "the Actors sidebar's button reads Create Knave (user, 2026-12-22)", JSON.stringify({ button: r.button }));
     ok(r.rolledAtOnce === true, "Roll Everything makes the knave at once: Char Gen Mode off, gear aboard, no builder window", JSON.stringify({ rolledAtOnce: r.rolledAtOnce }));
+    ok(!r.armsOn || !!r.rolledArms && ((r.rolledArms.weapons >= 1 && r.rolledArms.armor >= 1) || r.rolledArms.free < 1),
+      "Roll Everything arms the knave like a player would: a weapon and armor aboard in a careers world, unless the kit left no slot (user, 2026-12-22)",
+      JSON.stringify({ armsOn: r.armsOn, ...r.rolledArms }));
     ok(r.nameFields?.two && r.nameFields.rolled && r.nameFields.joined && r.nameFields.labeled && r.nameFields.lists && r.createLabel === "Create Probe Chooser",
       "the name is two labelled fields, each with its die and pick list, rolled and joined, and typing renames the Create button",
       JSON.stringify({ ...r.nameFields, label: r.createLabel }));
@@ -11049,6 +11080,9 @@ await withSettings(gm, async () => {
     ok(r.placeBudget?.label.includes(String(r.placeBudget?.want)) && r.placeBudget.left.includes(String(r.placeBudget.want)) && r.placeBudget.raisesGone === true,
       "placing covers the starting level's whole allowance: the box names it, the points left show it, and no rolled raises remain",
       JSON.stringify(r.placeBudget ?? null));
+    ok(r.placeLook?.after === "none" && r.placeLook.width >= 40 && r.placeLook.isSwitch === true,
+      "the place switch is a clean toggle while checked: core's duotone ::after glyph cleared and the 40px track whole (user, 2026-12-22)",
+      JSON.stringify(r.placeLook ?? null));
     ok(r.armsOn
       ? (r.arms?.select && r.arms.added === true && r.arms.overloadedAdds === true && r.arms.red === true && r.arms.removed === true)
       : r.arms?.select === false,
@@ -11058,6 +11092,148 @@ await withSettings(gm, async () => {
       && r.portrait.gallery === true,
     "the portrait row samples each gallery that is on, named; a click becomes the portrait, marked chosen, and a double-click opens the portrait browser",
     JSON.stringify(r.portrait ?? null));
+  });
+
+  await section("54. The kit is Knave 2e p4's offer (user, 2026-12-22): every kit row and the coins boxed, ticked, the quiver offered to every knave; unticked rows dim and stay behind at Create; the Game Master's coins-per-level formula pays a start above level 1, inside the socket's bounds; a spreads book's viewer URL opens fitted on the first spread.", async () => {
+    const r = await writeInPage(gm, async ([sys, scale]) => {
+      const until = async (fn, ms = 10000) => {
+        const end = Date.now() + ms * scale;
+        for (;;) { const v = fn(); if (v) return v; if (Date.now() > end) return null; await new Promise((res) => setTimeout(res, 150)); }
+      };
+      const ns = "base-knavery";
+      const CB = await import(`${sys}/character-builder.js`);
+      const G = await import(`${sys}/character-generator.js`);
+      const R = await import(`${sys}/rules.js`);
+      const keep = {
+        coins: game.settings.get(ns, "level-coins"),
+        rules: Object.keys((await import(`${sys}/config.js`)).RULES_PRESETS["2e"]).map((k) => [k, game.settings.get(ns, k)]),
+        actors: [], tables: [],
+      };
+      const out = {};
+      try {
+        // A 2e world with no coins-per-level formula and a Careers table of this part's own.
+        await R.applyRules("2e");
+        await game.settings.set(ns, "level-coins", "");
+        const rows = ["Tinker: hammer, twine", "Gravedigger: shovel, lantern"];
+        const existing = game.tables.getName("Careers");
+        const table = existing ?? await RollTable.create({
+          name: "Careers", formula: "1d2",
+          results: rows.map((t, i) => ({ type: "text", name: t, range: [i + 1, i + 1], weight: 1 })),
+        });
+        if (!existing) keep.tables.push(table.id);
+
+        await CB.KnaveryCharacterBuilder.open();
+        const app = await until(() => [...foundry.applications.instances.values()].find((x) => x.constructor.name === "KnaveryCharacterBuilder" && x.rendered));
+        const el = () => app.element;
+        const kit = () => el().querySelector('[data-section="kit"]');
+
+        // 1. The offer: every kit row boxed and ticked — the quiver's arrows row for every knave,
+        // missile weapon or none (p4's own words; the only-with-a-missile-weapon reading is gone) —
+        // the coins line boxed too, and the Marketplace hint under them.
+        const boxes = () => [...kit().querySelectorAll("input.kn-b-take")].map((i) => [i.dataset.take, i.checked]);
+        out.offer = {
+          boxes: boxes(),
+          allTicked: boxes().every(([, c]) => c),
+          coinsBox: !!kit().querySelector('.kn-b-coins input.kn-b-take[data-take="coins"]'),
+          shopHint: [...kit().querySelectorAll("p.kn-b-hint")].some((p) => /Marketplace/.test(p.textContent)),
+        };
+
+        // 2. Unticking leaves a row behind: it dims, the coins line goes to 0, and Create makes
+        // the knave without them while the ticked rows still arrive.
+        const untick = async (key) => {
+          const box = kit().querySelector(`input.kn-b-take[data-take="${key}"]`);
+          if (!box) return false;
+          box.checked = false;
+          box.dispatchEvent(new Event("change", { bubbles: true }));
+          return !!await until(() => app.draft.kitTake?.[key] === false
+            && kit().querySelector(`input.kn-b-take[data-take="${key}"]`)?.checked === false, 8000);
+        };
+        out.unticked = await untick("rations") && await untick("arrows") && await untick("coins");
+        out.leftLook = {
+          rations: !!kit().querySelector('input.kn-b-take[data-take="rations"]')?.closest("li")?.classList.contains("kn-b-left"),
+          coins: !!kit().querySelector(".kn-b-coins.kn-b-left"),
+          zero: app.draft.coins === 0,
+        };
+        app.draft.name = "Probe Kit Offer";
+        el().querySelector('button[data-action="create"]').click();
+        const pc = await until(() => { const a = game.actors.getName("Probe Kit Offer"); return a?.items.size > 0 && a.system.generationEnabled === false ? a : null; }, 30000);
+        if (pc) keep.actors.push(pc.id);
+        out.made = pc ? {
+          rations: !!pc.items.getName("Rations"),
+          arrows: !!pc.items.getName("Arrows"),
+          rope: !!pc.items.getName("Rope (50')"),
+          torch: !!pc.items.getName("Torch"),
+          coins: pc.system.coins,
+          leftLine: game.messages.contents.slice(-4).some((m) => m.getFlag(ns, "generation") && /Left behind/.test(m.content)),
+        } : null;
+
+        // 3. Coins per level above the first (the Game Master's formula, user 2026-12-22): a level-3
+        // build adds two payouts to the 3d6×10 base, the card says so, and the socket's validators
+        // take only a purse inside the widened bounds.
+        await game.settings.set(ns, "level-coins", "1000");
+        out.bounds = await G.levelCoinsBounds(3);
+        const built = await G.buildCharacter({ level: 3 });
+        out.levelCoins = {
+          coins: built.system.coins,
+          inRange: built.system.coins >= 2030 && built.system.coins <= 2180,
+          note: built.notes.some((n) => n.includes("1000")),
+        };
+        out.coinsValid = {
+          low: await G.validCoins(2030, 3, null) === 2030,
+          under: await G.validCoins(2029, 3, null) === null,
+          forged: await G.validCoins(29, 3, null) === null,
+          noBase: await G.validCoins(2000, 3, { coins: false }) === 2000 && await G.validCoins(1999, 3, { coins: false }) === null,
+          take: JSON.stringify(G.validKitTake({ rations: false, bogus: false, coins: true })) === JSON.stringify({ rations: false })
+            && G.validKitTake(null) === null && G.validKitTake({ coins: true }) === null,
+        };
+
+        // 4. A spreads book (pure): the layout marks spreads, printed page 2 is PDF sheet 2's left
+        // half, and the viewer URL carries page-fit so pdf.js sizes to the landscape sheet, never
+        // a zoom remembered from the portrait cover (user, 2026-12-22).
+        const RB = await import(`${sys}/rulebook.js`);
+        const layout = [
+          { pdf: 1, half: "full" },
+          { pdf: 2, half: "left" }, { pdf: 2, half: "right" },
+          { pdf: 3, half: "left" }, { pdf: 3, half: "right" },
+        ];
+        const url = RB.viewerUrl("knavery-rulebook/probe.pdf", { page: 2, offset: 0, layout, fit: RB.hasSpreads(layout) });
+        const plain = RB.viewerUrl("knavery-rulebook/probe.pdf", { page: 2, offset: 0, layout: [{ pdf: 1, half: "full" }, { pdf: 2, half: "full" }] });
+        out.spreads = {
+          has: RB.hasSpreads(layout) === true && RB.hasSpreads([{ pdf: 1, half: "full" }]) === false,
+          firstSpread: RB.toPrinted(2, 0, layout) === 2,
+          fitted: /#page=2&zoom=page-fit$/.test(url),
+          plain: /#page=2$/.test(plain),
+        };
+        return out;
+      } finally {
+        for (const id of keep.actors) await game.actors.get(id)?.delete();
+        for (const id of keep.tables) await game.tables.get(id)?.delete();
+        for (const [k, v] of keep.rules) await game.settings.set(ns, k, v);
+        await game.settings.set(ns, "level-coins", keep.coins);
+        for (const m of game.messages.contents.slice(-8).filter((m) => /Probe Kit Offer/.test(m.content))) await m.delete();
+        [...foundry.applications.instances.values()].find((x) => x.constructor.name === "KnaveryCharacterBuilder")?.close();
+      }
+    }, [SYS, TIME_SCALE], { label: "part 54's checks" });
+    ok(["rations", "rope", "torches", "arrows"].every((k) => r.offer?.boxes.some(([t, c]) => t === k && c)) && r.offer.allTicked
+      && r.offer.coinsBox === true && r.offer.shopHint === true,
+    "every kit row and the coins carry a ticked box — the quiver's arrows for every knave — and the Marketplace hint shows",
+    JSON.stringify(r.offer ?? null));
+    ok(r.unticked === true && r.leftLook?.rations === true && r.leftLook.coins === true && r.leftLook.zero === true,
+      "unticking rations, the quiver and the coins dims their rows and the purse reads 0",
+      JSON.stringify({ unticked: r.unticked, ...r.leftLook }));
+    ok(r.made?.rations === false && r.made.arrows === false && r.made.rope === true && r.made.torch === true
+      && r.made.coins === 0 && r.made.leftLine === true,
+    "Create leaves the unticked rows behind — no rations, no arrows, no coins — keeps the rope and torches, and the card says what was left",
+    JSON.stringify(r.made ?? null));
+    ok(JSON.stringify(r.bounds) === "[2000,2000]" && r.levelCoins?.inRange === true && r.levelCoins.note === true,
+      "the coins-per-level formula pays once a level after the first: a level-3 build lands at the 3d6×10 base plus 2000, and the card names the formula",
+      JSON.stringify({ bounds: r.bounds, ...r.levelCoins }));
+    ok(r.coinsValid?.low && r.coinsValid.under && r.coinsValid.forged && r.coinsValid.noBase && r.coinsValid.take,
+      "the socket's purse and kit-box validators hold a request to the dice: the widened bounds, the no-base bounds, and only known kit keys",
+      JSON.stringify(r.coinsValid ?? null));
+    ok(r.spreads?.has && r.spreads.firstSpread && r.spreads.fitted && r.spreads.plain,
+      "a spreads layout is told apart, printed page 2 is the first spread, and the viewer URL carries zoom=page-fit only then",
+      JSON.stringify(r.spreads ?? null));
   });
 
   // Cleanup.

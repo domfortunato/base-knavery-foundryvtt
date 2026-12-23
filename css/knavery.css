@@ -4196,9 +4196,16 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 /* Core makes .form-fields width: 100% (foundry2.css .standard-form .form-fields), which pushed the box to a line of its own. */
 .knavery-roll-prompt .form-group:has(> .form-fields > input[type="checkbox"]) > .form-fields { flex: 0 0 auto; width: auto; }
 .knavery-roll-prompt .form-group:has(> .form-fields > input[type="checkbox"]) > p.hint { flex: 0 0 100%; margin: 0; }
-/* A hint hugs its row (user, 2026-12-22, "a big gap between Power Attack and its description"):
-   the wrap line lands 2px under the row, not core's full 8px gap, in every Base Knavery prompt. */
-.knavery-roll-prompt .form-group:has(> p.hint) { row-gap: 2px; }
+/* A hint sits straight under its own words, the control centered beside both lines (user,
+   2026-12-22: "WHY IS THE DESCRIPTION OF POWER ATTACK SPACED SO FAR FROM ITS DEFINITION?";
+   the round before, "a big gap between Power Attack and its description"). Core's [hidden]
+   stays display: none !important, so a hidden group still hides. */
+.knavery-roll-prompt .form-group:has(> p.hint) {
+    display: grid; grid-template-columns: 1fr auto; column-gap: 8px; row-gap: 1px; align-items: center;
+}
+.knavery-roll-prompt .form-group:has(> p.hint) > label { grid-column: 1; min-width: 0; }
+.knavery-roll-prompt .form-group:has(> p.hint) > .form-fields { grid-column: 2; grid-row: 1 / 3; }
+.knavery-roll-prompt .form-group:has(> p.hint) > p.hint { grid-column: 1; margin: 0; }
 /* The Attack window's weapon list: one radio row per equipped weapon. */
 .knavery-roll-prompt .kn-attack-weapons {
     display: flex; flex-direction: column; gap: 4px; margin: 0 0 6px; padding: 4px 8px 6px;
@@ -4305,11 +4312,16 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 /* Create NPC, step 1: one prompt, then its five tiles three to a row. Step 2 (.knavery-npc-step) is a plain form
    with Back and Create: the name, the kind's own fields, the party member. */
 .knavery-create-npc .form-footer { grid-template-columns: repeat(3, 1fr); }
-/* The Create Knave chooser (user, 2026-12-22): three tiles for the GM, two for a player. */
+/* The Create Knave chooser (user, 2026-12-22): three tiles for the GM, two for a player.
+   Core's standard-form puts 16px between every line and again before the tiles; tightened
+   (user, same day: "WHY IS THERE ALL THIS WHITE SPACE?"). */
 .knavery-create-chooser .form-footer { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
-.knavery-create-chooser .kn-create-hp-fields { justify-content: center; margin: 0 0 6px; }
-/* The Game Master's Take 5 offer, said in words above its radios (user, 2026-12-22). */
-.knavery-create-chooser .kn-create-hp-offer { margin: 0 0 2px; font-size: 12px; text-align: center; color: var(--kn-muted); }
+.knavery-create-chooser .dialog-content { gap: 8px; }
+.knavery-create-chooser form.dialog-form { gap: 12px; }
+.knavery-create-chooser .kn-create-hp-fields { justify-content: center; margin: 0; }
+/* The Game Master's Take 5 offer, said in words above its radios (user, 2026-12-22), at full
+   size (user, same day: the 12px muted line was "too god damn small"). */
+.knavery-create-chooser .kn-create-hp-offer { margin: 0; font-size: 15px; text-align: center; }
 /* The recommended way in glows (user, 2026-12-22: "should have a glow!"). */
 .knavery-create-chooser .form-footer button[data-action="builder"] { border-color: var(--kn-accent); box-shadow: 0 0 9px var(--kn-accent); }
 .knavery-create-npc .kn-npc-prompt,
@@ -5409,13 +5421,14 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
     margin: 4px 0 6px; padding: 2px 8px; font-weight: bold; font-size: 15px;
     border-left: 3px solid var(--kn-defend); background: var(--kn-wash);
 }
-/* "Roll its damage at the same time", called out in the accent wash (user, 2026-12-22). */
-.knavery-defend-prompt .kn-defend-damage {
+/* "Roll damage at the same time", called out in the accent wash (user, 2026-12-22), in the
+   Attack window too so the two windows match (user, same day). */
+.knavery-roll-prompt .kn-damage-callout {
     margin: 4px 0 6px; padding: 4px 8px;
     border: 1px solid var(--kn-accent); border-radius: 4px; background: var(--kn-accent-wash);
 }
-.knavery-defend-prompt .kn-defend-damage label { font-weight: bold; }
-.knavery-defend-prompt .kn-defend-damage label i { color: var(--kn-accent-ink); margin-right: 2px; }
+.knavery-roll-prompt .kn-damage-callout label { font-weight: bold; }
+.knavery-roll-prompt .kn-damage-callout label i { color: var(--kn-accent-ink); margin-right: 2px; }
 /* The edge buttons' live formulas (rolls.js edgeSubs; user, 2026-12-22): icon and label in one
    span, the roll it makes in a pill at the button's foot. The footer stretches its row, so the
    three buttons stand the same height and the pills sit on one line (user, same day). */
@@ -5424,12 +5437,17 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
     display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px;
     height: auto; padding-top: 4px; padding-bottom: 5px; line-height: 1.25;
 }
+/* The d20 stays beside the words, never above them (user, 2026-12-22: "the d20s are squished
+   on top of the text"); only the label wraps to a second line. */
 .knavery .form-footer button.kn-has-sub .kn-edge-main {
-    display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 4px;
+    display: flex; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 5px; min-width: 0;
 }
+.knavery .form-footer button.kn-has-sub .kn-edge-main > i { flex: 0 0 auto; margin: 0; }
+.knavery .form-footer button.kn-has-sub .kn-edge-label { white-space: normal; line-height: 1.2; }
 .knavery .form-footer button.kn-has-sub .kn-edge-sub {
-    margin-top: auto; padding: 0 8px; border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
-    border-radius: 999px; font-size: 11px; font-weight: normal; opacity: 0.9; color: inherit; white-space: nowrap;
+    margin-top: auto; padding: 0 9px; border: 1px solid color-mix(in srgb, currentColor 60%, transparent);
+    border-radius: 999px; background: var(--kn-wash); line-height: 1.5;
+    font-size: var(--font-size-12); font-weight: normal; color: inherit; white-space: nowrap;
 }
 /* A request from an Attack window (user, 2026-12-20): the attacker, its attack and way are the GM's; the player rolls. */
 .knavery-defend-prompt .kn-defend-locked select:disabled { opacity: 1; color: var(--kn-ink); }
@@ -5504,7 +5522,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-builder .window-content { display: flex; flex-direction: column; padding: 0; }
 .kn-builder-body { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
 .kn-builder-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 8px 12px 4px; }
-.kn-builder-scroll .kn-create-level { margin: 0 0 8px; color: var(--kn-muted); font-size: 12px; }
+.kn-builder-scroll .kn-create-level { margin: 0 0 8px; color: var(--kn-muted); font-size: 13px; }
 .kn-b-section { border: 1px solid var(--kn-line); border-radius: 6px; padding: 6px 10px 8px; margin: 0 0 8px; }
 .kn-b-section.kn-b-locked { border-style: dashed; }
 .kn-b-section.kn-b-locked > :not(.kn-b-head) { opacity: 0.65; }
@@ -5517,28 +5535,32 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .kn-b-ab { text-align: center; border: 1px solid var(--kn-line); border-radius: 4px; padding: 2px 0 3px; }
 .kn-b-ab-key { display: block; font-size: 11px; color: var(--kn-muted); }
 .kn-b-ab-val { display: block; font-weight: bold; font-size: var(--font-size-16); }
-.kn-b-ab-dice { display: block; font-size: 10px; color: var(--kn-faint); }
+.kn-b-ab-dice { display: block; font-size: 11px; color: var(--kn-faint); }
 .kn-b-swap, .kn-b-place, .kn-b-career, .kn-b-weapon, .kn-b-arms { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
 /* Place the points myself is an on/off switch, not a checkbox (user's question, 2026-12-22): it
    flips the whole abilities section between rolled and placed. The input stays a checkbox under
-   the hood; box-shadow cleared per the v14 LIGHT-theme naked-input gotcha. */
+   the hood; box-shadow cleared per the v14 LIGHT-theme naked-input gotcha. Core paints checked
+   boxes with duotone glyphs on BOTH pseudo-elements (foundry2.css :checked::after), so ::after
+   must lose its content too or the check paints over the track (user, same day: "this looks
+   like shit - it should be a toggle!!!"). */
 .knavery input[type="checkbox"].kn-switch {
     flex: 0 0 auto; appearance: none; -webkit-appearance: none; box-sizing: border-box;
-    width: 34px; height: 18px; margin: 0; padding: 0; position: relative; cursor: pointer;
+    width: 40px; height: 22px; margin: 0; padding: 0; position: relative; cursor: pointer;
     border: 1px solid var(--kn-line); border-radius: 999px; background: var(--kn-wash);
     box-shadow: none; outline: none; transition: background 0.15s ease, border-color 0.15s ease;
 }
+.knavery input[type="checkbox"].kn-switch::after { content: none; }
 .knavery input[type="checkbox"].kn-switch::before {
-    content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px;
+    content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px;
     border-radius: 50%; background: var(--kn-muted); transition: left 0.15s ease, background 0.15s ease;
 }
 .knavery input[type="checkbox"].kn-switch:checked { background: var(--kn-accent-wash); border-color: var(--kn-accent); }
-.knavery input[type="checkbox"].kn-switch:checked::before { left: 18px; background: var(--kn-accent-ink); }
+.knavery input[type="checkbox"].kn-switch:checked::before { left: 22px; background: var(--kn-accent-ink); }
 .knavery input[type="checkbox"].kn-switch:focus-visible { outline: 2px solid var(--kn-accent); outline-offset: 1px; }
 /* Forename and surname side by side, labelled, each with its die and pick list (user, 2026-12-22). */
 .kn-b-name-fields { display: flex; gap: 8px; }
 .kn-b-name-field { flex: 1 1 50%; min-width: 0; }
-.kn-b-name-field label { display: block; margin-bottom: 2px; font-size: 11px; color: var(--kn-muted); }
+.kn-b-name-field label { display: block; margin-bottom: 2px; font-size: 12px; color: var(--kn-muted); }
 .kn-b-name-row { display: flex; align-items: center; gap: 4px; }
 .kn-b-name-row input { flex: 1 1 auto; min-width: 0; }
 .kn-b-pick { flex: 0 0 auto; width: 28px; height: 26px; padding: 0; line-height: 1; }
@@ -5552,10 +5574,15 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .kn-b-remove { flex: 0 0 auto; width: 22px; height: 20px; padding: 0; line-height: 1; }
 .kn-b-items { list-style: none; margin: 4px 0 0; padding: 0; }
 .kn-b-items li { display: flex; align-items: center; gap: 6px; padding: 1px 0; }
+/* The kit's offer boxes (Knave 2e p4, user 2026-12-22): untick to leave the row behind. */
+.kn-b-items input.kn-b-take, .kn-b-coins input.kn-b-take { flex: 0 0 auto; --checkbox-size: 16px; margin: 0; }
+.kn-b-items li.kn-b-left img, .kn-b-items li.kn-b-left .kn-b-item-name,
+.kn-b-items li.kn-b-left .kn-b-slots, .kn-b-coins.kn-b-left span { opacity: 0.5; }
+.kn-b-coins { display: flex; align-items: center; gap: 6px; }
 .kn-b-items img { flex: 0 0 auto; width: 20px; height: 20px; border: none; object-fit: cover; }
 .kn-b-item-name { flex: 1 1 auto; min-width: 0; }
 .kn-b-qty { color: var(--kn-faint); }
-.kn-b-from { flex: 0 0 auto; font-size: 11px; color: var(--kn-faint); }
+.kn-b-from { flex: 0 0 auto; font-size: 12px; color: var(--kn-faint); }
 .kn-b-slots { flex: 0 0 auto; min-width: 2em; text-align: right; color: var(--kn-faint); font-size: 12px; }
 .kn-b-traits { display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; align-items: center; }
 .kn-b-traits select { min-width: 0; }
@@ -5565,12 +5592,13 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .kn-b-portrait-open:hover .kn-b-portrait, .kn-b-portrait-open:focus-visible .kn-b-portrait { box-shadow: 0 0 6px var(--kn-accent); }
 /* One named sample from each gallery the GM has on; the chosen one wears the accent (user, 2026-12-22). */
 .kn-b-portrait-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-.kn-b-portrait-pick { flex: 0 0 auto; width: 64px; height: auto; padding: 0; border: 1px solid var(--kn-line); border-radius: 6px; overflow: hidden; background: none; display: flex; flex-direction: column; }
-.kn-b-portrait-pick img { width: 100%; height: 62px; object-fit: cover; border: none; display: block; }
-.kn-b-portrait-name { display: block; padding: 1px 2px 2px; font-size: 10px; line-height: 1.2; text-align: center; color: var(--kn-muted); overflow: hidden; }
+.kn-b-portrait-pick { flex: 0 0 auto; width: 76px; height: auto; padding: 0; border: 1px solid var(--kn-line); border-radius: 6px; overflow: hidden; background: none; display: flex; flex-direction: column; }
+.kn-b-portrait-pick img { width: 100%; height: 72px; object-fit: cover; border: none; display: block; }
+.kn-b-portrait-name { display: block; padding: 1px 2px 2px; font-size: 12px; line-height: 1.2; text-align: center; color: var(--kn-muted); overflow: hidden; }
 .kn-b-portrait-pick.kn-b-chosen { border-color: var(--kn-accent); outline: 2px solid var(--kn-accent); outline-offset: -2px; }
 .kn-b-portrait-pick:hover, .kn-b-portrait-pick:focus-visible { box-shadow: 0 0 6px var(--kn-accent); }
-.kn-b-note, .kn-b-hint { margin: 4px 0 0; font-size: 12px; color: var(--kn-faint); }
+/* The builder's small print reads at arm's length (user, 2026-12-22: "WHY IS THIS text SO SMALL!!"). */
+.kn-b-note, .kn-b-hint { margin: 4px 0 0; font-size: 13px; color: var(--kn-muted); }
 .kn-builder-foot { flex: 0 0 auto; display: flex; flex-direction: column; gap: 6px; padding: 6px 12px 10px; border-top: 1px solid var(--kn-line); }
 .kn-b-derived { margin: 0; font-weight: 600; }
 .kn-b-derived.peril { color: var(--kn-peril); }

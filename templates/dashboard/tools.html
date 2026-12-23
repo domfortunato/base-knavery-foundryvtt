@@ -19,6 +19,15 @@
     </div>
     <p class="hint">{{localize "KNAVERY.Dashboard.StartLevelHint"}}</p>
   </div>
+  {{!-- Coins per level for a start above level 1 (user, 2026-12-22): a roll formula, blank = nothing. --}}
+  <div class="form-group dash-level-coins">
+    <label for="kn-level-coins">{{localize "KNAVERY.Dashboard.LevelCoins"}}</label>
+    <div class="form-fields">
+      <input type="text" name="levelCoins" id="kn-level-coins" value="{{levelCoins}}"
+             placeholder="3d6 * 10" autocomplete="off" />
+    </div>
+    <p class="hint">{{localize "KNAVERY.Dashboard.LevelCoinsHint"}}</p>
+  </div>
   <h3>{{localize "KNAVERY.Dashboard.Galleries"}}</h3>
   <div class="dash-toggles">
     {{#each galleries}}

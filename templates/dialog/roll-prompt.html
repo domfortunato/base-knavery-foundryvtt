@@ -81,8 +81,9 @@
     </div>
   </div>
   {{#if attack}}
-  <div class="form-group">
-    <label for="kn-roll-damage-{{idp}}">{{localize "KNAVERY.Roll.RollDamageToo"}}</label>
+  {{!-- Called out in the accent wash, as the Defend window's damage row is (user, 2026-12-22). --}}
+  <div class="form-group kn-damage-callout">
+    <label for="kn-roll-damage-{{idp}}"><i class="fas fa-dice-d6"></i> {{localize "KNAVERY.Roll.RollDamageToo"}}</label>
     <div class="form-fields">
       <input type="checkbox" id="kn-roll-damage-{{idp}}" name="rollDamage" {{checked rollDamage}} />
     </div>

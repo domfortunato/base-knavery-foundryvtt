@@ -93,14 +93,22 @@ export const toIndex = (printed, offset = pageOffset(), layout = knownLayouts.ge
 export const toPrinted = (index, offset = pageOffset(), layout = knownLayouts.get(rulebookPath())) => (
   Math.max(1, (layout?.length ? bookPageOf(layout, index) : index) - offset));
 
+/** Whether a layout holds spread sheets (two book pages to a landscape PDF page). */
+export const hasSpreads = (layout) => !!layout?.length && layout.some((p) => p.half !== "full");
+
 /**
  * The viewer's URL for a PDF under the user data folder (or an absolute URL),
  * opened at a printed page. Pure apart from getRoute, so a probe can check it.
+ * `fit` adds zoom=page-fit, so a spreads PDF is sized to its landscape sheet
+ * rather than a zoom pdf.js remembered from the portrait cover (user, 2026-12-22).
  */
-export const viewerUrl = (path, { page = null, offset, layout = knownLayouts.get(path) } = {}) => {
+export const viewerUrl = (path, { page = null, offset, layout = knownLayouts.get(path), fit = false } = {}) => {
   const file = URL.parse(path) ? path : foundry.utils.getRoute(path);
   const params = new URLSearchParams({ file });
-  const hash = page ? `#page=${toIndex(page, offset ?? pageOffset(), layout)}` : "";
+  const parts = [];
+  if (page) parts.push(`page=${toIndex(page, offset ?? pageOffset(), layout)}`);
+  if (fit) parts.push("zoom=page-fit");
+  const hash = parts.length ? `#${parts.join("&")}` : "";
   return `${foundry.utils.getRoute("scripts/pdfjs/web/viewer.html")}?${params}${hash}`;
 };
 
@@ -196,7 +204,12 @@ export class RulebookReader extends HandlebarsApplicationMixin(ApplicationV2) {
     if (this.#viewer()?.pdfDocument) this.#page = this.currentPage;
     this.shownPath = rulebookPath();
     this.#layout = await rulebookLayout(this.shownPath);
-    return { src: viewerUrl(this.shownPath, { page: this.#page, layout: this.#layout }), title: L("KNAVERY.Rulebook.Title") };
+    const spreads = hasSpreads(this.#layout);
+    // A spreads PDF opens on its first spread sheet, fitted: sheet 1 is the lone portrait front
+    // cover, and pdf.js sizes its zoom to the page it opens on (user, 2026-12-22, "the first
+    // page is the front cover only ... default to page 2").
+    if (!this.#page && spreads) this.#page = toPrinted(2, pageOffset(), this.#layout);
+    return { src: viewerUrl(this.shownPath, { page: this.#page, layout: this.#layout, fit: spreads }), title: L("KNAVERY.Rulebook.Title") };
   }
 
   _onRender(context, options) {
@@ -226,7 +239,7 @@ export class RulebookReader extends HandlebarsApplicationMixin(ApplicationV2) {
     // 2026-12-22, "Otherwise the GM or player scrolls and wonders why pages are missing"): a strip above the viewer
     // says so and names the book pages on the sheet shown, as the pages turn.
     const strip = this.element?.querySelector(".kn-rulebook-spreads");
-    const spreads = !!this.#layout?.length && this.#layout.some((p) => p.half !== "full");
+    const spreads = hasSpreads(this.#layout);
     const showSpread = (pdfPage) => {
       if (!strip || !spreads) return;
       const count = this.#layout.filter((p) => p.pdf === pdfPage).length || 1;

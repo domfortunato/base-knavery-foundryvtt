@@ -207,7 +207,10 @@
       {{/if}}
       <ul class="kn-b-items">
         {{#each kitList}}
-        <li>
+        {{!-- A kit offer row (Knave 2e p4, user 2026-12-22): untick its box to leave it behind. --}}
+        <li{{#if left}} class="kn-b-left"{{/if}}>
+          {{#if take}}<input type="checkbox" class="kn-b-take" data-take="{{take}}" {{#if taken}}checked{{/if}}
+                 data-tooltip="KNAVERY.Builder.TakeTip" {{#if @root.locks.kit}}disabled{{/if}} />{{/if}}
           <img src="{{img}}" alt="" />
           <span class="kn-b-item-name">{{name}}{{#if qty}} <span class="kn-b-qty">×{{qty}}</span>{{/if}}</span>
           {{#if from}}<span class="kn-b-from">{{from}}</span>{{/if}}
@@ -221,8 +224,15 @@
         {{/each}}
       </ul>
       {{#if spellsMissing}}<p class="kn-b-note">{{localize "KNAVERY.Gen.NoSpellTable"}}</p>{{/if}}
-      {{#if ammoNote}}<p class="kn-b-note">{{localize "KNAVERY.Builder.KitAmmo"}}</p>{{/if}}
-      {{#if coinsLine}}<p class="kn-b-note">{{coinsLine}}</p>{{/if}}
+      {{#if coinsLine}}
+      <p class="kn-b-note kn-b-coins{{#unless coinsTaken}} kn-b-left{{/unless}}">
+        {{#if coinsTake}}<input type="checkbox" class="kn-b-take" data-take="coins" {{#if coinsTaken}}checked{{/if}}
+               data-tooltip="KNAVERY.Builder.TakeTip" {{#if locks.kit}}disabled{{/if}} />{{/if}}
+        <span>{{coinsLine}}</span>
+      </p>
+      {{/if}}
+      {{#if coinsExtraLine}}<p class="kn-b-note">{{coinsExtraLine}}</p>{{/if}}
+      {{#if shopHint}}<p class="kn-b-hint">{{localize "KNAVERY.Builder.ShopHint"}}</p>{{/if}}
     </section>
 
     {{!-- Traits --}}

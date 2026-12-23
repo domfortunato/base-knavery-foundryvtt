@@ -221,6 +221,11 @@ export const registerSettings = () => {
   // The level every new character starts at, set on the dashboard's Toggles page (character-generator.js startLevel;
   // user, 2026-12-12). The key is the old lowest starting level's, so a world keeps it; the highest is gone.
   reg("min-creation-level", { label: "StartLevel", type: Number, choices: levels, default: 1 });
+  // Coins per level for a start above level 1 (user, 2026-12-22): a roll formula, rolled once per
+  // level above the first and added to the starting coins, both editions; blank adds nothing.
+  // Set beside the starting level on the dashboard's Toggles page (character-generator.js
+  // levelCoinsFormula).
+  reg("level-coins", { label: "LevelCoins", type: String, default: "" });
   reg("custom-portrait-folder", {
     label: "CustomPortraitFolder", type: String, filePicker: "folder", default: "knavery-portraits",
   });

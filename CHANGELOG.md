@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- The roll windows' d20 sits beside its button's words, never on top of them, and the roll pills at their feet are full-size and legible.
+- The Create Knave chooser is tighter, and the Game Master's Take 5 offer reads at full size.
+- "Place the ability points myself" is a clean toggle while checked: no glyph painted over the track.
+- The builder's small print grew a step: portrait sample names, hints and the dice lines.
+- The Attack window's "Roll damage at the same time" sits in the same accent callout the Defend window's does.
+- A Spreads PDF opens the rulebook on its first spread, sized to fit the sheet, not the cover.
+- Roll Everything arms the knave like a player would: a random weapon, the best body armor that fits, a shield and helmet while slots allow.
+- The Game Master can set a coins formula for a start above level 1 (the dashboard's Toggles page), paid once a level after the first.
+- The kit is Knave 2e p4's offer now: every kit row and the coins carry a box in the builder, untick to leave one behind.
+- The quiver of 20 arrows is offered to every knave, as p4 has it, no longer only with a missile weapon.
+- A hint under the kit says the coins can buy more in the Marketplace once the sheet opens.
 - The Attack, check and Defend windows' three roll buttons stand the same height, all wear the d20, and each roll sits in a pill at the button's foot.
 - A hint hugs its row in the roll windows: no more gap between Power attack and its description.
 - "Place the ability points myself" is an on/off switch now, not a checkbox.

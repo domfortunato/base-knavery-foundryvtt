@@ -306,6 +306,8 @@ export class GmDashboard extends HandlebarsApplicationMixin(ApplicationV2) {
         level: i + 1, title: L(`KNAVERY.LevelTitle.${i + 1}`),
         selected: i + 1 === (Number(game.settings.get(SETTINGS_NS, "min-creation-level")) || 1),
       })),
+      // Coins per level for a start above level 1 (user, 2026-12-22): a roll formula, blank = nothing.
+      levelCoins: String(game.settings.get(SETTINGS_NS, "level-coins") ?? ""),
       // Toggles: the portrait galleries and where random portraits come from (art.js).
       galleries: GALLERIES.map((g) => ({ ...g, on: galleryOn(g.id) })),
       randomSource: {
@@ -357,6 +359,15 @@ export class GmDashboard extends HandlebarsApplicationMixin(ApplicationV2) {
       });
       this.element.querySelector('select[name="startLevel"]')?.addEventListener("change", (e) => {
         setWorldSetting("min-creation-level", Number(e.target.value)).then((done) => { if (!done) this.render({ parts: ["tools"] }); });
+      });
+      // The coins formula for a start above level 1 (user, 2026-12-22): kept only when Roll parses it.
+      this.element.querySelector('input[name="levelCoins"]')?.addEventListener("change", (e) => {
+        const f = e.target.value.trim();
+        if (f && !Roll.validate(f)) {
+          ui.notifications.warn("KNAVERY.Dashboard.LevelCoinsBad", { format: { formula: f } });
+          return this.render({ parts: ["tools"] });
+        }
+        setWorldSetting("level-coins", f).then((done) => { if (!done) this.render({ parts: ["tools"] }); });
       });
     }
     // Combat: the leaders' selects write the combat's flag; a hazard preset fills the damage box.

@@ -605,6 +605,30 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   transport-overload pattern; `CantCarry` removed — the careers kit often fills every base slot, so the refusal
   read as broken). My hand-test cleanup had turned the dev world's `hp-take-5` off, which is why the offer
   "vanished" for the user: restored true on knavery-dev.
+  The fourth round (user, 2026-12-22, "the d20s are squished on top of the text. The 'meet or beat' pills are
+  illegible", "text is red box is too god damn small", "WHY IS THIS TEXT SO SMALL", "it should be a toggle!!!"):
+  the edge buttons' d20 sits BESIDE the words (`edgeSubs` wraps the text in `.kn-edge-label`, `.kn-edge-main`
+  nowrap) and the pill is full-size over `--kn-wash`; the chooser's `.dialog-content` gap is 8px (DialogV2 nests
+  two `.standard-form`s, 16px each) and the offer line 15px plain ink; the switch clears core's CHECKED glyph too
+  (foundry2.css paints `\f14a` on BOTH pseudo-elements: `::after { content: none }`, the v14 gotcha below) and
+  grew to 40×22; the builder's small print is 12-13px (nothing below 11); a roll window's hint hugs its label in
+  a grid, the checkbox centred across both lines, and the Attack damage row wears the Defend window's callout
+  (`.kn-damage-callout`, both prompts; the user's picks: "Right under the words", "Yes, match Defend"). A Spreads
+  PDF opens on PDF sheet 2 fitted (`rulebook.js` `hasSpreads`, `viewerUrl`'s `fit` → `zoom=page-fit`; the user:
+  "default to page 2 because the first page is the front cover only"). Roll Everything arms the knave (the user:
+  "not assigning a weapon or armor???"; the pick "Armed like a player would"): `rollRandomArms`, a random weapon
+  that fits the free slots, the best body armor (most points, then fewest slots), a shield and helmet while they
+  fit, careers' gear counted first. Coins per level (the user's mid-plan ask): world setting `level-coins` (a
+  roll formula, blank by default, the Toggles page's input validates it), rolled once a level above the first
+  into the starting coins in BOTH editions (`levelCoinsFormula`, `rollLevelCoins`, `levelCoinsBounds` widening
+  `validCoins`' socket bounds). The kit is p4's offer (the user: "players should be able to select any gear they
+  want and not automatically be assigned gear"; the pick "Book's offer + shop with the coins"): each careers-kit
+  row, the ammo and the coins carry a ticked box in the builder (`STANDARD_KIT` keys, `draft.kitTake`,
+  `picks.kitTake`/`build.kitTake`, `validKitTake`; unticked rows dim `.kn-b-left` and ride as `Gen.KitLeft` on
+  the card), a Marketplace hint under them (`Builder.ShopHint`); the QUIVER is offered to EVERY knave now (p4's
+  own words), SUPERSEDING the only-with-a-missile-weapon reading (the 0.3.0 audit, B5) — `addKitAmmo` starts from
+  arrows always, sling stones and bolts still join for weapons that shoot them, and Roll Everything takes the
+  whole kit. Probe parts 53 (arms, the switch's look) and 54 (the offer, level coins, the spreads URL).
 - Item order: a new inventory item is placed by band (weapons, armor, spellbooks, the rest)
   under the last row of its band, whatever sort it brings (`KnaveryItem._preCreateOperation`).
 - Alignment and Background (Knave 1e traits) are hidden unless their switch (`show-alignment`,
@@ -987,6 +1011,10 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
 
 
 ## Foundry v14 gotchas met so far
+- A CHECKED checkbox draws core's duotone FontAwesome glyph on BOTH pseudo-elements
+  (foundry2.css: `:checked::before { content: "\f14a" }` AND `:checked::after { content: "\f14a\f14a" }`): a
+  custom switch that restyles only `::before` still gets the 20px glyph painted over it once ticked. Clear
+  `::after` with `content: none` too (`.kn-switch`; the user's screenshot, 2026-12-22, probe part 53).
 - Core's LIGHT theme gives every input an inset glow (`--input-box-shadow: inset 0 0 6px …`,
   foundry2.css), which paints a faint SQUARE at the input's border box: a "naked" input (background and
   border stripped — the ability circles, the AC shield, the HP and wounds bars, the trait lines) must
