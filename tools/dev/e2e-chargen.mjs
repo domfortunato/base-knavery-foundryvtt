@@ -228,7 +228,8 @@ await withSettings(gm, async () => {
     const r = await writeInPage(gm, async (sys) => {
       const { buildCharacter, createCharacter } = await import(`${sys}/character-generator.js`);
       const one = await buildCharacter({ level: 1, abilities: { STR: 2, INT: 1 } });
-      const three = await buildCharacter({ level: 3, abilities: { STR: 2, INT: 1 } });
+      // Placed points cover the starting level's WHOLE allowance (user, 2026-12-22): nine at level 3.
+      const three = await buildCharacter({ level: 3, abilities: { STR: 3, DEX: 2, CON: 2, INT: 2 } });
       const sum = (s) => Object.values(s.abilities).reduce((n, x) => n + x.value, 0);
       const actor = await createCharacter({ mode: "random", level: 1, name: "Probe Gen", abilities: { STR: 2, INT: 1 } });
       await actor.sheet.close();
@@ -244,7 +245,8 @@ await withSettings(gm, async () => {
     }, SYS, { label: "the random characters built" });
     const v = r.oneVals;
     ok(v.STR === 2 && v.INT === 1 && v.DEX === 0 && v.CON === 0 && v.WIS === 0 && v.CHA === 0, "level 1: exactly the points placed", JSON.stringify(v));
-    ok(r.threeSum === 9 && r.threeBooks === 1, "level 3: three points + two levels of three, and ONE spellbook for the one starting INT", JSON.stringify(r));
+    ok(r.threeSum === 9 && r.threeBooks === 2 && r.threeInt === 2,
+      "level 3: the nine placed points cover every level (no raises on top), and a spellbook per point of starting INT", JSON.stringify(r));
     ok(/roll|3d6|rolled/i.test(r.bad), "points that do not total 3 are refused, and the dice decide", r.bad);
     ok(r.actorStr === 2 && r.actorInt === 1 && r.careers === 2, "a created character carries its points and two careers", JSON.stringify(r));
   });
@@ -7053,7 +7055,7 @@ await withSettings(gm, async () => {
   });
 
   /* ------------------------------------------------------------------ */
-  await section("42b. A slinger's kit (user ruling 2026-12-13, a house change): a Knave 2e kit brings 20 sling stones for a sling, where this system's kit had given its quiver of 20 arrows (the book never pairs arrows with slings); a bow still brings the arrows, a bow and a sling both, a crossbow bolts, the GM's own ammo nothing; a knave already carrying sling stones gets none; the Knave 1e kit brings no ammo.", async () => {
+  await section("42b. The kit's ammo: the quiver of 20 arrows reaches EVERY knave (Knave 2e p4's own words, user 2026-12-22, superseding the only-with-a-missile-weapon reading); a sling adds 20 sling stones beside it (the 2026-12-13 house change), a crossbow bolts, the GM's own ammo nothing more; a kind already carried is skipped; the Knave 1e kit brings no ammo.", async () => {
     let r = null;
     let restored = false;
     try {
@@ -7107,7 +7109,8 @@ await withSettings(gm, async () => {
         out.stocked = await kitFor("Stocked Sling", [await packItem("gear", "Sling", "weapon"), await packItem("gear", "Sling Stones", "item", { quantity: 5 })]);
         // Knave 1e's Crossbow (a career's, or the 1e gear's under careers + 1e gear): the 1e shop's bolts.
         out.crossbow = await kitFor("Crossbow", [await packItem("gear-1e", "Crossbow", "weapon")]);
-        // A ranged weapon naming no ammo: the quiver of 20 arrows. One naming the GM's own ammo: nothing.
+        // A ranged weapon naming no ammo: the quiver of 20 arrows. One naming the GM's own
+        // ammo adds no darts, though the quiver still comes (p4 offers it to every knave).
         out.blank = await kitFor("Throwing Stick", [{ name: "Probe Kit Throwing Stick", type: "weapon", system: { damage: "d4", attackType: "ranged" } }]);
         out.darts = await kitFor("Blowgun", [{ name: "Probe Kit Blowgun", type: "weapon", system: { damage: "d4", attackType: "ranged", ammoType: "Darts" } }]);
         // The Knave 1e kit: no ammo, whatever the knave carries.
@@ -7150,8 +7153,8 @@ await withSettings(gm, async () => {
     const a = r ?? {};
     const one = (list, name, qty) => list?.length === 1 && list[0].name === name && list[0].qty === qty;
     const s = a.sling ?? {};
-    ok(a.helper && a.careers2e && s.done === "done" && s.added === 1 && one(s.stones, "Sling Stones", 20) && s.arrows?.length === 0,
-      "a Knave 2e kit with only a Sling brings one stack of 20 Sling Stones and no arrows (a house change; before it, 20 arrows)",
+    ok(a.helper && a.careers2e && s.done === "done" && s.added === 2 && one(s.stones, "Sling Stones", 20) && one(s.arrows, "Arrows", 20),
+      "a Knave 2e kit with only a Sling brings 20 Sling Stones beside the quiver's 20 Arrows (p4 offers the quiver to every knave; user, 2026-12-22)",
       JSON.stringify({ helper: a.helper, careers2e: a.careers2e, sling: s }));
     const b = a.bow ?? {};
     ok(b.done === "done" && b.added === 1 && one(b.arrows, "Arrows", 20) && b.stones?.length === 0,
@@ -7160,16 +7163,17 @@ await withSettings(gm, async () => {
     ok(both.done === "done" && both.added === 2 && one(both.arrows, "Arrows", 20) && one(both.stones, "Sling Stones", 20),
       "a Bow and a Sling bring 20 Arrows and 20 Sling Stones, one stack each", JSON.stringify(both));
     const st = a.stocked ?? {};
-    ok(st.done === "done" && st.added === 0 && one(st.stones, "Sling Stones", 5) && st.arrows?.length === 0,
-      "a Sling with a stack of Sling Stones already carried brings nothing new: the stack stays at 5", JSON.stringify(st));
+    ok(st.done === "done" && st.added === 1 && one(st.stones, "Sling Stones", 5) && one(st.arrows, "Arrows", 20),
+      "a Sling with a stack of Sling Stones already carried brings no more stones — the stack stays at 5 — only the quiver", JSON.stringify(st));
     const cb = a.crossbow ?? {};
-    ok(cb.done === "done" && cb.added === 1 && one(cb.bolts, "Crossbow Bolts (20)", 20) && cb.arrows?.length === 0,
-      "Knave 1e's Crossbow brings 20 of the 1e shop's Crossbow Bolts (20), no arrows", JSON.stringify(cb));
+    ok(cb.done === "done" && cb.added === 2 && one(cb.bolts, "Crossbow Bolts (20)", 20) && one(cb.arrows, "Arrows", 20),
+      "Knave 1e's Crossbow brings 20 of the 1e shop's Crossbow Bolts (20) beside the quiver", JSON.stringify(cb));
     const bl = a.blank ?? {};
     const dt = a.darts ?? {};
-    ok(bl.done === "done" && bl.added === 1 && one(bl.arrows, "Arrows", 20) && dt.done === "done" && dt.added === 0,
-      "a ranged weapon naming no ammo brings a quiver of 20 Arrows; one naming the GM's own ammo (Darts) brings nothing",
-      JSON.stringify({ blank: bl, darts: dt }));
+    ok(bl.done === "done" && bl.added === 1 && one(bl.arrows, "Arrows", 20)
+      && dt.done === "done" && dt.added === 1 && one(dt.arrows, "Arrows", 20) && dt.stones?.length === 0 && dt.bolts?.length === 0,
+    "a ranged weapon naming no ammo brings a quiver of 20 Arrows; one naming the GM's own ammo (Darts) adds no darts, only the quiver",
+    JSON.stringify({ blank: bl, darts: dt }));
     const k1 = a.knave1e ?? {};
     ok(a.careers1e === false && k1.done === "done" && k1.added === 0,
       "under the Knave 1e kit, a knave with a Sling and a Bow gets no ammo", JSON.stringify({ careers1e: a.careers1e, knave1e: k1 }));
@@ -11025,8 +11029,10 @@ await withSettings(gm, async () => {
           for (let i = 0; i < 12 && !el().querySelector(".kn-b-derived.peril"); i++) {
             if (!await add(picks[0])) break;
           }
-          out.arms.overloadedAdds = app.draft.arms.length >= 2;
           out.arms.red = !!el().querySelector(".kn-b-derived.peril");
+          // One more pick while red: it still lands (round 4 put the quiver's row in every kit, so
+          // the FIRST add may already overload and the loop above never run).
+          out.arms.overloadedAdds = out.arms.red && await add(picks[0]);
           // The × takes each back.
           while (el().querySelector('button[data-action="removeArms"]')) {
             const n = app.draft.arms.length;
@@ -11149,9 +11155,10 @@ await withSettings(gm, async () => {
             && kit().querySelector(`input.kn-b-take[data-take="${key}"]`)?.checked === false, 8000);
         };
         out.unticked = await untick("rations") && await untick("arrows") && await untick("coins");
+        // The dimming lands with the re-render, which is async: wait for the class, not the draft.
         out.leftLook = {
-          rations: !!kit().querySelector('input.kn-b-take[data-take="rations"]')?.closest("li")?.classList.contains("kn-b-left"),
-          coins: !!kit().querySelector(".kn-b-coins.kn-b-left"),
+          rations: !!await until(() => kit().querySelector('input.kn-b-take[data-take="rations"]')?.closest("li")?.classList.contains("kn-b-left"), 8000),
+          coins: !!await until(() => kit().querySelector(".kn-b-coins.kn-b-left"), 8000),
           zero: app.draft.coins === 0,
         };
         app.draft.name = "Probe Kit Offer";
