@@ -8,7 +8,8 @@
 - The builder's small print grew a step: portrait sample names, hints and the dice lines.
 - The Attack window's "Roll damage at the same time" sits in the same accent callout the Defend window's does.
 - A Spreads PDF opens the rulebook on its first spread, sized to fit the sheet, not the cover.
-- Roll Everything arms the knave like a player would: a random weapon, the best body armor that fits, a shield and helmet while slots allow.
+- Roll Everything arms the knave like a player would: a random weapon when the careers brought none, the best body armor that fits, a shield and helmet while slots allow.
+- A full sack makes room the way a player would: unshootable ammo first, then the rope, torches and rations, each named on the card's Left behind line; a fresh knave never opens Overburdened.
 - The Game Master can set a coins formula for a start above level 1 (the dashboard's Toggles page), paid once a level after the first.
 - The kit is Knave 2e p4's offer now: every kit row and the coins carry a box in the builder, untick to leave one behind.
 - The quiver of 20 arrows is offered to every knave, as p4 has it, no longer only with a missile weapon.

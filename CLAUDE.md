@@ -615,10 +615,17 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   a grid, the checkbox centred across both lines, and the Attack damage row wears the Defend window's callout
   (`.kn-damage-callout`, both prompts; the user's picks: "Right under the words", "Yes, match Defend"). A Spreads
   PDF opens on PDF sheet 2 fitted (`rulebook.js` `hasSpreads`, `viewerUrl`'s `fit` → `zoom=page-fit`; the user:
-  "default to page 2 because the first page is the front cover only"). Roll Everything arms the knave (the user:
-  "not assigning a weapon or armor???"; the pick "Armed like a player would"): `rollRandomArms`, a random weapon
-  that fits the free slots, the best body armor (most points, then fewest slots), a shield and helmet while they
-  fit, careers' gear counted first. Coins per level (the user's mid-plan ask): world setting `level-coins` (a
+  "default to page 2 because the first page is the front cover only"; a calibrated page offset makes the default
+  printed page 1 instead — still a spread sheet, the clamp in `toPrinted` keeps it off the cover). Roll Everything
+  arms the knave (the user: "not assigning a weapon or armor???"; the pick "Armed like a player would"):
+  `rollRandomArms` — a random weapon only when neither the carried items nor the careers' own hold one (a knave
+  with a spear spends the slots on armor), the best body armor (most points, then fewest slots), a shield and
+  helmet while they fit, careers' gear counted first. Live draws on the dev world forced three refinements, the
+  builder's own: a slot is held back for the purse and for EACH ammo stack addKitAmmo will add (every first draw
+  opened Overburdened; a career's sling pulls a stones stack beside the quiver); with no weapon aboard the ammo
+  stacks are set aside, the quiver first (none can be shot), then the kit's rope, torches and rations in that
+  order, until a weapon fits, each named on the card's Left behind line (`leftAmmo`/`leftKit`, folded into the
+  returned `kitTake` so addKitAmmo skips them). Coins per level (the user's mid-plan ask): world setting `level-coins` (a
   roll formula, blank by default, the Toggles page's input validates it), rolled once a level above the first
   into the starting coins in BOTH editions (`levelCoinsFormula`, `rollLevelCoins`, `levelCoinsBounds` widening
   `validCoins`' socket bounds). The kit is p4's offer (the user: "players should be able to select any gear they
