@@ -2,7 +2,7 @@
 <li class="kn-kp-row{{#if taken}} kn-kp-taken{{/if}}{{#if needs}} kn-kp-noroom{{/if}}" data-search="{{search}}"
     data-kind="{{kind}}" data-key="{{key}}" data-name="{{name}}" {{#if hidden}}hidden{{/if}}>
   <img src="{{img}}" alt="" />
-  <span class="kn-kp-name">{{name}}{{#if qty}} <span class="kn-b-qty">×{{qty}}</span>{{/if}}{{#if both}} <span class="kn-kp-both">{{localize "KNAVERY.Builder.PickBoth"}}</span>{{/if}}{{#if oneHand}} <span class="kn-kp-both">{{localize "KNAVERY.Builder.PickOneHand" damage=oneHand}}</span>{{/if}}</span>
+  <span class="kn-kp-name">{{name}}{{#if qty}} <span class="kn-b-qty">×{{qty}}</span>{{/if}}{{#if rec}} <span class="kn-b-badge kn-b-rec"><i class="fas fa-thumbs-up" inert></i> {{localize "KNAVERY.Builder.Recommended"}}</span>{{/if}}{{#if both}} <span class="kn-kp-both">{{localize "KNAVERY.Builder.PickBoth"}}</span>{{/if}}{{#if oneHand}} <span class="kn-kp-both">{{localize "KNAVERY.Builder.PickOneHand" damage=oneHand}}</span>{{/if}}</span>
   <span class="kn-kp-dmg"{{#if damage}} data-tooltip="KNAVERY.Builder.PickDamage"{{/if}}>{{damage}}</span>
   <span class="kn-kp-slots">{{#if needs}}{{needs}}{{else}}{{slotsLabel}}{{/if}}</span>
   <span class="kn-kp-count">{{#if taken}}{{localize "KNAVERY.Builder.PickTaken"}}{{else}}{{count}}{{/if}}</span>
@@ -13,7 +13,7 @@
     {{/if}}
     {{#unless taken}}
     <button type="button" class="kn-kp-btn" data-action="pickAdd" data-kind="{{kind}}" data-key="{{key}}" data-name="{{name}}"
-            data-tooltip="{{#if needs}}KNAVERY.Builder.NoRoom{{else}}KNAVERY.Builder.PickAdd{{/if}}"
+            data-tooltip="{{addTip}}"
             aria-label="{{localize 'KNAVERY.Builder.PickAdd'}}" {{#unless canAdd}}disabled{{/unless}}><i class="fas fa-plus" inert></i></button>
     {{/unless}}
   </span>

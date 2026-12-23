@@ -764,6 +764,29 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   (user, 2026-12-23): "thrown weapons are ranged weapons that do not use ammunition": `kitAmmoKind` reads a blank Ammo
   as none (it read arrows). The dev world's stray "Weapon" (an unnamed world item) deleted at the user's word. Probe part
   56.
+  The eighth round (user, 2026-12-23): the ammo a weapon aboard shoots is recommended ("If the player picks a weapon that
+  has ammunition then ammunition should become recommended"): `#kitAll` marks the ammo offer `recommended`, so it sits in
+  the picker's Recommended group (the Ammunition group is gone), still untaken (round 5: nothing given unasked), and the
+  Kit's hint becomes `KitOfferAmmo`. "GM recommends" is a solid teal badge with a thumbs-up (`.kn-b-badge.kn-b-rec`, the
+  user's pick of three mockups: teal fill, teal outline, gold star), on the picker's rows too. Every Kit row's source is a
+  badge (`.kn-b-badge`, `kn-b-src-*`): its career ("Alchemist, failed" under the Failed Career rule), Spellbook, Rolled
+  gear, Your pick. Leaving what was given (the user: "delete the things that their careers gave them or that they got from
+  other sources"; the user's answers: put back from a Left behind line, which works in Knave 1e worlds too, with no
+  picker): every given row has a × (`leaveItem`, codes `career:ci:at` with `at` the career's `startingItems` place,
+  `gear:i`, `kit1e:rations`, `spell:i`); `draft.left` keeps them in order and the line's names (`putBack`) return each,
+  refused past the free slots or, for a spellbook, at INT; a career rerolled or picked again, or the Kit rerolled, brings
+  its items back. At Create: `picks.careerLeave` / `build.careerLeave` (validated `validLeave`, mapped through
+  `careersFromRequest`'s `from` so a career drawn in place of a refused one leaves nothing), `addCareer`'s `leave`,
+  `buildCharacter`'s career-items loop; the rolled gear filtered by index (`build.gearLeave`, `rowsOrNull`); Knave 1e's
+  rations ride `kitTake.rations = false` (`KNAVE_1E_KIT` has `key: "rations"`, and `buildCharacter` honours a `false`
+  under 1e). Spellbooks (the user: "identified as spell books … delete them and pick a different spell book"; the user's
+  answer, both): a "Spellbook" badge, a die per row (`rerollSpell`, never a spell held) and the picker's Spellbooks group
+  (`lists.spells` from the spell list, `addSpell`/`removeSpell`, + off at INT with `SpellsFullTip`); `#syncSpells` keeps
+  `spells.for`, the INT it last filled to, so a removed book is never redrawn in its place. The sheet's Inventory tags a
+  career's items with its name (`homebrew.js` `careerOfItem`, `.career-tag`, tooltip `CareerItemTip`; the user's answer:
+  builder and sheet), the failed one's "Alchemist, failed". Probe part 58. The builder's own detail: a defend request
+  from an NPC's Attack window threw for every weapon held in two hands since the Longsword's grip (`defendSpec`'s
+  `a && b ?? c` kept `false`; the fleet caught it before any release).
 - Item order: a new inventory item is placed by band (weapons, armor, spellbooks, the rest)
   under the last row of its band, whatever sort it brings (`KnaveryItem._preCreateOperation`).
 - Alignment and Background (Knave 1e traits) are hidden unless their switch (`show-alignment`,

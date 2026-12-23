@@ -269,8 +269,9 @@ export const requestName = (t, actor = t?.actor) => {
 export const defendSpec = (attacker, { token = null, weapon = null, mode = null, grip = "two" } = {}) => {
   const rows = attacksOf(attacker, weapon);
   // The grip the GM chose (rolls.js letThemDefend): a weapon swung in one hand is its one-handed row.
-  const row = (weapon && grip === "one" && rows.find((r) => r.id === `${weapon.id}${GRIP_ONE}`))
-    ?? (weapon && rows.find((r) => r.id === weapon.id)) ?? rows[0];
+  // A ternary, never `a && b ?? c`: a two-handed grip gave `false`, which ?? keeps (the fleet, 2026-12-23).
+  const oneRow = weapon && grip === "one" ? rows.find((r) => r.id === `${weapon.id}${GRIP_ONE}`) : null;
+  const row = oneRow ?? (weapon ? rows.find((r) => r.id === weapon.id) : null) ?? rows[0];
   const way = row.both ? (mode === "ranged" ? "ranged" : "melee") : row.mode;
   return {
     attackerId: token?.id ?? "", sceneId: token?.document.parent?.id ?? "",

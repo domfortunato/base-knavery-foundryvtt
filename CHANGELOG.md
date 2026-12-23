@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- The builder recommends the ammunition a weapon aboard shoots, beside the rations and torches.
+- "GM recommends" is a solid teal badge with a thumbs-up, in the Kit and the kit picker.
+- Every kit row says where it came from in a badge: its career, Spellbook, Rolled gear or Your pick.
+- What a career, the dice or Knave 1e's kit gave can be left behind with its ×; the Left behind line puts it back.
+- A spellbook can be removed and another picked in the kit picker's Spellbooks group (one per point of INT), or drawn by its row's die.
+- The sheet's Inventory tags a career's items with the career's name; the failed career's read "Alchemist, failed".
 - The builder's kit button is solid teal and says "Click here to add weapons, armor, or other gear".
 - The kit picker sorts weapons under Melee · one-handed, Melee · two-handed and Ranged, and shows each weapon's damage die.
 - Named weapons for Knave 2e worlds, at Knave 2e's numbers: 15 one-handed (Club to Warpick) and 13 two-handed (Bardiche to Warhammer, the Messer among them).

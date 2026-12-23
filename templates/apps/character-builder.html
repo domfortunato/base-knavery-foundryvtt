@@ -194,7 +194,7 @@
       <button type="button" class="kn-b-add-gear" data-action="openKitPicker" {{#if locks.kit}}disabled{{/if}}>
         <i class="fas fa-plus" inert></i> {{localize "KNAVERY.Builder.ArmsAdd"}}</button>
       <p class="kn-b-hint">{{localize "KNAVERY.Builder.ArmsHint"}}</p>
-      {{#if kitOffer}}<p class="kn-b-hint">{{localize "KNAVERY.Builder.KitOffer"}}</p>{{/if}}
+      {{#if kitOffer}}<p class="kn-b-hint">{{kitOfferText}}</p>{{/if}}
       {{/if}}
       <ul class="kn-b-items">
         <li class="kn-b-items-head"><span>{{localize "KNAVERY.Builder.KitHead"}}</span><span>{{localize "KNAVERY.Builder.SlotsLabel"}}</span></li>
@@ -202,7 +202,12 @@
         <li class="{{#if failed}}kn-b-failed{{/if}}">
           <img src="{{img}}" alt="" />
           <span class="kn-b-item-name">{{name}}{{#if qty}} <span class="kn-b-qty">×{{qty}}</span>{{/if}}</span>
-          {{#if from}}<span class="kn-b-from{{#if rec}} kn-b-rec{{/if}}{{#if failed}} failed-career-tag{{/if}}">{{from}}</span>{{/if}}
+          {{!-- Where it came from, a badge (user, 2026-12-23): its career, Spellbook, Rolled gear, Your pick, GM recommends. --}}
+          {{#if from}}<span class="kn-b-from kn-b-badge{{#if source}} kn-b-src-{{source}}{{/if}}{{#if rec}} kn-b-rec{{/if}}{{#if failed}} failed-career-tag{{/if}}">{{#if rec}}<i class="fas fa-thumbs-up" inert></i> {{/if}}{{from}}</span>{{/if}}
+          {{#if spellDie}}
+          <button type="button" class="kn-b-die kn-b-spell-die" data-action="rerollSpell" data-index="{{spellIndex}}"
+                  data-tooltip="KNAVERY.Builder.SpellReroll" aria-label="{{localize 'KNAVERY.Builder.SpellReroll'}}"><i class="{{spellDieIcon}}" inert></i></button>
+          {{/if}}
           {{#if canRemove}}
           <button type="button" class="kn-b-remove" data-action="removeArms" data-index="{{armsIndex}}"
                   data-tooltip="KNAVERY.Builder.ArmsRemove" aria-label="{{localize 'KNAVERY.Builder.ArmsRemove'}}"
@@ -211,11 +216,22 @@
           <button type="button" class="kn-b-remove" data-action="removeTake" data-take="{{take}}"
                   data-tooltip="KNAVERY.Builder.PickRemove" aria-label="{{localize 'KNAVERY.Builder.PickRemove'}}"
                   {{#if @root.locks.kit}}disabled{{/if}}><i class="fas fa-xmark" inert></i></button>
+          {{else if leave}}
+          <button type="button" class="kn-b-remove" data-action="leaveItem" data-leave="{{leave}}"
+                  data-tooltip="KNAVERY.Builder.LeaveTip" aria-label="{{localize 'KNAVERY.Builder.LeaveTip'}}"
+                  {{#if @root.locks.kit}}disabled{{/if}}><i class="fas fa-xmark" inert></i></button>
           {{/if}}
           <span class="kn-b-slots">{{slots}}</span>
         </li>
         {{/each}}
       </ul>
+      {{!-- What the player took out (user, 2026-12-23): each name puts it back. --}}
+      {{#if leftBehind.length}}
+      <p class="kn-b-note kn-b-left-behind"><span>{{localize "KNAVERY.Builder.LeftBehind"}}</span>
+        {{#each leftBehind}}<button type="button" class="kn-b-put-back" data-action="putBack" data-index="{{index}}"
+          data-tooltip="KNAVERY.Builder.PutBackTip" {{#if @root.locks.kit}}disabled{{/if}}>{{name}} <i class="fas fa-rotate-left" inert></i></button>{{/each}}
+      </p>
+      {{/if}}
       {{#if setAside}}<p class="kn-b-note kn-b-set-aside">{{setAside}}</p>{{/if}}
       {{#if spellsMissing}}<p class="kn-b-note">{{localize "KNAVERY.Gen.NoSpellTable"}}</p>{{/if}}
       {{#if coinsLine}}

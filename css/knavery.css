@@ -4127,6 +4127,8 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery .wounded-tag, .knavery .broken-tag { border-color: var(--kn-peril); color: var(--kn-peril); }
 /* The Failed Career homebrew rule (user, 2026-12-23): the career and its weightless items, a dashed muted tag. */
 .knavery .failed-career-tag { border-style: dashed; border-color: var(--kn-muted); color: var(--kn-muted); }
+/* What a career gave, its name in a tag set apart by a stronger border (user, 2026-12-23). */
+.knavery .knavery-item-tag.career-tag { border-color: var(--kn-chip-border-strong); }
 .knavery .broken-row .knavery-item-title { text-decoration: line-through; }
 .knavery .wound-slot-row .knavery-item-title { color: var(--kn-peril); font-style: italic; }
 .knavery .wound-slot-icon { color: var(--kn-peril); align-self: center; }
@@ -5620,7 +5622,6 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
     justify-content: space-between; padding: 0 0 2px; margin-bottom: 2px; border-bottom: 1px solid var(--kn-line);
     font-size: 11px; color: var(--kn-muted); text-transform: uppercase; letter-spacing: 0.05em;
 }
-.kn-b-from.failed-career-tag { padding: 0 4px; border: 1px dashed var(--kn-muted); border-radius: 3px; }
 /* The coins' box (Knave 2e p4's purse): they come taken; put back, the line dims. */
 .kn-b-coins input.kn-b-take { flex: 0 0 auto; --checkbox-size: 16px; margin: 0; }
 .kn-b-coins.kn-b-left span { opacity: 0.55; }
@@ -5630,8 +5631,24 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .kn-b-items img { flex: 0 0 auto; width: 20px; height: 20px; border: none; object-fit: cover; }
 .kn-b-item-name { flex: 1 1 auto; min-width: 0; }
 .kn-b-qty { color: var(--kn-faint); }
-.kn-b-from { flex: 0 0 auto; font-size: 12px; color: var(--kn-faint); }
-.kn-b-from.kn-b-rec { color: var(--kn-accent-ink); }
+/* Where a kit row came from, a badge (user, 2026-12-23): its career, Spellbook, Rolled gear, Your pick, and the GM's
+   recommendation, louder ("'GM recommends' needs to become more visible"), in the Kit and the kit picker alike. */
+.kn-b-badge {
+    flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; box-sizing: border-box; height: 20px;
+    padding: 0 8px; border: 1px solid var(--kn-chip-border-strong); border-radius: 10px; background: var(--kn-wash);
+    color: inherit; font-size: 13px; line-height: 1; white-space: nowrap; vertical-align: middle;
+}
+.kn-b-badge i { font-size: 11px; }
+.kn-b-badge.failed-career-tag { border-style: dashed; border-color: var(--kn-muted); color: var(--kn-muted); }
+.kn-b-badge.kn-b-rec { background: var(--kn-accent); border-color: var(--kn-accent); color: var(--kn-on-accent); font-weight: bold; }
+/* A spellbook's own die, the row's size (user, 2026-12-23). */
+.kn-b-items .kn-b-spell-die { width: 22px; height: 20px; min-height: 0; font-size: 12px; }
+/* What the player took out, each name putting it back (user, 2026-12-23). */
+.kn-b-left-behind { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.kn-b-put-back {
+    flex: 0 0 auto; width: auto; display: inline-flex; align-items: center; gap: 4px; height: 22px; min-height: 0;
+    padding: 0 8px; font-size: 12px; line-height: 1; white-space: nowrap;
+}
 .kn-b-slots { flex: 0 0 auto; min-width: 2em; text-align: right; color: var(--kn-faint); font-size: 12px; }
 .kn-b-traits { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 8px; align-items: center; }
 .kn-b-traits select { min-width: 0; }

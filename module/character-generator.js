@@ -80,7 +80,7 @@ export const STANDARD_KIT = [
 ];
 
 /** Knave 1e's kit (p1): the weapon is the player's choice, the rest is rolled. */
-export const KNAVE_1E_KIT = [{ name: "Rations", quantity: 2 }];
+export const KNAVE_1E_KIT = [{ key: "rations", name: "Rations", quantity: 2 }];
 
 /**
  * The shipped item each item kind (keys.js) stands for, looked up by name: a career's "10 candles" reaches the
@@ -413,7 +413,7 @@ const slug = (s) => keyOf(s) || foundry.utils.randomID(6);
  * Add a career Item to an actor. In Char Gen Mode its starting items come too,
  * and each feature field is seeded with its initial value.
  */
-export const addCareer = async (actor, career, { grantItems = null, knNoLog = false, sort = null } = {}) => {
+export const addCareer = async (actor, career, { grantItems = null, knNoLog = false, sort = null, leave = null } = {}) => {
   const data = career instanceof Item ? itemData(career) : foundry.utils.deepClone(career);
   data.system ??= {};
   data.system.key ||= slug(data.name);
@@ -432,7 +432,10 @@ export const addCareer = async (actor, career, { grantItems = null, knNoLog = fa
   if (Object.keys(seed).length) await actor.update(seed, { knNoLog: true });
   const grant = grantItems ?? actor.system.generationEnabled === true;
   if (grant && created.system.startingItems?.length) {
-    const items = (await Promise.all(created.system.startingItems.map(resolveStartingItem))).filter(Boolean);
+    // What the builder's player left behind (user, 2026-12-23), by its place in the career's list.
+    const skip = new Set(Array.isArray(leave) ? leave : []);
+    const items = (await Promise.all(created.system.startingItems.map((s, at) => (skip.has(at) ? null : resolveStartingItem(s)))))
+      .filter(Boolean);
     // Marked with the career and kept on their own rows (never stacked onto what
     // the Knave already carries), so changing the career takes back exactly these.
     // A counted stack too: two careers' Candles ×10 are two rows (user, 2026-12-20).
@@ -983,6 +986,8 @@ export const buildCharacter = async ({ level = 1, abilities = null, rolled = nul
   const offerItems = [];
   for (const k of kit === "knave1e" ? KNAVE_1E_KIT : STANDARD_KIT) {
     if (kit !== "knave1e" && !takeOffer(k.key)) continue;
+    // Knave 1e's kit comes whole, unless the builder's player left a row behind (user, 2026-12-23).
+    if (kit === "knave1e" && builder && k.key && p.kitTake[k.key] === false) continue;
     const doc = await findItemByName(k.name);
     if (!doc) continue;
     const data = itemData(doc, { system: { quantity: k.quantity } });
@@ -1062,8 +1067,11 @@ export const buildCharacter = async ({ level = 1, abilities = null, rolled = nul
   // someone 20 arrows"). A kind the knave already carries is skipped.
   const careerItems = [];
   const failedItems = new Set();
+  // What the builder's player left behind of each career's items (user, 2026-12-23): their places in its list.
+  const careerLeave = careers.map((_, ci) => (Array.isArray(p.careerLeave?.[ci]) ? p.careerLeave[ci] : []));
   for (const [ci, c] of careers.entries()) {
-    for (const entry of c.system?.startingItems ?? []) {
+    for (const [at, entry] of (c.system?.startingItems ?? []).entries()) {
+      if (careerLeave[ci].includes(at)) continue;
       const d = await resolveStartingItem(entry);
       if (!d) continue;
       careerItems.push(d);
@@ -1124,6 +1132,7 @@ export const buildCharacter = async ({ level = 1, abilities = null, rolled = nul
       generationEnabled: true,
     },
     careers,
+    careerLeave,
     items,
     notes,
     // The ammo kinds the knave takes, each true or false; applyBuilt hands them on to addKitAmmo.
@@ -1169,7 +1178,9 @@ export const applyBuilt = async (actor, built) => {
     // Rolled again, it is built for the edition the world plays now: the footer's "1e sheet" / "2e sheet" (review #4).
     [`flags.${FLAG_SCOPE}.builtFor`]: buildEdition(),
   }, { knNoLog: true, knCreation: true });
-  for (const c of built.careers) await addCareer(actor, c, { grantItems: true, knNoLog: true });
+  for (const [ci, c] of built.careers.entries()) {
+    await addCareer(actor, c, { grantItems: true, knNoLog: true, leave: built.careerLeave?.[ci] ?? null });
+  }
   if (built.items.length) await actor.addItems(built.items, { knNoLog: true });
   // The ammo the build took: 20 arrows for a bow, a sling's stones, a crossbow's bolts, each offered only with a
   // weapon that shoots it (user, 2026-12-23).
@@ -1327,16 +1338,19 @@ const picksFromRequest = async (msg, level) => {
     ? [...b.faces] : null;
   const kit = startingKit();
   const kitTake = validKitTake(b.kitTake);
+  const careerPicks = usesCareers() ? await careersFromRequest(b.careers) : null;
   return {
     name: String(msg.name ?? "").slice(0, 80) || null,
     faces,
     raises: validRaises(b.raises, level),
     hpSteps: validHpSteps(b.hpSteps, level, msg.hp),
-    careers: usesCareers() ? await careersFromRequest(b.careers) : null,
+    careers: careerPicks?.careers ?? null,
+    // A career drawn here in place of a refused one leaves nothing behind.
+    careerLeave: careerPicks ? careerPicks.from.map((pos) => (pos == null ? [] : validLeave(b.careerLeave?.[pos]))) : null,
     arms: usesCareers() ? await validArms(b.arms) : null,
     kitTake,
     spells: kit === "knave1e" ? null : await validSpellRows(b.spells, Number(b.int) || 0),
-    gear: kit === "knave1e" || kit === "careers-1e-gear" ? await rowsOrNull(await validGearRows(b.gear)) : null,
+    gear: kit === "knave1e" || kit === "careers-1e-gear" ? await rowsOrNull(await validGearRows(b.gear), validLeave(b.gearLeave)) : null,
     coins: await validCoins(b.coins, level, kitTake),
     traits: validTraits(b.traits),
     img: validPath(b.img),
@@ -1344,23 +1358,40 @@ const picksFromRequest = async (msg, level) => {
   };
 };
 
-/** Validated gear rows to {items, names}, or null (roll afresh) when nothing was sent. */
-const rowsOrNull = async (rows) => (rows ? gearFromRows(rows) : null);
+/** The places a player's builder left behind (user, 2026-12-23): whole numbers 0 to 99, each once; [] for none. */
+const validLeave = (list) => (Array.isArray(list)
+  ? [...new Set(list.filter((n) => Number.isInteger(n) && n >= 0 && n < 100))] : []);
 
-/** The careers a player's builder picked, resolved and topped up to two; [] only when no career exists to draw. */
+/**
+ * Validated gear rows to {items, names}, or null (roll afresh) when nothing was sent. `leave` drops what the player left
+ * behind, by place: each row's item and name share it (gearFromRows gives one name an item).
+ */
+const rowsOrNull = async (rows, leave = []) => {
+  if (!rows) return null;
+  const gear = await gearFromRows(rows);
+  const kept = (_, i) => !leave.includes(i);
+  return { items: gear.items.filter(kept), names: gear.names.filter(kept) };
+};
+
+/**
+ * The careers a player's builder picked, resolved and topped up to two ([] only when no career exists to draw), and
+ * `from`, each one's place in the request (null for one drawn here), so what was left behind follows its career.
+ */
 const careersFromRequest = async (choices) => {
   if (!Array.isArray(choices)) return null;
   const careers = [];
-  for (const v of choices.slice(0, 2)) {
+  const from = [];
+  for (const [pos, v] of choices.slice(0, 2).entries()) {
     const c = await resolveCareerChoice(v);
-    if (c && !careers.some((x) => x.name === c.name)) careers.push(c);
+    if (c && !careers.some((x) => x.name === c.name)) { careers.push(c); from.push(pos); }
   }
   while (careers.length < 2) {
     const c = await drawCareerExcept(careers.map((x) => x.name));
     if (!c) break;
     careers.push(c);
+    from.push(null);
   }
-  return careers;
+  return { careers, from };
 };
 
 /** Players whose creation request this GM client is working on (a doubled click mints one, not two). */

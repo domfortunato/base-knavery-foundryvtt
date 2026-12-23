@@ -39,6 +39,16 @@ export const isFailedCareerItem = (item) => {
   return !!from && failedCareerOf(actor)?.id === from;
 };
 
+/**
+ * The career an item came from, while `actor` still has it (user, 2026-12-23: a career's item carries a badge with its
+ * name). Null for anything else, or once the item has changed hands (the flag names a career of its first knave).
+ */
+export const careerOfItem = (actor, item) => {
+  const from = item?.getFlag?.(FLAG_SCOPE, "fromCareer");
+  const career = from ? actor?.items?.get(from) : null;
+  return career?.type === "career" ? career : null;
+};
+
 /** DEX's armor points while no armor is worn: every point counts, at most the armor's own top (user's answer). */
 export const dexArmorPoints = (dex) => Math.min(MAX_ARMOR_POINTS, Math.max(0, Math.trunc(Number(dex)) || 0));
 

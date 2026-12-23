@@ -13,12 +13,12 @@
  * that knave instead (replacing inventory and careers, confirmed first).
  */
 import { ABILITIES, ABILITY_MAX, AC_BASE, MAX_ARMOR_POINTS, SETTINGS_NS, SLOT_BASE, STARTING_COINS, SYS_PATH, TABLES } from "./config.js";
-import { drawFrom, findTable, plainText, realResults, resultText } from "./compendium.js";
+import { drawFrom, findTable, plainText, realResults, resultText, spellTableName } from "./compendium.js";
 import {
   applyBuilt, ARMS_MAX, armorChoices, buildCharacter, careerChoiceList, careerFromResult, createCharacter,
   drawKnave1eGearRows, drawSpellRows, facesBumps, findItemByName, fitOptional, gearFromRows, KIT_AMMO, KIT_AMMO_COUNT,
   kitAmmoKind, KIT_TAKE_KEYS, kitCoinSlots, KNAVE_1E_KIT, levelCoinsFormula, levelLine, resolveCareerChoice, resolveStartingItem, rollLevelCoins,
-  rollNameParts, rollLowestAbilities, rollTraits, STANDARD_KIT, startLevel, weaponChoices,
+  rollNameParts, rollLowestAbilities, rollTraits, spellbookFromRow, STANDARD_KIT, startLevel, weaponChoices,
 } from "./character-generator.js";
 import { FAMILY, GIVEN } from "./names.js";
 import { slotsForItem } from "./documents/actor.js";
@@ -45,9 +45,6 @@ const SECTIONS = ["abilities", "careers", "hp", "kit", "traits", "name", "portra
 let openBuilder = null;
 
 const DIE_FACES = [4, 6, 8, 10, 12, 20, 100];
-
-/** The kit's ammo offers' keys (buildCharacter's kitTake): each offered only with a weapon that shoots it. */
-const AMMO_TAKES = ["arrows", "sling-stones", "bolts"];
 
 /** The kit picker's width: beside the builder when the screen has room, else to its left. */
 const KIT_PICKER_WIDTH = 460;
@@ -93,6 +90,9 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
       pickNamePart: KnaveryCharacterBuilder.#onPickNamePart,
       removeArms: KnaveryCharacterBuilder.#onRemoveArms,
       removeTake: KnaveryCharacterBuilder.#onRemoveTake,
+      leaveItem: KnaveryCharacterBuilder.#onLeaveItem,
+      putBack: KnaveryCharacterBuilder.#onPutBack,
+      rerollSpell: KnaveryCharacterBuilder.#onRerollSpell,
       openKitPicker: KnaveryCharacterBuilder.#onOpenKitPicker,
       rollTrait: KnaveryCharacterBuilder.#onRollTrait,
       pickPortrait: KnaveryCharacterBuilder.#onPickPortrait,
@@ -123,7 +123,13 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
       arms: [],
       gearRows: [],
       gear: { items: [], names: [] },
-      spells: { rows: [], missing: false },
+      // `for`: the INT the rows were last filled to, so a spellbook the player removed stays removed (#syncSpells).
+      spells: { rows: [], missing: false, for: 0 },
+      // What the player took out of the kit (user, 2026-12-23: "delete the things that their careers gave them or that
+      // they got from other sources"), in the order left: {code, name, item, failed} for a career's item ("career:ci:at"),
+      // a rolled gear row ("gear:i") or Knave 1e's rations ("kit1e:rations"), {row, name, item} for a spellbook. The
+      // Kit's Left behind line puts each back.
+      left: [],
       coins: 0,
       coinsBase: 0,
       // The Game Master's level-coins formula, rolled once at open (a fixed starting level).
@@ -140,7 +146,9 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
       portraitChoices: [],
     };
     /** The pick lists, loaded once at open: careers, weapons and armor, names, a row list per trait. */
-    this.lists = { careers: [], weapons: [], arms: { weapons: [], armor: [] }, traits: {}, kit: [], ammo: [], names: { first: [], last: [] } };
+    this.lists = {
+      careers: [], weapons: [], arms: { weapons: [], armor: [] }, traits: {}, kit: [], ammo: [], spells: [], names: { first: [], last: [] },
+    };
     /** What each die rolls on: a table's formula, else a list's length (dieIcon). */
     this.dice = { first: null, last: null, careers: null, traits: {} };
   }
@@ -180,6 +188,7 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
       this.#loadKitItems(),
       this.#loadNameLists(),
       this.#loadArmsLists(),
+      this.#loadSpellList(),
     ]);
     this.lists.careers = careers;
     this.lists.weapons = weapons;
@@ -195,6 +204,15 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
     if (!usesCareers()) return;
     const [weapons, armor] = await Promise.all([weaponChoices(), armorChoices()]);
     this.lists.arms = { weapons, armor };
+  }
+
+  /** The spell list the spellbooks come from, for the kit picker's Spellbooks group (user, 2026-12-23). */
+  async #loadSpellList() {
+    if (startingKit() === "knave1e") return;
+    this.spellTable = await findTable(spellTableName());
+    const icon = `${SYS_PATH}/icons/spellbook.svg`;
+    this.lists.spells = this.spellTable ? realResults(this.spellTable)
+      .map((r) => ({ id: r.id, name: plainText(resultText(r)), img: icon })).filter((r) => r.name) : [];
   }
 
   async #loadTraitLists() {
@@ -373,12 +391,22 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
     }
     if (slot) slot.items = await this.#careerItems(slot.career);
     this.draft.careers[index] = slot;
+    this.#clearLeft((e) => e.code?.startsWith(`career:${index}:`));
   }
 
-  /** A career's starting items, resolved for the kit list (Create grants them again through addCareer). */
+  /**
+   * A career's starting items, resolved for the kit list (Create grants them again through addCareer), each with `at`,
+   * its place in the career's list: what the player leaves behind is named by it.
+   */
   async #careerItems(career) {
     const names = career?.system?.startingItems ?? [];
-    return (await Promise.all(names.map(resolveStartingItem))).filter(Boolean);
+    const items = await Promise.all(names.map(resolveStartingItem));
+    return items.map((item, at) => (item ? { at, item } : null)).filter(Boolean);
+  }
+
+  /** Forget what was left behind of a part rolled again: a new career, a new kit brings it all. */
+  #clearLeft(test) {
+    this.draft.left = this.draft.left.filter((e) => !test(e));
   }
 
   async rollHp() {
@@ -416,6 +444,7 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
       this.draft.gearRows = await drawKnave1eGearRows();
       this.draft.gear = await gearFromRows(this.draft.gearRows);
     }
+    this.#clearLeft((e) => !e.code?.startsWith("career:"));
     this.draft.coinsBase = kit === "knave1e" ? 0 : (await new Roll(STARTING_COINS).evaluate()).total;
     // The Game Master's coins for a start above level 1 (user, 2026-12-22), both editions.
     this.draft.coinsExtra = await rollLevelCoins(this.draft.level);
@@ -429,19 +458,110 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
     this.draft.coins = base + this.draft.coinsExtra;
   }
 
+  /** How many spellbooks the knave may start with: one per point of the INT it starts with; Knave 1e none (p1). */
+  #spellCount() {
+    return startingKit() === "knave1e" ? 0 : Math.max(0, this.draft.abilities?.base?.INT ?? 0);
+  }
+
   /**
    * One spellbook per point of INT the knave STARTS with: the count follows the abilities even
-   * when the kit is locked, drawing more or letting the last go as INT moves.
+   * when the kit is locked, drawing more as INT rises past what was last filled (`for`) and letting
+   * the last go past a lower INT. A book the player removed (user, 2026-12-23) is never drawn again
+   * in its place: only a rise of INT draws more.
    */
   async #syncSpells({ redraw = false } = {}) {
-    if (startingKit() === "knave1e") { this.draft.spells = { rows: [], missing: false }; return; }
-    const count = this.draft.abilities?.base?.INT ?? 0;
-    if (redraw) this.draft.spells = await drawSpellRows(count);
-    else if (this.draft.spells.rows.length > count) this.draft.spells.rows.length = count;
-    else if (this.draft.spells.rows.length < count) {
-      const more = await drawSpellRows(count - this.draft.spells.rows.length);
-      this.draft.spells = { rows: [...this.draft.spells.rows, ...more.rows], missing: more.missing };
+    if (startingKit() === "knave1e") { this.draft.spells = { rows: [], missing: false, for: 0 }; return; }
+    const count = this.#spellCount();
+    const sp = this.draft.spells;
+    if (redraw) {
+      this.draft.spells = { ...(await drawSpellRows(count)), for: count };
+      return;
     }
+    const had = sp.for ?? sp.rows.length;
+    if (count > had) {
+      const more = await drawSpellRows(count - had);
+      this.draft.spells = { rows: [...sp.rows, ...more.rows], missing: more.missing, for: count };
+    } else {
+      if (sp.rows.length > count) sp.rows.length = count;
+      sp.for = count;
+    }
+  }
+
+  /** A spellbook's own die (user, 2026-12-23): another row of the spell list, never one the knave already holds. */
+  async rerollSpell(index) {
+    const rows = this.draft.spells.rows;
+    if (this.draft.locks.kit || !rows[index]) return false;
+    const held = new Set(rows.map((r) => r.id));
+    for (let tries = 0; tries < 12; tries++) {
+      const r = await drawFrom(spellTableName(), { warn: false });
+      if (!r) return false;
+      if (held.has(r.result.id)) continue;
+      rows[index] = { id: r.result.id, item: await spellbookFromRow(r.result, r.text) };
+      return true;
+    }
+    return false;
+  }
+
+  /** A spellbook taken from the kit picker's Spellbooks group: one per point of INT, within the slots. */
+  async addSpell(id) {
+    const s = this.draft;
+    if (s.locks.kit || s.spells.rows.some((r) => r.id === id)) return false;
+    if (s.spells.rows.length >= this.#spellCount()) {
+      ui.notifications.warn("KNAVERY.Builder.SpellsFull", { format: { n: this.#spellCount() } });
+      return false;
+    }
+    const result = this.spellTable?.results.get(id);
+    if (!result) return false;
+    const item = await spellbookFromRow(result, plainText(resultText(result)));
+    if (this.#noRoom(item.name, slotsForItem(item))) { await this.render(); return false; }
+    s.spells.rows.push({ id, item });
+    // Taken again here, it leaves the Left behind line.
+    s.left = s.left.filter((e) => e.row?.id !== id);
+    s.setAside = [];
+    await this.render();
+    return true;
+  }
+
+  /** The picker's − on a spellbook: left behind, as the Kit row's ×. */
+  async removeSpell(id) {
+    const i = this.draft.spells.rows.findIndex((r) => r.id === id);
+    if (i >= 0) await this.leaveItem(`spell:${i}`);
+  }
+
+  /**
+   * Take out of the kit something it gave (user, 2026-12-23): a career's item, a spellbook, a rolled gear row, Knave 1e's
+   * rations — `code` as #kitAll names it. Named on the Left behind line, which puts it back.
+   */
+  async leaveItem(code) {
+    const s = this.draft;
+    if (s.locks.kit) return false;
+    const entry = this.#kitAll().find((e) => e.leave === code);
+    if (!entry) return false;
+    if (code.startsWith("spell:")) {
+      const [row] = s.spells.rows.splice(Number(code.split(":")[1]), 1);
+      if (!row) return false;
+      s.left.push({ row, name: row.item.name, item: row.item });
+    } else s.left.push({ code, name: entry.item.name, item: entry.item, failed: !!entry.failed });
+    s.setAside = [];
+    await this.render();
+    return true;
+  }
+
+  /** The Left behind line's name: back into the kit, if it fits (and a spellbook, while under the INT's count). */
+  async putBack(index) {
+    const s = this.draft;
+    const e = s.left[index];
+    if (s.locks.kit || !e) return false;
+    if (e.row && s.spells.rows.length >= this.#spellCount()) {
+      ui.notifications.warn("KNAVERY.Builder.SpellsFull", { format: { n: this.#spellCount() } });
+      return false;
+    }
+    if (this.#noRoom(e.name, e.failed ? 0 : slotsForItem(e.item))) { await this.render(); return false; }
+    s.left.splice(index, 1);
+    if (e.row) s.spells.rows.push(e.row);
+    s.setAside = [];
+    await this.render();
+    return true;
   }
 
   /**
@@ -454,19 +574,26 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
   #kitAll() {
     const all = [];
     const taken = (key) => this.draft.kitTake[key] === true;
-    const add = (item, extra = {}) => item && all.push({ item, from: null, ...extra });
+    // What the player took out (user, 2026-12-23) is not carried; each given row's `leave` names it for its ×.
+    const gone = new Set(this.draft.left.map((e) => e.code).filter(Boolean));
+    const add = (item, extra = {}) => item && !(extra.leave && gone.has(extra.leave)) && all.push({ item, from: null, ...extra });
     const careersKit = startingKit() !== "knave1e";
     for (const item of this.lists.kit) {
-      add(item, careersKit && item.key ? { take: item.key, taken: taken(item.key), recommended: item.recommended } : {});
+      add(item, careersKit && item.key ? { take: item.key, taken: taken(item.key), recommended: item.recommended }
+        : item.key ? { leave: `kit1e:${item.key}` } : {});
     }
     if (startingKit() === "knave1e") add(this.weaponItem);
     const failed = failedCareer();
     this.draft.careers.forEach((slot, ci) => {
-      for (const item of slot?.items ?? []) add(item, { from: slot.career.name, failed: failed && ci === 1 });
+      for (const { at, item } of slot?.items ?? []) {
+        add(item, { from: slot.career.name, source: "career", failed: failed && ci === 1, leave: `career:${ci}:${at}` });
+      }
     });
-    this.draft.arms.forEach(({ item }, i) => add(item, { from: L("KNAVERY.Builder.ArmsFrom"), arms: i }));
-    for (const r of this.draft.spells.rows) add(r.item);
-    for (const item of this.draft.gear.items) add(item, { from: L("KNAVERY.Builder.Gear1eTag") });
+    this.draft.arms.forEach(({ item }, i) => add(item, { from: L("KNAVERY.Builder.ArmsFrom"), source: "pick", arms: i }));
+    this.draft.spells.rows.forEach((r, i) => add(r.item, {
+      from: L("KNAVERY.Builder.SpellbookTag"), source: "spell", spell: i, leave: `spell:${i}`,
+    }));
+    this.draft.gear.items.forEach((item, i) => add(item, { from: L("KNAVERY.Builder.Gear1eTag"), source: "gear", leave: `gear:${i}` }));
     if (usesCareers()) {
       const kinds = new Set();
       for (const { item } of all) {
@@ -477,7 +604,8 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
         if (!kinds.has(row.kind)) continue;
         // A career already granting that ammo (a bowyer's 20 arrows) keeps its own row.
         if (all.some(({ item }) => item.name === row.item.name)) continue;
-        add(row.item, { take: row.kind, taken: taken(row.kind) });
+        // Recommended once a weapon that shoots it is aboard (user, 2026-12-23), still the player's to take.
+        add(row.item, { take: row.kind, taken: taken(row.kind), recommended: true });
       }
     }
     return all;
@@ -641,10 +769,23 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
         needs: fits || more.taken ? null : F("KNAVERY.Builder.PickNeeds", { n: slots, free }),
         search: base.name.toLowerCase(),
         ...more,
+        addTip: fits ? (more.addTip ?? "KNAVERY.Builder.PickAdd") : "KNAVERY.Builder.NoRoom",
         canAdd: !locked && fits && more.canAdd !== false,
       };
     };
     const qtyOf = (item) => ((item.system?.quantity ?? 1) > 1 ? item.system.quantity : null);
+    // One spellbook per point of INT (user, 2026-12-23: delete one, "pick a different spell book").
+    const spellCount = this.#spellCount();
+    const held = new Set(s.spells.rows.map((r) => r.id));
+    const bookRoom = s.spells.rows.length < spellCount;
+    const spellRow = (o) => row(
+      { kind: "spell", key: o.id, img: o.img, name: o.name, qty: null, rec: false },
+      1,
+      {
+        taken: held.has(o.id), canAdd: !held.has(o.id) && bookRoom, canRemove: !locked && held.has(o.id),
+        addTip: bookRoom ? null : "KNAVERY.Builder.SpellsFullTip",
+      },
+    );
     const offerRow = (e) => row(
       { kind: "offer", key: e.take, img: e.item.img, name: e.item.name, qty: qtyOf(e.item), rec: !!e.recommended },
       slotsForItem(e.item),
@@ -666,10 +807,14 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
       key, label: L(PICK_SECTIONS[key]),
       rows: this.lists.arms.weapons.filter((o) => weaponSection(o) === key).map(armsRow),
     })).filter((sec) => sec.rows.length);
+    // The ammo a weapon aboard shoots is recommended with the rations and torches (user, 2026-12-23).
     const groups = [
       { key: "recommended", label: L("KNAVERY.Builder.PickRecommended"), rows: offers.filter((e) => e.recommended).map(offerRow) },
-      { key: "kit", label: L("KNAVERY.Builder.PickKit"), rows: offers.filter((e) => !e.recommended && !AMMO_TAKES.includes(e.take)).map(offerRow) },
-      { key: "ammo", label: L("KNAVERY.Builder.PickAmmo"), rows: offers.filter((e) => AMMO_TAKES.includes(e.take)).map(offerRow) },
+      { key: "kit", label: L("KNAVERY.Builder.PickKit"), rows: offers.filter((e) => !e.recommended).map(offerRow) },
+      {
+        key: "spells", label: F("KNAVERY.Builder.PickSpells", { n: s.spells.rows.length, max: spellCount }),
+        rows: spellCount > 0 ? this.lists.spells.map(spellRow) : [],
+      },
       { key: "weapons", label: L("KNAVERY.Builder.ArmsWeapons"), sections, rows: sections.flatMap((sec) => sec.rows) },
       { key: "armor", label: L("KNAVERY.Builder.ArmsArmor"), rows: this.lists.arms.armor.map(armsRow) },
     ].filter((g) => g.rows.length);
@@ -720,9 +865,13 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
     // What an offer not taken would fill is neither carried nor counted (#slotState).
     const st = this.#slotState(all);
     // Only what the knave starts with (user, 2026-12-23: nothing greyed out): the offers are taken in the kit picker.
+    // Each row says where it came from in a badge (user, 2026-12-23): its career, Spellbook, Rolled gear, Your pick, or
+    // the GM's recommendation; and every row the kit gave has its × (`leave`).
+    const spellDie = !s.locks.kit && this.lists.spells.length > s.spells.rows.length;
     const kitList = all.filter((e) => !e.take || e.taken).map((e) => ({
       img: e.item.img, name: e.item.name,
       from: e.failed ? F("KNAVERY.Builder.FailedFrom", { career: e.from }) : e.recommended ? L("KNAVERY.Builder.Recommended") : e.from,
+      source: e.recommended ? "rec" : e.source ?? null,
       rec: !!e.recommended,
       failed: !!e.failed,
       qty: (e.item.system?.quantity ?? 1) > 1 ? e.item.system.quantity : null,
@@ -730,7 +879,13 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
       canRemove: Number.isInteger(e.arms),
       armsIndex: e.arms,
       take: e.take ?? null,
+      leave: e.leave ?? null,
+      spellIndex: Number.isInteger(e.spell) ? e.spell : null,
+      spellDie: Number.isInteger(e.spell) && spellDie,
+      spellDieIcon: dieIcon(this.spellTable?.formula ?? this.lists.spells.length),
     }));
+    const leftBehind = s.left.map((e, index) => ({ index, name: e.name }));
+    const ammoOffered = all.some((e) => e.take && KIT_AMMO[e.take]);
     const sameDie = (a, b) => (a === b ? a : "fas fa-dice");
     const nameDice = { first: dieIcon(this.dice.first), last: dieIcon(this.dice.last) };
     const traitDice = [...new Set(Object.keys(s.traits).map((k) => dieIcon(this.dice.traits[k])))];
@@ -795,7 +950,10 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
       // One button into the kit picker (user, 2026-12-23): the offers, the ammo, the weapons and armor.
       pickerOn: usesCareers(),
       kitOffer: kit !== "knave1e",
+      // While a weapon aboard shoots ammo, the GM recommends it too (user, 2026-12-23).
+      kitOfferText: L(ammoOffered ? "KNAVERY.Builder.KitOfferAmmo" : "KNAVERY.Builder.KitOffer"),
       kitList,
+      leftBehind,
       setAside: s.setAside.length ? F("KNAVERY.Builder.SetAside", { list: listOf(s.setAside) }) : null,
       coinsLine: kit !== "knave1e" || s.coins > 0 ? F("KNAVERY.Gen.CoinsRoll", { coins: s.coins }) : null,
       // The p4 coins are an offer too; the level coins (the Game Master's formula) have no box.
@@ -855,6 +1013,7 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
       const career = await resolveCareerChoice(e.currentTarget.value);
       if (!career) return;
       this.draft.careers[i] = { value: e.currentTarget.value, career, items: await this.#careerItems(career) };
+      this.#clearLeft((x) => x.code?.startsWith(`career:${i}:`));
       this.render();
     });
     on('input[name="hp-choice"]', "change", async (e) => {
@@ -993,6 +1152,21 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
     this.setTake(target.dataset.take, false);
   }
 
+  /** A given row's × (a career's item, a spellbook, rolled gear, Knave 1e's rations): left behind. */
+  static #onLeaveItem(_event, target) {
+    this.leaveItem(target.dataset.leave);
+  }
+
+  /** A name on the Left behind line: back into the kit. */
+  static #onPutBack(_event, target) {
+    this.putBack(Number(target.dataset.index));
+  }
+
+  /** A spellbook row's die: another spell. */
+  static async #onRerollSpell(_event, target) {
+    if (await this.rerollSpell(Number(target.dataset.index))) this.render();
+  }
+
   /** "Add weapons, armor, or other gear" (user, 2026-12-23): the kit picker, beside the builder. */
   static #onOpenKitPicker() {
     if (this.draft.locks.kit) return;
@@ -1076,8 +1250,19 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
     const take5 = five && s.hp.choice === "take5";
     // Every box rides, true or false (an offer shown and ticked, the coins unless unticked).
     const shown = new Set(this.#kitAll().filter((e) => e.take).map((e) => e.take));
+    // Knave 1e's kit is given, not offered: its rations ride true unless left behind (user, 2026-12-23).
+    const left = new Set(s.left.map((e) => e.code).filter(Boolean));
+    const given1e = (k) => kit === "knave1e" && KNAVE_1E_KIT.some((x) => x.key === k);
     const kitTake = Object.fromEntries(KIT_TAKE_KEYS.map((k) => [k,
-      k === "coins" ? s.kitTake.coins !== false : shown.has(k) && s.kitTake[k] === true]));
+      k === "coins" ? s.kitTake.coins !== false
+        : given1e(k) ? !left.has(`kit1e:${k}`) : shown.has(k) && s.kitTake[k] === true]));
+    // What was left behind of each career's items, by place in its list, and of the rolled gear, by row.
+    const careerLeave = s.careers.filter(Boolean).map((slot) => {
+      const ci = s.careers.indexOf(slot);
+      return slot.items.map((x) => x.at).filter((at) => left.has(`career:${ci}:${at}`));
+    });
+    const gearLeave = s.gear.items.map((_, i) => i).filter((i) => left.has(`gear:${i}`));
+    const gearKept = (_, i) => !gearLeave.includes(i);
     const common = {
       level: s.level,
       name: s.name.slice(0, 80),
@@ -1097,11 +1282,13 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
           raises: s.abilities.raises,
           hpSteps: take5 ? null : s.hp.steps.map((st) => st.rolled),
           careers: s.careers.filter(Boolean).map((c) => c.value),
+          careerLeave,
           arms: s.arms.map((x) => x.name),
           kitTake,
           int: s.abilities.base.INT ?? 0,
           spells: s.spells.rows.map((r) => r.id),
           gear: s.gearRows.map(({ t, id }) => ({ t, id })),
+          gearLeave,
           coins: s.coins,
           traits: s.traits,
           img: s.portrait?.img ?? null,
@@ -1117,11 +1304,13 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
       raises: s.abilities.raises,
       hpSteps: take5 ? null : s.hp.steps.map((st) => st.rolled),
       careers: usesCareers() ? s.careers.filter(Boolean).map((c) => c.career) : null,
+      careerLeave: usesCareers() ? careerLeave : null,
       // An empty list is a choice — the player took none — never a call for random arms.
       arms: usesCareers() ? s.arms.map((x) => x.name) : null,
       kitTake,
       spells: kit === "knave1e" || (s.spells.missing && !s.spells.rows.length) ? null : s.spells.rows.map((r) => r.item),
-      gear: kit === "knave1e" || kit === "careers-1e-gear" ? s.gear : null,
+      gear: kit === "knave1e" || kit === "careers-1e-gear"
+        ? { items: s.gear.items.filter(gearKept), names: s.gear.names.filter(gearKept) } : null,
       coins: s.coins,
       traits: s.traits,
       img: s.portrait?.img ?? null,
@@ -1216,12 +1405,14 @@ export class KnaveryKitPicker extends HandlebarsApplicationMixin(ApplicationV2) 
   static async #onAdd(_event, target) {
     const { kind, key, name } = target.dataset;
     if (kind === "offer") await this.builder.setTake(key, true);
+    else if (kind === "spell") await this.builder.addSpell(key);
     else await this.builder.addArms(name);
   }
 
   static async #onRemove(_event, target) {
     const { kind, key, name } = target.dataset;
     if (kind === "offer") await this.builder.setTake(key, false);
+    else if (kind === "spell") await this.builder.removeSpell(key);
     else await this.builder.removeArms(name);
   }
 

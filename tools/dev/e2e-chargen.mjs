@@ -11171,14 +11171,14 @@ await withSettings(gm, async () => {
             const bowName = armsRows().map((r) => r.dataset.name).find((n) => n === "Bow") ?? null;
             out.arms.ammo = { bow: bowName };
             if (bowName && await addArms(bowName)) {
-              out.arms.ammo.offered = !!await until(() => group("ammo")?.querySelector('.kn-kp-row[data-key="arrows"]'), 8000);
+              out.arms.ammo.offered = !!await until(() => group("recommended")?.querySelector('.kn-kp-row[data-key="arrows"] .kn-b-rec'), 8000);
               row('.kn-kp-row[data-key="arrows"] button[data-action="pickAdd"]')?.click();
               out.arms.ammo.taken = !!await until(() => app.draft.kitTake.arrows === true
                 && el().querySelector('.kn-b-items button[data-action="removeTake"][data-take="arrows"]'), 8000);
               const n = app.draft.arms.length;
               armsRows().find((x) => x.dataset.name === bowName)?.querySelector('button[data-action="pickRemove"]')?.click();
               out.arms.ammo.gone = !!await until(() => app.draft.arms.length === n - 1 && app.draft.kitTake.arrows !== true
-                && !group("ammo") && !el().querySelector('.kn-b-items [data-take="arrows"]'), 8000);
+                && !pel()?.querySelector('.kn-kp-row[data-key="arrows"]') && !el().querySelector('.kn-b-items [data-take="arrows"]'), 8000);
             }
             const firstPick = fitting()[0];
             out.arms.option = firstPick ?? null;
@@ -11832,7 +11832,7 @@ await withSettings(gm, async () => {
           // A Crossbow taken brings the 2e pack's bolts on offer.
           rowIn("ranged", "Crossbow")?.querySelector('button[data-action="pickAdd"]')?.click();
           const took = await until(() => app.draft.arms.some((a) => a.name === "Crossbow"), 8000);
-          out.bolts = !!took && !!await until(() => pel()?.querySelector('.kn-kp-group[data-group="ammo"] .kn-kp-row[data-key="bolts"][data-name="Crossbow Bolts"]'), 8000);
+          out.bolts = !!took && !!await until(() => pel()?.querySelector('.kn-kp-group[data-group="recommended"] .kn-kp-row[data-key="bolts"][data-name="Crossbow Bolts"]'), 8000);
           // Crossbows take two slots: the picker's row, and any weapon that shoots bolts, whatever its name.
           await game.settings.set(ns, "crossbow-two-slots", true);
           await app.render();
@@ -12063,6 +12063,282 @@ await withSettings(gm, async () => {
       "Defend lists the NPC's Longsword twice, its own d8 and Longsword, one hand at d6, and a GM's request with One hand picks the second", JSON.stringify(df));
     ok(r.choice?.oneHand === "d6" && r.choice.damage === "d8" && r.damageFor?.one === "d6" && r.damageFor.two === "d8" && r.damageFor.mace === "d6",
       "the builder's choice carries the Longsword's one-handed d6, and a grip's damage is the weapon's own when it has none", JSON.stringify({ choice: r.choice, damageFor: r.damageFor }));
+  });
+
+  await section("58. The builder's kit, round 8 (user, 2026-12-23): the ammo a weapon aboard shoots is recommended, with a louder GM recommends badge in the Kit and the picker; every row says where it came from in a badge (its career, Spellbook, Rolled gear); what a career, the dice or Knave 1e's kit gave can be left behind and put back from the Left behind line, and stays out of the knave made (by the GM, and through a player's request); a spellbook left stays left, another is picked in the picker (one per point of INT) or drawn by its row's die; the sheet tags a career's items with its name, the failed one's \"…, failed\".", async () => {
+    const r = await writeInPage(gm, async ([sys, scale]) => {
+      const until = async (fn, ms = 10000) => {
+        const end = Date.now() + ms * scale;
+        for (;;) { const v = fn(); if (v) return v; if (Date.now() > end) return null; await new Promise((res) => setTimeout(res, 150)); }
+      };
+      const ns = "base-knavery";
+      const CB = await import(`${sys}/character-builder.js`);
+      const G = await import(`${sys}/character-generator.js`);
+      const R = await import(`${sys}/rules.js`);
+      const keep = {
+        rules: Object.keys((await import(`${sys}/config.js`)).RULES_PRESETS["2e"]).map((k) => [k, game.settings.get(ns, k)]),
+        failed: game.settings.get(ns, "failed-career"),
+        actors: [], items: [],
+      };
+      const out = {};
+      const builders = () => [...foundry.applications.instances.values()].filter((x) => x.constructor.name === "KnaveryCharacterBuilder");
+      try {
+        await R.applyRules("2e");
+        await game.settings.set(ns, "failed-career", true);
+        const tinker = await Item.create({ name: "Probe Tinker", type: "career", system: { startingItems: ["Probe Wrench", "Probe Cog", "Probe Oilcan"] } });
+        const fletcher = await Item.create({ name: "Probe Fletcher", type: "career", system: { startingItems: ["Bow", "Probe Feathers"] } });
+        keep.items.push(tinker.id, fletcher.id);
+        out.uuid = tinker.uuid;
+        const slot = async (doc) => {
+          const career = await G.resolveCareerChoice(doc.uuid);
+          const items = await Promise.all(career.system.startingItems.map(G.resolveStartingItem));
+          return { value: doc.uuid, career, items: items.map((item, at) => (item ? { at, item } : null)).filter(Boolean) };
+        };
+
+        await CB.KnaveryCharacterBuilder.open();
+        const app = await until(() => builders().find((x) => x.rendered));
+        const el = () => app.element;
+        app.draft.careers = [await slot(tinker), await slot(fletcher)];
+        app.draft.arms = [];
+        app.draft.pickOrder = [];
+        app.draft.kitTake = {};
+        app.draft.abilities.base.CON = 6;
+        app.draft.abilities.base.INT = 2;
+        await app.rollKit();
+        await app.render();
+        const rowOf = (name) => [...el().querySelectorAll(".kn-b-items li")].find((li) => li.querySelector(".kn-b-item-name")?.textContent.trim().startsWith(name));
+        const badge = (name) => rowOf(name)?.querySelector(".kn-b-badge")?.textContent.trim() ?? null;
+        const slotsUsed = () => el().querySelector(".kn-b-cap-slots .kn-b-cap-val")?.textContent.trim() ?? "";
+        const books = () => [...el().querySelectorAll(".kn-b-items li")].filter((li) => li.querySelector(".kn-b-src-spell"));
+
+        // 1. Badges: each career's name ("…, failed" for Career 2 under the rule), Spellbook with its die; a × on each.
+        out.badges = {
+          wrench: badge("Probe Wrench"), feathers: badge("Probe Feathers"),
+          books: books().length, bookBadge: books().every((li) => li.querySelector(".kn-b-badge")?.textContent.trim() === "Spellbook"),
+          bookDie: books().every((li) => li.querySelector('button.kn-b-spell-die[data-action="rerollSpell"]')),
+          leaves: ["Probe Wrench", "Probe Cog", "Probe Oilcan", "Bow", "Probe Feathers"].every((n) => rowOf(n)?.querySelector('button[data-action="leaveItem"]'))
+            && books().every((li) => li.querySelector('button[data-action="leaveItem"][data-leave^="spell:"]')),
+        };
+
+        // 2. The Bow aboard: its arrows are recommended, in the picker's Recommended group with the badge; no Ammunition group.
+        el().querySelector('button[data-action="openKitPicker"]').click();
+        const picker = await until(() => (app.picker?.rendered ? app.picker : null), 8000);
+        const pel = () => app.picker?.element;
+        const group = (key) => pel()?.querySelector(`.kn-kp-group[data-group="${key}"]`);
+        out.rec = picker ? {
+          arrows: !!group("recommended")?.querySelector('.kn-kp-row[data-key="arrows"] .kn-b-badge.kn-b-rec'),
+          badges: [...group("recommended").querySelectorAll(".kn-kp-row")].every((x) => x.querySelector(".kn-b-badge.kn-b-rec")),
+          noAmmoGroup: !group("ammo"),
+          hint: [...el().querySelectorAll(".kn-b-hint")].some((p) => /ammunition for your ranged weapon/.test(p.textContent)),
+          untaken: app.draft.kitTake.arrows !== true,
+        } : null;
+        pel()?.querySelector('.kn-kp-row[data-key="arrows"] button[data-action="pickAdd"]')?.click();
+        const tookArrows = !!await until(() => app.draft.kitTake.arrows === true && rowOf("Arrows")?.querySelector(".kn-b-badge.kn-b-rec"), 8000);
+
+        // 3. Leave a career's item: off the list and the slots, named on the Left behind line, which puts it back.
+        const before = slotsUsed();
+        rowOf("Probe Cog").querySelector('button[data-action="leaveItem"]').click();
+        const leftLine = () => [...el().querySelectorAll(".kn-b-left-behind .kn-b-put-back")].map((b) => b.textContent.trim());
+        out.leave = {
+          gone: !!await until(() => !rowOf("Probe Cog") && leftLine().includes("Probe Cog"), 8000),
+          slots: slotsUsed() !== before,
+        };
+        el().querySelector('.kn-b-left-behind .kn-b-put-back[data-index="0"]').click();
+        out.leave.back = !!await until(() => rowOf("Probe Cog") && !el().querySelector(".kn-b-left-behind") && slotsUsed() === before, 8000);
+        rowOf("Probe Cog").querySelector('button[data-action="leaveItem"]').click();
+        await until(() => !rowOf("Probe Cog"), 8000);
+
+        // 4. The Bow left behind takes its arrows with it; put back, the arrows are offered again, untaken.
+        rowOf("Bow").querySelector('button[data-action="leaveItem"]').click();
+        out.bow = {
+          took: tookArrows,
+          arrowsGone: !!await until(() => !rowOf("Bow") && app.draft.kitTake.arrows !== true && !rowOf("Arrows")
+            && !pel()?.querySelector('.kn-kp-row[data-key="arrows"]'), 8000),
+        };
+        const bowAt = app.draft.left.findIndex((e) => e.name === "Bow");
+        el().querySelector(`.kn-b-left-behind .kn-b-put-back[data-index="${bowAt}"]`)?.click();
+        out.bow.back = !!await until(() => rowOf("Bow") && pel()?.querySelector('.kn-kp-row[data-key="arrows"]') && app.draft.kitTake.arrows !== true, 8000);
+
+        // 5. A spellbook left stays left when the spells are synced again (kit locked: Roll everything keeps INT 2 here).
+        const firstBook = app.draft.spells.rows[0];
+        books()[0].querySelector('button[data-action="leaveItem"]').click();
+        await until(() => app.draft.spells.rows.length === 1, 8000);
+        const locks = { ...app.draft.locks };
+        app.draft.locks = { abilities: true, careers: true, hp: true, kit: true, name: true, portrait: true, traits: true };
+        await app.rollAll();
+        await app.render();
+        out.spells = {
+          stays: app.draft.spells.rows.length === 1 && app.draft.left.some((e) => e.row?.id === firstBook.id),
+          lineNamesIt: leftLine().includes(firstBook.item.name),
+        };
+        app.draft.locks = locks;
+        await app.render();
+        // The picker's Spellbooks group: 1 of 2, + on another spell; then full, every + off; the left book's put-back refused.
+        const spellGroup = () => group("spells");
+        out.spells.group = !!await until(() => /Spellbooks: 1 of 2/.test(spellGroup()?.querySelector("h4")?.textContent ?? ""), 8000);
+        const held = new Set(app.draft.spells.rows.map((x) => x.id));
+        const pick = [...(spellGroup()?.querySelectorAll(".kn-kp-row") ?? [])].find((x) => !held.has(x.dataset.key) && x.dataset.key !== firstBook.id);
+        pick?.querySelector('button[data-action="pickAdd"]')?.click();
+        out.spells.picked = !!pick && !!await until(() => app.draft.spells.rows.some((x) => x.id === pick.dataset.key)
+          && /Spellbooks: 2 of 2/.test(spellGroup()?.querySelector("h4")?.textContent ?? ""), 8000);
+        out.spells.full = [...spellGroup().querySelectorAll(".kn-kp-row:not(.kn-kp-taken)")]
+          .every((x) => x.querySelector('button[data-action="pickAdd"]')?.disabled);
+        const bookAt = app.draft.left.findIndex((e) => e.row?.id === firstBook.id);
+        await app.putBack(bookAt);
+        out.spells.refused = app.draft.spells.rows.length === 2 && app.draft.left.some((e) => e.row?.id === firstBook.id);
+        // Its row's die draws another spell, never one held.
+        const was = app.draft.spells.rows[1].id;
+        const other = app.draft.spells.rows[0].id;
+        el().querySelector('.kn-b-items button.kn-b-spell-die[data-index="1"]')?.click();
+        out.spells.die = !!await until(() => app.draft.spells.rows[1]?.id !== was && app.draft.spells.rows[1]?.id !== other, 8000);
+        await app.picker?.close();
+
+        // 6. Create: the knave lacks what was left; the sheet tags each career's items, the failed one's "…, failed".
+        const keptBooks = app.draft.spells.rows.map((x) => x.item.name).sort().join("|");
+        app.draft.name = "Probe Left Behind";
+        el().querySelector('button[data-action="create"]').click();
+        const pc = await until(() => { const a = game.actors.getName("Probe Left Behind"); return a?.items.size > 0 && a.system.generationEnabled === false ? a : null; }, 30000);
+        if (pc) keep.actors.push(pc.id);
+        out.made = pc ? {
+          cog: pc.items.filter((i) => i.name === "Probe Cog").length,
+          kept: ["Probe Wrench", "Probe Oilcan", "Bow", "Probe Feathers"].every((n) => pc.items.getName(n)),
+          books: pc.items.filter((i) => i.type === "spellbook").map((i) => i.name).sort().join("|") === keptBooks,
+          arrows: !pc.items.getName("Arrows"),
+        } : null;
+        if (pc) {
+          await pc.sheet.render({ force: true });
+          const sheet = await until(() => (pc.sheet.rendered ? pc.sheet.element : null), 8000);
+          const tagOf = (name, cls) => sheet?.querySelector(`.knavery-items-list-row[data-item-id="${pc.items.getName(name)?.id}"] .${cls}`)?.textContent.trim() ?? null;
+          out.sheet = {
+            wrench: tagOf("Probe Wrench", "career-tag"),
+            feathers: tagOf("Probe Feathers", "failed-career-tag"),
+            rations: tagOf("Rations", "career-tag"),
+          };
+          pc.sheet.close();
+        }
+
+        // 7. Knave 1e: its rations and a rolled gear row left behind stay out of the knave.
+        await R.applyRules("1e");
+        await CB.KnaveryCharacterBuilder.open();
+        const app1 = await until(() => builders().find((x) => x.rendered && x !== app));
+        const el1 = () => app1?.element;
+        const ration = () => el1()?.querySelector('.kn-b-items button[data-action="leaveItem"][data-leave="kit1e:rations"]');
+        const gearBtns = () => [...(el1()?.querySelectorAll('.kn-b-items button[data-action="leaveItem"][data-leave^="gear:"]') ?? [])];
+        out.k1e = { ration: !!ration(), gear: gearBtns().length };
+        if (app1 && ration() && gearBtns().length) {
+          const gearName = app1.draft.gear.items[0].name;
+          const gearCount = app1.draft.gear.items.filter((i) => i.name === gearName).length;
+          ration().click();
+          await until(() => !ration(), 8000);
+          el1().querySelector('.kn-b-items button[data-action="leaveItem"][data-leave="gear:0"]')?.click();
+          await until(() => app1.draft.left.length === 2, 8000);
+          app1.draft.name = "Probe Left 1e";
+          el1().querySelector('button[data-action="create"]').click();
+          const pc1 = await until(() => { const a = game.actors.getName("Probe Left 1e"); return a?.items.size > 0 && a.system.generationEnabled === false ? a : null; }, 30000);
+          if (pc1) keep.actors.push(pc1.id);
+          out.k1e.made = pc1 ? {
+            rations: pc1.items.filter((i) => i.name === "Rations").length,
+            gear: pc1.items.filter((i) => i.name === gearName).length === gearCount - 1,
+          } : null;
+        }
+        await R.applyRules("2e");
+        return out;
+      } finally {
+        for (const x of builders()) x.close();
+        for (const [k, v] of keep.rules) if (game.settings.get(ns, k) !== v) await game.settings.set(ns, k, v);
+        await game.settings.set(ns, "failed-career", keep.failed);
+        for (const id of keep.actors) await game.actors.get(id)?.delete();
+        for (const m of game.messages.contents.slice(-10).filter((m) => /Probe Left/.test(m.content))) await m.delete();
+        // The world careers stay for the player's request below; deleted after it.
+        out.keepItems = keep.items;
+      }
+    }, [SYS, TIME_SCALE], { label: "part 58's checks" });
+
+    // 8. A player's request: Alice's builder leaves the Probe Tinker's Probe Cog; the knave the duty GM makes lacks it.
+    let req = null;
+    try {
+      await writeInPage(gm, async () => { await game.settings.set("base-knavery", "failed-career", false); });
+      const sent = await writeInPage(alice, async ([sys, scale, uuid]) => {
+        const until = async (fn, ms = 10000) => {
+          const end = Date.now() + ms * scale;
+          for (;;) { const v = fn(); if (v) return v; if (Date.now() > end) return null; await new Promise((res) => setTimeout(res, 150)); }
+        };
+        const CB = await import(`${sys}/character-builder.js`);
+        if (game.user.can("ACTOR_CREATE")) return { skipped: true };
+        await CB.KnaveryCharacterBuilder.open();
+        const app = await until(() => [...foundry.applications.instances.values()].find((x) => x.constructor.name === "KnaveryCharacterBuilder" && x.rendered));
+        if (!app) return { opened: false };
+        const G = "systems/base-knavery/icons/generic-item.svg";
+        const item = (name) => ({ name, type: "item", img: G, system: { slots: 1, quantity: 1 } });
+        app.draft.careers = [{
+          value: uuid, career: { name: "Probe Tinker", type: "career", system: { startingItems: ["Probe Wrench", "Probe Cog", "Probe Oilcan"] } },
+          items: [{ at: 0, item: item("Probe Wrench") }, { at: 1, item: item("Probe Cog") }, { at: 2, item: item("Probe Oilcan") }],
+        }, null];
+        app.draft.arms = [];
+        app.draft.kitTake = {};
+        await app.render();
+        const left = await app.leaveItem("career:0:1");
+        app.draft.name = "Probe Left Request";
+        app.element.querySelector('button[data-action="create"]').click();
+        return { opened: true, left };
+      }, [SYS, TIME_SCALE, r.uuid]);
+      req = { sent };
+      if (sent?.opened) {
+        req.made = await writeInPage(gm, async ([scale]) => {
+          const until = async (fn, ms = 10000) => {
+            const end = Date.now() + ms * scale;
+            for (;;) { const v = fn(); if (v) return v; if (Date.now() > end) return null; await new Promise((res) => setTimeout(res, 150)); }
+          };
+          const pc = await until(() => { const a = game.actors.getName("Probe Left Request"); return a?.items.some((i) => i.type === "career") ? a : null; }, 30000);
+          if (!pc) return null;
+          await new Promise((res) => setTimeout(res, 1500 * scale));
+          const got = {
+            tinker: pc.items.some((i) => i.type === "career" && i.name === "Probe Tinker"),
+            cog: pc.items.filter((i) => i.name === "Probe Cog").length,
+            kept: ["Probe Wrench", "Probe Oilcan"].every((n) => pc.items.getName(n)),
+          };
+          await pc.delete();
+          for (const m of game.messages.contents.slice(-10).filter((m) => /Probe Left/.test(m.content))) await m.delete();
+          return got;
+        }, [TIME_SCALE]);
+      }
+    } finally {
+      await writeInPage(alice, async () => {
+        for (const x of [...foundry.applications.instances.values()]) if (x.constructor.name === "KnaveryCharacterBuilder") x.close();
+      });
+      await writeInPage(gm, async ([ids]) => {
+        for (const id of ids ?? []) await game.items.get(id)?.delete();
+        const left = game.actors.getName("Probe Left Request");
+        if (left) await left.delete();
+      }, [r.keepItems]);
+    }
+
+    const b = r.badges ?? {};
+    ok(b.wrench === "Probe Tinker" && b.feathers === "Probe Fletcher, failed" && b.books === 2 && b.bookBadge && b.bookDie && b.leaves,
+      "each kit row says where it came from in a badge: its career (\"Probe Fletcher, failed\" under the Failed Career rule), Spellbook with its own die; every row the kit gave has its ×",
+      JSON.stringify(b));
+    const rc = r.rec ?? {};
+    ok(rc.arrows && rc.badges && rc.noAmmoGroup && rc.hint && rc.untaken,
+      "with a Bow aboard its arrows are recommended, untaken, in the picker's Recommended group, every row there wearing the GM recommends badge, and the Kit's hint says so; no Ammunition group",
+      JSON.stringify(rc));
+    const lv = r.leave ?? {};
+    ok(lv.gone && lv.slots && lv.back, "a career's item left behind leaves the list and the slots for the Left behind line, whose name puts it back", JSON.stringify(lv));
+    const bw = r.bow ?? {};
+    ok(bw.took && bw.arrowsGone && bw.back, "the career's Bow left behind takes its taken arrows with it; put back, the arrows are offered again, untaken", JSON.stringify(bw));
+    const sp = r.spells ?? {};
+    ok(sp.stays && sp.lineNamesIt && sp.group && sp.picked && sp.full && sp.refused && sp.die,
+      "a spellbook left stays left when the spells sync again; the picker's Spellbooks group (1 of 2) gives another, then every + is off; the left book's put-back is refused at INT; a book's die draws a spell not held",
+      JSON.stringify(sp));
+    const md = r.made ?? {};
+    ok(md.cog === 0 && md.kept && md.books && md.arrows, "Create makes the knave without what was left: no Probe Cog, the other career items, the two spellbooks shown, no arrows untaken", JSON.stringify(md));
+    const sh = r.sheet ?? {};
+    ok(sh.wrench === "Probe Tinker" && sh.feathers === "Probe Fletcher, failed" && sh.rations === null,
+      "the sheet's Inventory tags a career's item with the career's name, the failed career's \"Probe Fletcher, failed\", and nothing else", JSON.stringify(sh));
+    const k1 = r.k1e ?? {};
+    ok(k1.ration && k1.gear >= 1 && k1.made?.rations === 0 && k1.made.gear,
+      "Knave 1e: the two rations and a rolled gear row have their ×, and left behind they stay out of the knave", JSON.stringify(k1));
+    ok(req?.sent?.skipped || (req?.sent?.left === true && req.made?.tinker && req.made.cog === 0 && req.made.kept),
+      "a player's request carries what was left behind: Alice's knave, made by the duty GM, has the Probe Tinker career without its Probe Cog", JSON.stringify(req));
   });
 
   // Cleanup.
