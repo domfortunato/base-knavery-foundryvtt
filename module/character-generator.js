@@ -747,6 +747,7 @@ const rollRandomArms = async (con, carried, careers, coinSlots = 0) => {
   free -= ammoKinds.size;
   const out = [];
   const leftAmmo = [];
+  const leftKit = [];
   const add = (doc) => { out.push(itemData(doc)); free -= slotsForItem(doc); };
   if (!armed) {
     let weapons = [];
@@ -760,12 +761,23 @@ const rollRandomArms = async (con, carried, careers, coinSlots = 0) => {
     };
     // With no weapon aboard, none of the kit's ammo can be shot: a player would leave
     // the stacks behind, the quiver first, to carry a weapon (one live draw came out
-    // bare-handed holding arrows and no bow).
-    while (!await anyFits() && ammoKinds.size) {
-      const kind = ammoKinds.has("arrows") ? "arrows" : [...ammoKinds][0];
-      ammoKinds.delete(kind);
-      leftAmmo.push(kind);
-      free += 1;
+    // bare-handed holding arrows and no bow) — and after the ammo, the kit's rope,
+    // torches and rations, in that order (another draw's careers and kit filled the
+    // sack exactly, and it opened bare-handed still).
+    const dropOrder = ["rope", "torches", "rations"]
+      .map((key) => STANDARD_KIT.find((k) => k.key === key)?.name).filter(Boolean);
+    while (!await anyFits()) {
+      if (ammoKinds.size) {
+        const kind = ammoKinds.has("arrows") ? "arrows" : [...ammoKinds][0];
+        ammoKinds.delete(kind);
+        leftAmmo.push(kind);
+        free += 1;
+        continue;
+      }
+      const name = dropOrder.find((n) => carried.some((i) => i.name === n) && !leftKit.includes(n));
+      if (!name) break;
+      leftKit.push(name);
+      free += slotsForItem(carried.find((i) => i.name === name));
     }
     if (weapons.length) {
       const pick = weapons[Math.floor(Math.random() * weapons.length)];
@@ -797,7 +809,7 @@ const rollRandomArms = async (con, carried, careers, coinSlots = 0) => {
     const piece = armor.find((d) => d.system.armorType === kind && slotsForItem(d) <= free);
     if (piece) add(piece);
   }
-  return { items: out, leftAmmo };
+  return { items: out, leftAmmo, leftKit };
 };
 
 /**
@@ -943,6 +955,12 @@ export const buildCharacter = async ({ level = 1, abilities = null, rolled = nul
   } else if (usesCareers()) {
     const coinSlots = setting("coins-take-slots", true) !== false ? Math.floor(coins / coinsPerSlot()) : 0;
     const armed = await rollRandomArms(values.CON, items, careers, coinSlots);
+    // A kit row set aside for the weapon (the rope first) leaves the sack and the card's
+    // Left behind line names it.
+    for (const name of armed.leftKit) {
+      const i = items.findIndex((x) => x.name === name);
+      if (i >= 0) { kitLeft.push(items[i].name); items.splice(i, 1); }
+    }
     if (armed.items.length) {
       items.push(...armed.items);
       notes.push(F("KNAVERY.Gen.ArmsChosen", { list: listOf(armed.items.map((i) => i.name)) }));
