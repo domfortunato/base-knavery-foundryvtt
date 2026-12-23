@@ -87,7 +87,6 @@ for (const doc of genericWeapons) doc.flags["base-knavery"].generic = true;
  */
 const oneHanded = (name, img, both = false) => w(name, img, { damage: "d6", hands: 1, attackType: both ? "both" : "melee", cost: 50 });
 const twoHanded = (name, img) => w(name, img, { damage: "d8", hands: 2, slots: 2, attackType: "melee", cost: 100 });
-oneHanded("Arming Sword", GI("blade", "broadsword"));
 oneHanded("Club", GI("weapons", "wood-club"));
 oneHanded("Cutlass", GI("blade", "cracked-saber"));
 oneHanded("Dagger", GI("blade", "plain-dagger"), true);
@@ -98,7 +97,6 @@ oneHanded("Mace", GI("weapons", "flanged-mace"));
 oneHanded("Machete", GI("weapons", "machete"));
 oneHanded("Morningstar", GI("weapons", "spiked-mace"));
 oneHanded("Rapier", GI("blade", "stiletto-skoll"));
-oneHanded("Sabre", GI("blade", "crossed-sabres"));
 oneHanded("Scimitar", GI("blade", "curvy-knife"));
 oneHanded("Shortsword", GI("blade", "gladius"));
 oneHanded("Sickle", GI("blade", "sickle"));
@@ -117,7 +115,6 @@ twoHanded("Poleaxe", GI("weapons", "battered-axe"));
 twoHanded("Quarterstaff", GI("weapons", "bo"));
 twoHanded("War Scythe", GI("blade", "scythe"));
 twoHanded("Warhammer", GI("weapons", "warhammer"));
-twoHanded("Zweihander", GI("blade", "sword-brandish"));
 // What a ranged weapon shoots (1.0.0, module/ammo.js): an ammo kind's key, which the ammo items' kind flags carry.
 w("Sling", ICON("weapons"), { damage: "d4", hands: 1, attackType: "ranged", range: "60'", cost: 50, ammoType: "sling-stones" });
 w("Bow", ICON("weapons"), { damage: "d6", hands: 2, slots: 2, attackType: "ranged", range: "120'", cost: 100, ammoType: "arrows" });
@@ -1144,7 +1141,7 @@ journal(GUIDE_NAME, [
 <p>An aisle is a roll table named <code>Market: Weapons</code>, or <code>Market 1e: Weapons</code> on Knave 1e's price list, which shows its own aisles in copper (Weapons, Armor, Gear, Food, Animals &amp; Transport, Clothing; Lodging &amp; Meals and Buildings ship hidden, and their rows take the coins only). Shipped aisles are read-only. Your side is the dashboard's <b>Marketplace</b> page. Pick an aisle and <b>Customize</b> it: a world copy replaces the shipped one and can be edited. Then type an <b>Override</b> price on any row, drop items from the sidebar or a compendium onto the aisle to stock them, <b>Add a row by name</b> for a text row with a price (bought, it becomes a plain one-slot item), remove rows, rename or delete the aisle (a deleted shipped aisle comes back), and hide it from players with the eye, or show it again. <b>New aisle</b> makes an empty one.</p>
 <p>Knave 1e's Weapons aisle also sells <b>Sling Stones (20)</b> and <b>Crossbow Bolts (20)</b> at 5 copper each, this system's additions for the ammo rule: the first edition's list sells arrows only, so they take the arrows' price, a house price.</p>
 <h2>Weapons</h2>
-<p>Knave 2e prices weapons by class (p38): one-handed d6, 1 slot, 50c; two-handed d8, 2 slots, 100c; a sling d4; a bow d6, 2 slots. The <i>Gear &amp; Prices</i> compendium names them, at those numbers: Arming Sword, Club, Cutlass, Dagger, Falchion, Flail, Hand Axe, Mace, Machete, Morningstar, Rapier, Sabre, Scimitar, Shortsword, Sickle, Spear and Warpick one-handed; Bardiche, Battleaxe, Claymore, Glaive, Halberd, Longsword, Maul, Messer, Pike, Poleaxe, Quarterstaff, War Scythe, Warhammer and Zweihander two-handed. The names are common historical weapons this system chose. The Dagger, Hand Axe and Spear are <b>Melee or ranged</b>, as Knave 1e's Dagger and Spear are: thrown, a ranged attack that uses no ammunition.</p>
+<p>Knave 2e prices weapons by class (p38): one-handed d6, 1 slot, 50c; two-handed d8, 2 slots, 100c; a sling d4; a bow d6, 2 slots. The <i>Gear &amp; Prices</i> compendium names them, at those numbers: Club, Cutlass, Dagger, Falchion, Flail, Hand Axe, Mace, Machete, Morningstar, Rapier, Scimitar, Shortsword, Sickle, Spear and Warpick one-handed; Bardiche, Battleaxe, Claymore, Glaive, Halberd, Longsword, Maul, Messer, Pike, Poleaxe, Quarterstaff, War Scythe and Warhammer two-handed. The names are common historical weapons this system chose. The Dagger, Hand Axe and Spear are <b>Melee or ranged</b>, as Knave 1e's Dagger and Spear are: thrown, a ranged attack that uses no ammunition.</p>
 <p>The <b>Crossbow</b> is Knave 1e's (Knave 1.0 by Ben Milton, CC BY 4.0): d8, 3 slots, two hands, 60c. Knave 2e sells none. <b>Crossbow Bolts</b>, 20 for 5c, are this system's addition, priced like the arrows. The Homebrew rule <b>Crossbows take two slots</b> makes it two.</p>
 <p>The old <b>One-Handed Weapon</b> and <b>Two-Handed Weapon</b> stay in the compendium for the copies already in worlds, but the Marketplace and the character builder list the named weapons in their place.</p>
 <p>At the Game Master's first login on this version, the world gets a <b>Weapons</b> folder in the Items sidebar, with <b>One-handed</b>, <b>Two-handed</b> and <b>Ranged</b> inside: a copy of every named weapon of the world's price list (Knave 1e's on the 1e price list), yours to edit, rename or delete. A weapon the world already has by name is left out, and a folder you delete is not made again.</p>

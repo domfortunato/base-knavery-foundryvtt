@@ -7,9 +7,6 @@
     "Arm Plate": {
       "name": "Arm Plate"
     },
-    "Arming Sword": {
-      "name": "Arming Sword"
-    },
     "Arrows": {
       "name": "Arrows"
     },
@@ -210,9 +207,6 @@
     "Rowboat": {
       "name": "Rowboat"
     },
-    "Sabre": {
-      "name": "Sabre"
-    },
     "Sack": {
       "name": "Sack"
     },
@@ -275,9 +269,6 @@
     },
     "Waterskin": {
       "name": "Waterskin"
-    },
-    "Zweihander": {
-      "name": "Zweihander"
     }
   }
 }

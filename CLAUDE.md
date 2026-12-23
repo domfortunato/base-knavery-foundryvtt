@@ -745,7 +745,8 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   and the window is 460px wide (`KIT_PICKER_WIDTH`) so "melee or ranged" stays on its weapon's line. Thrown weapons stay
   as they are (the user's answer): no thrown-only weapons, the three under one-handed only. Named
   weapons (the user: "generate a list of weapons", p43's d100 table of names the source, "Messer listed under two-handed",
-  the esoteric ones left out; the user's pick of the full list): the 2e gear pack's 17 one-handed and 14 two-handed at
+  the esoteric ones left out; the user's pick of the full list, less Arming Sword, Sabre and Zweihander, deleted the same
+  day before any release, their frozen ids with them): the 2e gear pack's 15 one-handed and 13 two-handed at
   p38's numbers, the Dagger, Hand Axe and Spear melee or ranged, and the Knave 1e Crossbow as it is (the user's pick: d8,
   3 slots, two hands, 60c, bolts, credited CC BY in its description and LICENSE.txt) with the 2e pack's Crossbow Bolts
   (this system's addition, `KIND_ITEMS.bolts`); the names are common historical weapons this project chose, never the

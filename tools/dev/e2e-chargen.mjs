@@ -11769,7 +11769,8 @@ await withSettings(gm, async () => {
           two: named.filter((x) => W.weaponSection(x) === "two").length,
           ranged: named.filter((x) => W.weaponSection(x) === "ranged").length,
           messer: W.weaponSection(e("Messer")) === "two" && e("Messer")?.system.damage === "d8" && e("Messer")?.system.slots === 2 && e("Messer")?.system.cost === 100,
-          arming: W.weaponSection(e("Arming Sword")) === "one" && e("Arming Sword")?.system.damage === "d6" && e("Arming Sword")?.system.cost === 50,
+          short: W.weaponSection(e("Shortsword")) === "one" && e("Shortsword")?.system.damage === "d6" && e("Shortsword")?.system.cost === 50,
+          gone: !["Arming Sword", "Sabre", "Zweihander"].some((n) => e(n)),
           both: ["Dagger", "Hand Axe", "Spear"].every((n) => e(n)?.system.attackType === "both"),
           xbow: W.weaponSection(e("Crossbow")) === "ranged" && e("Crossbow")?.system.damage === "d8" && e("Crossbow")?.system.slots === 3
             && e("Crossbow")?.system.ammoType === "bolts" && e("Crossbow")?.system.cost === 60,
@@ -11876,7 +11877,7 @@ await withSettings(gm, async () => {
         out.otherList = {
           xbow1e: x1?.pack === "base-knavery.gear-1e" || (x1?._stats?.compendiumSource ?? "").startsWith("Compendium.base-knavery.gear-1e."),
           quality: x1?.system?.qualityMax === 3,
-          noArming: !c1.includes("Arming Sword") || game.items.some((i) => i.name === "Arming Sword" && !W.fromOtherPriceList(i)),
+          noShort: !c1.includes("Shortsword") || game.items.some((i) => i.name === "Shortsword" && !W.fromOtherPriceList(i)),
         };
         return out;
       } finally {
@@ -11890,12 +11891,12 @@ await withSettings(gm, async () => {
     const lg = r.login ?? {};
     ok(lg.made && lg.folder && lg.subs && lg.copies, "at the first GM login the world got its Weapons folder, sorted by section, each a copy of a shipped weapon", JSON.stringify(lg));
     const pk = r.pack ?? {};
-    ok(pk.named === 34 && pk.one === 17 && pk.two === 14 && pk.ranged === 3 && pk.messer && pk.arming && pk.both && pk.xbow && pk.bolts && pk.generic,
-      "the 2e gear names 17 one-handed (d6, 50c) and 14 two-handed weapons (d8, 2 slots, 100c, the Messer among them), the Dagger, Hand Axe and Spear melee or ranged, Knave 1e's Crossbow (d8, 3 slots, 60c, bolts) and Crossbow Bolts; the generic two are flagged",
+    ok(pk.named === 31 && pk.one === 15 && pk.two === 13 && pk.ranged === 3 && pk.messer && pk.short && pk.gone && pk.both && pk.xbow && pk.bolts && pk.generic,
+      "the 2e gear names 15 one-handed (d6, 50c) and 13 two-handed weapons (d8, 2 slots, 100c, the Messer among them; no Arming Sword, Sabre or Zweihander: user, 2026-12-23), the Dagger, Hand Axe and Spear melee or ranged, Knave 1e's Crossbow (d8, 3 slots, 60c, bolts) and Crossbow Bolts; the generic two are flagged",
       JSON.stringify(pk));
     const mk = r.market ?? {};
-    ok(mk.rows === 34 && !mk.generic && mk.messer && mk.xbow && mk.bolts,
-      "the Marketplace's Weapons aisle lists the 34 named weapons and no generic one; the Gear aisle sells Crossbow Bolts", JSON.stringify(mk));
+    ok(mk.rows === 31 && !mk.generic && mk.messer && mk.xbow && mk.bolts,
+      "the Marketplace's Weapons aisle lists the 31 named weapons and no generic one; the Gear aisle sells Crossbow Bolts", JSON.stringify(mk));
     ok(r.choices?.generic === false && r.choices.messer === true, "the builder's weapon choices leave the generic two out and carry each weapon's damage", JSON.stringify(r.choices ?? null));
     ok(r.button?.label === true && r.button.solid === true, "the Kit's button reads Click here to add weapons, armor, or other gear, a solid accent button", JSON.stringify(r.button ?? null));
     const pp = r.picker ?? {};
@@ -11913,7 +11914,7 @@ await withSettings(gm, async () => {
       "a deleted Weapons folder is not made again; with its setting cleared it is, one copy of each named weapon the world lacks, by section, no generic",
       JSON.stringify({ notAgain: r.notAgain, ...ag }));
     const ol = r.otherList ?? {};
-    ok(ol.xbow1e && ol.quality && ol.noArming, "on Knave 1e's prices the 2e folder's copies give way: the Crossbow found is Knave 1e's, with quality, and the 2e names leave the choices",
+    ok(ol.xbow1e && ol.quality && ol.noShort, "on Knave 1e's prices the 2e folder's copies give way: the Crossbow found is Knave 1e's, with quality, and the 2e names leave the choices",
       JSON.stringify(ol));
   });
 

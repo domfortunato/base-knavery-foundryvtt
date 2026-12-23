@@ -7,7 +7,7 @@ _key: '!tables!AEaJCwaHAmE4Es3k'
 name: 'Market: Weapons'
 img: icons/svg/coins.svg
 description: ''
-formula: 1d36
+formula: 1d33
 replacement: true
 displayRoll: true
 results:
@@ -37,21 +37,8 @@ results:
       - 2
     drawn: false
     flags: {}
-  - _id: 7t31VHZ6a9FCewtT
-    _key: '!tables.results!AEaJCwaHAmE4Es3k.7t31VHZ6a9FCewtT'
-    type: document
-    name: Arming Sword
-    description: ''
-    img: systems/base-knavery/art/game-icons/blade/broadsword.svg
-    documentUuid: Compendium.base-knavery.gear.Item.humWmiOClySW481b
-    weight: 1
-    range:
-      - 3
-      - 3
-    drawn: false
-    flags: {}
-  - _id: Q0YElwnjDc0CgM2e
-    _key: '!tables.results!AEaJCwaHAmE4Es3k.Q0YElwnjDc0CgM2e'
+  - _id: N2n1rreopJJ4pCTz
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.N2n1rreopJJ4pCTz'
     type: document
     name: Club
     description: ''
@@ -59,12 +46,12 @@ results:
     documentUuid: Compendium.base-knavery.gear.Item.9L5sETWTBn6j03R4
     weight: 1
     range:
-      - 4
-      - 4
+      - 3
+      - 3
     drawn: false
     flags: {}
-  - _id: llLaQqcRIMu3BTmL
-    _key: '!tables.results!AEaJCwaHAmE4Es3k.llLaQqcRIMu3BTmL'
+  - _id: 4tUoJRE6WWcF3LEx
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.4tUoJRE6WWcF3LEx'
     type: document
     name: Cutlass
     description: ''
@@ -72,12 +59,12 @@ results:
     documentUuid: Compendium.base-knavery.gear.Item.F9p1lEHZ4vHYhxeC
     weight: 1
     range:
-      - 5
-      - 5
+      - 4
+      - 4
     drawn: false
     flags: {}
-  - _id: zgGTmGfNNCg95CE6
-    _key: '!tables.results!AEaJCwaHAmE4Es3k.zgGTmGfNNCg95CE6'
+  - _id: aiWxwYUwtiaZhh2C
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.aiWxwYUwtiaZhh2C'
     type: document
     name: Dagger
     description: ''
@@ -85,12 +72,12 @@ results:
     documentUuid: Compendium.base-knavery.gear.Item.Jp7Z48HTTcEd1IjK
     weight: 1
     range:
-      - 6
-      - 6
+      - 5
+      - 5
     drawn: false
     flags: {}
-  - _id: LmEa0fHWOkl2VAVm
-    _key: '!tables.results!AEaJCwaHAmE4Es3k.LmEa0fHWOkl2VAVm'
+  - _id: JJNoVy8UApK4AEfe
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.JJNoVy8UApK4AEfe'
     type: document
     name: Falchion
     description: ''
@@ -98,12 +85,12 @@ results:
     documentUuid: Compendium.base-knavery.gear.Item.MlkQBPEIeOl0i4b4
     weight: 1
     range:
-      - 7
-      - 7
+      - 6
+      - 6
     drawn: false
     flags: {}
-  - _id: 0TcsFjAoVB45bvpd
-    _key: '!tables.results!AEaJCwaHAmE4Es3k.0TcsFjAoVB45bvpd'
+  - _id: MWy2vDqzW8irRKz0
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.MWy2vDqzW8irRKz0'
     type: document
     name: Flail
     description: ''
@@ -111,12 +98,12 @@ results:
     documentUuid: Compendium.base-knavery.gear.Item.0TFn9Go5djUtyiIW
     weight: 1
     range:
-      - 8
-      - 8
+      - 7
+      - 7
     drawn: false
     flags: {}
-  - _id: qcKH0qZ2MAzHDkXC
-    _key: '!tables.results!AEaJCwaHAmE4Es3k.qcKH0qZ2MAzHDkXC'
+  - _id: xmMITy0ao61eCIwd
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.xmMITy0ao61eCIwd'
     type: document
     name: Hand Axe
     description: ''
@@ -124,12 +111,12 @@ results:
     documentUuid: Compendium.base-knavery.gear.Item.64URxExxY4Cmh8yO
     weight: 1
     range:
-      - 9
-      - 9
+      - 8
+      - 8
     drawn: false
     flags: {}
-  - _id: sdk5G1qtSNHz3nVB
-    _key: '!tables.results!AEaJCwaHAmE4Es3k.sdk5G1qtSNHz3nVB'
+  - _id: gJJj3k4O1JR4B8hU
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.gJJj3k4O1JR4B8hU'
     type: document
     name: Mace
     description: ''
@@ -137,12 +124,12 @@ results:
     documentUuid: Compendium.base-knavery.gear.Item.FuoUDxq9IJ7zmPSN
     weight: 1
     range:
-      - 10
-      - 10
+      - 9
+      - 9
     drawn: false
     flags: {}
-  - _id: ygrRqRv6Yv4jHu3H
-    _key: '!tables.results!AEaJCwaHAmE4Es3k.ygrRqRv6Yv4jHu3H'
+  - _id: ygXxgcxuTQHdMqxG
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.ygXxgcxuTQHdMqxG'
     type: document
     name: Machete
     description: ''
@@ -150,12 +137,12 @@ results:
     documentUuid: Compendium.base-knavery.gear.Item.dnNCkWAZTdQSFAus
     weight: 1
     range:
-      - 11
-      - 11
+      - 10
+      - 10
     drawn: false
     flags: {}
-  - _id: yiCNaAQGJ4G7DyTa
-    _key: '!tables.results!AEaJCwaHAmE4Es3k.yiCNaAQGJ4G7DyTa'
+  - _id: pd8iyTQAu7IWZyXq
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.pd8iyTQAu7IWZyXq'
     type: document
     name: Morningstar
     description: ''
@@ -163,12 +150,12 @@ results:
     documentUuid: Compendium.base-knavery.gear.Item.zSFLw7JUXVwiQ1ei
     weight: 1
     range:
-      - 12
-      - 12
+      - 11
+      - 11
     drawn: false
     flags: {}
-  - _id: vxb8g5SuDF3gojJs
-    _key: '!tables.results!AEaJCwaHAmE4Es3k.vxb8g5SuDF3gojJs'
+  - _id: R2ULbYlZ0Boovpl1
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.R2ULbYlZ0Boovpl1'
     type: document
     name: Rapier
     description: ''
@@ -176,25 +163,12 @@ results:
     documentUuid: Compendium.base-knavery.gear.Item.uEJkGDCAkCSYrfNt
     weight: 1
     range:
-      - 13
-      - 13
+      - 12
+      - 12
     drawn: false
     flags: {}
-  - _id: rRA6KA3x1IN2pBmZ
-    _key: '!tables.results!AEaJCwaHAmE4Es3k.rRA6KA3x1IN2pBmZ'
-    type: document
-    name: Sabre
-    description: ''
-    img: systems/base-knavery/art/game-icons/blade/crossed-sabres.svg
-    documentUuid: Compendium.base-knavery.gear.Item.LGpl9Jhzgm0jto4L
-    weight: 1
-    range:
-      - 14
-      - 14
-    drawn: false
-    flags: {}
-  - _id: jc7XsZPBExYF0Qwl
-    _key: '!tables.results!AEaJCwaHAmE4Es3k.jc7XsZPBExYF0Qwl'
+  - _id: S0T3qIcWTxBQYC2A
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.S0T3qIcWTxBQYC2A'
     type: document
     name: Scimitar
     description: ''
@@ -202,12 +176,12 @@ results:
     documentUuid: Compendium.base-knavery.gear.Item.yU0AhWH8lWtIdG7A
     weight: 1
     range:
-      - 15
-      - 15
+      - 13
+      - 13
     drawn: false
     flags: {}
-  - _id: D4pB3ctUmco4MKXa
-    _key: '!tables.results!AEaJCwaHAmE4Es3k.D4pB3ctUmco4MKXa'
+  - _id: d8rdJ9l6PbO1XUAk
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.d8rdJ9l6PbO1XUAk'
     type: document
     name: Shortsword
     description: ''
@@ -215,12 +189,12 @@ results:
     documentUuid: Compendium.base-knavery.gear.Item.dhvr1tZmSq0fbCtE
     weight: 1
     range:
-      - 16
-      - 16
+      - 14
+      - 14
     drawn: false
     flags: {}
-  - _id: Je8zABJFAip4oKp3
-    _key: '!tables.results!AEaJCwaHAmE4Es3k.Je8zABJFAip4oKp3'
+  - _id: 8kt6N6XTkoyG7gOK
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.8kt6N6XTkoyG7gOK'
     type: document
     name: Sickle
     description: ''
@@ -228,12 +202,12 @@ results:
     documentUuid: Compendium.base-knavery.gear.Item.TbqzCw0IL72Vgkii
     weight: 1
     range:
-      - 17
-      - 17
+      - 15
+      - 15
     drawn: false
     flags: {}
-  - _id: aC8pJBXApVAG3LV7
-    _key: '!tables.results!AEaJCwaHAmE4Es3k.aC8pJBXApVAG3LV7'
+  - _id: Gitn3nRu7vCG6ykI
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.Gitn3nRu7vCG6ykI'
     type: document
     name: Spear
     description: ''
@@ -241,12 +215,12 @@ results:
     documentUuid: Compendium.base-knavery.gear.Item.cokr2X0FiIcfVe5Z
     weight: 1
     range:
-      - 18
-      - 18
+      - 16
+      - 16
     drawn: false
     flags: {}
-  - _id: YZiNizGbEGFEDkSh
-    _key: '!tables.results!AEaJCwaHAmE4Es3k.YZiNizGbEGFEDkSh'
+  - _id: xi8NqqJ4DocoqTdG
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.xi8NqqJ4DocoqTdG'
     type: document
     name: Warpick
     description: ''
@@ -254,12 +228,12 @@ results:
     documentUuid: Compendium.base-knavery.gear.Item.bPTsKBzB5GpHRKCy
     weight: 1
     range:
-      - 19
-      - 19
+      - 17
+      - 17
     drawn: false
     flags: {}
-  - _id: grFVcCvcX2Kx9PBK
-    _key: '!tables.results!AEaJCwaHAmE4Es3k.grFVcCvcX2Kx9PBK'
+  - _id: EFE8MCVYTeS23iUN
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.EFE8MCVYTeS23iUN'
     type: document
     name: Bardiche
     description: ''
@@ -267,12 +241,12 @@ results:
     documentUuid: Compendium.base-knavery.gear.Item.QWtdIPZ0k1bZukYZ
     weight: 1
     range:
-      - 20
-      - 20
+      - 18
+      - 18
     drawn: false
     flags: {}
-  - _id: Jg91OtBJHQFaEp2A
-    _key: '!tables.results!AEaJCwaHAmE4Es3k.Jg91OtBJHQFaEp2A'
+  - _id: 6VDFIL3VdJEbiXxQ
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.6VDFIL3VdJEbiXxQ'
     type: document
     name: Battleaxe
     description: ''
@@ -280,12 +254,12 @@ results:
     documentUuid: Compendium.base-knavery.gear.Item.NwiDkthtPxILvHrm
     weight: 1
     range:
-      - 21
-      - 21
+      - 19
+      - 19
     drawn: false
     flags: {}
-  - _id: 6xMUBKCvoxeypXAX
-    _key: '!tables.results!AEaJCwaHAmE4Es3k.6xMUBKCvoxeypXAX'
+  - _id: xg0fob0zMeUjAOxR
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.xg0fob0zMeUjAOxR'
     type: document
     name: Claymore
     description: ''
@@ -293,12 +267,12 @@ results:
     documentUuid: Compendium.base-knavery.gear.Item.tV2Pw5jMUakp1ir3
     weight: 1
     range:
-      - 22
-      - 22
+      - 20
+      - 20
     drawn: false
     flags: {}
-  - _id: U2QAKQDFmzy59Vt2
-    _key: '!tables.results!AEaJCwaHAmE4Es3k.U2QAKQDFmzy59Vt2'
+  - _id: Cf5DTO0t70LQsQ7R
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.Cf5DTO0t70LQsQ7R'
     type: document
     name: Glaive
     description: ''
@@ -306,12 +280,12 @@ results:
     documentUuid: Compendium.base-knavery.gear.Item.yubID7xIvW97eHQW
     weight: 1
     range:
-      - 23
-      - 23
+      - 21
+      - 21
     drawn: false
     flags: {}
-  - _id: a414GcR6Ee2TiSHr
-    _key: '!tables.results!AEaJCwaHAmE4Es3k.a414GcR6Ee2TiSHr'
+  - _id: z1a8qhsIlLrTUba5
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.z1a8qhsIlLrTUba5'
     type: document
     name: Halberd
     description: ''
@@ -319,12 +293,12 @@ results:
     documentUuid: Compendium.base-knavery.gear.Item.qfED7caBXaDofZrd
     weight: 1
     range:
-      - 24
-      - 24
+      - 22
+      - 22
     drawn: false
     flags: {}
-  - _id: vdWz75WErK2JTrYW
-    _key: '!tables.results!AEaJCwaHAmE4Es3k.vdWz75WErK2JTrYW'
+  - _id: lgtqkKdz4YV7jcez
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.lgtqkKdz4YV7jcez'
     type: document
     name: Longsword
     description: ''
@@ -332,12 +306,12 @@ results:
     documentUuid: Compendium.base-knavery.gear.Item.lUXfVrfgp0SADzbi
     weight: 1
     range:
-      - 25
-      - 25
+      - 23
+      - 23
     drawn: false
     flags: {}
-  - _id: Mae05cQUeJiOmFSE
-    _key: '!tables.results!AEaJCwaHAmE4Es3k.Mae05cQUeJiOmFSE'
+  - _id: BxFqxsKjnMaSswZ4
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.BxFqxsKjnMaSswZ4'
     type: document
     name: Maul
     description: ''
@@ -345,12 +319,12 @@ results:
     documentUuid: Compendium.base-knavery.gear.Item.EpTfBGGIC91Xcxlz
     weight: 1
     range:
-      - 26
-      - 26
+      - 24
+      - 24
     drawn: false
     flags: {}
-  - _id: jIbhzoHXAazP280g
-    _key: '!tables.results!AEaJCwaHAmE4Es3k.jIbhzoHXAazP280g'
+  - _id: B8hpCTQW2ibAXa7E
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.B8hpCTQW2ibAXa7E'
     type: document
     name: Messer
     description: ''
@@ -358,12 +332,12 @@ results:
     documentUuid: Compendium.base-knavery.gear.Item.4qEEEaSsB0ZDFHDx
     weight: 1
     range:
-      - 27
-      - 27
+      - 25
+      - 25
     drawn: false
     flags: {}
-  - _id: E16DygH2iDTdibVQ
-    _key: '!tables.results!AEaJCwaHAmE4Es3k.E16DygH2iDTdibVQ'
+  - _id: MU3wUwnOWCzoTSQz
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.MU3wUwnOWCzoTSQz'
     type: document
     name: Pike
     description: ''
@@ -371,12 +345,12 @@ results:
     documentUuid: Compendium.base-knavery.gear.Item.tUdNb3Kbthr9UwQc
     weight: 1
     range:
-      - 28
-      - 28
+      - 26
+      - 26
     drawn: false
     flags: {}
-  - _id: TFtLYI4obVXKquQQ
-    _key: '!tables.results!AEaJCwaHAmE4Es3k.TFtLYI4obVXKquQQ'
+  - _id: KqF41Puw2Zxdfdkd
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.KqF41Puw2Zxdfdkd'
     type: document
     name: Poleaxe
     description: ''
@@ -384,12 +358,12 @@ results:
     documentUuid: Compendium.base-knavery.gear.Item.SmdifwkjYJlK3qB7
     weight: 1
     range:
-      - 29
-      - 29
+      - 27
+      - 27
     drawn: false
     flags: {}
-  - _id: DeIVcF2ZCWVUUt4W
-    _key: '!tables.results!AEaJCwaHAmE4Es3k.DeIVcF2ZCWVUUt4W'
+  - _id: ERxBz6uNe4aPLix0
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.ERxBz6uNe4aPLix0'
     type: document
     name: Quarterstaff
     description: ''
@@ -397,12 +371,12 @@ results:
     documentUuid: Compendium.base-knavery.gear.Item.xZROF7dKLqTHIabS
     weight: 1
     range:
-      - 30
-      - 30
+      - 28
+      - 28
     drawn: false
     flags: {}
-  - _id: jcIjVtkbBa5YGKQt
-    _key: '!tables.results!AEaJCwaHAmE4Es3k.jcIjVtkbBa5YGKQt'
+  - _id: cu5uhbIUoPsjTXAy
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.cu5uhbIUoPsjTXAy'
     type: document
     name: War Scythe
     description: ''
@@ -410,12 +384,12 @@ results:
     documentUuid: Compendium.base-knavery.gear.Item.zqFEiu7AGyt15Dhm
     weight: 1
     range:
-      - 31
-      - 31
+      - 29
+      - 29
     drawn: false
     flags: {}
-  - _id: 9fGAo6K8gDARnDXo
-    _key: '!tables.results!AEaJCwaHAmE4Es3k.9fGAo6K8gDARnDXo'
+  - _id: 0LNPhVuoB2RhNL2C
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.0LNPhVuoB2RhNL2C'
     type: document
     name: Warhammer
     description: ''
@@ -423,21 +397,8 @@ results:
     documentUuid: Compendium.base-knavery.gear.Item.zwyUZ8TytAZC3dA2
     weight: 1
     range:
-      - 32
-      - 32
-    drawn: false
-    flags: {}
-  - _id: 0zANPdNRoPS4ePOq
-    _key: '!tables.results!AEaJCwaHAmE4Es3k.0zANPdNRoPS4ePOq'
-    type: document
-    name: Zweihander
-    description: ''
-    img: systems/base-knavery/art/game-icons/blade/sword-brandish.svg
-    documentUuid: Compendium.base-knavery.gear.Item.mjE3Y8l4YDtZsUcB
-    weight: 1
-    range:
-      - 33
-      - 33
+      - 30
+      - 30
     drawn: false
     flags: {}
   - _id: EDBNo65nMMwquHfU
@@ -449,8 +410,8 @@ results:
     documentUuid: Compendium.base-knavery.gear.Item.nWZ9AwQ8LhupDCDK
     weight: 1
     range:
-      - 34
-      - 34
+      - 31
+      - 31
     drawn: false
     flags: {}
   - _id: S3TV6CFt8Py4EEHr
@@ -462,12 +423,12 @@ results:
     documentUuid: Compendium.base-knavery.gear.Item.P7tEgdaRXoB9YrDV
     weight: 1
     range:
-      - 35
-      - 35
+      - 32
+      - 32
     drawn: false
     flags: {}
-  - _id: zuzyCbpVOQFtepMT
-    _key: '!tables.results!AEaJCwaHAmE4Es3k.zuzyCbpVOQFtepMT'
+  - _id: J4wSkYKmfRdAEMhb
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.J4wSkYKmfRdAEMhb'
     type: document
     name: Crossbow
     description: ''
@@ -475,8 +436,8 @@ results:
     documentUuid: Compendium.base-knavery.gear.Item.lPIJOkirTglIn8Up
     weight: 1
     range:
-      - 36
-      - 36
+      - 33
+      - 33
     drawn: false
     flags: {}
 flags:
