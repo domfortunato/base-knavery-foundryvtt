@@ -14,16 +14,34 @@
                 data-tooltip="{{#if locks.name}}KNAVERY.Builder.Lock{{else}}KNAVERY.Builder.Unlock{{/if}}">
           <i class="fas {{#if locks.name}}fa-lock{{else}}fa-lock-open{{/if}}" inert></i></button>
       </header>
-      {{!-- First and last name, type or pick (user, 2026-12-22): a datalist each. --}}
+      {{!-- Forename and surname, each with its own die and pick list (user, 2026-12-22: "the pick lists don't work" — datalists hid every name once one was typed). --}}
       <div class="kn-b-name-fields">
-        <input type="text" name="first-name" list="kn-b-first-names" value="{{firstName}}"
-               placeholder="{{localize 'KNAVERY.Builder.FirstName'}}" aria-label="{{localize 'KNAVERY.Builder.FirstName'}}"
-               {{#if locks.name}}disabled{{/if}} />
-        <input type="text" name="last-name" list="kn-b-last-names" value="{{lastName}}"
-               placeholder="{{localize 'KNAVERY.Builder.LastName'}}" aria-label="{{localize 'KNAVERY.Builder.LastName'}}"
-               {{#if locks.name}}disabled{{/if}} />
-        <datalist id="kn-b-first-names">{{#each firstNames}}<option value="{{this}}"></option>{{/each}}</datalist>
-        <datalist id="kn-b-last-names">{{#each lastNames}}<option value="{{this}}"></option>{{/each}}</datalist>
+        <div class="kn-b-name-field">
+          <label for="kn-b-first-name">{{localize "KNAVERY.Builder.FirstName"}}</label>
+          <div class="kn-b-name-row">
+            <input type="text" id="kn-b-first-name" name="first-name" value="{{firstName}}"
+                   {{#if locks.name}}disabled{{/if}} />
+            <button type="button" class="kn-b-die" data-action="rollNamePart" data-part="first"
+                    data-tooltip="KNAVERY.Builder.Reroll" aria-label="{{localize 'KNAVERY.Builder.Reroll'}}"
+                    {{#if locks.name}}disabled{{/if}}><i class="fas fa-dice-d6" inert></i></button>
+            <button type="button" class="kn-b-pick" data-action="pickNamePart" data-part="first"
+                    data-tooltip="KNAVERY.Builder.PickName" aria-label="{{localize 'KNAVERY.Builder.PickName'}}"
+                    {{#if locks.name}}disabled{{/if}}><i class="fas fa-list" inert></i></button>
+          </div>
+        </div>
+        <div class="kn-b-name-field">
+          <label for="kn-b-last-name">{{localize "KNAVERY.Builder.LastName"}}</label>
+          <div class="kn-b-name-row">
+            <input type="text" id="kn-b-last-name" name="last-name" value="{{lastName}}"
+                   {{#if locks.name}}disabled{{/if}} />
+            <button type="button" class="kn-b-die" data-action="rollNamePart" data-part="last"
+                    data-tooltip="KNAVERY.Builder.Reroll" aria-label="{{localize 'KNAVERY.Builder.Reroll'}}"
+                    {{#if locks.name}}disabled{{/if}}><i class="fas fa-dice-d6" inert></i></button>
+            <button type="button" class="kn-b-pick" data-action="pickNamePart" data-part="last"
+                    data-tooltip="KNAVERY.Builder.PickName" aria-label="{{localize 'KNAVERY.Builder.PickName'}}"
+                    {{#if locks.name}}disabled{{/if}}><i class="fas fa-list" inert></i></button>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -82,7 +100,7 @@
       {{/if}}
       {{#if placeAllowed}}
         <label class="kn-b-place"><input type="checkbox" name="place" {{#if placeMode}}checked{{/if}}
-               {{#if locks.abilities}}disabled{{/if}} /> {{localize "KNAVERY.Gen.PlacePoints"}}</label>
+               {{#if locks.abilities}}disabled{{/if}} /> {{placeLabel}}</label>
       {{/if}}
       {{#each raises}}<p class="kn-b-note">{{this}}</p>{{/each}}
     </section>
@@ -162,12 +180,37 @@
         </select>
       </div>
       {{/if}}
+      {{!-- Knave 2e p4: any weapons and armor the knave can carry, the player's picks (user, 2026-12-22). --}}
+      {{#if armsOn}}
+      <div class="kn-b-arms">
+        <label for="kn-b-arms-add">{{localize "KNAVERY.Builder.Arms"}}</label>
+        <select id="kn-b-arms-add" name="arms-add" {{#if locks.kit}}disabled{{/if}}>
+          <option value="" selected>{{localize "KNAVERY.Builder.ArmsAdd"}}</option>
+          {{#if armsOptions.weapons.length}}
+          <optgroup label="{{localize 'KNAVERY.Builder.ArmsWeapons'}}">
+            {{#each armsOptions.weapons}}<option value="{{name}}">{{name}}</option>{{/each}}
+          </optgroup>
+          {{/if}}
+          {{#if armsOptions.armor.length}}
+          <optgroup label="{{localize 'KNAVERY.Builder.ArmsArmor'}}">
+            {{#each armsOptions.armor}}<option value="{{name}}">{{name}}</option>{{/each}}
+          </optgroup>
+          {{/if}}
+        </select>
+      </div>
+      <p class="kn-b-hint">{{localize "KNAVERY.Builder.ArmsHint"}}</p>
+      {{/if}}
       <ul class="kn-b-items">
         {{#each kitList}}
         <li>
           <img src="{{img}}" alt="" />
           <span class="kn-b-item-name">{{name}}{{#if qty}} <span class="kn-b-qty">×{{qty}}</span>{{/if}}</span>
           {{#if from}}<span class="kn-b-from">{{from}}</span>{{/if}}
+          {{#if canRemove}}
+          <button type="button" class="kn-b-remove" data-action="removeArms" data-index="{{armsIndex}}"
+                  data-tooltip="KNAVERY.Builder.ArmsRemove" aria-label="{{localize 'KNAVERY.Builder.ArmsRemove'}}"
+                  {{#if @root.locks.kit}}disabled{{/if}}><i class="fas fa-xmark" inert></i></button>
+          {{/if}}
           <span class="kn-b-slots">{{slots}}</span>
         </li>
         {{/each}}
@@ -213,19 +256,26 @@
           <i class="fas {{#if locks.portrait}}fa-lock{{else}}fa-lock-open{{/if}}" inert></i></button>
       </header>
       {{#if portrait}}
-        <img class="kn-b-portrait" src="{{portrait}}" alt="" />
+        <button type="button" class="kn-b-portrait-open" data-action="openPortraits"
+                data-tooltip="KNAVERY.Builder.Browse" aria-label="{{localize 'KNAVERY.Builder.Browse'}}"
+                {{#if locks.portrait}}disabled{{/if}}><img class="kn-b-portrait" src="{{portrait}}" alt="" /></button>
       {{else}}
         <p class="kn-b-note">{{localize "KNAVERY.Builder.NoPortrait"}}</p>
       {{/if}}
-      {{!-- One sample from each gallery the GM has on; click to use it (user, 2026-12-22). --}}
+      {{!-- One named sample from each gallery the GM has on; click to use it, double-click to open
+            its gallery in the portrait browser (user, 2026-12-22). --}}
       {{#if portraitChoices.length}}
       <div class="kn-b-portrait-row">
         {{#each portraitChoices}}
         <button type="button" class="kn-b-portrait-pick{{#if chosen}} kn-b-chosen{{/if}}" data-action="pickPortrait"
                 data-index="{{index}}" data-tooltip="{{label}}" aria-label="{{label}}"
-                {{#if @root.locks.portrait}}disabled{{/if}}><img src="{{img}}" alt="" /></button>
+                {{#if @root.locks.portrait}}disabled{{/if}}>
+          <img src="{{img}}" alt="" />
+          <span class="kn-b-portrait-name">{{label}}</span>
+        </button>
         {{/each}}
       </div>
+      <p class="kn-b-hint">{{localize "KNAVERY.Builder.PortraitHint"}}</p>
       {{/if}}
     </section>
   </div>

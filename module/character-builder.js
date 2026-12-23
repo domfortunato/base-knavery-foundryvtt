@@ -3,7 +3,8 @@
  * careers, hit points, kit, traits, name and portrait — each section with its own Reroll and a
  * lock, a Roll everything unlocked button, the derived HP, slots and AC live, and Create at the
  * bottom. Nothing is written until Create. Players pick from the same lists the Game Master does
- * (career, trait, weapon selects: the user's ruling, superseding 2026-11-14's random-only
+ * (career, trait, weapon and name pick lists, the portrait browser, and Knave 2e p4's weapons and
+ * armor: the user's rulings, superseding 2026-11-14's random-only
  * creation); a player without the right to create actors sends the finished build to the duty
  * GM, who checks every piece against the tables and dice bounds before making the knave
  * (character-generator.js picksFromRequest).
@@ -11,18 +12,18 @@
  * Roll Character on an existing sheet opens the same window, and its Create applies the build to
  * that knave instead (replacing inventory and careers, confirmed first).
  */
-import { ABILITIES, ABILITY_MAX, AC_BASE, CREATION_POINTS, MAX_ARMOR_POINTS, SETTINGS_NS, SLOT_BASE, STARTING_COINS, SYS_PATH, TABLES } from "./config.js";
+import { ABILITIES, ABILITY_MAX, AC_BASE, MAX_ARMOR_POINTS, SETTINGS_NS, SLOT_BASE, STARTING_COINS, SYS_PATH, TABLES } from "./config.js";
 import { drawFrom, findTable, plainText, realResults, resultText } from "./compendium.js";
 import {
-  applyBuilt, buildCharacter, careerChoiceList, careerFromResult, createCharacter, drawKnave1eGearRows, drawSpellRows,
-  findItemByName, gearFromRows, KNAVE_1E_KIT, levelLine, resolveCareerChoice, resolveStartingItem, rollNameParts,
-  rollLowestAbilities, rollTraits, STANDARD_KIT, startLevel, weaponChoices,
+  applyBuilt, ARMS_MAX, armorChoices, buildCharacter, careerChoiceList, careerFromResult, createCharacter,
+  drawKnave1eGearRows, drawSpellRows, findItemByName, gearFromRows, KNAVE_1E_KIT, levelLine, resolveCareerChoice,
+  resolveStartingItem, rollNameParts, rollLowestAbilities, rollTraits, STANDARD_KIT, startLevel, weaponChoices,
 } from "./character-generator.js";
 import { FAMILY, GIVEN } from "./names.js";
 import { slotsForItem } from "./documents/actor.js";
 import { esc, F, L, listOf } from "./i18n.js";
-import { firstLevelHpFormula, randomAbilityPicks, rollLevelHp } from "./level-up.js";
-import { randomPortraitPair, samplePortraitPairs } from "./art.js";
+import { abilityBudget, firstLevelHpFormula, randomAbilityPicks, rollLevelHp } from "./level-up.js";
+import { pairedTokenFor, pickArt, randomPortraitPair, samplePortraitPairs } from "./art.js";
 import { abilityHint, creationAbilities, dexAc, startingKit, takeFiveHp, usesCareers } from "./rules.js";
 import { dexArmorPoints } from "./homebrew.js";
 import { traitShown } from "./settings.js";
@@ -33,7 +34,7 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 /** The sections a lock can pin, in the window's order. */
 const SECTIONS = ["abilities", "careers", "hp", "kit", "traits", "name", "portrait"];
 
-/** The one open builder: a second Create Character brings it forward instead of stacking windows. */
+/** The one open builder: a second Create Knave brings it forward instead of stacking windows. */
 let openBuilder = null;
 
 export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
@@ -48,7 +49,11 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
       lockSection: KnaveryCharacterBuilder.#onLockSection,
       rerollCareer: KnaveryCharacterBuilder.#onRerollCareer,
       pointStep: KnaveryCharacterBuilder.#onPointStep,
+      rollNamePart: KnaveryCharacterBuilder.#onRollNamePart,
+      pickNamePart: KnaveryCharacterBuilder.#onPickNamePart,
+      removeArms: KnaveryCharacterBuilder.#onRemoveArms,
       pickPortrait: KnaveryCharacterBuilder.#onPickPortrait,
+      openPortraits: KnaveryCharacterBuilder.#onOpenPortraits,
       create: KnaveryCharacterBuilder.#onCreate,
     },
   };
@@ -71,6 +76,8 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
       // The chooser's Take 5 or Roll choice rides in (user, 2026-12-22); rollHp reads it.
       hp: hpChoice ? { choice: hpChoice, steps: [], max: 0 } : null,
       weapon: null,
+      // The weapons and armor the knave takes (Knave 2e p4, user 2026-12-22): picks, never rerolled.
+      arms: [],
       gearRows: [],
       gear: { items: [], names: [] },
       spells: { rows: [], missing: false },
@@ -79,8 +86,8 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
       portrait: null,
       portraitChoices: [],
     };
-    /** The pick lists, loaded once at open: careers, weapons, names, a row list per trait. */
-    this.lists = { careers: [], weapons: [], traits: {}, kit: [], names: { first: [], last: [] } };
+    /** The pick lists, loaded once at open: careers, weapons and armor, names, a row list per trait. */
+    this.lists = { careers: [], weapons: [], arms: { weapons: [], armor: [] }, traits: {}, kit: [], names: { first: [], last: [] } };
   }
 
   get title() {
@@ -116,10 +123,18 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
       this.#loadTraitLists(),
       this.#loadKitItems(),
       this.#loadNameLists(),
+      this.#loadArmsLists(),
     ]);
     this.lists.careers = careers;
     this.lists.weapons = weapons;
     await this.rollAll({ everything: true });
+  }
+
+  /** Knave 2e p4's grant: the price list's weapons and armor, for the Kit section's pick. */
+  async #loadArmsLists() {
+    if (!usesCareers()) return;
+    const [weapons, armor] = await Promise.all([weaponChoices(), armorChoices()]);
+    this.lists.arms = { weapons, armor };
   }
 
   async #loadTraitLists() {
@@ -184,6 +199,14 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
     this.#joinName();
   }
 
+  /** One part rolled alone (the field's own die, user 2026-12-22): a fresh draw from its loaded list. */
+  rollNamePart(part) {
+    const list = part === "last" ? this.lists.names.last : this.lists.names.first;
+    if (!list.length) return;
+    this.draft.nameParts[part] = list[Math.floor(Math.random() * list.length)];
+    this.#joinName();
+  }
+
   #joinName() {
     const p = this.draft.nameParts;
     this.draft.name = [p.first, p.last].filter(Boolean).join(" ");
@@ -216,6 +239,8 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
   /** +1 to three different abilities for each level above 1, at random (Level Up's shape). */
   #rollRaises() {
     const a = this.draft.abilities;
+    // Placing by hand covers the starting level's whole allowance (user, 2026-12-22): no raises on top.
+    if (a.mode === "points") { a.raises = []; return; }
     const v = { ...a.base };
     a.raises = [];
     for (let l = 2; l <= this.draft.level; l++) {
@@ -317,6 +342,37 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
     }
   }
 
+  /**
+   * The kit as one list: the standard kit, Knave 1e's weapon, each career's items, the p4 weapons
+   * and armor the player took (each with its index, for the row's ×), the spellbooks, the 1e gear.
+   */
+  #kitAll() {
+    const all = [];
+    const add = (item, extra = {}) => item && all.push({ item, from: null, ...extra });
+    for (const item of this.lists.kit) add(item);
+    if (startingKit() === "knave1e") add(this.weaponItem);
+    for (const slot of this.draft.careers) for (const item of slot?.items ?? []) add(item, { from: slot.career.name });
+    this.draft.arms.forEach(({ item }, i) => add(item, { from: L("KNAVERY.Builder.ArmsFrom"), arms: i }));
+    for (const r of this.draft.spells.rows) add(r.item);
+    for (const item of this.draft.gear.items) add(item, { from: L("KNAVERY.Builder.Gear1eTag") });
+    return all;
+  }
+
+  /** Take a weapon or armor piece (Knave 2e p4): refused once it is more than the knave can carry. */
+  async #addArms(name) {
+    if (this.draft.locks.kit || this.draft.arms.length >= ARMS_MAX) return;
+    const doc = (await findItemByName(name, "weapon")) ?? (await findItemByName(name, "armor"));
+    if (!doc) return;
+    const item = { img: doc.img, name: doc.name, type: doc.type, system: doc.toObject().system };
+    const used = this.#kitAll().reduce((n, x) => n + slotsForItem(x.item), 0);
+    const max = SLOT_BASE + (this.finalValues().CON ?? 0);
+    if (used + slotsForItem(item) > max) {
+      return ui.notifications.warn("KNAVERY.Builder.CantCarry", { format: { name: doc.name } });
+    }
+    this.draft.arms.push({ name: doc.name, item });
+    this.render();
+  }
+
   /* -------------------------------------------- */
   /*  Rendering                                    */
   /* -------------------------------------------- */
@@ -330,6 +386,8 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
     const kit = startingKit();
     const placeMode = a.mode === "points";
     const placed = ABILITIES.reduce((n, k) => n + (a.base[k] ?? 0), 0);
+    // The starting level's whole allowance (user, 2026-12-22): 3, and 3 more a level above 1, capped per score.
+    const budget = abilityBudget(s.level);
 
     const abilityRows = ABILITIES.map((k) => ({
       key: k,
@@ -340,7 +398,7 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
       base: a.base[k] ?? 0,
       dice: lowest && a.rolls ? a.rolls[k].join("·") : null,
       stepDown: placeMode && (a.base[k] ?? 0) > 0,
-      stepUp: placeMode && placed < CREATION_POINTS && (a.base[k] ?? 0) < CREATION_POINTS,
+      stepUp: placeMode && placed < budget.total && (a.base[k] ?? 0) < budget.cap,
     }));
     const swapOptions = ABILITIES.map((k) => ({ value: k, label: L(`KNAVERY.Ability.${k}`) }));
 
@@ -351,18 +409,13 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
       name: s.careers[i]?.career?.name ?? "",
     })) : [];
 
-    // The kit as one list: the standard kit, the weapon, each career's items, the spellbooks, the 1e gear.
-    const all = [];
-    const add = (item, from = null) => item && all.push({ item, from });
-    for (const item of this.lists.kit) add(item);
-    if (kit === "knave1e") add(this.weaponItem);
-    for (const slot of s.careers) for (const item of slot?.items ?? []) add(item, slot.career.name);
-    for (const r of s.spells.rows) add(r.item);
-    for (const item of s.gear.items) add(item, L("KNAVERY.Builder.Gear1eTag"));
-    const kitList = all.map(({ item, from }) => ({
+    const all = this.#kitAll();
+    const kitList = all.map(({ item, from, arms }) => ({
       img: item.img, name: item.name, from,
       qty: (item.system?.quantity ?? 1) > 1 ? item.system.quantity : null,
       slots: slotsForItem(item),
+      canRemove: Number.isInteger(arms),
+      armsIndex: arms,
     }));
 
     const used = kitList.reduce((n, x) => n + x.slots, 0);
@@ -385,15 +438,14 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
       levelLine: levelLine(s.level),
       firstName: s.nameParts.first,
       lastName: s.nameParts.last,
-      firstNames: this.lists.names.first,
-      lastNames: this.lists.names.last,
       locks: SECTIONS.reduce((o, k) => ({ ...o, [k]: !!s.locks[k] }), {}),
       lowest,
       placeAllowed: !lowest,
       placeMode,
+      placeLabel: F("KNAVERY.Gen.PlacePoints", { n: budget.total ?? 0 }),
       abilitiesRerollOff: !!s.locks.abilities || placeMode,
-      pointsLeft: CREATION_POINTS - placed,
-      pointsHint: F("KNAVERY.Gen.PointsBody", { n: CREATION_POINTS }),
+      pointsLeft: (budget.total ?? 0) - placed,
+      pointsHint: F("KNAVERY.Gen.PointsBody", { n: budget.total ?? 0, cap: budget.cap }),
       abilityRows,
       faces: !lowest && !placeMode && a.faces ? F("KNAVERY.Builder.Faces", { faces: listOf(a.faces) }) : null,
       swapOptions,
@@ -413,6 +465,8 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
       weaponOn: kit === "knave1e",
       weapon: s.weapon,
       weaponOptions: this.lists.weapons,
+      armsOn: usesCareers() && (this.lists.arms.weapons.length || this.lists.arms.armor.length),
+      armsOptions: this.lists.arms,
       kitList,
       coinsLine: kit !== "knave1e" ? F("KNAVERY.Gen.CoinsRoll", { coins: s.coins }) : null,
       ammoNote: usesCareers() && hasRanged,
@@ -444,9 +498,9 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
     on('input[name="first-name"]', "input", (e) => { this.draft.nameParts.first = e.currentTarget.value.trim(); nameTyped(); });
     on('input[name="last-name"]', "input", (e) => { this.draft.nameParts.last = e.currentTarget.value.trim(); nameTyped(); });
     on('input[name="place"]', "change", async (e) => {
-      const a = this.draft.abilities;
       if (e.currentTarget.checked) {
-        this.draft.abilities = { mode: "points", base: Object.fromEntries(ABILITIES.map((k) => [k, 0])), rolls: null, swap: null, faces: null, raises: a.raises };
+        // Placing covers the whole allowance (user, 2026-12-22): the rolled raises go with the dice.
+        this.draft.abilities = { mode: "points", base: Object.fromEntries(ABILITIES.map((k) => [k, 0])), rolls: null, swap: null, faces: null, raises: [] };
         await this.#syncSpells();
         this.render();
       } else {
@@ -479,8 +533,19 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
       this.weaponItem = await findItemByName(this.draft.weapon, "weapon");
       this.render();
     });
+    on('select[name="arms-add"]', "change", (e) => {
+      const name = e.currentTarget.value;
+      e.currentTarget.value = "";
+      if (name) this.#addArms(name);
+    });
     on("select[data-trait]", "change", (e) => {
       this.draft.traits[e.currentTarget.dataset.trait] = e.currentTarget.value;
+    });
+    // A sample's double-click opens its gallery in the portrait browser (user, 2026-12-22); the
+    // single click picks without a render, so the second click still lands on the same tile.
+    on(".kn-b-portrait-pick", "dblclick", (e) => {
+      const pick = this.draft.portraitChoices[Number(e.currentTarget.dataset.index)];
+      this.#openGallery(pick?.img ?? null);
     });
   }
 
@@ -534,30 +599,113 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
     this.render();
   }
 
-  /** A sample tile picked: that gallery's portrait becomes the knave's (user, 2026-12-22). */
+  static #onRollNamePart(_event, target) {
+    if (this.draft.locks.name) return;
+    this.rollNamePart(target.dataset.part === "last" ? "last" : "first");
+    this.render();
+  }
+
+  static #onPickNamePart(_event, target) {
+    if (this.draft.locks.name) return;
+    this.#pickName(target.dataset.part === "last" ? "last" : "first");
+  }
+
+  /** The pick list (user, 2026-12-22, "use the picker icon"): the table's names, searchable; click one to take it. */
+  async #pickName(part) {
+    const list = part === "last" ? this.lists.names.last : this.lists.names.first;
+    if (!list.length) return;
+    const title = L(part === "last" ? "KNAVERY.Builder.LastName" : "KNAVERY.Builder.FirstName");
+    const rows = list.map((n) => `<button type="button" class="kn-b-name-choice" data-name="${esc(n)}">${esc(n)}</button>`).join("");
+    const dialog = new foundry.applications.api.DialogV2({
+      window: { title, icon: "fas fa-list" },
+      classes: ["knavery", "kn-b-name-picker"],
+      position: { width: 320 },
+      content: `<input type="search" class="kn-b-name-filter" placeholder="${esc(L("KNAVERY.Builder.PickFilter"))}"
+          aria-label="${esc(L("KNAVERY.Builder.PickFilter"))}" />
+        <div class="kn-b-name-list">${rows}</div>`,
+      buttons: [{ action: "close", label: "KNAVERY.Close", default: true }],
+    });
+    await dialog.render(true);
+    const root = dialog.element;
+    root.querySelectorAll(".kn-b-name-choice").forEach((b) => b.addEventListener("click", () => {
+      this.draft.nameParts[part] = b.dataset.name;
+      this.#joinName();
+      dialog.close();
+      this.render();
+    }));
+    const filter = root.querySelector(".kn-b-name-filter");
+    filter?.addEventListener("input", () => {
+      const q = filter.value.trim().toLowerCase();
+      root.querySelectorAll(".kn-b-name-choice").forEach((b) => { b.hidden = !!q && !b.dataset.name.toLowerCase().includes(q); });
+    });
+    filter?.focus();
+  }
+
+  static #onRemoveArms(_event, target) {
+    if (this.draft.locks.kit) return;
+    this.draft.arms.splice(Number(target.dataset.index), 1);
+    this.render();
+  }
+
+  /**
+   * A sample tile picked: that gallery's portrait becomes the knave's (user, 2026-12-22). No
+   * render — a render would replace the tile under the pointer, and the double-click that opens
+   * the gallery could never land — so the big portrait and the chosen mark are painted in place.
+   */
   static #onPickPortrait(_event, target) {
     if (this.draft.locks.portrait) return;
     const pick = this.draft.portraitChoices[Number(target.dataset.index)];
     if (!pick) return;
     this.draft.portrait = { img: pick.img, token: pick.token };
-    this.render();
+    this.#paintPortrait();
+  }
+
+  /** Show the draft's portrait without a render: the big image's src and the tiles' chosen mark. */
+  #paintPortrait() {
+    const root = this.element;
+    const img = root?.querySelector(".kn-b-portrait");
+    if (!img) return this.render();
+    img.src = this.draft.portrait?.img ?? "";
+    root.querySelectorAll(".kn-b-portrait-pick").forEach((b) => {
+      b.classList.toggle("kn-b-chosen", b.querySelector("img")?.getAttribute("src") === this.draft.portrait?.img);
+    });
+  }
+
+  static #onOpenPortraits() {
+    this.#openGallery(this.draft.portrait?.img ?? null);
+  }
+
+  /** The portrait browser, the sheet's own (user, 2026-12-22): what is picked there lands in the draft. */
+  async #openGallery(current) {
+    if (this.draft.locks.portrait) return;
+    await pickArt({
+      current: current ?? this.draft.portrait?.img ?? null,
+      title: L("KNAVERY.Builder.Portrait"),
+      kind: "person",
+      onPick: async (src) => {
+        this.draft.portrait = { img: src, token: (await pairedTokenFor(src)) ?? src };
+        this.render();
+      },
+    });
   }
 
   static #onPointStep(_event, target) {
     const a = this.draft.abilities;
     if (a?.mode !== "points" || this.draft.locks.abilities) return;
     const k = target.dataset.ability;
+    const { total, cap } = abilityBudget(this.draft.level);
     const next = (a.base[k] ?? 0) + Number(target.dataset.delta);
     const placed = ABILITIES.reduce((n, key) => n + (a.base[key] ?? 0), 0);
-    if (next < 0 || next > CREATION_POINTS || (Number(target.dataset.delta) > 0 && placed >= CREATION_POINTS)) return;
+    if (next < 0 || next > cap || (Number(target.dataset.delta) > 0 && placed >= total)) return;
     a.base[k] = next;
     this.#syncSpells().then(() => this.render());
   }
 
   static async #onCreate() {
     const s = this.draft;
-    if (s.abilities?.mode === "points" && ABILITIES.reduce((n, k) => n + (s.abilities.base[k] ?? 0), 0) !== CREATION_POINTS) {
-      return ui.notifications.warn("KNAVERY.Builder.PlaceAll", { format: { n: CREATION_POINTS } });
+    const budget = abilityBudget(s.level);
+    if (s.abilities?.mode === "points" && ABILITIES.reduce((n, k) => n + (s.abilities.base[k] ?? 0), 0) !== budget.total) {
+      return ui.notifications.warn("KNAVERY.Builder.PlaceAll", { format: { n: budget.total } });
     }
     const lowest = creationAbilities() === "lowest";
     const kit = startingKit();
@@ -582,6 +730,7 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
           raises: s.abilities.raises,
           hpSteps: take5 ? null : s.hp.steps.map((st) => st.rolled),
           careers: s.careers.filter(Boolean).map((c) => c.value),
+          arms: s.arms.map((x) => x.name),
           int: s.abilities.base.INT ?? 0,
           spells: s.spells.rows.map((r) => r.id),
           gear: s.gearRows.map(({ t, id }) => ({ t, id })),
@@ -600,6 +749,7 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
       raises: s.abilities.raises,
       hpSteps: take5 ? null : s.hp.steps.map((st) => st.rolled),
       careers: usesCareers() ? s.careers.filter(Boolean).map((c) => c.career) : null,
+      arms: usesCareers() && s.arms.length ? s.arms.map((x) => x.name) : null,
       spells: kit === "knave1e" || (s.spells.missing && !s.spells.rows.length) ? null : s.spells.rows.map((r) => r.item),
       gear: kit === "knave1e" || kit === "careers-1e-gear" ? s.gear : null,
       coins: kit === "knave1e" ? null : s.coins,
@@ -633,14 +783,16 @@ const CHOOSER_TILES = [
 ];
 
 /**
- * Create Character's first window (user, 2026-12-22): Roll Everything, the Character Builder, or
+ * Create Knave's first window (user, 2026-12-22): Roll Everything, the Character Builder, or
  * the GM's blank sheet — and, while the GM's Take 5 rule is on, the Take 5 or Roll choice, which
  * rides into every path. Resolves to { mode, hp } or null.
  */
 const chooseCreation = async () => {
   const five = takeFiveHp();
+  // The radios say whose offer this is and what it gives (user, 2026-12-22, "how is a player supposed to know").
   const hpRow = five
-    ? `<div class="kn-create-hp-fields" data-tooltip="KNAVERY.Settings.HpTake5Hint">`
+    ? `<p class="kn-create-hp-offer">${esc(L("KNAVERY.Chooser.HpOffer"))}</p>`
+      + `<div class="kn-create-hp-fields" data-tooltip="KNAVERY.Settings.HpTake5Hint">`
       + `<label><input type="radio" name="hp-choice" value="take5" checked /> ${esc(L("KNAVERY.HpTakeFive"))}</label>`
       + `<label><input type="radio" name="hp-choice" value="roll" /> ${esc(L("KNAVERY.HpRollD6"))}</label></div>`
     : "";
@@ -671,7 +823,7 @@ const chooseCreation = async () => {
   });
 };
 
-/** The Create Character button: the chooser, for anyone the Game Master allows. */
+/** The Create Knave button (user, 2026-12-22; "Create Character" before): the chooser, for anyone the Game Master allows. */
 export const createCharacterInteractive = async () => {
   if (!game.user.isGM && !game.settings.get(SETTINGS_NS, "allow-player-generate")) {
     return ui.notifications.warn("KNAVERY.Notify.CreationClosed", { localize: true });

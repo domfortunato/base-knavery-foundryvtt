@@ -569,6 +569,27 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   die re-samples). The place-points box unticks again: the uncheck handler nulls `draft.abilities` first, since
   `rollAbilities` keeps points mode by design; its checkbox also takes a firm width (core's appearance-none box
   has none, so the flex label squeezed it and the glyph painted over the words).
+  The second round (user, 2026-12-22, "DUDE"): the sidebar button is **Create Knave** (`KNAVERY.CreateCharacter`,
+  the key kept; the chooser window and `Builder.Title` "Character Builder" follow); the chooser's radios carry
+  `Chooser.HpOffer` ("The Game Master's offer: each level gives 5 hit points, or 1d6 if you chance the roll") and
+  the builder tile glows (`.knavery-create-chooser button[data-action="builder"]`). The name fields are labelled
+  **Forename** and **Surname** (the `FirstName`/`LastName` keys' new values; inputs keep `first-name`/`last-name`),
+  each with its own die (`rollNamePart`, a draw from the loaded list) and pick icon (`pickNamePart` → `#pickName`,
+  a searchable DialogV2 `kn-b-name-picker`); the datalists are gone — the user: "The pick lists don't work"
+  (a datalist hides every name once one is typed). **Place the {n} ability points myself** covers the starting
+  level's whole allowance (`abilityBudget`: 3 + 3 a level, cap level + 2): points mode zeroes `raises`
+  (`#rollRaises` returns early), `buildCharacter` skips raises when `placed`, and `validPoints(abilities, level)`
+  checks the level's total and cap (the socket passes `startLevel()`). **Weapons and armor** (Knave 2e p4: "any
+  armor pieces or weapons" the knave can carry, RAW — checked on the page 2026-12-22): a careers-kit builder's Kit
+  gains an add select (optgroups from `weaponChoices`/`armorChoices`, the price list's pack + world items) and a ×
+  per picked row (`draft.arms`, never rerolled; `#addArms` refuses past the slots, `Builder.CantCarry`); the picks
+  ride as `picks.arms`/`build.arms` (names), `validArms` holds them to the choice lists (cap `ARMS_MAX` 16), and
+  `buildCharacter` resolves them by name after the 1e gear (Roll Everything and the blank sheet take none — no
+  window to choose in). The portrait samples are named (`.kn-b-portrait-name`), a tile's single click paints the
+  draft WITHOUT a render (`#paintPortrait` — a render would replace the tile and the double-click could never
+  land), a double-click opens that gallery in the sheet's own `pickArt` (`#openGallery`, `current` = the sample so
+  its tab starts), and the big portrait is a button into the browser (`openPortraits`); a browser pick lands via
+  `pairedTokenFor`.
 - Item order: a new inventory item is placed by band (weapons, armor, spellbooks, the rest)
   under the last row of its band, whatever sort it brings (`KnaveryItem._preCreateOperation`).
 - Alignment and Background (Knave 1e traits) are hidden unless their switch (`show-alignment`,

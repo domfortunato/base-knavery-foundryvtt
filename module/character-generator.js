@@ -103,7 +103,7 @@ const itemPacks = ({ only = false } = {}) => {
   return only ? packs.filter(mine) : [...packs.filter(mine), ...packs.filter((p) => !mine(p))];
 };
 
-/** Every weapon a new character may choose (Knave 1e kit): world items and the Item compendia, by name. */
+/** Every weapon a new character may choose (Knave 1e kit, Knave 2e p4's grant): world items and the Item compendia, by name. */
 export const weaponChoices = async () => {
   const seen = new Map();
   for (const i of game.items.filter((it) => it.type === "weapon")) seen.set(i.name, { name: i.name, img: i.img });
@@ -113,6 +113,19 @@ export const weaponChoices = async () => {
   }
   return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang));
 };
+
+/** Every armor piece a new knave may take (Knave 2e p4): world items and the price list's pack, by name. */
+export const armorChoices = async () => {
+  const seen = new Map();
+  for (const i of game.items.filter((it) => it.type === "armor")) seen.set(i.name, { name: i.name, img: i.img });
+  for (const pack of itemPacks({ only: true })) {
+    for (const e of pack.index.filter((x) => x.type === "armor")) if (!seen.has(e.name)) seen.set(e.name, { name: e.name, img: e.img });
+  }
+  return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang));
+};
+
+/** The most weapons and armor pieces one build may take through Knave 2e p4's grant (the slots run out far earlier). */
+export const ARMS_MAX = 16;
 
 /**
  * The level every new character starts at: one setting, on the dashboard's Toggles page (user, 2026-12-12, after
@@ -671,7 +684,7 @@ export const buildCharacter = async ({ level = 1, abilities = null, rolled = nul
   const p = picks ?? {};
   const notes = [];
   const lowest = creationAbilities() === "lowest";
-  const placed = lowest ? null : validPoints(abilities);
+  const placed = lowest ? null : validPoints(abilities, level);
   let values;
   if (lowest) {
     const r = validRolled(rolled) ?? await rollLowestAbilities();
@@ -711,13 +724,16 @@ export const buildCharacter = async ({ level = 1, abilities = null, rolled = nul
     notes.push(F("KNAVERY.Gen.HpRoll", { level: 1, rolled: hpMax, max: hpMax }));
   }
   for (let l = 2; l <= level; l++) {
-    const raise = p.raises?.[l - 2] ?? randomAbilityPicks(values);
-    for (const k of raise) values[k] = Math.min(ABILITY_MAX, values[k] + 1);
+    // Placed by hand, the placement already covers every level's points (user, 2026-12-22): no raises on top.
+    const raise = placed ? null : p.raises?.[l - 2] ?? randomAbilityPicks(values);
+    if (raise) for (const k of raise) values[k] = Math.min(ABILITY_MAX, values[k] + 1);
     const hpStep = take5 ? { took: true, rolled: 5, max: hpMax + 5 }
       : steps ? applyHpStep(l, hpMax, steps[l - 1]) : await rollLevelHp(l, hpMax, { take5 });
-    notes.push(F(hpStep.took ? "KNAVERY.Gen.LevelStepTook" : "KNAVERY.Gen.LevelStep", {
-      level: l, abilities: listOf(raise.map((k) => L(`KNAVERY.AbilityShort.${k}`))), rolled: hpStep.rolled, max: hpStep.max,
-    }));
+    notes.push(raise
+      ? F(hpStep.took ? "KNAVERY.Gen.LevelStepTook" : "KNAVERY.Gen.LevelStep", {
+        level: l, abilities: listOf(raise.map((k) => L(`KNAVERY.AbilityShort.${k}`))), rolled: hpStep.rolled, max: hpStep.max,
+      })
+      : F(hpStep.took ? "KNAVERY.Gen.HpTook" : "KNAVERY.Gen.HpRoll", { level: l, rolled: hpStep.rolled, max: hpStep.max }));
     hpMax = hpStep.max;
   }
 
@@ -765,6 +781,17 @@ export const buildCharacter = async ({ level = 1, abilities = null, rolled = nul
     const gear = p.gear ?? await rollKnave1eGear();
     items.push(...gear.items);
     if (gear.names.length) notes.push(F("KNAVERY.Gen.Knave1eGear", { list: listOf(gear.names) }));
+  }
+
+  // Knave 2e p4: a new knave also takes any armor pieces or weapons they can carry. The builder's
+  // picks land here; Roll Everything and the blank sheet take none (there is no window to choose in).
+  if (usesCareers() && Array.isArray(p.arms) && p.arms.length) {
+    const picked = [];
+    for (const n of p.arms.slice(0, ARMS_MAX)) {
+      const doc = (await findItemByName(n, "weapon")) ?? (await findItemByName(n, "armor"));
+      if (doc) { items.push(itemData(doc)); picked.push(doc.name); }
+    }
+    if (picked.length) notes.push(F("KNAVERY.Gen.ArmsChosen", { list: listOf(picked) }));
   }
 
   // A Knave 1e kit is rolled, not bought: no coins.
@@ -845,18 +872,25 @@ export const applyBuilt = async (actor, built) => {
   await postGenerationCard(actor, F("KNAVERY.Gen.Summary", { name: built.name, level: built.system.level }), built.notes);
 };
 
-/** Placed points, if they are whole numbers from 0 to 3 totalling exactly 3; otherwise null. */
-export const validPoints = (abilities) => {
+/**
+ * Placed points: whole numbers totalling the starting level's own allowance — 3, and 3 more a
+ * level above 1 (user, 2026-12-22, "the number owed by the minimum level") — with no score above
+ * the level's cap (level + 2, Char Gen Mode's own line). Otherwise null.
+ */
+export const validPoints = (abilities, level = 1) => {
   if (!abilities || typeof abilities !== "object") return null;
+  const l = Math.max(1, Number(level) || 1);
+  const budget = CREATION_POINTS + LEVEL_UP_ABILITIES * (l - 1);
+  const cap = Math.min(ABILITY_MAX, CREATION_POINTS + l - 1);
   const out = {};
   let total = 0;
   for (const k of ABILITIES) {
     const v = Number(abilities[k] ?? 0);
-    if (!Number.isInteger(v) || v < 0 || v > CREATION_POINTS) return null;
+    if (!Number.isInteger(v) || v < 0 || v > cap) return null;
     out[k] = v;
     total += v;
   }
-  return total === CREATION_POINTS ? out : null;
+  return total === budget ? out : null;
 };
 
 /** "Starts at level 2 (title), the level the GM set." */
@@ -945,6 +979,14 @@ const validTraits = (traits) => {
 /** A portrait path a player's builder sent: a plain string, nothing more (the owner may change the art anyway). */
 const validPath = (path) => (typeof path === "string" && path.length && path.length <= 400 ? path : null);
 
+/** The weapons and armor a player's builder took (Knave 2e p4): names held to the same choice lists it was shown. */
+const validArms = async (arms) => {
+  if (!Array.isArray(arms) || !arms.length) return null;
+  const names = new Set([...(await weaponChoices()), ...(await armorChoices())].map((c) => c.name));
+  const out = arms.slice(0, ARMS_MAX).filter((n) => typeof n === "string" && names.has(n));
+  return out.length ? out : null;
+};
+
 /**
  * A player's one-window build (character-builder.js), checked piece by piece: dice-derived numbers
  * against their bounds, careers, spells and gear against the tables they claim to come from. What
@@ -961,6 +1003,7 @@ const picksFromRequest = async (msg, level) => {
     raises: validRaises(b.raises, level),
     hpSteps: validHpSteps(b.hpSteps, level, msg.hp),
     careers: usesCareers() ? await careersFromRequest(b.careers) : null,
+    arms: usesCareers() ? await validArms(b.arms) : null,
     spells: kit === "knave1e" ? null : await validSpellRows(b.spells, Number(b.int) || 0),
     gear: kit === "knave1e" || kit === "careers-1e-gear" ? await rowsOrNull(await validGearRows(b.gear)) : null,
     coins: Number.isInteger(b.coins) && b.coins >= 30 && b.coins <= 180 ? b.coins : null,
@@ -1008,7 +1051,7 @@ export const registerCreationSocket = () => {
         // Players get random characters only: Blank Sheet is the GM's (2026-11-14); their builder's
         // picks ride along as `build` and are validated piece by piece (picksFromRequest).
         mode: "random", level, name: String(msg.name ?? "").slice(0, 80), owner: senderId,
-        abilities: validPoints(msg.abilities), rolled: validRolled(msg.rolled),
+        abilities: validPoints(msg.abilities, level), rolled: validRolled(msg.rolled),
         weapon: typeof msg.weapon === "string" ? msg.weapon.slice(0, 120) : null,
         hp: ["take5", "roll"].includes(msg.hp) ? msg.hp : null,
         picks: msg.build ? await picksFromRequest(msg, level) : null,

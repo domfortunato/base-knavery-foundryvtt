@@ -462,7 +462,8 @@ await withSettings(gm, async () => {
         derived: el.querySelector(".kn-b-derived")?.textContent.trim() ?? "",
         locks: el.querySelectorAll(".kn-b-lock").length,
         named: (el.querySelector('input[name="first-name"]')?.value ?? "").length > 0,
-        lists: el.querySelectorAll("#kn-b-first-names option").length >= 1 && el.querySelectorAll("#kn-b-last-names option").length >= 1,
+        lists: el.querySelectorAll('button[data-action="pickNamePart"]').length === 2
+          && el.querySelectorAll('button[data-action="rollNamePart"]').length === 2,
       };
     });
     await alice.evaluate(() => [...foundry.applications.instances.values()].find((a) => a.constructor.name === "KnaveryCharacterBuilder")?.close());
@@ -1150,7 +1151,7 @@ await withSettings(gm, async () => {
     const win = await gm.evaluate(() => {
       const el = document.querySelector(".knavery-builder");
       return {
-        placeholder: el.querySelector('input[name="first-name"]').placeholder,
+        label: el.querySelector('label[for="kn-b-first-name"]')?.textContent.trim() ?? "",
         blank: !!el.querySelector('button[data-action="blank"]'),
       };
     });
@@ -1171,8 +1172,8 @@ await withSettings(gm, async () => {
       return out;
     }, beforeIds, { label: "the blank knave checked and renamed" });
     await closeDialogs();
-    ok(win.placeholder === "First name" && !win.blank,
-      "the builder's name is First and Last name fields, and its footer no longer carries Blank Sheet", JSON.stringify(win));
+    ok(win.label === "Forename" && !win.blank,
+      "the builder's name is labelled Forename and Surname fields, and its footer no longer carries Blank Sheet", JSON.stringify(win));
     ok(blankMade.items === 0 && blankMade.gen === false && blankMade.traits > 0,
       "Use blank sheet from the chooser: an empty sheet, traits rolled, Char Gen Mode off", JSON.stringify(blankMade));
     alice.evaluate(() => { game.knavery.createCharacterInteractive(); });
@@ -10602,6 +10603,9 @@ await withSettings(gm, async () => {
           take5: !!dlg.querySelector('input[name="hp-choice"][value="take5"]'),
           ticked: dlg.querySelector('input[name="hp-choice"][value="take5"]')?.checked === true,
           roll: !!dlg.querySelector('input[name="hp-choice"][value="roll"]'),
+          // The radios say whose offer this is (user, 2026-12-22), and the builder tile glows.
+          offer: !!dlg.querySelector(".kn-create-hp-offer"),
+          glow: getComputedStyle(dlg.querySelector('.form-footer button[data-action="builder"]')).boxShadow !== "none",
         } : null;
         // The choice rides into the builder's own HP section, still ticked on Take 5.
         dlg?.querySelector('.form-footer button[data-action="builder"]')?.click();
@@ -10658,7 +10662,7 @@ await withSettings(gm, async () => {
         await game.settings.set(ns, "hp-take-5", false);
         game.knavery.createCharacterInteractive();
         dlg = await until(() => document.querySelector(".knavery-create-chooser"), 20000);
-        out.createOff = dlg ? { radio: !!dlg.querySelector('input[name="hp-choice"]') } : null;
+        out.createOff = dlg ? { radio: !!dlg.querySelector('input[name="hp-choice"]'), offer: !!dlg.querySelector(".kn-create-hp-offer") } : null;
         await closeDialog(".knavery-create-chooser");
         // 5. The Guide.
         const guide = await game.packs.get(`${ns}.guide`).getDocuments();
@@ -10719,9 +10723,10 @@ await withSettings(gm, async () => {
     ok(a?.shown === true && a.icon === true && a.top === true && a.dashboard === false,
       "with a book set and Players may read it on, Alice gets the book button at the top of her left toolbar, and no dashboard button", JSON.stringify(a ?? null));
     ok(gone === true, "the book shared no more, Alice's button leaves without a reload", JSON.stringify({ gone }));
-    ok(has(x.createOn, { take5: true, ticked: true, roll: true }) && has(x.builderOn, { take5: true, ticked: true }) && has(x.createOff, { radio: false }),
-      "the chooser asks Take 5 (ticked) or Roll 1d6 while the switch is on — the builder's HP section too — and not at all once it is off",
-      JSON.stringify({ on: x.createOn ?? null, builder: x.builderOn ?? null, off: x.createOff ?? null }));
+    ok(has(x.createOn, { take5: true, ticked: true, roll: true, offer: true, glow: true }) && has(x.builderOn, { take5: true, ticked: true })
+      && has(x.createOff, { radio: false, offer: false }),
+    "the chooser asks Take 5 (ticked) or Roll 1d6 while the switch is on — the Game Master's offer said above the radios, the builder tile glowing, the builder's HP section carrying it — and not at all once it is off",
+    JSON.stringify({ on: x.createOn ?? null, builder: x.builderOn ?? null, off: x.createOff ?? null }));
     ok(has(x.take5, { max: 5, value: 5 }) && has(x.rolled, { max: 6 }),
       "createCharacter: Take 5 makes a 5 HP knave; the roll, every die at its top face, a 6 HP one", JSON.stringify({ take5: x.take5, rolled: x.rolled }));
     ok(x.lvl5 === 10 && x.lvl6 === 16,
@@ -10857,7 +10862,7 @@ await withSettings(gm, async () => {
       JSON.stringify({ raises: [r.raisesOk, r.raisesBad], hp: [r.hpStepsOk, r.hpStepsBad], careers: [r.careerResolve, r.careerForged] }));
   });
 
-  await section("53. The chooser's Roll Everything makes the knave at once; the builder's first and last name fields join and rename Create; Place the 3 ability points myself unticks back to rolled scores; the portrait offers one clickable sample from each gallery that is on (user, 2026-12-22).", async () => {
+  await section("53. Create Knave: Roll Everything at once; forename and surname with dice and pick lists; Place the ability points covers the level's allowance and unticks; named portrait samples, double-click to the browser; Knave 2e p4's weapons and armor picks (user, 2026-12-22).", async () => {
     const r = await writeInPage(gm, async ([sys, scale]) => {
       const until = async (fn, ms = 10000) => {
         const end = Date.now() + ms * scale;
@@ -10867,6 +10872,9 @@ await withSettings(gm, async () => {
       const out = {};
       const keep = { actors: [] };
       try {
+        // 0. The sidebar button reads Create Knave (user, 2026-12-22: "DUDE").
+        out.button = document.querySelector("#knavery-directory-buttons button")?.textContent.trim() ?? "";
+
         // 1. Roll Everything: a whole knave at once, no builder window.
         game.knavery.createCharacterInteractive();
         let ch = await until(() => document.querySelector(".knavery-create-chooser"), 20000);
@@ -10885,14 +10893,16 @@ await withSettings(gm, async () => {
         const app = await until(() => [...foundry.applications.instances.values()].find((x) => x.constructor.name === "KnaveryCharacterBuilder" && x.rendered), 20000);
         const el = () => app.element;
 
-        // The name: two fields, rolled, joined in the draft; typing renames Create.
+        // The name: two labelled fields, rolled, joined in the draft; typing renames Create.
         const first = el().querySelector('input[name="first-name"]');
         const last = el().querySelector('input[name="last-name"]');
         out.nameFields = {
           two: !!first && !!last,
           rolled: !!first?.value,
           joined: app.draft.name === [first?.value, last?.value].filter(Boolean).join(" "),
-          lists: el().querySelectorAll("#kn-b-first-names option").length >= 1 && el().querySelectorAll("#kn-b-last-names option").length >= 1,
+          labeled: !!el().querySelector('label[for="kn-b-first-name"]') && !!el().querySelector('label[for="kn-b-last-name"]'),
+          lists: el().querySelectorAll('button[data-action="pickNamePart"]').length === 2
+            && el().querySelectorAll('button[data-action="rollNamePart"]').length === 2,
         };
         first.value = "Probe";
         first.dispatchEvent(new Event("input", { bubbles: true }));
@@ -10900,45 +10910,104 @@ await withSettings(gm, async () => {
         last.dispatchEvent(new Event("input", { bubbles: true }));
         out.createLabel = el().querySelector(".kn-b-create-label")?.textContent.trim() ?? "";
 
-        // 3. The place box ticks AND unticks (it could never be unticked before).
+        // The pick list: the forename's list icon opens a searchable list, and a click takes the name.
+        el().querySelector('button[data-action="pickNamePart"][data-part="first"]')?.click();
+        const choice = await until(() => document.querySelector(".kn-b-name-picker .kn-b-name-choice"), 8000);
+        out.namePick = { rows: document.querySelectorAll(".kn-b-name-picker .kn-b-name-choice").length };
+        const pickedName = choice?.dataset.name ?? null;
+        choice?.click();
+        out.namePick.took = !!await until(() => el().querySelector('input[name="first-name"]')?.value === pickedName
+          && !document.querySelector(".kn-b-name-picker"), 8000);
+
+        // 3. The place box ticks AND unticks (it could never be unticked before), and covers the
+        // starting level's whole allowance (user, 2026-12-22: "the number owed by the minimum level").
+        const LU = await import(`${sys}/level-up.js`);
         const place = el().querySelector('input[name="place"]');
         place.checked = true;
         place.dispatchEvent(new Event("change", { bubbles: true }));
         out.placeOn = !!await until(() => app.draft.abilities?.mode === "points" && el().querySelector(".kn-points"), 8000);
+        const want = LU.abilityBudget(app.draft.level).total;
+        out.placeBudget = {
+          want,
+          left: el().querySelector(".kn-points-left")?.textContent.trim() ?? "",
+          label: el().querySelector(".kn-b-place")?.textContent.trim() ?? "",
+          raisesGone: app.draft.abilities.raises.length === 0 && !el().querySelector('[data-section="abilities"] .kn-b-note'),
+        };
         const place2 = await until(() => el().querySelector('input[name="place"]:checked'), 8000);
         place2.checked = false;
         place2.dispatchEvent(new Event("change", { bubbles: true }));
         out.placeOff = !!await until(() => app.draft.abilities?.mode !== "points" && !el().querySelector(".kn-points")
           && el().querySelector('input[name="place"]') && !el().querySelector('input[name="place"]:checked'), 8000);
 
-        // 4. The portrait samples: at most one tile per gallery that is on; clicking one picks it.
+        // 4. Knave 2e p4's weapons and armor: the Kit's pick adds a row with its ×, and the × takes it back.
+        const R = await import(`${sys}/rules.js`);
+        out.armsOn = R.usesCareers();
+        out.arms = { select: !!el().querySelector('select[name="arms-add"]') };
+        if (out.arms.select) {
+          // Headroom for the pick, whatever the careers brought: p4's grant stops at what the
+          // knave can carry, and a low CON can leave no room at all. The carry check reads the draft.
+          app.draft.abilities.base.CON = 10;
+          await app.render(true);
+          const sel = () => el().querySelector('select[name="arms-add"]');
+          const opt = sel().querySelector("optgroup option");
+          out.arms.option = opt?.value ?? null;
+          sel().value = opt.value;
+          sel().dispatchEvent(new Event("change", { bubbles: true }));
+          out.arms.added = !!await until(() => app.draft.arms.length === 1
+            && [...el().querySelectorAll(".kn-b-items .kn-b-item-name")].some((n) => n.textContent.trim().startsWith(opt.value)), 8000);
+          const rm = await until(() => el().querySelector('button[data-action="removeArms"]'), 8000);
+          rm?.click();
+          out.arms.removed = !!await until(() => app.draft.arms.length === 0 && !el().querySelector('button[data-action="removeArms"]'), 8000);
+        }
+
+        // 5. The portrait samples: at most one NAMED tile per gallery that is on; a click picks it,
+        // a double-click opens that gallery in the portrait browser, as the big portrait does.
         const ART = await import(`${sys}/art.js`);
         const on = ART.GALLERIES.filter((g) => g.id !== "gameicons" && ART.galleryOn(g.id)).length;
         const tiles = await until(() => { const t = el().querySelectorAll(".kn-b-portrait-pick"); return t.length ? t : null; }, 8000);
         out.portrait = { tiles: tiles?.length ?? 0, withinOn: (tiles?.length ?? 0) >= 1 && (tiles?.length ?? 0) <= on };
         if (tiles?.length) {
+          out.portrait.named = el().querySelectorAll(".kn-b-portrait-name").length === tiles.length;
+          out.portrait.bigOpens = !!el().querySelector('button[data-action="openPortraits"] img.kn-b-portrait');
           const pickImg = tiles[tiles.length - 1].querySelector("img")?.getAttribute("src");
           tiles[tiles.length - 1].click();
           out.portrait.picked = !!await until(() => app.draft.portrait?.img === pickImg
             && el().querySelector(".kn-b-portrait")?.getAttribute("src") === pickImg, 8000);
           out.portrait.marked = !!await until(() => el().querySelector(".kn-b-portrait-pick.kn-b-chosen"), 8000);
+          el().querySelector(".kn-b-portrait-pick.kn-b-chosen")?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+          out.portrait.gallery = !!await until(() => document.querySelector(".knavery-portrait-gallery"), 8000);
+          await [...foundry.applications.instances.values()].find((x) => x.element?.querySelector?.(".knavery-portrait-gallery"))?.close();
         }
         await app.close();
         return out;
       } finally {
         for (const id of keep.actors) await game.actors.get(id)?.delete();
-        [...foundry.applications.instances.values()].find((x) => x.constructor.name === "KnaveryCharacterBuilder")?.close();
+        for (const x of [...foundry.applications.instances.values()]) {
+          if (x.constructor.name === "KnaveryCharacterBuilder" || x.element?.classList?.contains("kn-b-name-picker")
+            || x.element?.querySelector?.(".knavery-portrait-gallery")) x.close();
+        }
         for (const m of game.messages.contents.slice(-6).filter((m) => m.getFlag(ns, "generation"))) await m.delete();
       }
     }, [SYS, TIME_SCALE], { label: "part 53's checks" });
+    ok(r.button === "Create Knave", "the Actors sidebar's button reads Create Knave (user, 2026-12-22)", JSON.stringify({ button: r.button }));
     ok(r.rolledAtOnce === true, "Roll Everything makes the knave at once: Char Gen Mode off, gear aboard, no builder window", JSON.stringify({ rolledAtOnce: r.rolledAtOnce }));
-    ok(r.nameFields?.two && r.nameFields.rolled && r.nameFields.joined && r.nameFields.lists && r.createLabel === "Create Probe Chooser",
-      "the name is two type-or-pick fields, rolled and joined, and typing renames the Create button", JSON.stringify({ ...r.nameFields, label: r.createLabel }));
+    ok(r.nameFields?.two && r.nameFields.rolled && r.nameFields.joined && r.nameFields.labeled && r.nameFields.lists && r.createLabel === "Create Probe Chooser",
+      "the name is two labelled fields, each with its die and pick list, rolled and joined, and typing renames the Create button",
+      JSON.stringify({ ...r.nameFields, label: r.createLabel }));
+    ok(r.namePick?.rows >= 1 && r.namePick.took === true,
+      "the forename's pick list opens with the table's names, and a click takes one into the field", JSON.stringify(r.namePick ?? null));
     ok(r.placeOn === true && r.placeOff === true,
-      "Place the 3 ability points myself ticks to the steppers and unticks back to rolled scores", JSON.stringify({ on: r.placeOn, off: r.placeOff }));
-    ok(r.portrait?.withinOn && r.portrait.picked === true && r.portrait.marked === true,
-      "the portrait row samples each gallery that is on, and a clicked tile becomes the portrait, marked chosen",
-      JSON.stringify(r.portrait ?? null));
+      "Place the ability points myself ticks to the steppers and unticks back to rolled scores", JSON.stringify({ on: r.placeOn, off: r.placeOff }));
+    ok(r.placeBudget?.label.includes(String(r.placeBudget?.want)) && r.placeBudget.left.includes(String(r.placeBudget.want)) && r.placeBudget.raisesGone === true,
+      "placing covers the starting level's whole allowance: the box names it, the points left show it, and no rolled raises remain",
+      JSON.stringify(r.placeBudget ?? null));
+    ok(r.armsOn ? (r.arms?.select && r.arms.added === true && r.arms.removed === true) : r.arms?.select === false,
+      "Knave 2e p4's weapons and armor: the Kit's pick adds the piece as a row with its ×, and the × takes it back (absent outside a careers kit)",
+      JSON.stringify({ armsOn: r.armsOn, ...r.arms }));
+    ok(r.portrait?.withinOn && r.portrait.named === true && r.portrait.bigOpens === true && r.portrait.picked === true && r.portrait.marked === true
+      && r.portrait.gallery === true,
+    "the portrait row samples each gallery that is on, named; a click becomes the portrait, marked chosen, and a double-click opens the portrait browser",
+    JSON.stringify(r.portrait ?? null));
   });
 
   // Cleanup.

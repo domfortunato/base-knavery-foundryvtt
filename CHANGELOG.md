@@ -2,9 +2,12 @@
 
 ## Unreleased
 
-- Create Character asks first: Roll Everything (a whole knave at once), Use the Character Builder, or the Game Master's Use blank sheet — with the Take 5 HP or Roll 1d6 choice when that homebrew rule is on.
-- The builder's name is two fields now, First and Last name, each with a pick list (the Names and Surnames tables, else the system's own); typing stays free.
-- The builder's portrait offers a sample from each gallery the GM has on: click one to use it, the die redraws the row.
+- The Actors sidebar's button is Create Knave now, and asks first: Roll Everything (a whole knave at once), Use the Character Builder (it glows), or the Game Master's Use blank sheet.
+- The chooser says the Take 5 offer in words — "The Game Master's offer: each level gives 5 hit points, or 1d6 if you chance the roll" — above its radios, when that homebrew rule is on.
+- The builder's name is Forename and Surname fields, labelled, each with its own die and pick list (the Names and Surnames tables, else the system's own); typing stays free.
+- The builder's portrait names a sample from each gallery the GM has on: click one to use it, double-click to open its gallery in the portrait browser; the big portrait opens the browser too.
+- Knave 2e creation grants any weapons and armor the knave can carry (p4): the builder's Kit offers them as picks from the price list, with a × to put one back.
+- "Place the ability points myself" covers the starting level's whole allowance: 3 points, 3 more a level above 1, no score above level + 2.
 - "Place the 3 ability points myself" can be unticked again, back to rolled scores, and its box no longer paints over its words.
 - The Defend card's tooltips say "the attacker's difficulty, 11 + the attacker's level" in place of "the target number", and "Advantage raises the attacker's difficulty by 5".
 - The Attack and Defend windows' edge buttons carry their roll on a small second line, live: "d20 +4 + 5" on an attack, "meet or beat 17" on a defend, the two d20s in a 2d20 world.
