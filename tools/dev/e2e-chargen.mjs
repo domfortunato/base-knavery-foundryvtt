@@ -10706,29 +10706,29 @@ await withSettings(gm, async () => {
         out.sections = [...app.element.querySelectorAll(".kn-b-section")].map((x) => x.dataset.section);
 
         // A locked section holds through Roll everything.
-        app.state.locks.abilities = true;
-        const held = JSON.stringify(app.state.abilities.base);
+        app.draft.locks.abilities = true;
+        const held = JSON.stringify(app.draft.abilities.base);
         await app.rollAll();
-        out.lockHeld = JSON.stringify(app.state.abilities.base) === held;
-        app.state.locks.abilities = false;
+        out.lockHeld = JSON.stringify(app.draft.abilities.base) === held;
+        app.draft.locks.abilities = false;
 
         // Spells follow INT: 3 points placed in INT make three spellbooks in the kit.
-        app.state.abilities = { mode: "points", base: { STR: 0, DEX: 0, CON: 0, INT: 3, WIS: 0, CHA: 0 }, rolls: null, swap: null, faces: null, raises: [] };
+        app.draft.abilities = { mode: "points", base: { STR: 0, DEX: 0, CON: 0, INT: 3, WIS: 0, CHA: 0 }, rolls: null, swap: null, faces: null, raises: [] };
         await app.rollAbilities();
-        out.spells3 = app.state.spells.rows.length === 3;
+        out.spells3 = app.draft.spells.rows.length === 3;
         app.render();
         await until(() => app.element.querySelectorAll(".kn-b-items li").length > 0);
         out.kitRows = app.element.querySelectorAll(".kn-b-items li").length;
-        out.careerNames = app.state.careers.filter(Boolean).map((c) => c.career.name);
-        out.careerItems = app.state.careers.filter(Boolean).every((c) => c.items.length > 0);
+        out.careerNames = app.draft.careers.filter(Boolean).map((c) => c.career.name);
+        out.careerItems = app.draft.careers.filter(Boolean).every((c) => c.items.length > 0);
         out.derived = app.element.querySelector(".kn-b-derived")?.textContent ?? "";
-        out.hpShown = app.state.hp.max;
+        out.hpShown = app.draft.hp.max;
 
         // Create writes exactly the build: abilities, HP, coins, careers, traits, the portrait.
-        app.state.name = "Probe Builder Knave";
+        app.draft.name = "Probe Builder Knave";
         const expect = {
-          hp: app.state.hp.max, coins: app.state.coins, traits: { ...app.state.traits },
-          img: app.state.portrait?.img ?? null, careers: [...out.careerNames].sort(),
+          hp: app.draft.hp.max, coins: app.draft.coins, traits: { ...app.draft.traits },
+          img: app.draft.portrait?.img ?? null, careers: [...out.careerNames].sort(),
         };
         app.element.querySelector('button[data-action="create"]').click();
         const pc = await until(() => { const a = game.actors.getName("Probe Builder Knave"); return a?.items.size > 0 && a.system.generationEnabled === false ? a : null; }, 30000);
@@ -10748,7 +10748,7 @@ await withSettings(gm, async () => {
         await CB.regenerateCharacter(pc);
         const app2 = await until(() => [...foundry.applications.instances.values()].find((x) => x.constructor.name === "KnaveryCharacterBuilder" && x.rendered && x.applyTo === pc));
         out.applyLabel = app2?.element.querySelector(".kn-b-create-label")?.textContent.trim() ?? "";
-        app2.state.name = "Probe Builder Reborn";
+        app2.draft.name = "Probe Builder Reborn";
         app2.element.querySelector('button[data-action="create"]').click();
         const confirm = await until(() => [...foundry.applications.instances.values()].find((x) => x instanceof foundry.applications.api.DialogV2 && x.rendered));
         confirm?.element.querySelector('button[data-action="yes"]')?.click();

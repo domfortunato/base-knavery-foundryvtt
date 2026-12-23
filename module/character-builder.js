@@ -60,7 +60,7 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
     super(options);
     /** Roll Character: the knave this build lands on; null makes a new one. */
     this.applyTo = applyTo;
-    this.state = {
+    this.draft = {
       level: startLevel(),
       name: "",
       locks: {},
@@ -139,30 +139,30 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
 
   /** Reroll every section without a lock; `everything` ignores the locks (the first roll). */
   async rollAll({ everything = false } = {}) {
-    const open = (s) => everything || !this.state.locks[s];
+    const open = (s) => everything || !this.draft.locks[s];
     if (open("abilities")) await this.rollAbilities();
     if (open("careers")) await this.rollCareers();
     if (open("hp")) await this.rollHp();
     if (open("kit")) await this.rollKit();
     else await this.#syncSpells();
-    if (open("traits")) this.state.traits = await rollTraits();
-    if (open("name")) this.state.name = await rollFullName();
-    if (open("portrait")) this.state.portrait = await randomPortraitPair("person");
+    if (open("traits")) this.draft.traits = await rollTraits();
+    if (open("name")) this.draft.name = await rollFullName();
+    if (open("portrait")) this.draft.portrait = await randomPortraitPair("person");
   }
 
   async rollAbilities() {
     if (creationAbilities() === "lowest") {
       const r = await rollLowestAbilities();
-      this.state.abilities = { mode: "lowest", base: r.values, rolls: r.rolls, swap: null, faces: null, raises: [] };
-    } else if (this.state.abilities?.mode === "points") {
+      this.draft.abilities = { mode: "lowest", base: r.values, rolls: r.rolls, swap: null, faces: null, raises: [] };
+    } else if (this.draft.abilities?.mode === "points") {
       // Placing by hand: the steppers are the choice; only the level raises reroll.
-      this.state.abilities.raises = [];
+      this.draft.abilities.raises = [];
     } else {
       const roll = await new Roll("3d6").evaluate();
       const faces = roll.dice[0].results.map((x) => x.result);
       const base = Object.fromEntries(ABILITIES.map((k) => [k, 0]));
       for (const f of faces) base[ABILITIES[f - 1]] = Math.min(ABILITY_MAX, base[ABILITIES[f - 1]] + 1);
-      this.state.abilities = { mode: "dice", base, rolls: null, swap: null, faces, raises: [] };
+      this.draft.abilities = { mode: "dice", base, rolls: null, swap: null, faces, raises: [] };
     }
     this.#rollRaises();
     await this.#syncSpells();
@@ -170,10 +170,10 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
 
   /** +1 to three different abilities for each level above 1, at random (Level Up's shape). */
   #rollRaises() {
-    const a = this.state.abilities;
+    const a = this.draft.abilities;
     const v = { ...a.base };
     a.raises = [];
-    for (let l = 2; l <= this.state.level; l++) {
+    for (let l = 2; l <= this.draft.level; l++) {
       const picks = randomAbilityPicks(v);
       for (const k of picks) v[k] = Math.min(ABILITY_MAX, v[k] + 1);
       a.raises.push(picks);
@@ -182,7 +182,7 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
 
   /** The scores the knave is made with: base (swapped or placed) plus the level raises. */
   finalValues() {
-    const a = this.state.abilities;
+    const a = this.draft.abilities;
     const v = { ...(a?.base ?? Object.fromEntries(ABILITIES.map((k) => [k, 0]))) };
     for (const r of a?.raises ?? []) for (const k of r) v[k] = Math.min(ABILITY_MAX, v[k] + 1);
     return v;
@@ -190,13 +190,13 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
 
   async rollCareers() {
     if (!usesCareers()) return;
-    this.state.careers = [];
+    this.draft.careers = [];
     for (let i = 0; i < 2; i++) await this.rollCareer(i);
   }
 
   /** Draw one career slot from the Careers table (or the pick list when there is no table). */
   async rollCareer(index) {
-    const avoid = this.state.careers.filter((c, i) => c && i !== index).map((c) => c.career.name);
+    const avoid = this.draft.careers.filter((c, i) => c && i !== index).map((c) => c.career.name);
     let slot = null;
     for (let tries = 0; tries < 12 && !slot; tries++) {
       const r = await drawFrom(TABLES.careers, { warn: false });
@@ -211,7 +211,7 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
       if (career) slot = { value: pick.value, career };
     }
     if (slot) slot.items = await this.#careerItems(slot.career);
-    this.state.careers[index] = slot;
+    this.draft.careers[index] = slot;
   }
 
   /** A career's starting items, resolved for the kit list (Create grants them again through addCareer). */
@@ -222,7 +222,7 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
 
   async rollHp() {
     const five = takeFiveHp();
-    const choice = this.state.hp?.choice ?? "take5";
+    const choice = this.draft.hp?.choice ?? "take5";
     const take5 = five && choice === "take5";
     const steps = [];
     let max;
@@ -234,26 +234,26 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
       max = roll.total;
       steps.push({ level: 1, rolled: max, max });
     }
-    for (let l = 2; l <= this.state.level; l++) {
+    for (let l = 2; l <= this.draft.level; l++) {
       const s = await rollLevelHp(l, max, { take5 });
       steps.push({ level: l, rolled: s.rolled, took: s.took, max: s.max });
       max = s.max;
     }
-    this.state.hp = { choice, steps, max };
+    this.draft.hp = { choice, steps, max };
   }
 
   /** The kit's rolled parts: the Knave 1e gear tables, the spellbooks and the coins. A new weapon too. */
   async rollKit() {
     const kit = startingKit();
     if (kit === "knave1e" && this.lists.weapons.length) {
-      this.state.weapon = this.lists.weapons[Math.floor(Math.random() * this.lists.weapons.length)].name;
-      this.weaponItem = await findItemByName(this.state.weapon, "weapon");
+      this.draft.weapon = this.lists.weapons[Math.floor(Math.random() * this.lists.weapons.length)].name;
+      this.weaponItem = await findItemByName(this.draft.weapon, "weapon");
     }
     if (kit === "knave1e" || kit === "careers-1e-gear") {
-      this.state.gearRows = await drawKnave1eGearRows();
-      this.state.gear = await gearFromRows(this.state.gearRows);
+      this.draft.gearRows = await drawKnave1eGearRows();
+      this.draft.gear = await gearFromRows(this.draft.gearRows);
     }
-    this.state.coins = kit === "knave1e" ? 0 : (await new Roll(STARTING_COINS).evaluate()).total;
+    this.draft.coins = kit === "knave1e" ? 0 : (await new Roll(STARTING_COINS).evaluate()).total;
     await this.#syncSpells({ redraw: true });
   }
 
@@ -262,13 +262,13 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
    * when the kit is locked, drawing more or letting the last go as INT moves.
    */
   async #syncSpells({ redraw = false } = {}) {
-    if (startingKit() === "knave1e") { this.state.spells = { rows: [], missing: false }; return; }
-    const count = this.state.abilities?.base?.INT ?? 0;
-    if (redraw) this.state.spells = await drawSpellRows(count);
-    else if (this.state.spells.rows.length > count) this.state.spells.rows.length = count;
-    else if (this.state.spells.rows.length < count) {
-      const more = await drawSpellRows(count - this.state.spells.rows.length);
-      this.state.spells = { rows: [...this.state.spells.rows, ...more.rows], missing: more.missing };
+    if (startingKit() === "knave1e") { this.draft.spells = { rows: [], missing: false }; return; }
+    const count = this.draft.abilities?.base?.INT ?? 0;
+    if (redraw) this.draft.spells = await drawSpellRows(count);
+    else if (this.draft.spells.rows.length > count) this.draft.spells.rows.length = count;
+    else if (this.draft.spells.rows.length < count) {
+      const more = await drawSpellRows(count - this.draft.spells.rows.length);
+      this.draft.spells = { rows: [...this.draft.spells.rows, ...more.rows], missing: more.missing };
     }
   }
 
@@ -278,7 +278,7 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
 
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
-    const s = this.state;
+    const s = this.draft;
     const a = s.abilities ?? { mode: "dice", base: {}, raises: [] };
     const values = this.finalValues();
     const lowest = creationAbilities() === "lowest";
@@ -385,16 +385,16 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
     const root = this.element;
     const on = (selector, event, fn) => root.querySelectorAll(selector).forEach((el) => el.addEventListener(event, fn));
     on('input[name="name"]', "input", (e) => {
-      this.state.name = e.currentTarget.value.trim();
+      this.draft.name = e.currentTarget.value.trim();
       if (!this.applyTo) {
         const create = root.querySelector('button[data-action="create"] .kn-b-create-label');
-        if (create) create.textContent = F("KNAVERY.Builder.Create", { name: this.state.name || L("KNAVERY.DefaultCharacterName") });
+        if (create) create.textContent = F("KNAVERY.Builder.Create", { name: this.draft.name || L("KNAVERY.DefaultCharacterName") });
       }
     });
     on('input[name="place"]', "change", async (e) => {
-      const a = this.state.abilities;
+      const a = this.draft.abilities;
       if (e.currentTarget.checked) {
-        this.state.abilities = { mode: "points", base: Object.fromEntries(ABILITIES.map((k) => [k, 0])), rolls: null, swap: null, faces: null, raises: a.raises };
+        this.draft.abilities = { mode: "points", base: Object.fromEntries(ABILITIES.map((k) => [k, 0])), rolls: null, swap: null, faces: null, raises: a.raises };
         await this.#syncSpells();
         this.render();
       } else {
@@ -411,27 +411,27 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
       const i = Number(e.currentTarget.dataset.career);
       const career = await resolveCareerChoice(e.currentTarget.value);
       if (!career) return;
-      this.state.careers[i] = { value: e.currentTarget.value, career, items: await this.#careerItems(career) };
+      this.draft.careers[i] = { value: e.currentTarget.value, career, items: await this.#careerItems(career) };
       this.render();
     });
     on('input[name="hp-choice"]', "change", async (e) => {
-      this.state.hp.choice = e.currentTarget.value === "roll" ? "roll" : "take5";
+      this.draft.hp.choice = e.currentTarget.value === "roll" ? "roll" : "take5";
       await this.rollHp();
       this.render();
     });
     on('select[name="weapon"]', "change", async (e) => {
-      this.state.weapon = e.currentTarget.value;
-      this.weaponItem = await findItemByName(this.state.weapon, "weapon");
+      this.draft.weapon = e.currentTarget.value;
+      this.weaponItem = await findItemByName(this.draft.weapon, "weapon");
       this.render();
     });
     on("select[data-trait]", "change", (e) => {
-      this.state.traits[e.currentTarget.dataset.trait] = e.currentTarget.value;
+      this.draft.traits[e.currentTarget.dataset.trait] = e.currentTarget.value;
     });
   }
 
   /** Swap two of the six Knave 1e scores (p1): the base is always recomputed from the dice. */
   async #applySwap(swap) {
-    const a = this.state.abilities;
+    const a = this.draft.abilities;
     if (!a?.rolls) return;
     const base = Object.fromEntries(ABILITIES.map((k) => [k, Math.min(...a.rolls[k])]));
     if (swap) [base[swap[0]], base[swap[1]]] = [base[swap[1]], base[swap[0]]];
@@ -453,32 +453,32 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
 
   static async #onRerollSection(_event, target) {
     const section = target.dataset.section;
-    if (this.state.locks[section]) return;
+    if (this.draft.locks[section]) return;
     if (section === "abilities") await this.rollAbilities();
     else if (section === "careers") await this.rollCareers();
     else if (section === "hp") await this.rollHp();
     else if (section === "kit") await this.rollKit();
-    else if (section === "traits") this.state.traits = await rollTraits();
-    else if (section === "name") this.state.name = await rollFullName();
-    else if (section === "portrait") this.state.portrait = await randomPortraitPair("person");
+    else if (section === "traits") this.draft.traits = await rollTraits();
+    else if (section === "name") this.draft.name = await rollFullName();
+    else if (section === "portrait") this.draft.portrait = await randomPortraitPair("person");
     this.render();
   }
 
   static #onLockSection(_event, target) {
     const section = target.dataset.section;
-    this.state.locks[section] = !this.state.locks[section];
+    this.draft.locks[section] = !this.draft.locks[section];
     this.render();
   }
 
   static async #onRerollCareer(_event, target) {
-    if (this.state.locks.careers) return;
+    if (this.draft.locks.careers) return;
     await this.rollCareer(Number(target.dataset.index));
     this.render();
   }
 
   static #onPointStep(_event, target) {
-    const a = this.state.abilities;
-    if (a?.mode !== "points" || this.state.locks.abilities) return;
+    const a = this.draft.abilities;
+    if (a?.mode !== "points" || this.draft.locks.abilities) return;
     const k = target.dataset.ability;
     const next = (a.base[k] ?? 0) + Number(target.dataset.delta);
     const placed = ABILITIES.reduce((n, key) => n + (a.base[key] ?? 0), 0);
@@ -488,7 +488,7 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
   }
 
   static async #onCreate() {
-    const s = this.state;
+    const s = this.draft;
     if (s.abilities?.mode === "points" && ABILITIES.reduce((n, k) => n + (s.abilities.base[k] ?? 0), 0) !== CREATION_POINTS) {
       return ui.notifications.warn("KNAVERY.Builder.PlaceAll", { format: { n: CREATION_POINTS } });
     }
@@ -560,8 +560,8 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
   /** A blank sheet is the Game Master's tool (user ruling 2026-11-14). */
   static async #onBlank() {
     if (!game.user.isGM) return;
-    const name = this.state.name;
-    const level = this.state.level;
+    const name = this.draft.name;
+    const level = this.draft.level;
     await this.close();
     return createCharacter({ mode: "blank", level, name, owner: game.user.id });
   }

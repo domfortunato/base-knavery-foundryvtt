@@ -539,7 +539,7 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
 - The one-window character builder (user, 2026-12-22, "improving the character generation process", after studying
   VoV2e's wizard; the user's answers: one window with sections stacked, players pick too): `character-builder.js`,
   `KnaveryCharacterBuilder`. Sections — name, abilities, careers, hit points, kit, traits, portrait — each with a
-  reroll die and a lock (`state.locks`), **Roll everything unlocked** and **Create** in the footer with the live
+  reroll die and a lock (`draft.locks`; `state` is core's render state, a getter), **Roll everything unlocked** and **Create** in the footer with the live
   "HP · Slots · AC" line (armor counted as worn, DEX under the Homebrew rule); nothing written until Create. It
   replaces the old prompt chain (the Random/Blank tiles, points, swap and weapon dialogs and
   `templates/dialog/create-character.html` are gone); `createCharacterInteractive` and `regenerateCharacter` live in
