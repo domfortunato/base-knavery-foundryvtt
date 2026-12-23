@@ -29,6 +29,12 @@ import { abilityHint, creationAbilities, dexAc, failedCareer, startingKit, takeF
 import { dexArmorPoints } from "./homebrew.js";
 import { traitShown } from "./settings.js";
 import { emit } from "./socket.js";
+import { WEAPON_SECTIONS, weaponSection } from "./weapons.js";
+
+/** The kit picker's weapon sections' headings (user, 2026-12-23), by weapons.js section. */
+const PICK_SECTIONS = {
+  one: "KNAVERY.Builder.PickMeleeOne", two: "KNAVERY.Builder.PickMeleeTwo", ranged: "KNAVERY.Builder.PickRanged",
+};
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -44,7 +50,7 @@ const DIE_FACES = [4, 6, 8, 10, 12, 20, 100];
 const AMMO_TAKES = ["arrows", "sling-stones", "bolts"];
 
 /** The kit picker's width: beside the builder when the screen has room, else to its left. */
-const KIT_PICKER_WIDTH = 420;
+const KIT_PICKER_WIDTH = 460;
 
 /** What a kit row fills: nothing for the failed career's items while the Failed Career rule is on (user, 2026-12-23). */
 const rowSlots = (e) => (e.failed ? 0 : slotsForItem(e.item));
@@ -646,15 +652,25 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
     );
     const armsRow = (o) => {
       const n = s.arms.filter((a) => a.name === o.name).length;
-      return row({ kind: "arms", key: "", img: o.img, name: o.name, qty: null, rec: false }, o.slots ?? 1,
-        { count: n ? `×${n}` : null, canRemove: !locked && n > 0 });
+      // A weapon shows its damage, and a melee-or-ranged one says so (user, 2026-12-23: "weapons should show their
+      // damage dice").
+      return row({
+        kind: "arms", key: "", img: o.img, name: o.name, qty: null, rec: false,
+        damage: o.damage || null, both: o.attackType === "both",
+      }, o.slots ?? 1, { count: n ? `×${n}` : null, canRemove: !locked && n > 0 });
     };
     const offers = all.filter((e) => e.take);
+    // The weapons under Melee · one-handed, Melee · two-handed and Ranged (user, 2026-12-23; weapons.js), each a list
+    // of its own; the group's `rows` keeps them all, in that order, for the search.
+    const sections = WEAPON_SECTIONS.map((key) => ({
+      key, label: L(PICK_SECTIONS[key]),
+      rows: this.lists.arms.weapons.filter((o) => weaponSection(o) === key).map(armsRow),
+    })).filter((sec) => sec.rows.length);
     const groups = [
       { key: "recommended", label: L("KNAVERY.Builder.PickRecommended"), rows: offers.filter((e) => e.recommended).map(offerRow) },
       { key: "kit", label: L("KNAVERY.Builder.PickKit"), rows: offers.filter((e) => !e.recommended && !AMMO_TAKES.includes(e.take)).map(offerRow) },
       { key: "ammo", label: L("KNAVERY.Builder.PickAmmo"), rows: offers.filter((e) => AMMO_TAKES.includes(e.take)).map(offerRow) },
-      { key: "weapons", label: L("KNAVERY.Builder.ArmsWeapons"), rows: this.lists.arms.weapons.map(armsRow) },
+      { key: "weapons", label: L("KNAVERY.Builder.ArmsWeapons"), sections, rows: sections.flatMap((sec) => sec.rows) },
       { key: "armor", label: L("KNAVERY.Builder.ArmsArmor"), rows: this.lists.arms.armor.map(armsRow) },
     ].filter((g) => g.rows.length);
     return { capacity: this.#capacity(all, st), groups, locked };
@@ -1166,6 +1182,7 @@ export class KnaveryKitPicker extends HandlebarsApplicationMixin(ApplicationV2) 
     const q = this.query.trim().toLowerCase();
     for (const g of data.groups) {
       for (const r of g.rows) r.hidden = !!q && !r.search.includes(q);
+      for (const sec of g.sections ?? []) sec.hidden = sec.rows.every((r) => r.hidden);
       g.hidden = g.rows.every((r) => r.hidden);
     }
     return Object.assign(context, data, { query: this.query });
@@ -1178,14 +1195,16 @@ export class KnaveryKitPicker extends HandlebarsApplicationMixin(ApplicationV2) 
     filter?.addEventListener("input", () => {
       this.query = filter.value;
       const q = this.query.trim().toLowerCase();
-      root.querySelectorAll(".kn-kp-group").forEach((g) => {
+      const show = (box) => {
         let shown = 0;
-        g.querySelectorAll(".kn-kp-row").forEach((r) => {
+        box.querySelectorAll(".kn-kp-row").forEach((r) => {
           r.hidden = !!q && !r.dataset.search.includes(q);
           if (!r.hidden) shown++;
         });
-        g.hidden = !shown;
-      });
+        box.hidden = !shown;
+      };
+      root.querySelectorAll(".kn-kp-section").forEach(show);
+      root.querySelectorAll(".kn-kp-group").forEach(show);
     });
   }
 

@@ -1,0 +1,25 @@
+folder: null
+sort: 0
+ownership:
+  default: 0
+_id: 4B1AXXXdLGx5P4BM
+_key: '!items!4B1AXXXdLGx5P4BM'
+name: Crossbow Bolts
+type: item
+img: systems/base-knavery/icons/generic-item.svg
+system:
+  slots: 1
+  quantity: 20
+  bundle: 20
+  cost: 5
+  priceFor: 20
+  description: '<p>Not in Knave 2e: this system''s addition for the crossbow, priced like the arrows.</p>'
+effects: []
+flags:
+  base-knavery:
+    key: crossbow-bolts
+    kind: bolts
+_stats:
+  coreVersion: '14.365'
+  systemId: base-knavery
+  systemVersion: 1.0.0

@@ -1,0 +1,24 @@
+folder: null
+sort: 0
+ownership:
+  default: 0
+_id: zqFEiu7AGyt15Dhm
+_key: '!items!zqFEiu7AGyt15Dhm'
+name: War Scythe
+type: weapon
+img: systems/base-knavery/art/game-icons/blade/scythe.svg
+system:
+  slots: 2
+  quantity: 1
+  damage: d8
+  hands: 2
+  attackType: melee
+  cost: 100
+effects: []
+flags:
+  base-knavery:
+    key: war-scythe
+_stats:
+  coreVersion: '14.365'
+  systemId: base-knavery
+  systemVersion: 1.0.0

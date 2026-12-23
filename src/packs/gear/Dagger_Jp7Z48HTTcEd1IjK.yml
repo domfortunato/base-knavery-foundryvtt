@@ -1,0 +1,24 @@
+folder: null
+sort: 0
+ownership:
+  default: 0
+_id: Jp7Z48HTTcEd1IjK
+_key: '!items!Jp7Z48HTTcEd1IjK'
+name: Dagger
+type: weapon
+img: systems/base-knavery/art/game-icons/blade/plain-dagger.svg
+system:
+  slots: 1
+  quantity: 1
+  damage: d6
+  hands: 1
+  attackType: both
+  cost: 50
+effects: []
+flags:
+  base-knavery:
+    key: dagger
+_stats:
+  coreVersion: '14.365'
+  systemId: base-knavery
+  systemVersion: 1.0.0

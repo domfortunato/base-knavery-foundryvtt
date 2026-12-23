@@ -119,7 +119,7 @@ export const SETTING_GROUPS = [
     button: "KNAVERY.Settings.GroupHomebrewButton",
     hint: "KNAVERY.Settings.GroupHomebrewHint",
     icon: "fa-solid fa-mortar-pestle",
-    keys: ["#homebrew2e", "dex-ac", "dex-ranged", "weapon-mods", "failed-career", "#house", "hard-mode-wounds", "ranged-ammo", "hp-take-5"],
+    keys: ["#homebrew2e", "dex-ac", "dex-ranged", "weapon-mods", "failed-career", "crossbow-two-slots", "#house", "hard-mode-wounds", "ranged-ammo", "hp-take-5"],
   },
   {
     id: "rulebook",
@@ -174,6 +174,7 @@ export const registerSettings = () => {
   // Career 2 is a failed career (user, 2026-12-23, an homage to Electric Bastionland), its items weightless on its
   // knave: loads are prepared again and sheets redrawn.
   reg("failed-career", { label: "FailedCareer", type: Boolean, default: false, onChange: homebrewChanged });
+  reg("crossbow-two-slots", { label: "CrossbowTwoSlots", type: Boolean, default: false, onChange: homebrewChanged });
   reg("show-traits", { label: "ShowTraits", type: Boolean, default: true, onChange: rerenderActorSheets });
   reg("change-log", { label: "ChangeLog", type: Boolean, default: true });
   // A lit torch, candle or lantern lights its carrier's tokens (token-light.js; user, 2026-12-20), on by default:
@@ -330,6 +331,8 @@ export const registerSettings = () => {
   hidden("rules-keys", Array, []);
   // The bestiary's natural attacks' item ids, stored by the duty GM at login (natural.js stampNaturalAttacks).
   hidden("natural-attacks", Array, []);
+  // The world's Weapons folder made once, by the duty GM at login (weapons.js stampWorldWeapons; user, 2026-12-23).
+  hidden("weapons-folder-made", Boolean, false);
   // Retired: the system version the welcome window last opened for. Nothing writes or reads it
   // since the welcome opens at every GM login (welcome.js); it stays registered because old
   // worlds have it stored, and rules.js AUTOMATIC_KEYS ignores it in isExistingWorld.

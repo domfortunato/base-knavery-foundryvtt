@@ -7,7 +7,7 @@ _key: '!tables!AEaJCwaHAmE4Es3k'
 name: 'Market: Weapons'
 img: icons/svg/coins.svg
 description: ''
-formula: 1d4
+formula: 1d36
 replacement: true
 displayRoll: true
 results:
@@ -37,6 +37,409 @@ results:
       - 2
     drawn: false
     flags: {}
+  - _id: 7t31VHZ6a9FCewtT
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.7t31VHZ6a9FCewtT'
+    type: document
+    name: Arming Sword
+    description: ''
+    img: systems/base-knavery/art/game-icons/blade/broadsword.svg
+    documentUuid: Compendium.base-knavery.gear.Item.humWmiOClySW481b
+    weight: 1
+    range:
+      - 3
+      - 3
+    drawn: false
+    flags: {}
+  - _id: Q0YElwnjDc0CgM2e
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.Q0YElwnjDc0CgM2e'
+    type: document
+    name: Club
+    description: ''
+    img: systems/base-knavery/art/game-icons/weapons/wood-club.svg
+    documentUuid: Compendium.base-knavery.gear.Item.9L5sETWTBn6j03R4
+    weight: 1
+    range:
+      - 4
+      - 4
+    drawn: false
+    flags: {}
+  - _id: llLaQqcRIMu3BTmL
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.llLaQqcRIMu3BTmL'
+    type: document
+    name: Cutlass
+    description: ''
+    img: systems/base-knavery/art/game-icons/blade/cracked-saber.svg
+    documentUuid: Compendium.base-knavery.gear.Item.F9p1lEHZ4vHYhxeC
+    weight: 1
+    range:
+      - 5
+      - 5
+    drawn: false
+    flags: {}
+  - _id: zgGTmGfNNCg95CE6
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.zgGTmGfNNCg95CE6'
+    type: document
+    name: Dagger
+    description: ''
+    img: systems/base-knavery/art/game-icons/blade/plain-dagger.svg
+    documentUuid: Compendium.base-knavery.gear.Item.Jp7Z48HTTcEd1IjK
+    weight: 1
+    range:
+      - 6
+      - 6
+    drawn: false
+    flags: {}
+  - _id: LmEa0fHWOkl2VAVm
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.LmEa0fHWOkl2VAVm'
+    type: document
+    name: Falchion
+    description: ''
+    img: systems/base-knavery/art/game-icons/blade/croc-sword.svg
+    documentUuid: Compendium.base-knavery.gear.Item.MlkQBPEIeOl0i4b4
+    weight: 1
+    range:
+      - 7
+      - 7
+    drawn: false
+    flags: {}
+  - _id: 0TcsFjAoVB45bvpd
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.0TcsFjAoVB45bvpd'
+    type: document
+    name: Flail
+    description: ''
+    img: systems/base-knavery/art/game-icons/weapons/flail.svg
+    documentUuid: Compendium.base-knavery.gear.Item.0TFn9Go5djUtyiIW
+    weight: 1
+    range:
+      - 8
+      - 8
+    drawn: false
+    flags: {}
+  - _id: qcKH0qZ2MAzHDkXC
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.qcKH0qZ2MAzHDkXC'
+    type: document
+    name: Hand Axe
+    description: ''
+    img: systems/base-knavery/art/game-icons/weapons/tomahawk.svg
+    documentUuid: Compendium.base-knavery.gear.Item.64URxExxY4Cmh8yO
+    weight: 1
+    range:
+      - 9
+      - 9
+    drawn: false
+    flags: {}
+  - _id: sdk5G1qtSNHz3nVB
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.sdk5G1qtSNHz3nVB'
+    type: document
+    name: Mace
+    description: ''
+    img: systems/base-knavery/art/game-icons/weapons/flanged-mace.svg
+    documentUuid: Compendium.base-knavery.gear.Item.FuoUDxq9IJ7zmPSN
+    weight: 1
+    range:
+      - 10
+      - 10
+    drawn: false
+    flags: {}
+  - _id: ygrRqRv6Yv4jHu3H
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.ygrRqRv6Yv4jHu3H'
+    type: document
+    name: Machete
+    description: ''
+    img: systems/base-knavery/art/game-icons/weapons/machete.svg
+    documentUuid: Compendium.base-knavery.gear.Item.dnNCkWAZTdQSFAus
+    weight: 1
+    range:
+      - 11
+      - 11
+    drawn: false
+    flags: {}
+  - _id: yiCNaAQGJ4G7DyTa
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.yiCNaAQGJ4G7DyTa'
+    type: document
+    name: Morningstar
+    description: ''
+    img: systems/base-knavery/art/game-icons/weapons/spiked-mace.svg
+    documentUuid: Compendium.base-knavery.gear.Item.zSFLw7JUXVwiQ1ei
+    weight: 1
+    range:
+      - 12
+      - 12
+    drawn: false
+    flags: {}
+  - _id: vxb8g5SuDF3gojJs
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.vxb8g5SuDF3gojJs'
+    type: document
+    name: Rapier
+    description: ''
+    img: systems/base-knavery/art/game-icons/blade/stiletto-skoll.svg
+    documentUuid: Compendium.base-knavery.gear.Item.uEJkGDCAkCSYrfNt
+    weight: 1
+    range:
+      - 13
+      - 13
+    drawn: false
+    flags: {}
+  - _id: rRA6KA3x1IN2pBmZ
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.rRA6KA3x1IN2pBmZ'
+    type: document
+    name: Sabre
+    description: ''
+    img: systems/base-knavery/art/game-icons/blade/crossed-sabres.svg
+    documentUuid: Compendium.base-knavery.gear.Item.LGpl9Jhzgm0jto4L
+    weight: 1
+    range:
+      - 14
+      - 14
+    drawn: false
+    flags: {}
+  - _id: jc7XsZPBExYF0Qwl
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.jc7XsZPBExYF0Qwl'
+    type: document
+    name: Scimitar
+    description: ''
+    img: systems/base-knavery/art/game-icons/blade/curvy-knife.svg
+    documentUuid: Compendium.base-knavery.gear.Item.yU0AhWH8lWtIdG7A
+    weight: 1
+    range:
+      - 15
+      - 15
+    drawn: false
+    flags: {}
+  - _id: D4pB3ctUmco4MKXa
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.D4pB3ctUmco4MKXa'
+    type: document
+    name: Shortsword
+    description: ''
+    img: systems/base-knavery/art/game-icons/blade/gladius.svg
+    documentUuid: Compendium.base-knavery.gear.Item.dhvr1tZmSq0fbCtE
+    weight: 1
+    range:
+      - 16
+      - 16
+    drawn: false
+    flags: {}
+  - _id: Je8zABJFAip4oKp3
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.Je8zABJFAip4oKp3'
+    type: document
+    name: Sickle
+    description: ''
+    img: systems/base-knavery/art/game-icons/blade/sickle.svg
+    documentUuid: Compendium.base-knavery.gear.Item.TbqzCw0IL72Vgkii
+    weight: 1
+    range:
+      - 17
+      - 17
+    drawn: false
+    flags: {}
+  - _id: aC8pJBXApVAG3LV7
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.aC8pJBXApVAG3LV7'
+    type: document
+    name: Spear
+    description: ''
+    img: systems/base-knavery/art/game-icons/weapons/barbed-spear.svg
+    documentUuid: Compendium.base-knavery.gear.Item.cokr2X0FiIcfVe5Z
+    weight: 1
+    range:
+      - 18
+      - 18
+    drawn: false
+    flags: {}
+  - _id: YZiNizGbEGFEDkSh
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.YZiNizGbEGFEDkSh'
+    type: document
+    name: Warpick
+    description: ''
+    img: systems/base-knavery/art/game-icons/weapons/war-pick.svg
+    documentUuid: Compendium.base-knavery.gear.Item.bPTsKBzB5GpHRKCy
+    weight: 1
+    range:
+      - 19
+      - 19
+    drawn: false
+    flags: {}
+  - _id: grFVcCvcX2Kx9PBK
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.grFVcCvcX2Kx9PBK'
+    type: document
+    name: Bardiche
+    description: ''
+    img: systems/base-knavery/art/game-icons/weapons/war-axe.svg
+    documentUuid: Compendium.base-knavery.gear.Item.QWtdIPZ0k1bZukYZ
+    weight: 1
+    range:
+      - 20
+      - 20
+    drawn: false
+    flags: {}
+  - _id: Jg91OtBJHQFaEp2A
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.Jg91OtBJHQFaEp2A'
+    type: document
+    name: Battleaxe
+    description: ''
+    img: systems/base-knavery/art/game-icons/weapons/battered-axe.svg
+    documentUuid: Compendium.base-knavery.gear.Item.NwiDkthtPxILvHrm
+    weight: 1
+    range:
+      - 21
+      - 21
+    drawn: false
+    flags: {}
+  - _id: 6xMUBKCvoxeypXAX
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.6xMUBKCvoxeypXAX'
+    type: document
+    name: Claymore
+    description: ''
+    img: systems/base-knavery/art/game-icons/blade/diamond-hilt.svg
+    documentUuid: Compendium.base-knavery.gear.Item.tV2Pw5jMUakp1ir3
+    weight: 1
+    range:
+      - 22
+      - 22
+    drawn: false
+    flags: {}
+  - _id: U2QAKQDFmzy59Vt2
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.U2QAKQDFmzy59Vt2'
+    type: document
+    name: Glaive
+    description: ''
+    img: systems/base-knavery/art/game-icons/blade/glaive.svg
+    documentUuid: Compendium.base-knavery.gear.Item.yubID7xIvW97eHQW
+    weight: 1
+    range:
+      - 23
+      - 23
+    drawn: false
+    flags: {}
+  - _id: a414GcR6Ee2TiSHr
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.a414GcR6Ee2TiSHr'
+    type: document
+    name: Halberd
+    description: ''
+    img: systems/base-knavery/art/game-icons/weapons/war-axe.svg
+    documentUuid: Compendium.base-knavery.gear.Item.qfED7caBXaDofZrd
+    weight: 1
+    range:
+      - 24
+      - 24
+    drawn: false
+    flags: {}
+  - _id: vdWz75WErK2JTrYW
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.vdWz75WErK2JTrYW'
+    type: document
+    name: Longsword
+    description: ''
+    img: systems/base-knavery/art/game-icons/blade/two-handed-sword.svg
+    documentUuid: Compendium.base-knavery.gear.Item.lUXfVrfgp0SADzbi
+    weight: 1
+    range:
+      - 25
+      - 25
+    drawn: false
+    flags: {}
+  - _id: Mae05cQUeJiOmFSE
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.Mae05cQUeJiOmFSE'
+    type: document
+    name: Maul
+    description: ''
+    img: systems/base-knavery/art/game-icons/weapons/stake-hammer.svg
+    documentUuid: Compendium.base-knavery.gear.Item.EpTfBGGIC91Xcxlz
+    weight: 1
+    range:
+      - 26
+      - 26
+    drawn: false
+    flags: {}
+  - _id: jIbhzoHXAazP280g
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.jIbhzoHXAazP280g'
+    type: document
+    name: Messer
+    description: ''
+    img: systems/base-knavery/art/game-icons/blade/bowie-knife-skoll.svg
+    documentUuid: Compendium.base-knavery.gear.Item.4qEEEaSsB0ZDFHDx
+    weight: 1
+    range:
+      - 27
+      - 27
+    drawn: false
+    flags: {}
+  - _id: E16DygH2iDTdibVQ
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.E16DygH2iDTdibVQ'
+    type: document
+    name: Pike
+    description: ''
+    img: systems/base-knavery/art/game-icons/weapons/stone-spear.svg
+    documentUuid: Compendium.base-knavery.gear.Item.tUdNb3Kbthr9UwQc
+    weight: 1
+    range:
+      - 28
+      - 28
+    drawn: false
+    flags: {}
+  - _id: TFtLYI4obVXKquQQ
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.TFtLYI4obVXKquQQ'
+    type: document
+    name: Poleaxe
+    description: ''
+    img: systems/base-knavery/art/game-icons/weapons/battered-axe.svg
+    documentUuid: Compendium.base-knavery.gear.Item.SmdifwkjYJlK3qB7
+    weight: 1
+    range:
+      - 29
+      - 29
+    drawn: false
+    flags: {}
+  - _id: DeIVcF2ZCWVUUt4W
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.DeIVcF2ZCWVUUt4W'
+    type: document
+    name: Quarterstaff
+    description: ''
+    img: systems/base-knavery/art/game-icons/weapons/bo.svg
+    documentUuid: Compendium.base-knavery.gear.Item.xZROF7dKLqTHIabS
+    weight: 1
+    range:
+      - 30
+      - 30
+    drawn: false
+    flags: {}
+  - _id: jcIjVtkbBa5YGKQt
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.jcIjVtkbBa5YGKQt'
+    type: document
+    name: War Scythe
+    description: ''
+    img: systems/base-knavery/art/game-icons/blade/scythe.svg
+    documentUuid: Compendium.base-knavery.gear.Item.zqFEiu7AGyt15Dhm
+    weight: 1
+    range:
+      - 31
+      - 31
+    drawn: false
+    flags: {}
+  - _id: 9fGAo6K8gDARnDXo
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.9fGAo6K8gDARnDXo'
+    type: document
+    name: Warhammer
+    description: ''
+    img: systems/base-knavery/art/game-icons/weapons/warhammer.svg
+    documentUuid: Compendium.base-knavery.gear.Item.zwyUZ8TytAZC3dA2
+    weight: 1
+    range:
+      - 32
+      - 32
+    drawn: false
+    flags: {}
+  - _id: 0zANPdNRoPS4ePOq
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.0zANPdNRoPS4ePOq'
+    type: document
+    name: Zweihander
+    description: ''
+    img: systems/base-knavery/art/game-icons/blade/sword-brandish.svg
+    documentUuid: Compendium.base-knavery.gear.Item.mjE3Y8l4YDtZsUcB
+    weight: 1
+    range:
+      - 33
+      - 33
+    drawn: false
+    flags: {}
   - _id: EDBNo65nMMwquHfU
     _key: '!tables.results!AEaJCwaHAmE4Es3k.EDBNo65nMMwquHfU'
     type: document
@@ -46,8 +449,8 @@ results:
     documentUuid: Compendium.base-knavery.gear.Item.nWZ9AwQ8LhupDCDK
     weight: 1
     range:
-      - 3
-      - 3
+      - 34
+      - 34
     drawn: false
     flags: {}
   - _id: S3TV6CFt8Py4EEHr
@@ -59,8 +462,21 @@ results:
     documentUuid: Compendium.base-knavery.gear.Item.P7tEgdaRXoB9YrDV
     weight: 1
     range:
-      - 4
-      - 4
+      - 35
+      - 35
+    drawn: false
+    flags: {}
+  - _id: zuzyCbpVOQFtepMT
+    _key: '!tables.results!AEaJCwaHAmE4Es3k.zuzyCbpVOQFtepMT'
+    type: document
+    name: Crossbow
+    description: ''
+    img: systems/base-knavery/art/game-icons/weapons/crossbow.svg
+    documentUuid: Compendium.base-knavery.gear.Item.lPIJOkirTglIn8Up
+    weight: 1
+    range:
+      - 36
+      - 36
     drawn: false
     flags: {}
 flags:

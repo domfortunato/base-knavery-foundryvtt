@@ -365,6 +365,14 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     wear (1e) for one; `defend.js` gives it no Wear or Break its weapon, and `cardWeapon` refuses one. The generator's
     `NATURAL_ATTACKS` marks the bestiary's, Create NPC's `WEAPONS.punch` its own. `MONSTER_PACK` moved to `config.js`
     (`npc-generator.js` re-exports it)
+  - `weapons.js` (user, 2026-12-23): a weapon's section, `weaponSection` (ranged when it only shoots, else two-handed by
+    `hands` ≥ 2, else one-handed; a melee-or-ranged weapon by its hands), `WEAPON_SECTIONS` (one, two, ranged); the
+    price list's class items "One-Handed Weapon" and "Two-Handed Weapon" carry flag `generic` (`isGenericWeapon`), kept in
+    the pack and their aisle rows (frozen ids) but skipped by `choicesOfType` (the picker, Roll Everything, `validArms`)
+    and the Marketplace (`aisleStock`, the GM's aisle list). `stampWorldWeapons`: the duty GM, once a world (hidden
+    `weapons-folder-made`, in rules.js `AUTOMATIC_KEYS`), after `stampRules`, files a world copy (`fromCompendium`) of
+    every named weapon of the world's price list in an Items folder "Weapons" (flag `weapons`) with sub-folders One-handed,
+    Two-handed, Ranged (flag `weaponSection`); a name the world has is skipped; never remade.
   - `more-below.js` (2026-12-13, after Pumpkin Coach's `more-below.mjs`): the "more below" arrow, on every window wearing
     `knavery` (the user's answer: every Base Knavery window, not only what derives from a PC or NPC). `registerMoreBelow`
     (`renderApplicationV2`, `closeApplicationV2`) runs `watchMore`: the scrolling boxes are `.window-content` and any box
@@ -486,7 +494,7 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   sheet writes the slot on one line.
 - Rules as Written and Homebrew Rules (user, 2026-12-13): the Rules window (group `hacks`, id kept) is "Rules as
   Written". A new "Homebrew Rules" window (group `homebrew`), off by default, holds three rules written for Knave 2e
-  (a fourth since 2026-12-23, `failed-career`, below), read by `rules.js` `dexAc`, `dexRanged`, `weaponMods`,
+  (a fourth and a fifth since 2026-12-23, `failed-career` and `crossbow-two-slots`, below), read by `rules.js` `dexAc`, `dexRanged`, `weaponMods`,
   `rangedAbility`, and by `homebrew.js`:
   - `dex-ac`: every point of DEX adds 1 to a character's AC while no armor item is equipped, a shield or helmet
     included (user's answer), at most 7 points (AC 18, user's answer; `dexArmorPoints`, `system.dexAp`).
@@ -514,6 +522,13 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     knave's careers all sort 0), so Career 2 stays Career 2. Tags: the sheet's careers block and the Inventory rows
     (`.failed-career-tag`, dashed muted), the builder's Career 2 label and its kit rows ("Alchemist, failed", 0 slots),
     the creation card (`Gen.CareersFailed`); `buildCharacter` and `rollRandomArms` count those items as 0.
+  - `crossbow-two-slots` (user, 2026-12-23, "a homebrew option for Crossbows taking two vs three slots - a game master
+    can always recommend making them slow - meaning that you can't move and attack with them on the same round"; "like
+    other two-handed weapons that have reach"): off by default, so a crossbow keeps Knave 1e's three slots (the crossbow
+    both price lists ship). On, `homebrew.js` `crossbowSlots` gives two at most to any `isCrossbow` (a weapon that
+    shoots bolts, ammo.js `ammoOf`/`kindOf`, never its name), read by `documents/actor.js` `slotsForItem` (load, wounds,
+    print, the picker). The hint gives no slow advice (the user's pick of the mockups' wording: "Drop the slow
+    advice"); nothing makes a crossbow slow.
   - The system's two house rules, `hard-mode-wounds` and `ranged-ammo`, moved there with their defaults (user's
     answer), so ammo stays on. All of them sit outside `RULES_PRESETS` and apply in any world (user's answer).
   - The builder's details: rule 1 is characters' only (rule 2 is everyone's, above); rule 3 is any weapon's, NPCs' too; off, the boxes hide
@@ -721,6 +736,24 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   when d20 and d100 mix. Mockups rendered with a local headless Chrome from the repo's templates were shown first
   (the extension's screenshots failed), and the user said "commit and deploy to dev". Probe parts 53, 54 (rewritten
   for the picker) and 55 (trait dice, Failed Career).
+  The seventh round (user, 2026-12-23): the Kit's button reads "Click here to add weapons, armor, or other gear" and
+  is solid teal ("needs a glow up or something to draw attention to it"; the user's pick of three mockups: glow, solid,
+  pulse). The picker's weapons sit under Melee · one-handed, Melee · two-handed and Ranged (`pickerData`'s weapons group
+  has `sections`; `kn-kp-section` h5s; the search hides empty ones), each row showing its damage (`.kn-kp-dmg`) and a
+  melee-or-ranged weapon's tag (`.kn-kp-both`); every row shares one set of columns (`.kn-kp-scroll` a grid, the
+  groups, sections, lists and rows `subgrid`: v14 asks for Chromium 146, Firefox 138, Safari 18.4) so the dice line up,
+  and the window is 460px wide (`KIT_PICKER_WIDTH`) so "melee or ranged" stays on its weapon's line. Thrown weapons stay
+  as they are (the user's answer): no thrown-only weapons, the three under one-handed only. Named
+  weapons (the user: "generate a list of weapons", p43's d100 table of names the source, "Messer listed under two-handed",
+  the esoteric ones left out; the user's pick of the full list): the 2e gear pack's 17 one-handed and 14 two-handed at
+  p38's numbers, the Dagger, Hand Axe and Spear melee or ranged, and the Knave 1e Crossbow as it is (the user's pick: d8,
+  3 slots, two hands, 60c, bolts, credited CC BY in its description and LICENSE.txt) with the 2e pack's Crossbow Bolts
+  (this system's addition, `KIND_ITEMS.bolts`); the names are common historical weapons this project chose, never the
+  p43 table. The 2e Weapons aisle lists them, the old four rows keeping their frozen ids (`aisle`'s `legacy`, tableDoc's
+  `r._id`). "The items side car" was the Items sidebar too (the user's answer): `weapons.js` `stampWorldWeapons`. Thrown
+  (user, 2026-12-23): "thrown weapons are ranged weapons that do not use ammunition": `kitAmmoKind` reads a blank Ammo
+  as none (it read arrows). The dev world's stray "Weapon" (an unnamed world item) deleted at the user's word. Probe part
+  56.
 - Item order: a new inventory item is placed by band (weapons, armor, spellbooks, the rest)
   under the last row of its band, whatever sort it brings (`KnaveryItem._preCreateOperation`).
 - Alignment and Background (Knave 1e traits) are hidden unless their switch (`show-alignment`,
@@ -910,7 +943,8 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     Guide's Rules: Knave, Knave 2e or a Mix (GM) page (Creation, Starting kit) calls it this system's house change.
   - The slinger brief's and builder's details, not the user's ruling: `character-generator.js` `addKitAmmo`
     (applyBuilt calls it; nothing unless `usesCareers()`) gives 20 of each ammo kind the knave's ranged weapons shoot
-    (`ammo.js` `ammoOf`, `kindOf`), each kind once: arrows also for a ranged weapon naming no ammo; a crossbow (a
+    (`ammo.js` `ammoOf`, `kindOf`), each kind once (a ranged weapon naming no ammo is thrown since 2026-12-23 and
+    brings none, superseding "arrows also"); a crossbow (a
     career's, or the 1e gear's) 20 Crossbow Bolts (20); the GM's own ammo (Darts) nothing. A kind the knave already
     carries a stack of (`isAmmoFor`) is skipped. Each is found by `findItemByName` (a world item of that name first),
     of type item. The `ranged-ammo` switch does not matter: the kit is the kit. The book (2e p4) offers the quiver to

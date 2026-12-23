@@ -24,6 +24,7 @@ import { findTablesByPrefix, isPlaceholder, plainText, resultText } from "./comp
 import { slotsForItem } from "./documents/actor.js";
 import { isCarrier, requestLeadOut } from "./transport.js";
 import { esc, F, L, num, P, pluralKey } from "./i18n.js";
+import { isGenericWeapon } from "./weapons.js";
 
 const { DialogV2 } = foundry.applications.api;
 const AISLE_ORDER = ["Weapons", "Armor", "Gear", "Food", "Animals & Transport", "Clothing", "Lodging & Meals", "Buildings"];
@@ -110,6 +111,8 @@ export const aisleStock = async (table) => {
     if (isPlaceholder(r)) continue;
     const item = r.documentUuid ? (linked.get(r.documentUuid) ?? null) : null;
     if (item && item.documentName !== "Item") continue;
+    // The price list's generic weapons give way to the named ones (weapons.js; user, 2026-12-23).
+    if (item && isGenericWeapon(item)) continue;
     const data = item ? item.toObject() : {
       name: plainText(resultText(r)) || "?",
       type: "item",
@@ -327,6 +330,7 @@ export const marketPageContext = async (app) => {
     for (const r of [...table.results].sort((a, b) => (a.range?.[0] ?? 0) - (b.range?.[0] ?? 0))) {
       if (isPlaceholder(r)) continue;
       const item = r.documentUuid ? (linked.get(r.documentUuid) ?? null) : null;
+      if (item && isGenericWeapon(item)) continue;
       const override = r.getFlag(FLAG_SCOPE, "price");
       rows.push({
         id: r.id,

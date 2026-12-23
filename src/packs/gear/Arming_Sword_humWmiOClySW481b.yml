@@ -1,0 +1,24 @@
+folder: null
+sort: 0
+ownership:
+  default: 0
+_id: humWmiOClySW481b
+_key: '!items!humWmiOClySW481b'
+name: Arming Sword
+type: weapon
+img: systems/base-knavery/art/game-icons/blade/broadsword.svg
+system:
+  slots: 1
+  quantity: 1
+  damage: d6
+  hands: 1
+  attackType: melee
+  cost: 50
+effects: []
+flags:
+  base-knavery:
+    key: arming-sword
+_stats:
+  coreVersion: '14.365'
+  systemId: base-knavery
+  systemVersion: 1.0.0

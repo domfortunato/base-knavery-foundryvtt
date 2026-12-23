@@ -556,6 +556,12 @@
       "OwnedBy": "Owned by {names}",
       "OwnedByYou": "You own this"
     },
+    "WeaponSection": {
+      "Folder": "Weapons",
+      "One": "One-handed",
+      "Two": "Two-handed",
+      "Ranged": "Ranged"
+    },
     "Party": {
       "PlayersRole": "{players} · {role}",
       "AcTip": "AC",
@@ -1399,7 +1405,7 @@
       "Portrait": "Portrait",
       "PortraitHint": "Click a sample to use it; double-click to open its gallery.",
       "Browse": "Open the portrait browser",
-      "ArmsAdd": "Add weapons, armor, or other gear",
+      "ArmsAdd": "Click here to add weapons, armor, or other gear",
       "ArmsWeapons": "Weapons",
       "ArmsArmor": "Armor",
       "ArmsFrom": "Your pick",
@@ -1410,6 +1416,11 @@
       "PickRecommended": "Recommended by the GM",
       "PickKit": "Other gear",
       "PickAmmo": "Ammunition",
+      "PickMeleeOne": "Melee · one-handed",
+      "PickMeleeTwo": "Melee · two-handed",
+      "PickRanged": "Ranged",
+      "PickDamage": "Damage",
+      "PickBoth": "melee or ranged",
       "PickSlots0": "no slot",
       "PickSlots1": "1 slot",
       "PickSlotsN": "{n} slots",
@@ -1673,6 +1684,8 @@
       "WeaponModsHint": "Every weapon's item sheet, relics too, gets a To hit and a Damage box for the GM's + or − numbers, added to its attacks and damage. Off: the boxes hide and nothing is added; the numbers are kept.",
       "FailedCareer": "Career 2 is a failed career",
       "FailedCareerHint": "An homage to Electric Bastionland's failed careers: every knave's second career is the one they failed at, labelled Failed Career. This system's own addition: what it gave weighs nothing while that knave carries it. Worlds with careers only; off, every career is ordinary again.",
+      "CrossbowTwoSlots": "Crossbows take two slots",
+      "CrossbowTwoSlotsHint": "Knave\u00a02e's rule for two-handed items: a crossbow fills two slots, not the three of Knave\u00a01e's crossbow, which both price lists sell.",
       "ExclusiveKept": "Only one of the two DEX rules can be on: kept {kept}.",
       "Rules": "Rules",
       "RulesHint": "Sets every rule below to one edition. Change any one to mix.",

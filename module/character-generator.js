@@ -37,6 +37,7 @@ import { traitShown } from "./settings.js";
 import { coinsPerSlot, creationAbilities, currentRules, failedCareer, setting, startingKit, takeFiveHp, usesCareers, usesPrices1e } from "./rules.js";
 import { ammoOf, isAmmoFor, kindOf as ammoKind } from "./ammo.js";
 import { careersInOrder } from "./homebrew.js";
+import { fromOtherPriceList, isGenericWeapon } from "./weapons.js";
 
 /** A career's art: a tied scroll (user, 2026-11-14). Careers made earlier carry the shattered heart. */
 export const CAREER_ICON = `${SYS_PATH}/icons/career.svg`;
@@ -87,14 +88,15 @@ export const KNAVE_1E_KIT = [{ name: "Rations", quantity: 2 }];
  */
 const KIND_ITEMS = {
   rations: "Rations", torch: "Torch", candle: "Candles", lantern: "Lantern",
-  arrows: "Arrows", "sling-stones": "Sling Stones", bolts: "Crossbow Bolts (20)",
+  arrows: "Arrows", "sling-stones": "Sling Stones", bolts: "Crossbow Bolts",
 };
 
 /**
  * The 2e kit's ammo, by the ammo kind a ranged weapon shoots (ammo.js), looked up by name like the rest of the kit:
  * the quiver's arrows for a bow (Knave 2e p4 offers the quiver to every PC who can carry it; this system offers ammo
  * only with a weapon that shoots it, the user's house rule of 2026-12-23); for a sling the 2e pack's sling stones, a
- * house change (user ruling 2026-12-13); for a crossbow (a career's, or the 1e gear's) the 1e shop's bolts.
+ * house change (user ruling 2026-12-13); for a crossbow the 2e pack's Crossbow Bolts, this system's addition
+ * (user, 2026-12-23: Knave 2e sells no crossbow, and the 2e pack's is Knave 1e's).
  */
 export const KIT_AMMO = { arrows: KIND_ITEMS.arrows, "sling-stones": KIND_ITEMS["sling-stones"], bolts: KIND_ITEMS.bolts };
 /** How many of each: the book's quiver holds 20 arrows (Knave 2e p4). */
@@ -102,13 +104,14 @@ export const KIT_AMMO_COUNT = 20;
 
 /** The slots a purse of `coins` fills, as the sheet counts them (data-models.js). */
 /**
- * The kit's ammo kind a ranged weapon shoots: the kind its Ammo names, arrows when it names none;
- * null for a melee weapon or one shooting the GM's own ammo (Darts), which the kit never brings.
+ * The kit's ammo kind a ranged weapon shoots: the kind its Ammo names; null for a melee weapon, one shooting the GM's
+ * own ammo (Darts), which the kit never brings, or one that names none: a thrown weapon, "a ranged weapon that does not
+ * use ammunition" (user, 2026-12-23; before, a blank Ammo field read as arrows).
  */
 export const kitAmmoKind = (w) => {
   if (w?.type !== "weapon" || w.system?.attackType !== "ranged") return null;
   const spec = ammoOf(w);
-  const kind = spec ? ammoKind(spec) : "arrows";
+  const kind = spec ? ammoKind(spec) : null;
   return KIT_AMMO[kind] ? kind : null;
 };
 
@@ -152,17 +155,33 @@ export const armorChoices = async () => choicesOfType("armor");
 /** What a slot count reads in a pack's index, so a pick list can say what fits without loading a document. */
 const SLOT_FIELDS = ["system.slots", "system.quantity", "system.bundle", "system.weightless"];
 
+/** What the kit picker shows of a weapon (user, 2026-12-23: its damage, and its section: weapons.js), and the generic flag. */
+const CHOICE_FIELDS = [
+  ...SLOT_FIELDS, "system.damage", "system.hands", "system.attackType", "system.ammoType", `flags.${FLAG_SCOPE}.generic`,
+];
+
+/** One choice: the name, picture and slots, and for a weapon its damage, hands and way of attacking. */
+const choiceOf = (d, slots) => ({
+  name: d.name, img: d.img, slots,
+  ...(d.type === "weapon" ? {
+    damage: String(d.system?.damage ?? ""), hands: Number(d.system?.hands) || 1, attackType: d.system?.attackType ?? "melee",
+  } : {}),
+});
+
 /**
- * The world's items of `type` and the price list's own (a 1e world chooses a dagger or a sword, not "One-Handed
- * Weapon"), by name, each with the slots it fills (user, 2026-12-23: the builder greys out what would not fit).
+ * The world's items of `type` and the price list's own (a 1e world chooses a dagger or a sword), by name, each with the
+ * slots it fills (user, 2026-12-23: the builder shows what would not fit). The price list's generic "One-Handed Weapon"
+ * and "Two-Handed Weapon" are left out for the named weapons (weapons.js isGenericWeapon; user, 2026-12-23).
  */
 const choicesOfType = async (type) => {
   const seen = new Map();
-  for (const i of game.items.filter((it) => it.type === type)) seen.set(i.name, { name: i.name, img: i.img, slots: slotsForItem(i) });
+  for (const i of game.items.filter((it) => it.type === type && !isGenericWeapon(it) && !fromOtherPriceList(it))) {
+    seen.set(i.name, choiceOf(i, slotsForItem(i)));
+  }
   for (const pack of itemPacks({ only: true })) {
-    const index = await pack.getIndex({ fields: SLOT_FIELDS });
-    for (const e of index.filter((x) => x.type === type)) {
-      if (!seen.has(e.name)) seen.set(e.name, { name: e.name, img: e.img, slots: slotsForItem({ type: e.type, system: e.system ?? {} }) });
+    const index = await pack.getIndex({ fields: CHOICE_FIELDS });
+    for (const e of index.filter((x) => x.type === type && !isGenericWeapon(x))) {
+      if (!seen.has(e.name)) seen.set(e.name, choiceOf(e, slotsForItem({ type: e.type, name: e.name, system: e.system ?? {} })));
     }
   }
   return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang));
@@ -221,7 +240,9 @@ const findFirstItem = async (names, { type = null, packs = itemPacks() } = {}) =
   const typed = (e) => !type || e.type === type;
   const byName = (e) => lcs.includes(e.name?.toLowerCase()) && typed(e);
   const byKey = (e) => keys.includes(docKey(e)) && typed(e);
-  const world = game.items.find(byName) ?? game.items.find(byKey);
+  // A world copy of the other price list's weapon gives way to the price list's own (weapons.js; 2026-12-23).
+  const mine = (e) => !fromOtherPriceList(e);
+  const world = game.items.find((e) => byName(e) && mine(e)) ?? game.items.find((e) => byKey(e) && mine(e));
   if (world) return world;
   for (const pack of packs) {
     const entry = pack.index.find(byKey) ?? pack.index.find(byName);

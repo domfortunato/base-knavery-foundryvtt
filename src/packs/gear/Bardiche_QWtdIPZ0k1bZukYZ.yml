@@ -1,0 +1,24 @@
+folder: null
+sort: 0
+ownership:
+  default: 0
+_id: QWtdIPZ0k1bZukYZ
+_key: '!items!QWtdIPZ0k1bZukYZ'
+name: Bardiche
+type: weapon
+img: systems/base-knavery/art/game-icons/weapons/war-axe.svg
+system:
+  slots: 2
+  quantity: 1
+  damage: d8
+  hands: 2
+  attackType: melee
+  cost: 100
+effects: []
+flags:
+  base-knavery:
+    key: bardiche
+_stats:
+  coreVersion: '14.365'
+  systemId: base-knavery
+  systemVersion: 1.0.0

@@ -1,0 +1,27 @@
+folder: null
+sort: 0
+ownership:
+  default: 0
+_id: lPIJOkirTglIn8Up
+_key: '!items!lPIJOkirTglIn8Up'
+name: Crossbow
+type: weapon
+img: systems/base-knavery/art/game-icons/weapons/crossbow.svg
+system:
+  slots: 3
+  quantity: 1
+  damage: d8
+  hands: 2
+  attackType: ranged
+  range: ''
+  cost: 60
+  ammoType: bolts
+  description: '<p>Knave 1e''s crossbow (Knave 1.0 by Ben Milton, CC BY 4.0): Knave 2e sells none.</p>'
+effects: []
+flags:
+  base-knavery:
+    key: crossbow
+_stats:
+  coreVersion: '14.365'
+  systemId: base-knavery
+  systemVersion: 1.0.0

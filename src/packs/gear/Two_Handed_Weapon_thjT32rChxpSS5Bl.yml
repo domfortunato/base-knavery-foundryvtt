@@ -18,6 +18,7 @@ effects: []
 flags:
   base-knavery:
     key: two-handed-weapon
+    generic: true
 _stats:
   coreVersion: '14.365'
   systemId: base-knavery

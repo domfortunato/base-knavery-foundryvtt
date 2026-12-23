@@ -1,0 +1,24 @@
+folder: null
+sort: 0
+ownership:
+  default: 0
+_id: 9L5sETWTBn6j03R4
+_key: '!items!9L5sETWTBn6j03R4'
+name: Club
+type: weapon
+img: systems/base-knavery/art/game-icons/weapons/wood-club.svg
+system:
+  slots: 1
+  quantity: 1
+  damage: d6
+  hands: 1
+  attackType: melee
+  cost: 50
+effects: []
+flags:
+  base-knavery:
+    key: club
+_stats:
+  coreVersion: '14.365'
+  systemId: base-knavery
+  systemVersion: 1.0.0

@@ -1,0 +1,24 @@
+folder: null
+sort: 0
+ownership:
+  default: 0
+_id: EpTfBGGIC91Xcxlz
+_key: '!items!EpTfBGGIC91Xcxlz'
+name: Maul
+type: weapon
+img: systems/base-knavery/art/game-icons/weapons/stake-hammer.svg
+system:
+  slots: 2
+  quantity: 1
+  damage: d8
+  hands: 2
+  attackType: melee
+  cost: 100
+effects: []
+flags:
+  base-knavery:
+    key: maul
+_stats:
+  coreVersion: '14.365'
+  systemId: base-knavery
+  systemVersion: 1.0.0

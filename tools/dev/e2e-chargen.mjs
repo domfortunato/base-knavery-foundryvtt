@@ -771,7 +771,12 @@ await withSettings(gm, async () => {
       await wait(900);
       const el = () => pc.sheet.element;
       const out = {
-        hackGone: !game.settings.settings.has("base-knavery.failed-career"),
+        // The third-career hack's key (added and removed 2026-11-13, before any release) is the Homebrew rule's since
+        // 2026-12-23: what must be gone is the hack, so the setting must be that Boolean rule, off by default.
+        hackGone: (() => {
+          const s = game.settings.settings.get("base-knavery.failed-career");
+          return !s || (s.type === Boolean && s.default === false && s.config === false);
+        })(),
         failedLine: !!el().querySelector(".failed-career-line, .career-failed-band, [data-action=\"rollFailedCareer\"]"),
         band: [...el().querySelectorAll(".knavery-page-knave .knavery-band .band-label")].map((e) => e.textContent.trim()),
         xpBar: !!el().querySelector(".knavery-band .knavery-xp-bar"),
@@ -3072,8 +3077,9 @@ await withSettings(gm, async () => {
     ok(all.every((m) => m.knavery), "the Configure windows carry the knavery class, so the shared window rules apply", each("knavery"));
     // Hard-mode wounds and ranged ammo moved to Homebrew Rules (user, 2026-12-13): Rules as Written lost two rows.
     // Hit points: take 5 or roll joined them (user, 2026-12-22): six rows.
-    ok(r.hacks.rows >= 18 && r.hacks.hintless >= 4 && r.inventory.rows === 4 && r.homebrew.rows === 6 && r.homebrew.headings.length === 2,
-      "Rules as Written lists every rule, some without a hint; Homebrew Rules its six under two headings; Inventory has four rows",
+    // Career 2 is a failed career and Crossbows take two slots joined them (user, 2026-12-23): eight rows.
+    ok(r.hacks.rows >= 18 && r.hacks.hintless >= 4 && r.inventory.rows === 4 && r.homebrew.rows === 8 && r.homebrew.headings.length === 2,
+      "Rules as Written lists every rule, some without a hint; Homebrew Rules its eight under two headings; Inventory has four rows",
       JSON.stringify({ hacks: r.hacks.rows, hintless: r.hacks.hintless, homebrew: r.homebrew.rows, homebrewHeadings: r.homebrew.headings, inventory: r.inventory.rows }));
     ok(r.printing.rows === 5 && r.general.rows === 6 && r.general.headings.length === 0,
       "Printing is its own window with its five rows; General has six (the thumb rail side joined it, 2026-12-13; lit lights shining on tokens, 2026-12-20) and no Printing heading (2026-11-15)", JSON.stringify({ printing: r.printing.rows, general: r.general.rows, headings: r.general.headings }));
@@ -7130,7 +7136,7 @@ await withSettings(gm, async () => {
         out.bow = await kitFor("Bow", [bow], { arrows: true, "sling-stones": false, bolts: false });
         out.both = await kitFor("Bow and Sling", [bow, sling], { arrows: true, "sling-stones": true, bolts: false });
         out.stocked = await kitFor("Stocked Sling", [sling, await packItem("gear", "Sling Stones", "item", { quantity: 5 })], { arrows: true, "sling-stones": true, bolts: false });
-        // Knave 1e's Crossbow (a career's, or the 1e gear's under careers + 1e gear): the 1e shop's bolts.
+        // Knave 1e's Crossbow (the 1e gear's under careers + 1e gear): the 2e pack's Crossbow Bolts (2026-12-23).
         out.crossbow = await kitFor("Crossbow", [crossbow], { arrows: false, "sling-stones": false, bolts: true });
         // The Knave 1e kit: no ammo, whatever the build says.
         await game.settings.set(ns, "starting-kit", "knave1e");
@@ -7171,8 +7177,9 @@ await withSettings(gm, async () => {
     }
     const a = r ?? {};
     const one = (list, name, qty) => list?.length === 1 && list[0].name === name && list[0].qty === qty;
-    ok(a.helper && a.careers2e && JSON.stringify(a.shoots) === JSON.stringify(["sling-stones", "arrows", "bolts", "arrows", null, null]),
-      "what each weapon shoots, as the kit reads it: a Sling stones, a Bow arrows, Knave 1e's Crossbow bolts, a ranged weapon naming no ammo arrows, the GM's own ammo (Darts) and a melee weapon none",
+    // A ranged weapon naming no ammo is thrown, "a ranged weapon that does not use ammunition" (user, 2026-12-23): none.
+    ok(a.helper && a.careers2e && JSON.stringify(a.shoots) === JSON.stringify(["sling-stones", "arrows", "bolts", null, null, null]),
+      "what each weapon shoots, as the kit reads it: a Sling stones, a Bow arrows, Knave 1e's Crossbow bolts, a thrown weapon (ranged, naming no ammo), the GM's own ammo (Darts) and a melee weapon none",
       JSON.stringify({ helper: a.helper, careers2e: a.careers2e, shoots: a.shoots }));
     ok(a.unasked?.done === "done" && a.unasked.added === 0 && a.allFalse?.done === "done" && a.allFalse.added === 0,
       "nothing unasked (user, 2026-12-23): a knave with a Sling and a Bow gets no ammo when the build took none", JSON.stringify({ unasked: a.unasked, allFalse: a.allFalse }));
@@ -7189,8 +7196,9 @@ await withSettings(gm, async () => {
     ok(st.done === "done" && st.added === 1 && one(st.stones, "Sling Stones", 5) && one(st.arrows, "Arrows", 20),
       "a Sling with a stack of Sling Stones already carried gets no more stones — the stack stays at 5 — only the quiver taken", JSON.stringify(st));
     const cb = a.crossbow ?? {};
-    ok(cb.done === "done" && cb.added === 1 && one(cb.bolts, "Crossbow Bolts (20)", 20) && cb.arrows?.length === 0,
-      "Knave 1e's Crossbow with the bolts taken: 20 of the 1e shop's Crossbow Bolts (20)", JSON.stringify(cb));
+    // The kit's bolts are the 2e pack's Crossbow Bolts since 2026-12-23, as its arrows and sling stones are the 2e pack's.
+    ok(cb.done === "done" && cb.added === 1 && one(cb.bolts, "Crossbow Bolts", 20) && cb.arrows?.length === 0,
+      "Knave 1e's Crossbow with the bolts taken: 20 of the 2e pack's Crossbow Bolts", JSON.stringify(cb));
     const k1 = a.knave1e ?? {};
     ok(a.careers1e === false && k1.done === "done" && k1.added === 0,
       "under the Knave 1e kit, no ammo whatever the build says", JSON.stringify({ careers1e: a.careers1e, knave1e: k1 }));
@@ -11105,7 +11113,7 @@ await withSettings(gm, async () => {
         out.placeOff = !!await until(() => app.draft.abilities?.mode !== "points" && !el().querySelector(".kn-points")
           && el().querySelector('input[name="place"]') && !el().querySelector('input[name="place"]:checked'), 8000);
 
-        // 4. The kit picker (user, 2026-12-23): one button, "Add weapons, armor, or other gear", opens a
+        // 4. The kit picker (user, 2026-12-23): one button, "Click here to add weapons, armor, or other gear", opens a
         // window with the two boxes and the groups; each row names its slots and a + takes it, the boxes
         // following; ammo shows only once a weapon that shoots it is taken, and goes with it; what would not
         // fit has its + off and says what it needs, and a forced + is refused; a reroll that leaves less
@@ -11116,7 +11124,7 @@ await withSettings(gm, async () => {
         out.arms = { button: !!addBtn, select: !!el().querySelector('select[name="arms-add"]') };
         if (addBtn) {
           out.arms.label = addBtn.textContent.trim() === game.i18n.localize("KNAVERY.Builder.ArmsAdd")
-            && game.i18n.localize("KNAVERY.Builder.ArmsAdd") === "Add weapons, armor, or other gear";
+            && game.i18n.localize("KNAVERY.Builder.ArmsAdd") === "Click here to add weapons, armor, or other gear";
           // A known slate: no careers, no spellbooks, CON 3 — thirteen slots, the coins under one.
           app.draft.careers = [null, null];
           app.draft.spells = { rows: [], missing: false };
@@ -11299,7 +11307,7 @@ await withSettings(gm, async () => {
       ? (r.arms?.button && !r.arms.select && r.arms.label === true && r.arms.list?.head && r.arms.list.noBoxes && r.arms.list.noGrey
         && kp.boxes && kp.groups && kp.noAmmo && kp.rec && kp.labelled && kp.search)
       : r.arms?.button === false && r.arms?.select === false,
-    "the Kit's one button reads Add weapons, armor, or other gear and opens the kit picker; the kit list shows only what the knave starts with, under a Starting kit | Slots head, nothing greyed; the picker shows the same Slots and Armor Class boxes, the GM's recommended rations and torches, the rest of the kit, the weapons and armor, each row naming its slots, a search box, and no ammunition while no ranged weapon is taken (user, 2026-12-23; absent outside a careers kit)",
+    "the Kit's one button reads Click here to add weapons, armor, or other gear and opens the kit picker; the kit list shows only what the knave starts with, under a Starting kit | Slots head, nothing greyed; the picker shows the same Slots and Armor Class boxes, the GM's recommended rations and torches, the rest of the kit, the weapons and armor, each row naming its slots, a search box, and no ammunition while no ranged weapon is taken (user, 2026-12-23; absent outside a careers kit)",
     JSON.stringify({ armsOn: r.armsOn, ...r.arms, setAside: undefined }));
     ok(!r.armsOn || (r.arms?.rope === true && (am.bow === null || (am.offered && am.taken && am.gone))),
       "the picker's + takes the rope (Taken, with its × in the kit list, the boxes following); a Bow brings the arrows offer, the arrows are taken, and putting the Bow back takes the arrows and the offer away (user, 2026-12-23: ammunition only with a weapon that shoots it)",
@@ -11717,6 +11725,196 @@ await withSettings(gm, async () => {
     "a swapped career keeps its place: Career 1 swapped stays first, Career 2 swapped is the Failed Career, its items weightless",
     JSON.stringify(sw));
     ok(r.note === true, "with the rule on, the creation card names the Failed Career", JSON.stringify({ note: r.note }));
+  });
+
+  await section("56. Named weapons (user, 2026-12-23): the 2e gear's named weapons at p38's numbers (the Messer two-handed), Knave 1e's Crossbow and the 2e Crossbow Bolts, the generic two flagged and out of the Marketplace and the builder; the Kit's solid \"Click here\" button; the picker's weapons under Melee · one-handed, Melee · two-handed and Ranged with their damage; Crossbows take two slots; the world's Weapons folder made once; another price list's copies give way.", async () => {
+    const r = await writeInPage(gm, async ([sys, scale]) => {
+      const until = async (fn, ms = 10000) => {
+        const end = Date.now() + ms * scale;
+        for (;;) { const v = fn(); if (v) return v; if (Date.now() > end) return null; await new Promise((res) => setTimeout(res, 150)); }
+      };
+      const ns = "base-knavery";
+      const CB = await import(`${sys}/character-builder.js`);
+      const G = await import(`${sys}/character-generator.js`);
+      const R = await import(`${sys}/rules.js`);
+      const W = await import(`${sys}/weapons.js`);
+      const M = await import(`${sys}/marketplace.js`);
+      const SL = await import(`${sys}/documents/actor.js`);
+      const keep = {
+        rules: Object.keys((await import(`${sys}/config.js`)).RULES_PRESETS["2e"]).map((k) => [k, game.settings.get(ns, k)]),
+        xbow: game.settings.get(ns, "crossbow-two-slots"),
+      };
+      const out = {};
+      const generic = (n) => /^(One|Two)-Handed Weapon$/.test(n);
+      try {
+        // 0. At this run's first GM login the duty GM filed the world's Weapons folder (stampWorldWeapons).
+        const top = W.weaponsFolder();
+        const subs = top ? game.folders.filter((f) => f.folder?.id === top.id) : [];
+        out.login = {
+          made: game.settings.get(ns, "weapons-folder-made") === true, folder: !!top,
+          subs: subs.map((f) => f.getFlag(ns, "weaponSection")).sort().join(),
+          copies: subs.flatMap((f) => f.contents).every((i) => /^Compendium\.base-knavery\.gear(-1e)?\./.test(i._stats?.compendiumSource ?? "")),
+        };
+        await R.applyRules("2e");
+        await game.settings.set(ns, "crossbow-two-slots", false);
+
+        // 1. The pack.
+        const gear = game.packs.get("base-knavery.gear");
+        const idx = await gear.getIndex({ fields: ["system.damage", "system.hands", "system.slots", "system.attackType", "system.ammoType", "system.cost", "flags.base-knavery.generic"] });
+        const e = (n) => idx.find((x) => x.name === n);
+        const named = idx.filter((x) => x.type === "weapon" && !W.isGenericWeapon(x));
+        out.pack = {
+          named: named.length,
+          one: named.filter((x) => W.weaponSection(x) === "one").length,
+          two: named.filter((x) => W.weaponSection(x) === "two").length,
+          ranged: named.filter((x) => W.weaponSection(x) === "ranged").length,
+          messer: W.weaponSection(e("Messer")) === "two" && e("Messer")?.system.damage === "d8" && e("Messer")?.system.slots === 2 && e("Messer")?.system.cost === 100,
+          arming: W.weaponSection(e("Arming Sword")) === "one" && e("Arming Sword")?.system.damage === "d6" && e("Arming Sword")?.system.cost === 50,
+          both: ["Dagger", "Hand Axe", "Spear"].every((n) => e(n)?.system.attackType === "both"),
+          xbow: W.weaponSection(e("Crossbow")) === "ranged" && e("Crossbow")?.system.damage === "d8" && e("Crossbow")?.system.slots === 3
+            && e("Crossbow")?.system.ammoType === "bolts" && e("Crossbow")?.system.cost === 60,
+          bolts: idx.some((x) => x.name === "Crossbow Bolts" && x.type === "item"),
+          generic: W.isGenericWeapon(e("One-Handed Weapon")) && W.isGenericWeapon(e("Two-Handed Weapon")),
+        };
+
+        // 2. The Marketplace.
+        const tables = await M.marketTables({ includeHidden: true });
+        const stockOf = async (name) => { const t = tables.find((x) => x.name === name && x.pack); return t ? M.aisleStock(t) : []; };
+        const ws = await stockOf("Market: Weapons");
+        const gs = await stockOf("Market: Gear");
+        out.market = {
+          rows: ws.length, generic: ws.some((s) => generic(s.name)), messer: ws.some((s) => s.name === "Messer"),
+          xbow: ws.some((s) => s.name === "Crossbow"), bolts: gs.some((s) => s.name === "Crossbow Bolts"),
+        };
+
+        // 3. The builder's choices and the kit picker.
+        const choices = await G.weaponChoices();
+        out.choices = { generic: choices.some((c) => generic(c.name)), messer: choices.find((c) => c.name === "Messer")?.damage === "d8" };
+        await CB.KnaveryCharacterBuilder.open();
+        const app = await until(() => [...foundry.applications.instances.values()].find((x) => x.constructor.name === "KnaveryCharacterBuilder" && x.rendered));
+        app.draft.careers = [null, null];
+        app.draft.spells = { rows: [], missing: false };
+        app.draft.abilities.base.CON = 3;
+        await app.render();
+        const btn = app.element.querySelector('button[data-action="openKitPicker"]');
+        out.button = btn ? {
+          label: btn.textContent.trim() === "Click here to add weapons, armor, or other gear",
+          solid: getComputedStyle(btn).backgroundColor === getComputedStyle(btn).borderTopColor
+            && !/rgba\(0, 0, 0, 0\)|transparent/.test(getComputedStyle(btn).backgroundColor),
+        } : null;
+        btn?.click();
+        const picker = await until(() => (app.picker?.rendered ? app.picker : null), 8000);
+        const pel = () => app.picker?.element;
+        const sec = (k) => pel()?.querySelector(`.kn-kp-group[data-group="weapons"] .kn-kp-section[data-section="${k}"]`);
+        const rowIn = (k, n) => [...(sec(k)?.querySelectorAll(".kn-kp-row") ?? [])].find((x) => x.dataset.name === n) ?? null;
+        if (picker) {
+          const secs = [...pel().querySelectorAll('.kn-kp-group[data-group="weapons"] .kn-kp-section')];
+          out.picker = {
+            order: secs.map((s) => s.dataset.section).join(),
+            heads: secs.map((s) => s.querySelector("h5")?.textContent.trim()).join(" | "),
+            messer: rowIn("two", "Messer")?.querySelector(".kn-kp-dmg")?.textContent.trim() === "d8",
+            xbow: rowIn("ranged", "Crossbow")?.querySelector(".kn-kp-dmg")?.textContent.trim() === "d8"
+              && rowIn("ranged", "Crossbow")?.querySelector(".kn-kp-slots")?.textContent.trim() === "3 slots",
+            dagger: !!rowIn("one", "Dagger")?.querySelector(".kn-kp-both"),
+            noGeneric: ![...pel().querySelectorAll(".kn-kp-row")].some((x) => generic(x.dataset.name)),
+            damage: [...pel().querySelectorAll('.kn-kp-group[data-group="weapons"] .kn-kp-row')]
+              .every((x) => /^\d*d\d+/.test(x.querySelector(".kn-kp-dmg")?.textContent.trim() ?? "")),
+            armorBare: [...pel().querySelectorAll('.kn-kp-group[data-group="armor"] .kn-kp-dmg')].every((x) => x.textContent.trim() === ""),
+          };
+          // The search hides the sections left empty.
+          const f = pel().querySelector("input.kn-kp-filter");
+          f.value = "messer";
+          f.dispatchEvent(new Event("input"));
+          out.search = sec("one")?.hidden === true && sec("ranged")?.hidden === true && sec("two")?.hidden === false;
+          f.value = "";
+          f.dispatchEvent(new Event("input"));
+          // A Crossbow taken brings the 2e pack's bolts on offer.
+          rowIn("ranged", "Crossbow")?.querySelector('button[data-action="pickAdd"]')?.click();
+          const took = await until(() => app.draft.arms.some((a) => a.name === "Crossbow"), 8000);
+          out.bolts = !!took && !!await until(() => pel()?.querySelector('.kn-kp-group[data-group="ammo"] .kn-kp-row[data-key="bolts"][data-name="Crossbow Bolts"]'), 8000);
+          // Crossbows take two slots: the picker's row, and any weapon that shoots bolts, whatever its name.
+          await game.settings.set(ns, "crossbow-two-slots", true);
+          await app.render();
+          out.rule = {
+            row: !!await until(() => rowIn("ranged", "Crossbow")?.querySelector(".kn-kp-slots")?.textContent.trim() === "2 slots", 8000),
+            other: SL.slotsForItem({ type: "weapon", name: "Probe Arbalest", system: { slots: 4, quantity: 1, attackType: "ranged", ammoType: "bolts" } }),
+            bow: SL.slotsForItem({ type: "weapon", name: "Bow", system: { slots: 2, quantity: 1, attackType: "ranged", ammoType: "arrows" } }),
+          };
+          await game.settings.set(ns, "crossbow-two-slots", false);
+          out.rule.off = SL.slotsForItem({ type: "weapon", name: "Probe Arbalest", system: { slots: 4, quantity: 1, attackType: "ranged", ammoType: "bolts" } });
+        }
+        await app.close();
+
+        // 4. A career's crossbow in a 2e world is the 2e gear's (Knave 1e's numbers, no quality).
+        const xb = await G.resolveStartingItem("crossbow");
+        const src = xb?.pack ? `Compendium.${xb.pack}.` : (xb?._stats?.compendiumSource ?? "");
+        out.career = { slots: xb?.system?.slots ?? null, twoE: /^Compendium\.base-knavery\.gear\./.test(src) };
+
+        // 5. The Weapons folder: never remade by itself; made again only when the setting is cleared, under the 2e
+        // price list now, one copy of each named weapon the world does not have already.
+        if (W.weaponsFolder()) await W.weaponsFolder().delete({ deleteSubfolders: true, deleteContents: true });
+        await W.stampWorldWeapons();
+        out.notAgain = !W.weaponsFolder();
+        const have = new Set(game.items.filter((i) => i.type === "weapon").map((i) => i.name.toLowerCase()));
+        const want = named.filter((x) => !have.has(x.name.toLowerCase()));
+        await game.settings.set(ns, "weapons-folder-made", false);
+        await W.stampWorldWeapons();
+        const top2 = W.weaponsFolder();
+        const sub2 = (k) => (top2 ? game.folders.find((f) => f.folder?.id === top2.id && f.getFlag(ns, "weaponSection") === k) : null);
+        out.again = {
+          folder: !!top2, made: game.settings.get(ns, "weapons-folder-made") === true,
+          one: sub2("one")?.contents.length ?? 0, two: sub2("two")?.contents.length ?? 0, ranged: sub2("ranged")?.contents.length ?? 0,
+          want: want.length, wantOne: want.filter((x) => W.weaponSection(x) === "one").length,
+          messer: !!sub2("two")?.contents.find((i) => i.name === "Messer" || have.has("messer")),
+          generic: game.items.some((i) => i.folder && generic(i.name) && i.folder.folder?.id === top2?.id),
+        };
+
+        // 6. Another price list's copies give way: on Knave 1e's prices, the 2e folder's copies are passed by.
+        await R.applyRules("1e");
+        const x1 = await G.findItemByName("Crossbow", "weapon");
+        const c1 = (await G.weaponChoices()).map((c) => c.name);
+        out.otherList = {
+          xbow1e: x1?.pack === "base-knavery.gear-1e" || (x1?._stats?.compendiumSource ?? "").startsWith("Compendium.base-knavery.gear-1e."),
+          quality: x1?.system?.qualityMax === 3,
+          noArming: !c1.includes("Arming Sword") || game.items.some((i) => i.name === "Arming Sword" && !W.fromOtherPriceList(i)),
+        };
+        return out;
+      } finally {
+        await game.settings.set(ns, "crossbow-two-slots", keep.xbow);
+        for (const [k, v] of keep.rules) if (game.settings.get(ns, k) !== v) await game.settings.set(ns, k, v);
+        for (const x of [...foundry.applications.instances.values()]) {
+          if (x.constructor.name === "KnaveryCharacterBuilder" || x.constructor.name === "KnaveryKitPicker") x.close();
+        }
+      }
+    }, [SYS, TIME_SCALE], { label: "part 56's checks" });
+    const lg = r.login ?? {};
+    ok(lg.made && lg.folder && lg.subs && lg.copies, "at the first GM login the world got its Weapons folder, sorted by section, each a copy of a shipped weapon", JSON.stringify(lg));
+    const pk = r.pack ?? {};
+    ok(pk.named === 34 && pk.one === 17 && pk.two === 14 && pk.ranged === 3 && pk.messer && pk.arming && pk.both && pk.xbow && pk.bolts && pk.generic,
+      "the 2e gear names 17 one-handed (d6, 50c) and 14 two-handed weapons (d8, 2 slots, 100c, the Messer among them), the Dagger, Hand Axe and Spear melee or ranged, Knave 1e's Crossbow (d8, 3 slots, 60c, bolts) and Crossbow Bolts; the generic two are flagged",
+      JSON.stringify(pk));
+    const mk = r.market ?? {};
+    ok(mk.rows === 34 && !mk.generic && mk.messer && mk.xbow && mk.bolts,
+      "the Marketplace's Weapons aisle lists the 34 named weapons and no generic one; the Gear aisle sells Crossbow Bolts", JSON.stringify(mk));
+    ok(r.choices?.generic === false && r.choices.messer === true, "the builder's weapon choices leave the generic two out and carry each weapon's damage", JSON.stringify(r.choices ?? null));
+    ok(r.button?.label === true && r.button.solid === true, "the Kit's button reads Click here to add weapons, armor, or other gear, a solid accent button", JSON.stringify(r.button ?? null));
+    const pp = r.picker ?? {};
+    ok(pp.order === "one,two,ranged" && pp.heads === "Melee · one-handed | Melee · two-handed | Ranged" && pp.messer && pp.xbow && pp.dagger
+      && pp.noGeneric && pp.damage && pp.armorBare && r.search === true,
+    "the picker's weapons sit under Melee · one-handed, Melee · two-handed and Ranged, each with its damage (the Messer d8 under two-handed, the Crossbow d8 and 3 slots under Ranged), the Dagger tagged melee or ranged, armor bare; the search hides empty sections",
+    JSON.stringify({ ...pp, search: r.search }));
+    ok(r.bolts === true, "a Crossbow taken brings the Crossbow Bolts on offer", JSON.stringify({ bolts: r.bolts }));
+    ok(r.rule?.row === true && r.rule.other === 2 && r.rule.bow === 2 && r.rule.off === 4,
+      "Crossbows take two slots: the picker's Crossbow reads 2 slots, any weapon that shoots bolts fills two, a bow keeps its own; off, its own again",
+      JSON.stringify(r.rule ?? null));
+    ok(r.career?.slots === 3 && r.career.twoE === true, "a career's crossbow in a 2e world is the 2e gear's Crossbow", JSON.stringify(r.career ?? null));
+    const ag = r.again ?? {};
+    ok(r.notAgain === true && ag.folder && ag.made && ag.one + ag.two + ag.ranged === ag.want && ag.one === ag.wantOne && ag.messer && !ag.generic,
+      "a deleted Weapons folder is not made again; with its setting cleared it is, one copy of each named weapon the world lacks, by section, no generic",
+      JSON.stringify({ notAgain: r.notAgain, ...ag }));
+    const ol = r.otherList ?? {};
+    ok(ol.xbow1e && ol.quality && ol.noArming, "on Knave 1e's prices the 2e folder's copies give way: the Crossbow found is Knave 1e's, with quality, and the 2e names leave the choices",
+      JSON.stringify(ol));
   });
 
   // Cleanup.

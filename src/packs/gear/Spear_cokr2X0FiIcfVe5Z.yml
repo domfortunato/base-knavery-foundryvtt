@@ -1,0 +1,24 @@
+folder: null
+sort: 0
+ownership:
+  default: 0
+_id: cokr2X0FiIcfVe5Z
+_key: '!items!cokr2X0FiIcfVe5Z'
+name: Spear
+type: weapon
+img: systems/base-knavery/art/game-icons/weapons/barbed-spear.svg
+system:
+  slots: 1
+  quantity: 1
+  damage: d6
+  hands: 1
+  attackType: both
+  cost: 50
+effects: []
+flags:
+  base-knavery:
+    key: spear
+_stats:
+  coreVersion: '14.365'
+  systemId: base-knavery
+  systemVersion: 1.0.0

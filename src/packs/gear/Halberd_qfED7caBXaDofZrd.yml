@@ -1,0 +1,24 @@
+folder: null
+sort: 0
+ownership:
+  default: 0
+_id: qfED7caBXaDofZrd
+_key: '!items!qfED7caBXaDofZrd'
+name: Halberd
+type: weapon
+img: systems/base-knavery/art/game-icons/weapons/war-axe.svg
+system:
+  slots: 2
+  quantity: 1
+  damage: d8
+  hands: 2
+  attackType: melee
+  cost: 100
+effects: []
+flags:
+  base-knavery:
+    key: halberd
+_stats:
+  coreVersion: '14.365'
+  systemId: base-knavery
+  systemVersion: 1.0.0

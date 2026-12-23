@@ -60,6 +60,10 @@ and boats carry Knave 2e's capacities, the Dagger and the Spear are Melee or ran
 and Sling Stones (20) and Crossbow Bolts (20) are this system's additions, priced like
 the arrows.
 
+Its crossbow (damage, slots, hands and price) is also the Crossbow in the Gear &
+Prices compendium, for Knave 2e worlds, since Knave 2e sells none. Changes: it has no
+quality, as Knave 2e's gear has none.
+
 These tables in the tables compendium are from the same work:
   - the ten character traits (Physique, Face, Skin, Hair, Clothing, Virtue,
     Vice, Speech, Background, Misfortune) and Alignment;

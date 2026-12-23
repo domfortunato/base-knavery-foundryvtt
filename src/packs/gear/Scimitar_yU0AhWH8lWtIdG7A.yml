@@ -1,0 +1,24 @@
+folder: null
+sort: 0
+ownership:
+  default: 0
+_id: yU0AhWH8lWtIdG7A
+_key: '!items!yU0AhWH8lWtIdG7A'
+name: Scimitar
+type: weapon
+img: systems/base-knavery/art/game-icons/blade/curvy-knife.svg
+system:
+  slots: 1
+  quantity: 1
+  damage: d6
+  hands: 1
+  attackType: melee
+  cost: 50
+effects: []
+flags:
+  base-knavery:
+    key: scimitar
+_stats:
+  coreVersion: '14.365'
+  systemId: base-knavery
+  systemVersion: 1.0.0

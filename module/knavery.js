@@ -49,6 +49,7 @@ import { registerTransport } from "./transport.js";
 import { checkTokenClass, registerTokenLight } from "./token-light.js";
 import { lightItem, putOutLight } from "./lights.js";
 import { stampNaturalAttacks } from "./natural.js";
+import { stampWorldWeapons } from "./weapons.js";
 import { bindDefendCard, openDefend } from "./defend.js";
 
 Hooks.once("init", () => {
@@ -377,6 +378,8 @@ Hooks.once("ready", async () => {
   stampParty().catch((err) => console.error("Base Knavery | making the Party folder failed", err))
     .then(() => stampDroppedItems())
     .catch((err) => console.error("Base Knavery | making Dropped Items failed", err));
+  // The named weapons in the Items sidebar's Weapons folder, once a world, after the rules chose its price list.
+  stampWorldWeapons().catch((err) => console.error("Base Knavery | making the Weapons folder failed", err));
   // The bestiary's natural attacks' ids, for monsters brought in before the mark, which players' clients read too.
   stampNaturalAttacks().catch((err) => console.error("Base Knavery | storing the bestiary's natural attacks failed", err));
 });

@@ -14,7 +14,7 @@ import { fileInParty } from "../party.js";
 import { isDroppedItems, PILE_IMG, stripPileChanges } from "../dropped.js";
 import { carriersOf, isTransport } from "../transport.js";
 import { burningLight, LIGHT_MARK } from "../token-light.js";
-import { isFailedCareerItem } from "../homebrew.js";
+import { crossbowSlots, isFailedCareerItem } from "../homebrew.js";
 import { priceForOf } from "../treasure.js";
 import { esc, F, P } from "../i18n.js";
 
@@ -56,7 +56,8 @@ export const slotsForItem = (item) => {
   const qty = Math.max(0, s.quantity ?? 1);
   // Rations and torches share a slot by the GM's settings (default 1, as both books read).
   const bundle = hackBundle(item) ?? Math.max(1, s.bundle ?? 1);
-  return Math.ceil(qty / bundle) * (s.slots ?? 1);
+  // Crossbows take two slots (homebrew, user 2026-12-23): two at most, else the item's own.
+  return Math.ceil(qty / bundle) * (crossbowSlots(item) ?? (s.slots ?? 1));
 };
 
 /** Types that live in the inventory list (careers do not). */

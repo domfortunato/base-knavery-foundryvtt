@@ -1,0 +1,24 @@
+folder: null
+sort: 0
+ownership:
+  default: 0
+_id: dhvr1tZmSq0fbCtE
+_key: '!items!dhvr1tZmSq0fbCtE'
+name: Shortsword
+type: weapon
+img: systems/base-knavery/art/game-icons/blade/gladius.svg
+system:
+  slots: 1
+  quantity: 1
+  damage: d6
+  hands: 1
+  attackType: melee
+  cost: 50
+effects: []
+flags:
+  base-knavery:
+    key: shortsword
+_stats:
+  coreVersion: '14.365'
+  systemId: base-knavery
+  systemVersion: 1.0.0

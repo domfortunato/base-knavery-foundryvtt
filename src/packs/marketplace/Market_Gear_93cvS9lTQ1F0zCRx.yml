@@ -7,7 +7,7 @@ _key: '!tables!93cvS9lTQ1F0zCRx'
 name: 'Market: Gear'
 img: icons/svg/coins.svg
 description: ''
-formula: 1d23
+formula: 1d24
 replacement: true
 displayRoll: true
 results:
@@ -308,6 +308,19 @@ results:
     range:
       - 23
       - 23
+    drawn: false
+    flags: {}
+  - _id: ZDZA905ju0ewlZuH
+    _key: '!tables.results!93cvS9lTQ1F0zCRx.ZDZA905ju0ewlZuH'
+    type: document
+    name: Crossbow Bolts
+    description: ''
+    img: systems/base-knavery/icons/generic-item.svg
+    documentUuid: Compendium.base-knavery.gear.Item.4B1AXXXdLGx5P4BM
+    weight: 1
+    range:
+      - 24
+      - 24
     drawn: false
     flags: {}
 flags:

@@ -4,7 +4,8 @@
  * Pure but for the switches read through rules.js.
  */
 import { FLAG_SCOPE, MAX_ARMOR_POINTS } from "./config.js";
-import { failedCareer, weaponMods } from "./rules.js";
+import { crossbowTwoSlots, failedCareer, weaponMods } from "./rules.js";
+import { ammoOf, kindOf as ammoKind } from "./ammo.js";
 
 /**
  * The failed career (user, 2026-12-23, the Failed Career rule, an homage to Electric Bastionland): every knave's second
@@ -68,3 +69,13 @@ export const damageText = (weapon) => {
   const n = weaponMod(weapon).damage;
   return n ? `${weapon.system.damage}${signed(n)}` : weapon.system.damage;
 };
+
+/** A crossbow: a weapon that shoots bolts (ammo.js), whatever it is called. */
+export const isCrossbow = (item) => item?.type === "weapon" && ammoKind(ammoOf(item)) === "bolts";
+
+/**
+ * Under "Crossbows take two slots" (user, 2026-12-23), what one crossbow fills: two at most, as Knave 2e's two-handed
+ * items; null with the rule off or for any other item.
+ */
+export const crossbowSlots = (item) => (crossbowTwoSlots() && isCrossbow(item)
+  ? Math.min(Math.max(0, Number(item.system?.slots ?? 1)), 2) : null);

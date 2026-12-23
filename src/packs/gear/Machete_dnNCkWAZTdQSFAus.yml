@@ -1,0 +1,24 @@
+folder: null
+sort: 0
+ownership:
+  default: 0
+_id: dnNCkWAZTdQSFAus
+_key: '!items!dnNCkWAZTdQSFAus'
+name: Machete
+type: weapon
+img: systems/base-knavery/art/game-icons/weapons/machete.svg
+system:
+  slots: 1
+  quantity: 1
+  damage: d6
+  hands: 1
+  attackType: melee
+  cost: 50
+effects: []
+flags:
+  base-knavery:
+    key: machete
+_stats:
+  coreVersion: '14.365'
+  systemId: base-knavery
+  systemVersion: 1.0.0

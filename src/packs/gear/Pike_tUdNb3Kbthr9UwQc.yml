@@ -1,0 +1,24 @@
+folder: null
+sort: 0
+ownership:
+  default: 0
+_id: tUdNb3Kbthr9UwQc
+_key: '!items!tUdNb3Kbthr9UwQc'
+name: Pike
+type: weapon
+img: systems/base-knavery/art/game-icons/weapons/stone-spear.svg
+system:
+  slots: 2
+  quantity: 1
+  damage: d8
+  hands: 2
+  attackType: melee
+  cost: 100
+effects: []
+flags:
+  base-knavery:
+    key: pike
+_stats:
+  coreVersion: '14.365'
+  systemId: base-knavery
+  systemVersion: 1.0.0

@@ -7,11 +7,20 @@
     "Arm Plate": {
       "name": "Arm Plate"
     },
+    "Arming Sword": {
+      "name": "Arming Sword"
+    },
     "Arrows": {
       "name": "Arrows"
     },
     "Backpack": {
       "name": "Backpack"
+    },
+    "Bardiche": {
+      "name": "Bardiche"
+    },
+    "Battleaxe": {
+      "name": "Battleaxe"
     },
     "Bedroll": {
       "name": "Bedroll"
@@ -37,6 +46,9 @@
     "Chalk": {
       "name": "Chalk"
     },
+    "Claymore": {
+      "name": "Claymore"
+    },
     "Clothing (Humble)": {
       "name": "Clothing (Humble)"
     },
@@ -58,17 +70,37 @@
     "Clothing (Wealthy)": {
       "name": "Clothing (Wealthy)"
     },
+    "Club": {
+      "name": "Club"
+    },
     "Common Item": {
       "name": "Common Item"
     },
     "Cow": {
       "name": "Cow"
     },
+    "Crossbow": {
+      "name": "Crossbow",
+      "description": "<p>Knave 1e's crossbow (Knave 1.0 by Ben Milton, CC BY 4.0): Knave 2e sells none.</p>"
+    },
+    "Crossbow Bolts": {
+      "name": "Crossbow Bolts",
+      "description": "<p>Not in Knave 2e: this system's addition for the crossbow, priced like the arrows.</p>"
+    },
     "Crowbar": {
       "name": "Crowbar"
     },
+    "Cutlass": {
+      "name": "Cutlass"
+    },
+    "Dagger": {
+      "name": "Dagger"
+    },
     "Dog": {
       "name": "Dog"
+    },
+    "Falchion": {
+      "name": "Falchion"
     },
     "Falcon": {
       "name": "Falcon"
@@ -76,17 +108,29 @@
     "Fishing Boat": {
       "name": "Fishing Boat"
     },
+    "Flail": {
+      "name": "Flail"
+    },
     "Galleon": {
       "name": "Galleon"
     },
     "Gambeson": {
       "name": "Gambeson"
     },
+    "Glaive": {
+      "name": "Glaive"
+    },
     "Goat": {
       "name": "Goat"
     },
     "Grappling Hook": {
       "name": "Grappling Hook"
+    },
+    "Halberd": {
+      "name": "Halberd"
+    },
+    "Hand Axe": {
+      "name": "Hand Axe"
     },
     "Helmet": {
       "name": "Helmet"
@@ -97,11 +141,29 @@
     "Leg Plate": {
       "name": "Leg Plate"
     },
+    "Longsword": {
+      "name": "Longsword"
+    },
+    "Mace": {
+      "name": "Mace"
+    },
+    "Machete": {
+      "name": "Machete"
+    },
     "Mail Shirt": {
       "name": "Mail Shirt"
     },
     "Manacles": {
       "name": "Manacles"
+    },
+    "Maul": {
+      "name": "Maul"
+    },
+    "Messer": {
+      "name": "Messer"
+    },
+    "Morningstar": {
+      "name": "Morningstar"
     },
     "Mule": {
       "name": "Mule"
@@ -115,11 +177,23 @@
     "Pig": {
       "name": "Pig"
     },
+    "Pike": {
+      "name": "Pike"
+    },
     "Pole (10')": {
       "name": "Pole (10')"
     },
+    "Poleaxe": {
+      "name": "Poleaxe"
+    },
     "Poultry": {
       "name": "Poultry"
+    },
+    "Quarterstaff": {
+      "name": "Quarterstaff"
+    },
+    "Rapier": {
+      "name": "Rapier"
     },
     "Rare Item": {
       "name": "Rare Item"
@@ -136,11 +210,23 @@
     "Rowboat": {
       "name": "Rowboat"
     },
+    "Sabre": {
+      "name": "Sabre"
+    },
     "Sack": {
       "name": "Sack"
     },
+    "Scimitar": {
+      "name": "Scimitar"
+    },
     "Shield": {
       "name": "Shield"
+    },
+    "Shortsword": {
+      "name": "Shortsword"
+    },
+    "Sickle": {
+      "name": "Sickle"
     },
     "Sling": {
       "name": "Sling"
@@ -150,6 +236,9 @@
     },
     "Sloop": {
       "name": "Sloop"
+    },
+    "Spear": {
+      "name": "Spear"
     },
     "Spyglass": {
       "name": "Spyglass"
@@ -175,8 +264,20 @@
     "War Horse": {
       "name": "War Horse"
     },
+    "War Scythe": {
+      "name": "War Scythe"
+    },
+    "Warhammer": {
+      "name": "Warhammer"
+    },
+    "Warpick": {
+      "name": "Warpick"
+    },
     "Waterskin": {
       "name": "Waterskin"
+    },
+    "Zweihander": {
+      "name": "Zweihander"
     }
   }
 }

@@ -18,7 +18,7 @@ export const RULE_KEYS = Object.keys(RULES_PRESETS["1e"]);
  * Settings a fresh world writes by itself, which do not make it an old world
  * (welcome-shown-version: written by earlier versions, retired since).
  */
-const AUTOMATIC_KEYS = new Set(["rules-stamp", "rules-keys", "welcome-shown-version", "natural-attacks"]);
+const AUTOMATIC_KEYS = new Set(["rules-stamp", "rules-keys", "welcome-shown-version", "natural-attacks", "weapons-folder-made"]);
 
 /**
  * A world setting of this system; before settings exist, `fallback` (a data model can be prepared
@@ -89,6 +89,11 @@ export const weaponMods = () => setting("weapon-mods", false) === true;
  * and what it gave weighs nothing while that knave carries it (homebrew.js `isFailedCareerItem`). Careers only.
  */
 export const failedCareer = () => usesCareers() && setting("failed-career", false) === true;
+/**
+ * A crossbow fills two slots, as Knave 2e's two-handed items do, in place of Knave 1e's three (user, 2026-12-23; the
+ * crossbow both price lists ship is Knave 1e's). Any world, any price list (homebrew.js `crossbowSlots`).
+ */
+export const crossbowTwoSlots = () => setting("crossbow-two-slots", false) === true;
 /**
  * Take 5 hit points (user, 2026-12-22): each level — at random character creation and every level up — gives 5 max HP,
  * or 1d6 if the player chances the roll. Replaces the edition's hit point rules while on (level-up.js,
