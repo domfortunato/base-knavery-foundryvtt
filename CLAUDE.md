@@ -1107,6 +1107,13 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   The probe `fontscale` (`e2e-fontscale.mjs`) shoots the main windows at an 18px root, checks the default is unchanged
   and fails on any fixed px font size; its shots of a green run stay on the fleet's GPU box. Window widths stay fixed
   (the user's pick), but the kit picker's, 30rem.
+  The ability taglines (user, same day, "fix the tagline lines too"; the user's pick B of the mockups, "Move the defense
+  number beside the name"): each character's defense number sits on its ability's name line (`.knavery-ability-head`),
+  so the tagline has the row's width under both, and it breaks only between its items on even lines (`i18n.js`
+  `keepItems`, helper `knKeepItems`: an item of up to three words in a nowrap `.kn-hint-item`, the hint
+  `text-wrap: balance`). The wording stays (edm00se's). Knave 1e's Charisma, three items wider than the column, still
+  splits one and two, and Knave 2e's four one-word items two and two. Probe `fontscale` checks both editions at 16px and
+  18px: the defense beside the name, no tagline of four words or more ending on a word or two alone.
 - Readable on parchment (user, 2026-12-20, "fix anything else that is not readable on a light background"): the
   Wounded and Overburdened banners had white text and no fill; every banner now has one (`--kn-banner`,
   `--kn-banner-wound`, `--kn-banner-load`). The builder's details, from an audit against core's parchment (#dad8cd on

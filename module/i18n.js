@@ -45,7 +45,21 @@ export const listOf = (items, type = "conjunction") => game.i18n.getListFormatte
 export const num = (n) => Math.round(Number(n) || 0).toLocaleString(game.i18n.lang);
 
 /**
- * At init: {{knPlural "KEY" count a=b}} and {{knNum value}} for the templates, and the page's
+ * A list's text with each short item kept on one line: split at ", ", an item of up to three words in a
+ * `.kn-hint-item` span (white-space: nowrap), a longer one left free to break. With `text-wrap: balance` a
+ * wrapped tagline then breaks only between its items, on lines of even length, never leaving one or two words
+ * alone on the last line (user, 2026-12-23). Text with no ", " comes back as it was, escaped.
+ */
+export const keepItems = (text) => {
+  const items = String(text ?? "").split(/,\s+/);
+  return new Handlebars.SafeString(items.map((t, i) => {
+    const item = Handlebars.escapeExpression(t + (i < items.length - 1 ? "," : ""));
+    return t.trim().split(/\s+/).length <= 3 ? `<span class="kn-hint-item">${item}</span>` : item;
+  }).join(" "));
+};
+
+/**
+ * At init: {{knPlural "KEY" count a=b}}, {{knNum value}} and {{knKeepItems text}} for the templates, and the page's
  * language on <html> (Foundry leaves it unset): CSS scopes English-only casing with :lang(en),
  * and the browser hyphenates and reads aloud in the right language.
  */
@@ -53,4 +67,5 @@ export const registerI18nHelpers = () => {
   if (!document.documentElement.lang) document.documentElement.lang = game.i18n.lang;
   Handlebars.registerHelper("knPlural", (key, count, options) => P(key, count, options?.hash ?? {}));
   Handlebars.registerHelper("knNum", (n) => num(n));
+  Handlebars.registerHelper("knKeepItems", (text) => keepItems(text));
 };

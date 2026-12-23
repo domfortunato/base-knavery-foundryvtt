@@ -11,7 +11,9 @@
  * scale. Shots land in <MB_SHOTS>/fontscale/ as <window>-now.png and <window>-rem.png.
  *
  * Checks: the stylesheet has no fixed px font size left; each shot was taken; at the default 16px root the conversion
- * changes no element's computed font size, so nobody at the default Font Scale sees a change; no console errors.
+ * changes no element's computed font size, so nobody at the default Font Scale sees a change; on the character sheet, in
+ * both editions at 16px and 18px, each ability's defense sits beside its name and no tagline of four words or more
+ * ends on a word or two alone (or runs past its column); no console errors.
  *
  *   FOUNDRY_URL=http://<your-foundry-host>:30000 node tools/dev/e2e-fontscale.mjs   (npm run dev:fontscale; fleet only)
  */
@@ -63,6 +65,7 @@ const sizesIn = (selector) => page.evaluate((sel) => {
 
 const taken = [];
 const same16 = [];
+const taglines = [];
 const shoot = async (selector, name) => {
   await page.mouse.move(2, 2);
   // At the default root the conversion must change nothing.
@@ -108,6 +111,50 @@ await withSettings(page, async () => {
   await writeInPage(page, async (x) => { const s = game.actors.get(x).sheet; await s.render(true); s.setPosition({ left: 200, top: 20, height: 900 }); }, ids.pc, { label: "the character sheet opened" });
   await page.waitForSelector(".knavery.sheet.actor", { timeout: 15000 });
   await shoot(".knavery.sheet.actor", "sheet-knave");
+
+  // The ability taglines (user, 2026-12-23, option B of the mockups): the defense beside the name, the tagline under
+  // both, breaking only between its items on even lines. In both editions' sets, at the default root and a step up.
+  for (const edition of ["2e", "1e"]) {
+    await writeInPage(page, async (x) => {
+      const R = await import("/systems/base-knavery/module/rules.js");
+      await R.applyRules(x.edition);
+      await game.actors.get(x.pc).sheet.render(true);
+    }, { pc: ids.pc, edition }, { label: `the ${edition} rules applied` });
+    await page.waitForTimeout(600);
+    for (const root of [16, 18]) {
+      await setStyle("now", root);
+      taglines.push(...await page.evaluate(([ed, r]) => {
+        const sheet = [...document.querySelectorAll(".knavery.sheet.actor")].at(-1);
+        return [...sheet.querySelectorAll(".knavery-ability")].map((row) => {
+          const hint = row.querySelector(".knavery-ability-hint"), name = row.querySelector(".knavery-ability-name");
+          const def = row.querySelector(".ability-defense"), box = row.querySelector(".knavery-ability-words").getBoundingClientRect();
+          const byTop = new Map();
+          const walk = document.createTreeWalker(hint, NodeFilter.SHOW_TEXT);
+          for (let n = walk.nextNode(); n; n = walk.nextNode()) for (const m of n.textContent.matchAll(/\S+/g)) {
+            const range = document.createRange(); range.setStart(n, m.index); range.setEnd(n, m.index + m[0].length);
+            const b = range.getBoundingClientRect(), top = Math.round(b.top / 4);
+            const line = byTop.get(top) ?? { words: [], left: b.left, right: b.right };
+            line.words.push(m[0]); line.left = Math.min(line.left, b.left); line.right = Math.max(line.right, b.right);
+            byTop.set(top, line);
+          }
+          const lines = [...byTop.entries()].sort((a, b) => a[0] - b[0]).map(([, l]) => l);
+          const words = lines.reduce((t, l) => t + l.words.length, 0), widest = Math.max(...lines.map((l) => l.right - l.left));
+          const last = lines.at(-1);
+          const nb = name.getBoundingClientRect(), db = def?.getBoundingClientRect();
+          return {
+            at: `${ed} ${r}px ${row.querySelector("[data-ability]")?.dataset.ability}`,
+            text: lines.map((l) => l.words.join(" ")).join(" / "),
+            // A tail: one or two words much shorter than the longest line, or a line of one word. A tagline of three
+            // words or fewer cannot always be helped (Knave 1e's Charisma is wider than the column), so it is left out.
+            tail: words > 3 && lines.length > 1 && ((last.words.length <= 2 && last.right - last.left < 0.65 * widest) || lines.some((l) => l.words.length === 1)),
+            beside: !!db && db.top < nb.bottom && db.bottom > nb.top && db.left >= nb.right,
+            over: lines.some((l) => l.right > box.right + 1),
+          };
+        });
+      }, [edition, root]));
+    }
+  }
+  await setStyle("now", 16);
   await writeInPage(page, async (x) => { game.actors.get(x).sheet.changeTab("inventory", "primary"); }, ids.pc, { label: "the Inventory page shown" });
   await shoot(".knavery.sheet.actor", "sheet-inventory");
   await writeInPage(page, (x) => game.actors.get(x).sheet.close(), ids.pc, { label: "the character sheet closed" });
@@ -151,6 +198,11 @@ await withSettings(page, async () => {
 const fixed = await page.evaluate(async () => [...(await (await fetch("/systems/base-knavery/css/knavery.css")).text())
   .matchAll(/font-size: *[0-9.]+px/g)].length);
 ok(fixed === 0, "the stylesheet sizes text only in core's rem tokens: no fixed px font size (user, 2026-12-23)", `${fixed} left`);
+ok(taglines.length === 24 && taglines.every((t) => t.beside),
+  "every ability's defense sits beside its name, in both editions at 16px and 18px (user, 2026-12-23)", JSON.stringify(taglines.filter((t) => !t.beside).map((t) => t.at)));
+ok(taglines.length === 24 && !taglines.some((t) => t.tail || t.over),
+  "no tagline of four words or more ends on a word or two alone or keeps a one-word line, and none runs past its column (user, 2026-12-23)",
+  JSON.stringify(taglines.filter((t) => t.tail || t.over).map((t) => `${t.at}: ${t.text}${t.over ? " (over)" : ""}`)));
 ok(taken.length === 12, `the 12 screenshots were taken (${OUT})`, `only: ${taken.join(", ")}`);
 for (const [name, diff] of same16) {
   ok(diff.length === 0, `at the default 16px root, the converted stylesheet leaves ${name}'s font sizes as they are`, diff.slice(0, 6).join("; "));

@@ -10,6 +10,7 @@
 - The sheet's Inventory tags a career's items with the career's name; the failed career's read "Alchemist, failed".
 - The kit picker's damage dice, slots and Taken, and the Kit's slot counts, read at the item names' size and grow with Foundry's text size.
 - All of Base Knavery's text grows with Foundry's text-size setting (Font Scale); at the default size nothing changes.
+- The character sheet's ability taglines break only between their items; each defense number sits beside its ability's name.
 - The builder's kit button is solid teal and says "Click here to add weapons, armor, or other gear".
 - The kit picker sorts weapons under Melee · one-handed, Melee · two-handed and Ranged, and shows each weapon's damage die.
 - Named weapons for Knave 2e worlds, at Knave 2e's numbers: 15 one-handed (Club to Warpick) and 13 two-handed (Bardiche to Warhammer, the Messer among them).
