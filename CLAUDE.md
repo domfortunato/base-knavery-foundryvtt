@@ -137,7 +137,9 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     `attackerDisadvantage`), keyed by the defender's own edge (`flipEdge`), the card's edge in the attacker's words
     (`attackerEdgeLabel`), its result line the total against the
     edition's number ("The attack hits: 17 falls short of 18" under 2e attacks, "…doesn't beat 11" under 1e; user,
-    2026-12-22), the ±5 edge inside the number (`edgeShift` in the flags); it shares `rolls.js` `bindHidePcs` (a fallback for a hidden choice) with the Attack window.
+    2026-12-22; the 2e tips say "the attacker's difficulty, 11 + the attacker's level" and "Advantage raises the
+    attacker's difficulty by 5", never "the target number" — user, 2026-12-22, the Guide and the window's tips
+    brought into line; p7 says both "difficulty rating" and "target number", so the cite stands), the ±5 edge inside the number (`edgeShift` in the flags); it shares `rolls.js` `bindHidePcs` (a fallback for a hidden choice) with the Attack window.
     A GM's request (2026-12-20): `gm-dashboard.js` `requestDefend(actors, spec)` (one Requests log entry, socket
     action `requestRoll` kind `defend` to each knave's active players, a public card naming the attacker by
     `requestName`); `spec` is `defendSpec(attacker, {token, weapon, mode})` (token and scene ids, attack, way, and a
@@ -554,6 +556,19 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   pointless, so bounds checks suffice. Spellbooks follow base INT even when the kit is locked (`#syncSpells`). The
   1e swap: `#applySwap` returns before work when the pair equals the current swap, since the re-render would reset
   the first select before the second is picked (the fleet caught it: no swap could ever complete).
+  The chooser (user, 2026-12-22, "we need three option once 'Create Character' is click"): the sidebar's Create
+  Character first asks Roll Everything | Use the Character Builder | Use blank sheet (`chooseCreation`, tiles as
+  Create NPC's), plus the Take 5 HP / Roll 1d6 radio while `hp-take-5` is on, the choice riding into every path
+  (`KnaveryCharacterBuilder.open({hpChoice})` seeds the HP section). The user's answers: the blank sheet stays the
+  GM's (the 2026-11-14 ruling; the builder's footer Blank Sheet button is gone, the chooser's tile replaces it);
+  Roll Everything makes the knave at once, no window (a player without ACTOR_CREATE sends a bare `generatePC`,
+  nothing to validate); the name is First and Last name fields, type or pick (datalists from the Names and
+  Surnames tables, else names.js `GIVEN`/`FAMILY`; a "-" surname half is joined once at load,
+  `#loadNameLists`; `rollNameParts` splits what `rollFullName` joins); the portrait shows one sample from each
+  gallery that is on (`art.js` `samplePortraitPairs`, never gameicons; the tile row's click is `pickPortrait`, the
+  die re-samples). The place-points box unticks again: the uncheck handler nulls `draft.abilities` first, since
+  `rollAbilities` keeps points mode by design; its checkbox also takes a firm width (core's appearance-none box
+  has none, so the flex label squeezed it and the glyph painted over the words).
 - Item order: a new inventory item is placed by band (weapons, armor, spellbooks, the rest)
   under the last row of its band, whatever sort it brings (`KnaveryItem._preCreateOperation`).
 - Alignment and Background (Knave 1e traits) are hidden unless their switch (`show-alignment`,

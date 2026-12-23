@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Create Character asks first: Roll Everything (a whole knave at once), Use the Character Builder, or the Game Master's Use blank sheet — with the Take 5 HP or Roll 1d6 choice when that homebrew rule is on.
+- The builder's name is two fields now, First and Last name, each with a pick list (the Names and Surnames tables, else the system's own); typing stays free.
+- The builder's portrait offers a sample from each gallery the GM has on: click one to use it, the die redraws the row.
+- "Place the 3 ability points myself" can be unticked again, back to rolled scores, and its box no longer paints over its words.
+- The Defend card's tooltips say "the attacker's difficulty, 11 + the attacker's level" in place of "the target number", and "Advantage raises the attacker's difficulty by 5".
 - The Attack and Defend windows' edge buttons carry their roll on a small second line, live: "d20 +4 + 5" on an attack, "meet or beat 17" on a defend, the two d20s in a 2d20 world.
 - The Defend window's "Roll its damage at the same time" sits in an accent-washed callout row with a die, no longer a plain line.
 - The character builder's two swap dropdowns work again in a Knave 1e world: picking the first no longer resets it before the second is chosen.

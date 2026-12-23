@@ -437,15 +437,23 @@ export const chooseCareer = async () => {
  * Surname Endings, or loses its hyphen when the world has no such table.
  * The system's own list (names.js) while the Names table is still an empty shell.
  */
-export const rollFullName = async ({ warn = false } = {}) => {
+export const rollNameParts = async ({ warn = false } = {}) => {
   const first = await drawFrom(TABLES.namesA, { warn });
-  if (!first) return builtInName();
+  if (!first) {
+    const [a, b] = builtInName().split(" ");
+    return { first: a, last: b };
+  }
   let last = (await drawFrom(TABLES.surnames, { warn: false }))?.text ?? null;
   if (last?.endsWith("-")) {
     const end = (await drawFrom(TABLES.surnameEndings, { warn: false }))?.text;
     last = end ? last.slice(0, -1) + end.replace(/^-/, "") : last.slice(0, -1);
   }
-  return [first.text, last].filter(Boolean).join(" ");
+  return { first: first.text, last: last ?? "" };
+};
+
+export const rollFullName = async (options = {}) => {
+  const { first, last } = await rollNameParts(options);
+  return [first, last].filter(Boolean).join(" ");
 };
 
 /**

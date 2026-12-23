@@ -14,8 +14,17 @@
                 data-tooltip="{{#if locks.name}}KNAVERY.Builder.Lock{{else}}KNAVERY.Builder.Unlock{{/if}}">
           <i class="fas {{#if locks.name}}fa-lock{{else}}fa-lock-open{{/if}}" inert></i></button>
       </header>
-      <input type="text" name="name" value="{{name}}" placeholder="{{localize 'KNAVERY.Gen.NameHint'}}"
-             {{#if locks.name}}disabled{{/if}} />
+      {{!-- First and last name, type or pick (user, 2026-12-22): a datalist each. --}}
+      <div class="kn-b-name-fields">
+        <input type="text" name="first-name" list="kn-b-first-names" value="{{firstName}}"
+               placeholder="{{localize 'KNAVERY.Builder.FirstName'}}" aria-label="{{localize 'KNAVERY.Builder.FirstName'}}"
+               {{#if locks.name}}disabled{{/if}} />
+        <input type="text" name="last-name" list="kn-b-last-names" value="{{lastName}}"
+               placeholder="{{localize 'KNAVERY.Builder.LastName'}}" aria-label="{{localize 'KNAVERY.Builder.LastName'}}"
+               {{#if locks.name}}disabled{{/if}} />
+        <datalist id="kn-b-first-names">{{#each firstNames}}<option value="{{this}}"></option>{{/each}}</datalist>
+        <datalist id="kn-b-last-names">{{#each lastNames}}<option value="{{this}}"></option>{{/each}}</datalist>
+      </div>
     </section>
 
     {{!-- Abilities --}}
@@ -208,6 +217,16 @@
       {{else}}
         <p class="kn-b-note">{{localize "KNAVERY.Builder.NoPortrait"}}</p>
       {{/if}}
+      {{!-- One sample from each gallery the GM has on; click to use it (user, 2026-12-22). --}}
+      {{#if portraitChoices.length}}
+      <div class="kn-b-portrait-row">
+        {{#each portraitChoices}}
+        <button type="button" class="kn-b-portrait-pick{{#if chosen}} kn-b-chosen{{/if}}" data-action="pickPortrait"
+                data-index="{{index}}" data-tooltip="{{label}}" aria-label="{{label}}"
+                {{#if @root.locks.portrait}}disabled{{/if}}><img src="{{img}}" alt="" /></button>
+        {{/each}}
+      </div>
+      {{/if}}
     </section>
   </div>
 
@@ -216,10 +235,6 @@
     <div class="kn-b-buttons">
       <button type="button" data-action="rollAll" data-tooltip="KNAVERY.Builder.RollAllHint">
         <i class="fas fa-dice" inert></i> {{localize "KNAVERY.Builder.RollAll"}}</button>
-      {{#if blankOn}}
-      <button type="button" data-action="blank" data-tooltip="KNAVERY.Gen.BlankHint">
-        <i class="fas fa-file-lines" inert></i> {{localize "KNAVERY.Gen.Blank"}}</button>
-      {{/if}}
       <button type="button" class="kn-b-create" data-action="create">
         <i class="fas fa-user-plus" inert></i> <span class="kn-b-create-label">{{createLabel}}</span></button>
     </div>

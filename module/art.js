@@ -169,6 +169,22 @@ export const randomPortraitPair = async (kind = "person") => {
   return draw(GALLERIES.map((g) => g.id).filter((id) => id !== "gameicons" && galleryOn(id)));
 };
 
+/**
+ * One random portrait from each gallery the GM has on (gameicons never; an empty gallery is
+ * skipped): the builder's sample row (user, 2026-12-22, "a portrait sample randomly chosen from
+ * each gallery").
+ */
+export const samplePortraitPairs = async (kind = "person") => {
+  const out = [];
+  for (const g of GALLERIES) {
+    if (g.id === "gameicons" || !galleryOn(g.id)) continue;
+    const pairs = await galleryPairs(g.id, kind);
+    if (!pairs.length) continue;
+    out.push({ id: g.id, label: L(g.label), ...pairs[Math.floor(Math.random() * pairs.length)] });
+  }
+  return out;
+};
+
 /** The token that belongs with a shipped portrait, or null. */
 export const pairedTokenFor = async (portraitPath) => {
   const src = String(portraitPath ?? "");

@@ -4302,7 +4302,11 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 /* Create NPC, step 1: one prompt, then its five tiles three to a row. Step 2 (.knavery-npc-step) is a plain form
    with Back and Create: the name, the kind's own fields, the party member. */
 .knavery-create-npc .form-footer { grid-template-columns: repeat(3, 1fr); }
-.knavery-create-npc .kn-npc-prompt { margin: 2px 0 4px; font-size: 15px; font-weight: bold; text-align: center; }
+/* The Create Character chooser (user, 2026-12-22): three tiles for the GM, two for a player. */
+.knavery-create-chooser .form-footer { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.knavery-create-chooser .kn-create-hp-fields { justify-content: center; margin: 0 0 6px; }
+.knavery-create-npc .kn-npc-prompt,
+.knavery-create-chooser .kn-npc-prompt { margin: 2px 0 4px; font-size: 15px; font-weight: bold; text-align: center; }
 .knavery-npc-step .kn-npc-hp { gap: 12px; }
 .knavery-npc-step .kn-npc-hp label { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .knavery-npc-step .kn-npc-assign-hint { margin: 2px 0 0; }
@@ -5502,6 +5506,12 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .kn-b-ab-val { display: block; font-weight: bold; font-size: var(--font-size-16); }
 .kn-b-ab-dice { display: block; font-size: 10px; color: var(--kn-faint); }
 .kn-b-swap, .kn-b-place, .kn-b-career, .kn-b-weapon { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+/* Core's appearance-none checkbox has no firm box of its own, so the flex label could squeeze it
+   and its 20px glyph painted over the words (user's screenshot, 2026-12-22). */
+.kn-b-place input[type="checkbox"] { flex: 0 0 auto; width: var(--checkbox-size); height: var(--checkbox-size); }
+/* First and last name side by side, each a type-or-pick field (user, 2026-12-22). */
+.kn-b-name-fields { display: flex; gap: 6px; }
+.kn-b-name-fields input { flex: 1 1 50%; min-width: 0; }
 .kn-b-career label, .kn-b-weapon label { flex: 0 0 auto; }
 .kn-b-career select, .kn-b-weapon select { flex: 1 1 auto; min-width: 0; }
 .kn-b-items { list-style: none; margin: 4px 0 0; padding: 0; }
@@ -5514,6 +5524,12 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .kn-b-traits { display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; align-items: center; }
 .kn-b-traits select { min-width: 0; }
 .kn-b-portrait { width: 96px; height: 96px; object-fit: cover; border: 1px solid var(--kn-line); border-radius: 6px; }
+/* One sample from each gallery the GM has on; the chosen one wears the accent (user, 2026-12-22). */
+.kn-b-portrait-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.kn-b-portrait-pick { flex: 0 0 auto; width: 56px; height: 56px; padding: 0; border: 1px solid var(--kn-line); border-radius: 6px; overflow: hidden; background: none; }
+.kn-b-portrait-pick img { width: 100%; height: 100%; object-fit: cover; border: none; display: block; }
+.kn-b-portrait-pick.kn-b-chosen { border-color: var(--kn-accent); outline: 2px solid var(--kn-accent); outline-offset: -2px; }
+.kn-b-portrait-pick:hover, .kn-b-portrait-pick:focus-visible { box-shadow: 0 0 6px var(--kn-accent); }
 .kn-b-note, .kn-b-hint { margin: 4px 0 0; font-size: 12px; color: var(--kn-faint); }
 .kn-builder-foot { flex: 0 0 auto; display: flex; flex-direction: column; gap: 6px; padding: 6px 12px 10px; border-top: 1px solid var(--kn-line); }
 .kn-b-derived { margin: 0; font-weight: 600; }

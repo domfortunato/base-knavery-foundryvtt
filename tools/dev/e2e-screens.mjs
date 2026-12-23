@@ -216,6 +216,8 @@ await withSettings(page, async () => {
 
   // Create dialog.
   page.evaluate(() => { game.knavery.createCharacterInteractive(); });
+  await page.waitForSelector('.knavery-create-chooser button[data-action="builder"]', { timeout: 15000 });
+  await page.locator('.knavery-create-chooser button[data-action="builder"]').click();
   await page.waitForSelector(".knavery-builder .kn-builder-foot", { timeout: 15000 });
   await shot(page, ".knavery-builder", "create-character");
   await page.evaluate(() => [...foundry.applications.instances.values()].find((a) => a.constructor.name === "KnaveryCharacterBuilder")?.close());

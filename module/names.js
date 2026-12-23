@@ -4,7 +4,7 @@
  * book. The table wins whenever it has rows (character-generator.js rollFullName).
  */
 
-const GIVEN = [
+export const GIVEN = [
   "Abelard", "Agnes", "Aldo", "Alys", "Ambrose", "Anselm", "Bart", "Beatrix", "Benedek", "Bram",
   "Cedric", "Clemence", "Corvin", "Dagny", "Dorian", "Edda", "Elric", "Emmeline", "Fenwick", "Fia",
   "Gaspard", "Gilda", "Gorm", "Greta", "Hamish", "Hester", "Idris", "Ingrid", "Jasper", "Jessamy",
@@ -13,7 +13,7 @@ const GIVEN = [
   "Tamsin", "Teodor", "Thessaly", "Ulric", "Una", "Vesna", "Wendel", "Wren", "Yorick", "Zelda",
 ];
 
-const FAMILY = [
+export const FAMILY = [
   "Ashby", "Blackmantle", "Brannock", "Bricklow", "Cadwell", "Cinderhew", "Coldwater", "Crane", "Dunmoor", "Eavesden",
   "Fallowmere", "Fenn", "Gallowglass", "Grimsby", "Hallow", "Harrowgate", "Hollins", "Ironmonger", "Kettleby", "Larkspur",
   "Marrow", "Mossgrave", "Nettlebed", "Oakhollow", "Penhallow", "Quarrie", "Ravensworth", "Rooke", "Saltmarsh", "Sedgewick",

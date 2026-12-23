@@ -196,8 +196,11 @@ await popup.close();
 // 5. Player creation through the GM: the one-window builder (2026-12-22), the 3 points placed by hand.
 const canCreate = await alice.evaluate(() => game.user.can("ACTOR_CREATE"));
 alice.evaluate(() => { game.knavery.createCharacterInteractive(); });
+await alice.waitForSelector('.knavery-create-chooser button[data-action="builder"]', { timeout: 15000 });
+await alice.locator('.knavery-create-chooser button[data-action="builder"]').click();
 await alice.waitForSelector(".knavery-builder .kn-builder-foot", { timeout: 15000 });
-await alice.locator('.knavery-builder input[name="name"]').fill("Probe Relay");
+await alice.locator('.knavery-builder input[name="first-name"]').fill("Probe");
+await alice.locator('.knavery-builder input[name="last-name"]').fill("Relay");
 // The dice decide unless the player ticks this (2026-11-14); ticked, the steppers place the points: STR 2, INT 1.
 await alice.locator('.knavery-builder input[name="place"]').check();
 await alice.waitForSelector(".knavery-builder .kn-points-row", { timeout: 10000 });
@@ -500,12 +503,15 @@ await gm.evaluate(() => foundry.applications.instances.get("knavery-gm-dashboard
 await gm.locator(`${D} select[name="startLevel"]`).selectOption("2");
 await alice.waitForFunction(() => Number(game.settings.get("base-knavery", "min-creation-level")) === 2, null, { timeout: 10000 });
 alice.evaluate(() => { game.knavery.createCharacterInteractive(); });
+await alice.waitForSelector('.knavery-create-chooser button[data-action="builder"]', { timeout: 15000 });
+await alice.locator('.knavery-create-chooser button[data-action="builder"]').click();
 await alice.waitForSelector(".knavery-builder .kn-create-level", { timeout: 15000 });
 const win = await alice.evaluate(() => ({
   line: document.querySelector(".knavery-builder .kn-create-level")?.textContent.trim() ?? "",
   select: !!document.querySelector('.knavery-builder select[name="level"]'),
 }));
-await alice.locator('.knavery-builder input[name="name"]').fill("Probe Started");
+await alice.locator('.knavery-builder input[name="first-name"]').fill("Probe");
+await alice.locator('.knavery-builder input[name="last-name"]').fill("Started");
 await alice.locator('.knavery-builder button[data-action="create"]').click();
 // Creation turns Char Gen Mode off in its own write after the gear lands: wait for both.
 await gm.waitForFunction(() => {
@@ -1744,7 +1750,10 @@ try {
     const form = dlg.querySelector("form") ?? dlg;
     const out = {
       open: true, reason: form.querySelector(".roll-reason")?.textContent.trim() ?? "", locked: form.querySelector(".roll-locked-edge")?.textContent.trim() ?? "",
-      footer: [...dlg.querySelectorAll("footer button")].map((b) => ({ action: b.dataset.action, text: b.textContent.trim() })),
+      footer: [...dlg.querySelectorAll("footer button")].map((b) => {
+        const sub = b.querySelector(".kn-edge-sub")?.textContent.trim() ?? "";
+        return { action: b.dataset.action, text: b.textContent.replace(sub, "").trim(), sub };
+      }),
       attacker: form.querySelector('select[name="attacker"]')?.value ?? null, attackerLocked: form.querySelector('select[name="attacker"]')?.disabled ?? null,
       rows: [...form.querySelectorAll('input[name="defendAttack"]')].map((i) => ({ value: i.value, checked: i.checked, disabled: i.disabled })),
       modifier: form.querySelector('input[name="modifier"]')?.value ?? null, modifierLocked: form.querySelector('input[name="modifier"]')?.readOnly ?? null,
@@ -1885,7 +1894,8 @@ try {
   }, [def, defKeep, TIME_SCALE], { label: "the defend request step cleaned up" }).catch(() => {});
 }
 const df = defStep ?? {};
-const oneButton = (w) => w?.footer?.length === 1 && w.footer[0].action === "attackerAdvantage" && w.footer[0].text === "Attacker has Advantage";
+const oneButton = (w) => w?.footer?.length === 1 && w.footer[0].action === "attackerAdvantage"
+  && w.footer[0].text === "Attacker has Advantage" && /^meet or beat \d+$/.test(w.footer[0].sub ?? "");
 ok(df.page?.defend && !df.page.difficulty && !df.page.edge && JSON.stringify(df.page.attackers) === JSON.stringify(["The player chooses", "Probe Defend Goblin"])
   && JSON.stringify(df.page.edges) === JSON.stringify(["The player chooses", "Attacker has Advantage", "Straight Roll", "Attacker has Disadvantage"]),
 "the Requests page's Defend roll hides the difficulty and the check's edge, and shows the Attacker (the scene's goblin, or the player's choice) and the edge in the attacker's words",
