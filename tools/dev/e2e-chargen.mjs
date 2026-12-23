@@ -10922,6 +10922,8 @@ await withSettings(gm, async () => {
         out.spellRows = app.element.querySelectorAll('[data-section="spells"] li.kn-b-spell:not(.kn-b-spell-open)').length;
         out.careerNames = app.draft.careers.filter(Boolean).map((c) => c.career.name);
         out.careerItems = app.draft.careers.filter(Boolean).every((c) => c.items.length > 0);
+        // Every career item has its own Kit row (spellbooks left the Kit in round 9; the careers come from the world's table).
+        out.careerItemCount = app.draft.careers.filter(Boolean).reduce((n, c) => n + c.items.length, 0);
         out.hpHead = app.element.querySelector('[data-section="hp"] .kn-b-hp-max')?.textContent.trim() ?? "";
         out.hpShown = app.draft.hp.max;
 
@@ -10978,9 +10980,9 @@ await withSettings(gm, async () => {
     ok(["name", "abilities", "careers", "hp", "kit", "traits", "portrait"].every((x) => r.sections.includes(x)),
       "the builder stacks every section: name, abilities, careers, hit points, kit, traits, portrait", JSON.stringify(r.sections));
     ok(r.lockHeld === true, "a locked section holds through Roll everything unlocked", JSON.stringify({ lockHeld: r.lockHeld }));
-    ok(r.spells3 === true && r.spellRows === 3 && r.kitRows >= 4 && r.careerNames.length === 2 && r.careerItems,
+    ok(r.spells3 === true && r.spellRows === 3 && r.kitRows >= r.careerItemCount && r.careerNames.length === 2 && r.careerItems,
       "three points in INT make three spellbooks in the Spellbooks section, and both careers bring their items into the kit list",
-      JSON.stringify({ spells3: r.spells3, spellRows: r.spellRows, kitRows: r.kitRows, careers: r.careerNames, items: r.careerItems }));
+      JSON.stringify({ spells3: r.spells3, spellRows: r.spellRows, kitRows: r.kitRows, careerItemCount: r.careerItemCount, careers: r.careerNames, items: r.careerItems }));
     ok(Number(r.hpHead) === r.hpShown, "the Hit points section shows the rolled HP", JSON.stringify({ hpHead: r.hpHead, hp: r.hpShown }));
     ok(r.made && r.wrote && r.summaryCard,
       "Create writes exactly what the window showed — abilities, HP, coins, careers, traits, portrait — and whispers the summary card",
