@@ -1,7 +1,7 @@
 /**
  * The one-window character builder (user, 2026-12-22): a whole knave in one window — abilities,
  * careers, hit points, kit, traits, name and portrait — each section with its own Reroll and a
- * lock, a Roll everything unlocked button, the derived HP, slots and AC live, and Create at the
+ * lock, the slots and Armor Class live atop the Kit, a Roll everything unlocked button, and Create at the
  * bottom. Nothing is written until Create. Players pick from the same lists the Game Master does
  * (career, trait, weapon and name pick lists, the portrait browser, and Knave 2e p4's weapons and
  * armor: the user's rulings, superseding 2026-11-14's random-only
@@ -44,8 +44,9 @@ const DIE_FACES = [4, 6, 8, 10, 12, 20, 100];
  * The icon for a die that rolls on `spec` (user, 2026-12-23: dice "that more closely resemble the total number of
  * items in the table"): a table's formula (one die), or the length of a list with no table. The smallest die that
  * holds it, so a d20 table shows a d20 and a d3 a d4; a d100 is two d10s (`kn-d100`, icons/d100.svg, this project's
- * own drawing, the user's pick: Font Awesome has no percentile icon). Past 100 (the book's d200 Names), or several
- * rolls at once, no die looks like it: the two-dice icon, the user's fallback.
+ * own drawing, the user's pick: Font Awesome has no percentile icon). Past 100 (the book's d200 Names) the d100 too,
+ * the nearest there is (the user: "the dice in Name should all be percentile dice"). Several rolls at once, or no
+ * table, no die looks like it: the two-dice icon, the user's fallback.
  */
 export const dieIcon = (spec) => {
   let faces = null;
@@ -56,7 +57,7 @@ export const dieIcon = (spec) => {
       if (dice.length === 1) faces = dice[0].faces;
     } catch { faces = null; }
   }
-  const die = faces > 0 ? DIE_FACES.find((f) => f >= faces) : null;
+  const die = faces > 0 ? (DIE_FACES.find((f) => f >= faces) ?? 100) : null;
   if (!die) return "fas fa-dice";
   return die === 100 ? "kn-d100" : `fas fa-dice-d${die}`;
 };
@@ -658,9 +659,16 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
       portraitChoices: s.portraitChoices.map((c, i) => ({
         index: i, img: c.img, label: c.label, chosen: c.img === s.portrait?.img,
       })),
-      derived: F("KNAVERY.Builder.Derived", { hp: s.hp?.max ?? 0, used: st.used, max: st.max, ac: AC_BASE + ap }),
-      acWorn: armorPoints > 0 ? L("KNAVERY.Builder.AcWorn") : null,
-      overloaded: st.used > st.max,
+      // Slots and Armor Class, two boxes atop the Kit (user, 2026-12-23), where the knave's room is spent.
+      capacity: {
+        used: st.used,
+        max: st.max,
+        over: st.used > st.max,
+        slotsNote: st.used > st.max ? F("KNAVERY.Builder.SlotsOver", { n: st.used - st.max })
+          : F("KNAVERY.Builder.SlotsFree", { n: st.max - st.used }),
+        ac: AC_BASE + ap,
+        acNote: L(armorPoints > 0 ? "KNAVERY.Builder.AcWorn" : "KNAVERY.Builder.AcNoArmor"),
+      },
       createLabel: this.applyTo ? F("KNAVERY.Builder.Apply", { name: this.applyTo.name })
         : F("KNAVERY.Builder.Create", { name: s.name || L("KNAVERY.DefaultCharacterName") }),
     });

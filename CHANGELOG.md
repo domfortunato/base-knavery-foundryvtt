@@ -5,7 +5,8 @@
 - The roll windows' buttons stand their d20 alone above the words, centred and clear of them, with full-size, legible roll pills at their feet.
 - The Create Knave chooser is tighter, and the Game Master's Take 5 offer reads at full size.
 - No word is left alone on a line: the choosers' tile titles and hints balance, and every window's text avoids a lone last word.
-- Each builder die shows what it rolls on: two d10s for a d100 table such as Careers or Names, a d6 for the abilities, the hit points' own die, a pair of dice where several rolls go at once.
+- Each builder die shows what it rolls on: two d10s for a d100 table such as Careers or Names (a longer table too), a d6 for the abilities, the hit points' own die, a pair of dice where several rolls go at once.
+- The builder's Slots and Armor Class sit in two boxes at the top of the Kit, where the slots are spent.
 - "Place the ability points myself" is a clean toggle while checked: no glyph painted over the track.
 - The builder's small print grew a step: portrait sample names, hints and the dice lines.
 - The Attack window's "Roll damage at the same time" sits in the same accent callout the Defend window's does.

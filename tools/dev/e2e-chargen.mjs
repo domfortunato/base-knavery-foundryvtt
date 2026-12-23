@@ -461,7 +461,9 @@ await withSettings(gm, async () => {
         blank: !!el.querySelector('button[data-action="blank"]'),
         rollAll: !!el.querySelector('button[data-action="rollAll"]'),
         create: !!el.querySelector('button[data-action="create"]'),
-        derived: el.querySelector(".kn-b-derived")?.textContent.trim() ?? "",
+        // Slots and Armor Class: two boxes atop the Kit (user, 2026-12-23); the footer holds only its buttons.
+        capacity: [...el.querySelectorAll('[data-section="kit"] .kn-b-capacity .kn-b-cap-val')].map((v) => v.textContent.trim()),
+        footLine: !!el.querySelector(".kn-builder-foot p"),
         locks: el.querySelectorAll(".kn-b-lock").length,
         named: (el.querySelector('input[name="first-name"]')?.value ?? "").length > 0,
         lists: el.querySelectorAll('button[data-action="pickNamePart"]').length === 2
@@ -475,8 +477,10 @@ await withSettings(gm, async () => {
       "a player's Create Character asks Roll Everything or the Character Builder, a hint under each, no blank sheet", JSON.stringify(chooser));
     // The one-window builder (2026-12-22): every section with a lock, a rolled name in two pick fields.
     ok(["name", "abilities", "hp", "kit", "portrait"].every((s) => win.sections.includes(s))
-      && !win.blank && win.rollAll && win.create && win.locks >= 5 && win.named && win.lists && /HP \d+/.test(win.derived),
-      "the builder: every section, a rolled first and last name with their pick lists, no Blank Sheet", JSON.stringify(win));
+      && !win.blank && win.rollAll && win.create && win.locks >= 5 && win.named && win.lists
+      && win.capacity.length === 2 && /^\d+ \/ \d+$/.test(win.capacity[0]) && /^\d+$/.test(win.capacity[1]) && !win.footLine,
+      "the builder: every section, a rolled first and last name with their pick lists, no Blank Sheet; Slots and Armor Class in two boxes atop the Kit, nothing but buttons in the footer",
+      JSON.stringify(win));
 
     const names = await writeInPage(gm, async ([sys, x]) => {
       const made = [];
@@ -10902,7 +10906,7 @@ await withSettings(gm, async () => {
         out.kitRows = app.element.querySelectorAll(".kn-b-items li").length;
         out.careerNames = app.draft.careers.filter(Boolean).map((c) => c.career.name);
         out.careerItems = app.draft.careers.filter(Boolean).every((c) => c.items.length > 0);
-        out.derived = app.element.querySelector(".kn-b-derived")?.textContent ?? "";
+        out.hpHead = app.element.querySelector('[data-section="hp"] .kn-b-hp-max')?.textContent.trim() ?? "";
         out.hpShown = app.draft.hp.max;
 
         // Create writes exactly the build: abilities, HP, coins, careers, traits, the portrait.
@@ -10961,7 +10965,7 @@ await withSettings(gm, async () => {
     ok(r.spells3 === true && r.kitRows >= 5 && r.careerNames.length === 2 && r.careerItems,
       "three points in INT make three spellbooks, and both careers bring their items into the kit list",
       JSON.stringify({ spells3: r.spells3, kitRows: r.kitRows, careers: r.careerNames, items: r.careerItems }));
-    ok(new RegExp(`HP ${r.hpShown} `).test(r.derived), "the footer's live line carries the rolled HP", JSON.stringify({ derived: r.derived, hp: r.hpShown }));
+    ok(Number(r.hpHead) === r.hpShown, "the Hit points section shows the rolled HP", JSON.stringify({ hpHead: r.hpHead, hp: r.hpShown }));
     ok(r.made && r.wrote && r.summaryCard,
       "Create writes exactly what the window showed — abilities, HP, coins, careers, traits, portrait — and whispers the summary card",
       JSON.stringify({ made: r.made, wrote: r.wrote, card: r.summaryCard }));
@@ -11033,6 +11037,7 @@ await withSettings(gm, async () => {
         out.dice = {
           first: dieOf('button[data-action="rollNamePart"][data-part="first"]'), wantFirst: CB.dieIcon(app.dice.first),
           last: dieOf('button[data-action="rollNamePart"][data-part="last"]'), wantLast: CB.dieIcon(app.dice.last),
+          name: dieOf('[data-section="name"] .kn-b-head .kn-b-die'),
           abilities: dieOf('[data-section="abilities"] .kn-b-head .kn-b-die'),
           kit: dieOf('[data-section="kit"] .kn-b-head .kn-b-die'),
           portrait: dieOf('[data-section="portrait"] .kn-b-head .kn-b-die'),
@@ -11140,7 +11145,7 @@ await withSettings(gm, async () => {
             if (!await add(fitting()[0])) break;
           }
           out.arms.greyed = opts().some((o) => o.disabled);
-          out.arms.neverRed = !el().querySelector(".kn-b-derived.peril");
+          out.arms.neverRed = !el().querySelector(".kn-b-cap-slots.peril");
           // A greyed option forced through is refused: nothing lands.
           const blocked = opts().find((o) => o.disabled)?.value ?? null;
           if (blocked) {
@@ -11148,7 +11153,7 @@ await withSettings(gm, async () => {
             sel().value = blocked;
             sel().dispatchEvent(new Event("change", { bubbles: true }));
             await new Promise((res) => setTimeout(res, 1500 * scale));
-            out.arms.refused = app.draft.arms.length === n && !el().querySelector(".kn-b-derived.peril");
+            out.arms.refused = app.draft.arms.length === n && !el().querySelector(".kn-b-cap-slots.peril");
           }
           // Fill every slot that is left, then take room away (CON 3 to 0): the newest picks are
           // set aside and named; the rope stays.
@@ -11164,7 +11169,7 @@ await withSettings(gm, async () => {
             fewer: app.draft.arms.length < had.length,
             oldestKept: app.draft.arms.every((a, i) => a.name === had[i]),
             rope: !ropeBox || app.draft.kitTake.rope === true,
-            fits: !el().querySelector(".kn-b-derived.peril"),
+            fits: !el().querySelector(".kn-b-cap-slots.peril"),
           };
           // The × takes each back.
           while (el().querySelector('button[data-action="removeArms"]')) {
@@ -11212,11 +11217,11 @@ await withSettings(gm, async () => {
       JSON.stringify({ armsOn: r.armsOn, ...rk }));
     const dz = r.dice ?? {};
     ok(dz.first === dz.wantFirst && dz.last === dz.wantLast && dz.abilities === "fas fa-dice-d6" && dz.kit === "fas fa-dice"
-      && dz.portrait === "fas fa-dice" && dz.careers === dz.wantCareers && (dz.wantHp === null || dz.hp === dz.wantHp)
+      && dz.portrait === "fas fa-dice" && dz.name === (dz.wantFirst === dz.wantLast ? dz.wantFirst : "fas fa-dice") && dz.careers === dz.wantCareers && (dz.wantHp === null || dz.hp === dz.wantHp)
       && JSON.stringify(dz.pure) === JSON.stringify(["kn-d100", "fas fa-dice-d20", "fas fa-dice-d4", "fas fa-dice", "fas fa-dice-d12", "kn-d100", "fas fa-dice",
-        "fas fa-dice-d4", "fas fa-dice", "fas fa-dice"])
+        "fas fa-dice-d4", "kn-d100", "kn-d100"])
       && (dz.pairMask === "none shown" || dz.pairMask.includes("icons/d100.svg")),
-    "each builder die shows what it rolls on: the smallest die that holds its table (two d10s for a d100, a d4 for a d3), the pair of dice past 100 rows or for several rolls — a d6 for the abilities, the hit points' own die, the pair for the kit and portrait; the d100 wears the two-d10 drawing (user, 2026-12-23)",
+    "each builder die shows what it rolls on: the smallest die that holds its table (two d10s for a d100, a d4 for a d3), the d100 past 100 rows too (the user: Name's dice all percentile), the pair for several rolls — a d6 for the abilities, the hit points' own die, the pair for the kit and portrait; the d100 wears the two-d10 drawing (user, 2026-12-23)",
     JSON.stringify(dz));
     ok(!r.armsOn || !!r.rolledArms && ((r.rolledArms.weapons >= 1 && r.rolledArms.armor >= 1) || r.rolledArms.free < 1),
       "Roll Everything arms the knave like a player would: a weapon and armor aboard in a careers world, unless the kit left no slot (user, 2026-12-22)",
@@ -11360,7 +11365,7 @@ await withSettings(gm, async () => {
             box().dispatchEvent(new Event("change", { bubbles: true }));
             await new Promise((res) => setTimeout(res, 1500 * scale));
             out.noRoom.refused = app2.draft.kitTake.rations !== true && box()?.checked === false
-              && !app2.element.querySelector(".kn-b-derived.peril");
+              && !app2.element.querySelector(".kn-b-cap-slots.peril");
           }
           await app2.close();
         }

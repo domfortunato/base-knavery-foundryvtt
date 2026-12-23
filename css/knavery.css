@@ -56,6 +56,7 @@
     --kn-hairline: rgba(0, 0, 0, 0.15);  /* faintest divider */
     --kn-edge: rgba(0, 0, 0, 0.2);       /* box outlines in the authoring form */
     --kn-wash: rgba(0, 0, 0, 0.05);      /* row hover, tag fill */
+    --kn-box-fill: rgba(255, 255, 255, 0.3);  /* a stat box inside a callout (the builder's Slots and Armor Class) */
     --kn-wash-strong: rgba(0, 0, 0, 0.08);
     --kn-chip-border: #999;
     --kn-chip-border-strong: #555;  /* marks a grant-source chip apart */
@@ -179,6 +180,7 @@
     --kn-hairline: rgba(255, 255, 255, 0.15);
     --kn-edge: rgba(255, 255, 255, 0.22);
     --kn-wash: rgba(255, 255, 255, 0.07);
+    --kn-box-fill: rgba(255, 255, 255, 0.06);
     --kn-wash-strong: rgba(255, 255, 255, 0.1);
     --kn-chip-border: #6e675c;
     --kn-chip-border-strong: #8f8779;
@@ -5635,8 +5637,17 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 /* The builder's small print reads at arm's length (user, 2026-12-22: "WHY IS THIS text SO SMALL!!"). */
 .kn-b-note, .kn-b-hint { margin: 4px 0 0; font-size: 13px; color: var(--kn-muted); }
 .kn-builder-foot { flex: 0 0 auto; display: flex; flex-direction: column; gap: 6px; padding: 6px 12px 10px; border-top: 1px solid var(--kn-line); }
-.kn-b-derived { margin: 0; font-weight: 600; }
-.kn-b-derived.peril { color: var(--kn-peril); }
-.kn-b-worn { font-weight: normal; color: var(--kn-faint); }
+/* Slots and Armor Class atop the Kit (user, 2026-12-23, the mockups' "two boxes"): boxes like the ability
+   scores' in the accent wash; the slots red past what the knave carries (a career's own items may overfill). */
+.kn-b-capacity {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0 0 6px; padding: 6px;
+    border: 1px solid var(--kn-accent); border-radius: 4px; background: var(--kn-accent-wash);
+}
+.kn-b-cap { text-align: center; border: 1px solid var(--kn-line); border-radius: 4px; padding: 2px 0 4px; background: var(--kn-box-fill); }
+.kn-b-cap-key { display: block; font-size: 11px; color: var(--kn-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.kn-b-cap-val { display: block; font-weight: bold; font-size: 20px; line-height: 1.2; }
+.kn-b-cap-sub { display: block; font-size: 12px; color: var(--kn-muted); }
+.kn-b-cap.peril { border-color: var(--kn-peril); }
+.kn-b-cap.peril .kn-b-cap-val, .kn-b-cap.peril .kn-b-cap-sub { color: var(--kn-peril); }
 .kn-b-buttons { display: flex; gap: 6px; }
 .kn-b-buttons .kn-b-create { flex: 1 1 auto; }

@@ -541,8 +541,11 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
 - The one-window character builder (user, 2026-12-22, "improving the character generation process", after studying
   VoV2e's wizard; the user's answers: one window with sections stacked, players pick too): `character-builder.js`,
   `KnaveryCharacterBuilder`. Sections — name, abilities, careers, hit points, kit, traits, portrait — each with a
-  reroll die and a lock (`draft.locks`; `state` is core's render state, a getter), **Roll everything unlocked** and **Create** in the footer with the live
-  "HP · Slots · AC" line (armor counted as worn, DEX under the Homebrew rule); nothing written until Create. It
+  reroll die and a lock (`draft.locks`; `state` is core's render state, a getter), **Roll everything unlocked** and **Create** in the footer; the live
+  Slots and Armor Class in two boxes atop the Kit (`.kn-b-capacity`, user 2026-12-23: "the Slot/AC counter should
+  be moved to the Kit section in a special call out", the mockups' "two boxes"; it was a footer line "HP · Slots ·
+  AC", and HP shows in its own section; armor counted as worn, DEX under the Homebrew rule; the slots box red past
+  them); nothing written until Create. It
   replaces the old prompt chain (the Random/Blank tiles, points, swap and weapon dialogs and
   `templates/dialog/create-character.html` are gone); `createCharacterInteractive` and `regenerateCharacter` live in
   `character-builder.js` now (Roll Character opens the builder with `applyTo`, its Create confirming then
@@ -650,7 +653,8 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   what it rolls on, "dice icons that more closely resemble the total number of items in the table", else the
   two-dice icon (`character-builder.js` `dieIcon`: a one-die formula's faces or a list's length, shown as the
   smallest of d4/d6/d8/d10/d12/d20/d100 that holds it, a d100 as `kn-d100`; past 100, such as the
-  book's d200 Names, or several dice at once, `fa-dice`; the formulas kept at load in `this.dice`). Font Awesome has no percentile die, so the user picked two d10s (mockups
+  book's d200 Names, the d100 too (user, 2026-12-23: "the dice in Name should all be percentile dice"); several
+  dice at once, or no table, `fa-dice`; the formulas kept at load in `this.dice`). Font Awesome has no percentile die, so the user picked two d10s (mockups
   shown): `.kn-d100` is this project's own drawing, `icons/d100.svg` (one d10 behind, one in front with a gap, no
   numerals, face lines thick enough for a 14px button), a mask filled with the text colour like the Overdrive
   glyph. The user's pick (2026-12-23, "Use D! It looks good.") after three Font Awesome stackings (faded copy,

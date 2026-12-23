@@ -177,6 +177,19 @@
                 data-tooltip="{{#if locks.kit}}KNAVERY.Builder.Lock{{else}}KNAVERY.Builder.Unlock{{/if}}">
           <i class="fas {{#if locks.kit}}fa-lock{{else}}fa-lock-open{{/if}}" inert></i></button>
       </header>
+      {{!-- Slots and Armor Class where the kit is chosen (user, 2026-12-23: "the two boxes"). --}}
+      <div class="kn-b-capacity">
+        <div class="kn-b-cap kn-b-cap-slots{{#if capacity.over}} peril{{/if}}">
+          <span class="kn-b-cap-key">{{localize "KNAVERY.Builder.SlotsLabel"}}</span>
+          <span class="kn-b-cap-val">{{capacity.used}} / {{capacity.max}}</span>
+          <span class="kn-b-cap-sub">{{capacity.slotsNote}}</span>
+        </div>
+        <div class="kn-b-cap kn-b-cap-ac">
+          <span class="kn-b-cap-key">{{localize "KNAVERY.Builder.AcLabel"}}</span>
+          <span class="kn-b-cap-val">{{capacity.ac}}</span>
+          <span class="kn-b-cap-sub">{{capacity.acNote}}</span>
+        </div>
+      </div>
       {{#if weaponOn}}
       <div class="kn-b-weapon">
         <label>{{localize "KNAVERY.Gen.WeaponLabel"}}</label>
@@ -301,7 +314,6 @@
   </div>
 
   <footer class="kn-builder-foot">
-    <p class="kn-b-derived{{#if overloaded}} peril{{/if}}">{{derived}}{{#if acWorn}} <span class="kn-b-worn">({{acWorn}})</span>{{/if}}</p>
     <div class="kn-b-buttons">
       <button type="button" data-action="rollAll" data-tooltip="KNAVERY.Builder.RollAllHint">
         <i class="fas fa-dice" inert></i> {{localize "KNAVERY.Builder.RollAll"}}</button>
