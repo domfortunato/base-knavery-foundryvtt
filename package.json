@@ -27,6 +27,7 @@
     "dev:i18n": "node tools/dev/e2e-i18n.mjs",
     "dev:listing": "node tools/dev/e2e-listing.mjs",
     "dev:tabs": "node tools/dev/e2e-tabs.mjs",
+    "dev:fontscale": "node tools/dev/e2e-fontscale.mjs",
     "release": "node tools/release.mjs"
   },
   "author": "Dom Bosco (https://github.com/domfortunato)",
