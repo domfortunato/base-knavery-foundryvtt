@@ -11378,7 +11378,8 @@ await withSettings(gm, async () => {
           recInk: !!headInk("recommended") && headInk("recommended") !== headInk("kit"),
           rope: !!group("kit")?.querySelector('.kn-kp-row[data-key="rope"]'),
           noAmmo: !group("ammo"),
-          nothingTaken: !pel()?.querySelector(".kn-kp-row.kn-kp-taken"),
+          // The Spellbooks group shows the books the knave holds as Taken (round 8): only the offers count here.
+          nothingTaken: !pel()?.querySelector('.kn-kp-group:not([data-group="spells"]) .kn-kp-row.kn-kp-taken'),
         };
 
         // 2. The picker's + takes rations and torches, the coins' box puts the purse back: the kit list
@@ -12085,6 +12086,9 @@ await withSettings(gm, async () => {
       try {
         await R.applyRules("2e");
         await game.settings.set(ns, "failed-career", true);
+        // The 100 Knave 1e spells: the probe world's own Spells table holds two, so a knave with INT 2 would hold them both
+        // and leave nothing to pick or roll (keep.rules restores spell-list, one of the edition presets).
+        await game.settings.set(ns, "spell-list", "1e");
         const tinker = await Item.create({ name: "Probe Tinker", type: "career", system: { startingItems: ["Probe Wrench", "Probe Cog", "Probe Oilcan"] } });
         const fletcher = await Item.create({ name: "Probe Fletcher", type: "career", system: { startingItems: ["Bow", "Probe Feathers"] } });
         keep.items.push(tinker.id, fletcher.id);
