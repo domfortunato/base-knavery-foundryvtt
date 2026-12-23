@@ -12189,9 +12189,13 @@ await withSettings(gm, async () => {
         const spellGroup = () => group("spells");
         out.spells.group = !!await until(() => /Spellbooks: 1 of 2/.test(spellGroup()?.querySelector("h4")?.textContent ?? ""), 8000);
         const held = new Set(app.draft.spells.rows.map((x) => x.id));
-        const pick = [...(spellGroup()?.querySelectorAll(".kn-kp-row") ?? [])].find((x) => !held.has(x.dataset.key) && x.dataset.key !== firstBook.id);
-        pick?.querySelector('button[data-action="pickAdd"]')?.click();
-        out.spells.picked = !!pick && !!await until(() => app.draft.spells.rows.some((x) => x.id === pick.dataset.key)
+        // The builder redraws the picker without awaiting it: wait until the unlocked redraw shows an enabled +, then
+        // click the row found afresh by its key (a click on a replaced row reaches no handler).
+        const addOf = (x) => x.querySelector('button[data-action="pickAdd"]');
+        const pickKey = (await until(() => [...(spellGroup()?.querySelectorAll(".kn-kp-row") ?? [])]
+          .find((x) => !held.has(x.dataset.key) && x.dataset.key !== firstBook.id && addOf(x) && !addOf(x).disabled), 8000))?.dataset.key;
+        if (pickKey) addOf(spellGroup().querySelector(`.kn-kp-row[data-key="${pickKey}"]`))?.click();
+        out.spells.picked = !!pickKey && !!await until(() => app.draft.spells.rows.some((x) => x.id === pickKey)
           && /Spellbooks: 2 of 2/.test(spellGroup()?.querySelector("h4")?.textContent ?? ""), 8000);
         out.spells.full = [...spellGroup().querySelectorAll(".kn-kp-row:not(.kn-kp-taken)")]
           .every((x) => x.querySelector('button[data-action="pickAdd"]')?.disabled);
