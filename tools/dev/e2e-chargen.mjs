@@ -10638,6 +10638,17 @@ await withSettings(gm, async () => {
           offer: !!dlg.querySelector(".kn-create-hp-offer"),
           // Round 4: the offer at full size, the chooser's 16px gaps tightened (user, same day).
           offerSize: parseFloat(getComputedStyle(dlg.querySelector(".kn-create-hp-offer"))?.fontSize) || 0,
+          // The offer breaks after "hit points," and nowhere else: two lines, no word left alone
+          // (user, 2026-12-23); the tiles' hints balance their lines.
+          offerLines: (() => {
+            const p = dlg.querySelector(".kn-create-hp-offer");
+            const cs = p && getComputedStyle(p);
+            return cs ? { pre: cs.whiteSpace === "pre-line", lines: Math.round(p.getBoundingClientRect().height / (parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2)) } : null;
+          })(),
+          subsBalanced: [...dlg.querySelectorAll(".form-footer .kn-create-sub")].map((s) => {
+            const cs = getComputedStyle(s);
+            return (cs.textWrapStyle ?? cs.textWrap ?? "").includes("balance");
+          }),
           contentGap: parseFloat(getComputedStyle(dlg.querySelector(".dialog-content"))?.rowGap) || 0,
           glow: getComputedStyle(dlg.querySelector('.form-footer button[data-action="builder"]')).boxShadow !== "none",
         } : null;
@@ -10651,6 +10662,12 @@ await withSettings(gm, async () => {
           take5: !!dlg.querySelector('input[name="hp-choice"][value="take5"]'),
           ticked: dlg.querySelector('input[name="hp-choice"][value="take5"]')?.checked === true,
           offer: hpSec()?.querySelector(".kn-b-hint")?.textContent.trim() === game.i18n.localize("KNAVERY.Chooser.HpOffer"),
+          // Here the sentence fits on one line: the string's break reads as a space.
+          offerOneLine: (() => {
+            const h = hpSec()?.querySelector(".kn-b-hint");
+            const cs = h && getComputedStyle(h);
+            return !!h && Math.round(h.getBoundingClientRect().height / (parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2)) === 1;
+          })(),
           noDie: !hpSec()?.querySelector(".kn-b-die"),
           tookLine: [...(hpSec()?.querySelectorAll(".kn-b-note") ?? [])].map((n) => n.textContent.trim()),
         } : null;
@@ -10776,8 +10793,10 @@ await withSettings(gm, async () => {
     ok(gone === true, "the book shared no more, Alice's button leaves without a reload", JSON.stringify({ gone }));
     ok(has(x.createOn, { take5: true, ticked: true, roll: true, offer: true, glow: true }) && has(x.builderOn, { take5: true, ticked: true })
       && x.createOn?.offerSize >= 14 && x.createOn.contentGap > 0 && x.createOn.contentGap <= 10
+      && x.createOn.offerLines?.pre === true && x.createOn.offerLines.lines === 2
+      && x.createOn.subsBalanced?.length >= 2 && x.createOn.subsBalanced.every(Boolean) && x.builderOn?.offerOneLine === true
       && has(x.createOff, { radio: false, offer: false }),
-    "the chooser asks Take 5 (ticked) or Roll 1d6 while the switch is on — the Game Master's offer said above the radios at full size, the chooser's gaps tightened, the builder tile glowing, the builder's HP section carrying it — and not at all once it is off",
+    "the chooser asks Take 5 (ticked) or Roll 1d6 while the switch is on — the Game Master's offer said above the radios at full size, in two lines broken after \"hit points,\" (one line in the builder), the tiles' hints balanced, the chooser's gaps tightened, the builder tile glowing, the builder's HP section carrying it — and not at all once it is off",
     JSON.stringify({ on: x.createOn ?? null, builder: x.builderOn ?? null, off: x.createOff ?? null }));
     ok(x.builderOn?.offer === true && x.builderOn.noDie === true
       && x.builderOn.tookLine?.length === 1 && /Took 5 each level/.test(x.builderOn.tookLine[0])

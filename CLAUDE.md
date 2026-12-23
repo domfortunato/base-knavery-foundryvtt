@@ -639,6 +639,12 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   own words), SUPERSEDING the only-with-a-missile-weapon reading (the 0.3.0 audit, B5) — `addKitAmmo` starts from
   arrows always, sling stones and bolts still join for weapons that shoot them, and Roll Everything takes the
   whole kit. Probe parts 53 (arms, the switch's look) and 54 (the offer, level coins, the spreads URL).
+  No lone words (user, 2026-12-23, "Do not leave one or two words on a second line. It looks like crap"): the
+  chooser's offer breaks after "hit points," (the user's pick of two mockups), a `\n` in `Chooser.HpOffer` that
+  only `.kn-create-hp-offer`'s `white-space: pre-line` honours (the builder's HP hint fits on one line and reads it
+  as a space); Create Knave's and Create NPC's tile hints (`.kn-create-sub`) take `text-wrap: balance`; and every
+  `.knavery p` and `.hint` takes `text-wrap-style: pretty` (the longhand: the shorthand would also force wrapping on a
+  line kept whole). Short centred lines get a deliberate break or `balance`.
 - Item order: a new inventory item is placed by band (weapons, armor, spellbooks, the rest)
   under the last row of its band, whatever sort it brings (`KnaveryItem._preCreateOperation`).
 - Alignment and Background (Knave 1e traits) are hidden unless their switch (`show-alignment`,

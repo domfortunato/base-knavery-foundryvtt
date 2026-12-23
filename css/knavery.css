@@ -265,6 +265,14 @@
 .knavery > .window-content {
     overflow: hidden auto;
 }
+/* No word left alone on a paragraph's last line, in any Base Knavery window (user, 2026-12-23:
+   "Do not leave one or two words on a second line"). The longhand only moves the breaks: the
+   text-wrap shorthand would also force wrapping on a line kept whole. Short centred lines still
+   get a deliberate break or `balance`. */
+.knavery p,
+.knavery .hint {
+    text-wrap-style: pretty;
+}
 
 .knavery.sheet .window-content {
     padding: 8px;
@@ -4320,8 +4328,11 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-create-chooser form.dialog-form { gap: 12px; }
 .knavery-create-chooser .kn-create-hp-fields { justify-content: center; margin: 0; }
 /* The Game Master's Take 5 offer, said in words above its radios (user, 2026-12-22), at full
-   size (user, same day: the 12px muted line was "too god damn small"). */
-.knavery-create-chooser .kn-create-hp-offer { margin: 0; font-size: 15px; text-align: center; }
+   size (user, same day: the 12px muted line was "too god damn small"). Its line breaks where the
+   string's \n says, after "hit points," (user, 2026-12-23: "Do not leave one or two words on a
+   second line"); the builder's HP hint, where it fits on one line, reads the \n as a space. The
+   tiles' hints balance their two lines for the same reason. */
+.knavery-create-chooser .kn-create-hp-offer { margin: 0; font-size: 15px; text-align: center; white-space: pre-line; }
 /* The recommended way in glows (user, 2026-12-22: "should have a glow!"). */
 .knavery-create-chooser .form-footer button[data-action="builder"] { border-color: var(--kn-accent); box-shadow: 0 0 9px var(--kn-accent); }
 .knavery-create-npc .kn-npc-prompt,
@@ -4337,7 +4348,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
     font-size: 17px; font-weight: bold; line-height: 1.2;
 }
 .knavery-create .form-footer button > i { font-size: 30px; margin: 0; }
-.knavery-create .form-footer button .kn-create-sub { font-size: 12px; font-weight: normal; color: var(--kn-muted); }
+.knavery-create .form-footer button .kn-create-sub { font-size: 12px; font-weight: normal; color: var(--kn-muted); text-wrap: balance; }
 .knavery-create .form-footer button:hover,
 .knavery-create .form-footer button:focus-visible { box-shadow: 0 0 8px var(--kn-accent); }
 .knavery-importer textarea { width: 100%; font-family: var(--font-monospace, monospace); font-size: 12px; }

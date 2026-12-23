@@ -1429,7 +1429,7 @@
       "BuilderHint": "Every section rolled, locked and picked in one window.",
       "Blank": "Use blank sheet",
       "BlankHint": "An empty sheet the GM fills in by hand.",
-      "HpOffer": "The Game Master's offer: each level gives 5 hit points, or 1d6 if you chance the roll."
+      "HpOffer": "The Game Master's offer: each level gives 5 hit points,\nor 1d6 if you chance the roll."
     },
     "Gen": {
       "AbilityLowest": "Abilities, lowest of 3d6: {list}.",
