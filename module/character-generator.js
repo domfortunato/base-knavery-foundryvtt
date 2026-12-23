@@ -716,26 +716,32 @@ const rollAbilities = async () => {
 /**
  * Roll Everything's weapons and armor (user, 2026-12-22, "not assigning a weapon or armor???"):
  * Knave 2e p4 grants any the knave can carry, free, and with no window to pick in the knave is
- * armed like a player would be — a random weapon that fits what is left of the slots, the best
- * body armor that fits (the most armor points, then the fewest slots), then a shield and a
+ * armed like a player would be — a random weapon that fits what is left of the slots, only when
+ * the careers brought none (a knave with a spear spends the slots on armor instead), then the
+ * best body armor that fits (the most armor points, then the fewest slots), then a shield and a
  * helmet while they fit. The careers' gear counts against the slots first.
  */
 const rollRandomArms = async (con, carried, careers) => {
   let free = SLOT_BASE + Math.max(0, Number(con) || 0) - carried.reduce((n, i) => n + slotsForItem(i), 0);
+  let armed = carried.some((i) => i.type === "weapon");
   for (const c of careers) {
     for (const s of c.system?.startingItems ?? []) {
       const d = await resolveStartingItem(s);
-      if (d) free -= slotsForItem(d);
+      if (!d) continue;
+      free -= slotsForItem(d);
+      if (d.type === "weapon") armed = true;
     }
   }
   const out = [];
   const add = (doc) => { out.push(itemData(doc)); free -= slotsForItem(doc); };
-  const weapons = [];
-  for (const w of await weaponChoices()) {
-    const doc = await findItemByName(w.name, "weapon");
-    if (doc && slotsForItem(doc) <= free) weapons.push(doc);
+  if (!armed) {
+    const weapons = [];
+    for (const w of await weaponChoices()) {
+      const doc = await findItemByName(w.name, "weapon");
+      if (doc && slotsForItem(doc) <= free) weapons.push(doc);
+    }
+    if (weapons.length) add(weapons[Math.floor(Math.random() * weapons.length)]);
   }
-  if (weapons.length) add(weapons[Math.floor(Math.random() * weapons.length)]);
   const armor = [];
   for (const a of await armorChoices()) {
     const doc = await findItemByName(a.name, "armor");
