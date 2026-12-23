@@ -751,7 +751,7 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   has `sections`; `kn-kp-section` h5s; the search hides empty ones), each row showing its damage (`.kn-kp-dmg`) and a
   melee-or-ranged weapon's tag (`.kn-kp-both`); every row shares one set of columns (`.kn-kp-scroll` a grid, the
   groups, sections, lists and rows `subgrid`: v14 asks for Chromium 146, Firefox 138, Safari 18.4) so the dice line up,
-  and the window is 460px wide (`KIT_PICKER_WIDTH`) so "melee or ranged" stays on its weapon's line. Thrown weapons stay
+  and the window is 30rem wide (`kitPickerWidth`; 460px until round 8's text fix) so "melee or ranged" stays on its weapon's line. Thrown weapons stay
   as they are (the user's answer): no thrown-only weapons, the three under one-handed only. Named
   weapons (the user: "generate a list of weapons", p43's d100 table of names the source, "Messer listed under two-handed",
   the esoteric ones left out; the user's pick of the full list, less Arming Sword, Sabre and Zweihander, deleted the same
@@ -787,6 +787,12 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   builder and sheet), the failed one's "Alchemist, failed". Probe part 58. The builder's own detail: a defend request
   from an NPC's Attack window threw for every weapon held in two hands since the Longsword's grip (`defendSpec`'s
   `a && b ?? c` kept `false`; the fleet caught it before any release).
+  Then (user, 2026-12-23, "the text for weapon dice, slots and taken seem to be very small - can the text not be larger or
+  heavier"; the user's pick A of three mockups): the picker's die, slots and Taken, and the Kit list's Slots column, read
+  at the names' size in Foundry's rem variables (`--font-size-14`; the tag `--font-size-13`), the slots in ink, not muted.
+  The cause: the user's Font Scale sits above Foundry's default, which grows the names (rem) but not a fixed 12px. The
+  picker is 30rem wide (`kitPickerWidth`, 480px at 16px) so its rows stay on one line at any Font Scale. The rest of the
+  stylesheet's fixed pixel sizes (232) follow the Font Scale in a separate pass (the user's answer), mockups first.
 - Item order: a new inventory item is placed by band (weapons, armor, spellbooks, the rest)
   under the last row of its band, whatever sort it brings (`KnaveryItem._preCreateOperation`).
 - Alignment and Background (Knave 1e traits) are hidden unless their switch (`show-alignment`,

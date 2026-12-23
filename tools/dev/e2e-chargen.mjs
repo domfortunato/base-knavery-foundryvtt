@@ -12135,6 +12135,14 @@ await withSettings(gm, async () => {
           noAmmoGroup: !group("ammo"),
           hint: [...el().querySelectorAll(".kn-b-hint")].some((p) => /ammunition for your ranged weapon/.test(p.textContent)),
           untaken: app.draft.kitTake.arrows !== true,
+          // The die, slots and Taken at the names' size, and the window 30rem wide (user, 2026-12-23: "very small").
+          sizes: (() => {
+            const fs = (sel) => { const e = pel().querySelector(sel); return e ? getComputedStyle(e).fontSize : null; };
+            const name = fs(".kn-kp-row .kn-kp-name");
+            const root = parseFloat(getComputedStyle(document.documentElement).fontSize);
+            return { name, dmg: fs(".kn-kp-dmg:not(:empty)"), slots: fs(".kn-kp-slots"), count: fs(".kn-kp-count"),
+              width: picker.position.width, rem: root };
+          })(),
         } : null;
         pel()?.querySelector('.kn-kp-row[data-key="arrows"] button[data-action="pickAdd"]')?.click();
         const tookArrows = !!await until(() => app.draft.kitTake.arrows === true && rowOf("Arrows")?.querySelector(".kn-b-badge.kn-b-rec"), 8000);
@@ -12325,6 +12333,10 @@ await withSettings(gm, async () => {
     ok(rc.arrows && rc.badges && rc.noAmmoGroup && rc.hint && rc.untaken,
       "with a Bow aboard its arrows are recommended, untaken, in the picker's Recommended group, every row there wearing the GM recommends badge, and the Kit's hint says so; no Ammunition group",
       JSON.stringify(rc));
+    const sz = rc.sizes ?? {};
+    ok(!!sz.name && sz.dmg === sz.name && sz.slots === sz.name && sz.count === sz.name && Math.abs(sz.width - 30 * sz.rem) <= 1,
+      "the picker's damage die, slots and Taken read at the item names' size, and the picker is 30rem wide (user, 2026-12-23)",
+      JSON.stringify(sz));
     const lv = r.leave ?? {};
     ok(lv.gone && lv.slots && lv.back, "a career's item left behind leaves the list and the slots for the Left behind line, whose name puts it back", JSON.stringify(lv));
     const bw = r.bow ?? {};

@@ -5649,7 +5649,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
     flex: 0 0 auto; width: auto; display: inline-flex; align-items: center; gap: 4px; height: 22px; min-height: 0;
     padding: 0 8px; font-size: 12px; line-height: 1; white-space: nowrap;
 }
-.kn-b-slots { flex: 0 0 auto; min-width: 2em; text-align: right; color: var(--kn-faint); font-size: 12px; }
+.kn-b-slots { flex: 0 0 auto; min-width: 2em; text-align: right; color: var(--kn-ink); font-size: var(--font-size-14); }
 .kn-b-traits { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 8px; align-items: center; }
 .kn-b-traits select { min-width: 0; }
 .kn-b-portrait { width: 96px; height: 96px; object-fit: cover; border: 1px solid var(--kn-line); border-radius: 6px; display: block; }
@@ -5711,16 +5711,18 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
     display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; gap: 6px;
     padding: 2px 2px; border-radius: 3px;
 }
-/* A weapon's damage die, and a melee-or-ranged weapon's tag (user, 2026-12-23: "weapons should show their damage dice"). */
-.kn-kp-dmg { font-size: 12px; font-weight: bold; text-align: center; border: 1px solid var(--kn-chip-border); border-radius: 3px; line-height: 18px; }
+/* A weapon's damage die, and a melee-or-ranged weapon's tag (user, 2026-12-23: "weapons should show their damage dice").
+   The die, slots and Taken read at the names' size, in Foundry's rem sizes so they grow with each user's text size
+   (user, 2026-12-23: "the text for weapon dice, slots and taken seem to be very small"; the pick of three mockups, A). */
+.kn-kp-dmg { font-size: var(--font-size-14); font-weight: bold; text-align: center; border: 1px solid var(--kn-chip-border); border-radius: 3px; line-height: 1.5; }
 .kn-kp-dmg:empty { border: none; }
-.kn-kp-both { font-size: 12px; font-style: italic; color: var(--kn-muted); white-space: nowrap; }
+.kn-kp-both { font-size: var(--font-size-13); font-style: italic; color: var(--kn-muted); white-space: nowrap; }
 .kn-kp-row:hover { background: var(--kn-wash); }
 .kn-kp-row img { width: 22px; height: 22px; border: none; object-fit: cover; }
 .kn-kp-name { min-width: 0; }
-.kn-kp-slots { font-size: 12px; color: var(--kn-muted); text-align: right; white-space: nowrap; }
+.kn-kp-slots { font-size: var(--font-size-14); color: var(--kn-ink); text-align: right; white-space: nowrap; }
 .kn-kp-row.kn-kp-noroom .kn-kp-slots { color: var(--kn-peril); }
-.kn-kp-count { font-size: 12px; text-align: center; color: var(--kn-accent-ink); font-weight: bold; }
+.kn-kp-count { font-size: var(--font-size-14); text-align: center; color: var(--kn-accent-ink); font-weight: bold; }
 .kn-kp-row.kn-kp-taken { background: var(--kn-accent-wash); }
 .kn-kp-buttons { display: flex; justify-content: flex-end; gap: 4px; }
 .kn-kp-btn { flex: 0 0 auto; width: 24px; height: 22px; padding: 0; line-height: 1; }

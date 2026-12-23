@@ -46,8 +46,11 @@ let openBuilder = null;
 
 const DIE_FACES = [4, 6, 8, 10, 12, 20, 100];
 
-/** The kit picker's width: beside the builder when the screen has room, else to its left. */
-const KIT_PICKER_WIDTH = 460;
+/**
+ * The kit picker's width, 30rem: it grows with each user's text size as its rows do, so "melee or ranged" stays on its
+ * weapon's line (480px at Foundry's default 16px). Beside the builder when the screen has room, else to its left.
+ */
+const kitPickerWidth = () => Math.round(30 * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16));
 
 /** What a kit row fills: nothing for the failed career's items while the Failed Career rule is on (user, 2026-12-23). */
 const rowSlots = (e) => (e.failed ? 0 : slotsForItem(e.item));
@@ -1174,8 +1177,9 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
     this.picker = new KnaveryKitPicker({ builder: this });
     const p = this.position;
     const left = p.left + p.width + 8;
-    const fits = left + KIT_PICKER_WIDTH <= window.innerWidth;
-    this.picker.render({ force: true, position: { top: p.top, left: fits ? left : Math.max(0, p.left - KIT_PICKER_WIDTH - 8) } });
+    const width = kitPickerWidth();
+    const fits = left + width <= window.innerWidth;
+    this.picker.render({ force: true, position: { width, top: p.top, left: fits ? left : Math.max(0, p.left - width - 8) } });
   }
 
   static #onRollTrait(_event, target) {
@@ -1346,7 +1350,7 @@ export class KnaveryKitPicker extends HandlebarsApplicationMixin(ApplicationV2) 
     id: "knavery-kit-picker",
     classes: ["knavery", "kn-b-kit-picker"],
     window: { title: "KNAVERY.Builder.PickTitle", icon: "fas fa-sack", resizable: true },
-    position: { width: KIT_PICKER_WIDTH, height: 620 },
+    position: { width: 480, height: 620 },
     actions: {
       pickAdd: KnaveryKitPicker.#onAdd,
       pickRemove: KnaveryKitPicker.#onRemove,
