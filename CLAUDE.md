@@ -571,7 +571,7 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   has none, so the flex label squeezed it and the glyph painted over the words).
   The second round (user, 2026-12-22, "DUDE"): the sidebar button is **Create Knave** (`KNAVERY.CreateCharacter`,
   the key kept; the chooser window and `Builder.Title` "Character Builder" follow); the chooser's radios carry
-  `Chooser.HpOffer` ("The Game Master's offer: each level gives 5 hit points, or 1d6 if you chance the roll") and
+  `Chooser.HpOffer` ("The Game Master's offer: each level gives 5 hit points, or 1d6 if you chance the roll"; the user's own one line since 2026-12-23, below) and
   the builder tile glows (`.knavery-create-chooser button[data-action="builder"]`). The name fields are labelled
   **Forename** and **Surname** (the `FirstName`/`LastName` keys' new values; inputs keep `first-name`/`last-name`),
   each with its own die (`rollNamePart`, a draw from the loaded list) and pick icon (`pickNamePart` → `#pickName`,
@@ -640,11 +640,40 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   arrows always, sling stones and bolts still join for weapons that shoot them, and Roll Everything takes the
   whole kit. Probe parts 53 (arms, the switch's look) and 54 (the offer, level coins, the spreads URL).
   No lone words (user, 2026-12-23, "Do not leave one or two words on a second line. It looks like crap"): the
-  chooser's offer breaks after "hit points," (the user's pick of two mockups), a `\n` in `Chooser.HpOffer` that
-  only `.kn-create-hp-offer`'s `white-space: pre-line` honours (the builder's HP hint fits on one line and reads it
-  as a space); Create Knave's and Create NPC's tile hints (`.kn-create-sub`) take `text-wrap: balance`; and every
-  `.knavery p` and `.hint` takes `text-wrap-style: pretty` (the longhand: the shorthand would also force wrapping on a
-  line kept whole). Short centred lines get a deliberate break or `balance`.
+  chooser's offer is the user's own one line, "Game Master's offer: 5 hit points or roll 1d6 per level"
+  (`Chooser.HpOffer`; it replaced a break after "hit points," the same day); Create Knave's and Create NPC's tile
+  titles (`.knavery-create .form-footer button > span`, DialogV2's label span) and hints (`.kn-create-sub`) take
+  `text-wrap: balance` (the GM's three tiles had left "Builder" alone); and every `.knavery p` and `.hint` takes
+  `text-wrap-style: pretty` (the longhand: the shorthand would also force wrapping on a line kept whole). Short
+  centred lines get `balance`. Probe part 51 measures each tile line's last-line word count.
+  The fifth round (user, 2026-12-23, "We have more work to do on the character builder"): each builder die shows
+  what it rolls on, "dice icons that more closely resemble the total number of items in the table", else the
+  two-dice icon (`character-builder.js` `dieIcon`: one die term of 4/6/8/10/12/20 faces is that die, a list's
+  length the smallest die that holds it, a d100 or past 20 `fa-dice-d10 kn-d100`, anything else `fa-dice`; the
+  formulas kept at load in `this.dice`). Font Awesome has no percentile die, so the user picked two d10s (mockups
+  shown): `.kn-d100` draws the glyph again in `::after` (`content: var(--fa) / ""`), smaller, behind and below.
+  The Kit only offers, SUPERSEDING round 4's ticked boxes and round 3's arms past the slots landing red (the user:
+  "it should not allow you to fill more slots than the PC has available", "should not automatically give someone
+  20 arrows", "should not automatically give everyone rope, torches and rations — it should give the OPTION … it
+  can even say that GM recommends getting rations and torches"). The user's picks: Roll Everything takes the
+  recommended rations and torches, the coins and the ammo its own weapons shoot, within its slots; a reroll that
+  shrinks the room drops the player's NEWEST picks; the recommendation is a hint (`Builder.KitOffer`) plus a "GM
+  recommends" tag on those rows (`STANDARD_KIT` `recommended`, `.kn-b-rec`). The builder's details: `draft.kitTake`
+  is explicit (an offer taken only when `true`, the coins unless `false`), every key riding in `picks.kitTake` /
+  `build.kitTake` (`KIT_TAKE_KEYS`; `validKitTake` keeps known booleans); `#slotState` counts the purse's slots as
+  the sheet does (`kitCoinSlots`: `coins-take-slots`, `coinsPerSlot()`), the level coins always, the kit's coins
+  while taken; a box or arms option that would not fit is disabled (`noRoom`, `Builder.NoRoom`; options read
+  "Bow (2 slots)", `ArmsOption*`), and `#addArms` and the box handler refuse past the free slots
+  (`Builder.NoRoomName`); `draft.pickOrder` records offers and arms as picked, and `#fit` (top of
+  `_prepareContext`) runs the generator's pure `fitOptional` (the coins oldest, then the picks) and names what it
+  set aside (`Builder.SetAside`, `.kn-b-set-aside`) until the next change; careers' items and spellbooks are never
+  set aside and may overfill alone (so may the level coins: a big level-coins formula greys every box).
+  `buildCharacter` holds Roll Everything and a crafted request to the same `fitOptional` (coins, offers, arms,
+  ammo; `Gen.SetAside` on the card, `Gen.KitLeft` gone), its returned `kitTake` always explicit;
+  `kitAmmoKind` (what a ranged weapon shoots: its Ammo's kind, arrows when it names none, null for the GM's own)
+  feeds the builder's offer rows, Roll Everything's take and `rollRandomArms`' slot reserve (empty now unless a
+  ranged weapon is aboard); `addKitAmmo(actor, take)` adds only kinds marked `true`. The quiver is still OFFERED to
+  every knave (p4). The Guide's kit sentence lost a verbatim Knave 2e quote round 4 had put in it (the content policy).
 - Item order: a new inventory item is placed by band (weapons, armor, spellbooks, the rest)
   under the last row of its band, whatever sort it brings (`KnaveryItem._preCreateOperation`).
 - Alignment and Background (Knave 1e traits) are hidden unless their switch (`show-alignment`,

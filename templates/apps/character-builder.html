@@ -9,7 +9,7 @@
         <h3>{{localize "KNAVERY.Builder.Name"}}</h3>
         <button type="button" class="kn-b-die" data-action="rerollSection" data-section="name"
                 data-tooltip="KNAVERY.Builder.Reroll" aria-label="{{localize 'KNAVERY.Builder.Reroll'}}"
-                {{#if locks.name}}disabled{{/if}}><i class="fas fa-dice-d6" inert></i></button>
+                {{#if locks.name}}disabled{{/if}}><i class="{{dice.name}}" inert></i></button>
         <button type="button" class="kn-b-lock" data-action="lockSection" data-section="name"
                 data-tooltip="{{#if locks.name}}KNAVERY.Builder.Lock{{else}}KNAVERY.Builder.Unlock{{/if}}">
           <i class="fas {{#if locks.name}}fa-lock{{else}}fa-lock-open{{/if}}" inert></i></button>
@@ -23,7 +23,7 @@
                    {{#if locks.name}}disabled{{/if}} />
             <button type="button" class="kn-b-die" data-action="rollNamePart" data-part="first"
                     data-tooltip="KNAVERY.Builder.Reroll" aria-label="{{localize 'KNAVERY.Builder.Reroll'}}"
-                    {{#if locks.name}}disabled{{/if}}><i class="fas fa-dice-d6" inert></i></button>
+                    {{#if locks.name}}disabled{{/if}}><i class="{{dice.first}}" inert></i></button>
             <button type="button" class="kn-b-pick" data-action="pickNamePart" data-part="first"
                     data-tooltip="KNAVERY.Builder.PickName" aria-label="{{localize 'KNAVERY.Builder.PickName'}}"
                     {{#if locks.name}}disabled{{/if}}><i class="fas fa-list" inert></i></button>
@@ -36,7 +36,7 @@
                    {{#if locks.name}}disabled{{/if}} />
             <button type="button" class="kn-b-die" data-action="rollNamePart" data-part="last"
                     data-tooltip="KNAVERY.Builder.Reroll" aria-label="{{localize 'KNAVERY.Builder.Reroll'}}"
-                    {{#if locks.name}}disabled{{/if}}><i class="fas fa-dice-d6" inert></i></button>
+                    {{#if locks.name}}disabled{{/if}}><i class="{{dice.last}}" inert></i></button>
             <button type="button" class="kn-b-pick" data-action="pickNamePart" data-part="last"
                     data-tooltip="KNAVERY.Builder.PickName" aria-label="{{localize 'KNAVERY.Builder.PickName'}}"
                     {{#if locks.name}}disabled{{/if}}><i class="fas fa-list" inert></i></button>
@@ -51,7 +51,7 @@
         <h3>{{localize "KNAVERY.Builder.Abilities"}}</h3>
         <button type="button" class="kn-b-die" data-action="rerollSection" data-section="abilities"
                 data-tooltip="KNAVERY.Builder.Reroll" aria-label="{{localize 'KNAVERY.Builder.Reroll'}}"
-                {{#if abilitiesRerollOff}}disabled{{/if}}><i class="fas fa-dice-d6" inert></i></button>
+                {{#if abilitiesRerollOff}}disabled{{/if}}><i class="{{dice.abilities}}" inert></i></button>
         <button type="button" class="kn-b-lock" data-action="lockSection" data-section="abilities"
                 data-tooltip="{{#if locks.abilities}}KNAVERY.Builder.Lock{{else}}KNAVERY.Builder.Unlock{{/if}}">
           <i class="fas {{#if locks.abilities}}fa-lock{{else}}fa-lock-open{{/if}}" inert></i></button>
@@ -113,7 +113,7 @@
         <h3>{{localize "KNAVERY.Builder.Careers"}}</h3>
         <button type="button" class="kn-b-die" data-action="rerollSection" data-section="careers"
                 data-tooltip="KNAVERY.Builder.Reroll" aria-label="{{localize 'KNAVERY.Builder.Reroll'}}"
-                {{#if locks.careers}}disabled{{/if}}><i class="fas fa-dice-d6" inert></i></button>
+                {{#if locks.careers}}disabled{{/if}}><i class="{{dice.careers}}" inert></i></button>
         <button type="button" class="kn-b-lock" data-action="lockSection" data-section="careers"
                 data-tooltip="{{#if locks.careers}}KNAVERY.Builder.Lock{{else}}KNAVERY.Builder.Unlock{{/if}}">
           <i class="fas {{#if locks.careers}}fa-lock{{else}}fa-lock-open{{/if}}" inert></i></button>
@@ -132,7 +132,7 @@
           </select>
           <button type="button" class="kn-b-die" data-action="rerollCareer" data-index="{{index}}"
                   data-tooltip="KNAVERY.Builder.Reroll" aria-label="{{localize 'KNAVERY.Builder.Reroll'}}"
-                  {{#if @root.locks.careers}}disabled{{/if}}><i class="fas fa-dice-d6" inert></i></button>
+                  {{#if @root.locks.careers}}disabled{{/if}}><i class="{{@root.dice.careers}}" inert></i></button>
         </div>
         {{/each}}
       {{/if}}
@@ -148,7 +148,7 @@
         {{#unless hpTook}}
         <button type="button" class="kn-b-die" data-action="rerollSection" data-section="hp"
                 data-tooltip="KNAVERY.Builder.Reroll" aria-label="{{localize 'KNAVERY.Builder.Reroll'}}"
-                {{#if locks.hp}}disabled{{/if}}><i class="fas fa-dice-d6" inert></i></button>
+                {{#if locks.hp}}disabled{{/if}}><i class="{{dice.hp}}" inert></i></button>
         {{/unless}}
         <button type="button" class="kn-b-lock" data-action="lockSection" data-section="hp"
                 data-tooltip="{{#if locks.hp}}KNAVERY.Builder.Lock{{else}}KNAVERY.Builder.Unlock{{/if}}">
@@ -172,7 +172,7 @@
         <h3>{{localize "KNAVERY.Builder.Kit"}}</h3>
         <button type="button" class="kn-b-die" data-action="rerollSection" data-section="kit"
                 data-tooltip="KNAVERY.Builder.Reroll" aria-label="{{localize 'KNAVERY.Builder.Reroll'}}"
-                {{#if locks.kit}}disabled{{/if}}><i class="fas fa-dice-d6" inert></i></button>
+                {{#if locks.kit}}disabled{{/if}}><i class="{{dice.kit}}" inert></i></button>
         <button type="button" class="kn-b-lock" data-action="lockSection" data-section="kit"
                 data-tooltip="{{#if locks.kit}}KNAVERY.Builder.Lock{{else}}KNAVERY.Builder.Unlock{{/if}}">
           <i class="fas {{#if locks.kit}}fa-lock{{else}}fa-lock-open{{/if}}" inert></i></button>
@@ -193,27 +193,30 @@
           <option value="" selected>{{localize "KNAVERY.Builder.ArmsAdd"}}</option>
           {{#if armsOptions.weapons.length}}
           <optgroup label="{{localize 'KNAVERY.Builder.ArmsWeapons'}}">
-            {{#each armsOptions.weapons}}<option value="{{name}}">{{name}}</option>{{/each}}
+            {{#each armsOptions.weapons}}<option value="{{name}}" {{#unless fits}}disabled{{/unless}}>{{label}}</option>{{/each}}
           </optgroup>
           {{/if}}
           {{#if armsOptions.armor.length}}
           <optgroup label="{{localize 'KNAVERY.Builder.ArmsArmor'}}">
-            {{#each armsOptions.armor}}<option value="{{name}}">{{name}}</option>{{/each}}
+            {{#each armsOptions.armor}}<option value="{{name}}" {{#unless fits}}disabled{{/unless}}>{{label}}</option>{{/each}}
           </optgroup>
           {{/if}}
         </select>
       </div>
       <p class="kn-b-hint">{{localize "KNAVERY.Builder.ArmsHint"}}</p>
       {{/if}}
+      {{#if kitOffer}}<p class="kn-b-hint">{{localize "KNAVERY.Builder.KitOffer"}}</p>{{/if}}
       <ul class="kn-b-items">
         {{#each kitList}}
-        {{!-- A kit offer row (Knave 2e p4, user 2026-12-22): untick its box to leave it behind. --}}
-        <li{{#if left}} class="kn-b-left"{{/if}}>
+        {{!-- A kit offer row (Knave 2e p4): tick its box to take it (user, 2026-12-23: nothing given
+              unasked); greyed while it would not fit the free slots. --}}
+        <li class="{{#if left}}kn-b-left{{/if}}{{#if noRoom}} kn-b-noroom{{/if}}">
           {{#if take}}<input type="checkbox" class="kn-b-take" data-take="{{take}}" {{#if taken}}checked{{/if}}
-                 data-tooltip="KNAVERY.Builder.TakeTip" {{#if @root.locks.kit}}disabled{{/if}} />{{/if}}
+                 data-tooltip="{{#if noRoom}}KNAVERY.Builder.NoRoom{{else}}KNAVERY.Builder.TakeTip{{/if}}"
+                 {{#if (or @root.locks.kit noRoom)}}disabled{{/if}} />{{/if}}
           <img src="{{img}}" alt="" />
           <span class="kn-b-item-name">{{name}}{{#if qty}} <span class="kn-b-qty">×{{qty}}</span>{{/if}}</span>
-          {{#if from}}<span class="kn-b-from">{{from}}</span>{{/if}}
+          {{#if from}}<span class="kn-b-from{{#if rec}} kn-b-rec{{/if}}">{{from}}</span>{{/if}}
           {{#if canRemove}}
           <button type="button" class="kn-b-remove" data-action="removeArms" data-index="{{armsIndex}}"
                   data-tooltip="KNAVERY.Builder.ArmsRemove" aria-label="{{localize 'KNAVERY.Builder.ArmsRemove'}}"
@@ -223,11 +226,13 @@
         </li>
         {{/each}}
       </ul>
+      {{#if setAside}}<p class="kn-b-note kn-b-set-aside">{{setAside}}</p>{{/if}}
       {{#if spellsMissing}}<p class="kn-b-note">{{localize "KNAVERY.Gen.NoSpellTable"}}</p>{{/if}}
       {{#if coinsLine}}
       <p class="kn-b-note kn-b-coins{{#unless coinsTaken}} kn-b-left{{/unless}}">
         {{#if coinsTake}}<input type="checkbox" class="kn-b-take" data-take="coins" {{#if coinsTaken}}checked{{/if}}
-               data-tooltip="KNAVERY.Builder.TakeTip" {{#if locks.kit}}disabled{{/if}} />{{/if}}
+               data-tooltip="{{#if coinsNoRoom}}KNAVERY.Builder.NoRoom{{else}}KNAVERY.Builder.TakeTip{{/if}}"
+               {{#if (or locks.kit coinsNoRoom)}}disabled{{/if}} />{{/if}}
         <span>{{coinsLine}}</span>
       </p>
       {{/if}}
@@ -242,7 +247,7 @@
         <h3>{{localize "KNAVERY.Builder.Traits"}}</h3>
         <button type="button" class="kn-b-die" data-action="rerollSection" data-section="traits"
                 data-tooltip="KNAVERY.Builder.Reroll" aria-label="{{localize 'KNAVERY.Builder.Reroll'}}"
-                {{#if locks.traits}}disabled{{/if}}><i class="fas fa-dice-d6" inert></i></button>
+                {{#if locks.traits}}disabled{{/if}}><i class="{{dice.traits}}" inert></i></button>
         <button type="button" class="kn-b-lock" data-action="lockSection" data-section="traits"
                 data-tooltip="{{#if locks.traits}}KNAVERY.Builder.Lock{{else}}KNAVERY.Builder.Unlock{{/if}}">
           <i class="fas {{#if locks.traits}}fa-lock{{else}}fa-lock-open{{/if}}" inert></i></button>
@@ -265,7 +270,7 @@
         <h3>{{localize "KNAVERY.Builder.Portrait"}}</h3>
         <button type="button" class="kn-b-die" data-action="rerollSection" data-section="portrait"
                 data-tooltip="KNAVERY.Builder.Reroll" aria-label="{{localize 'KNAVERY.Builder.Reroll'}}"
-                {{#if locks.portrait}}disabled{{/if}}><i class="fas fa-dice-d6" inert></i></button>
+                {{#if locks.portrait}}disabled{{/if}}><i class="{{dice.portrait}}" inert></i></button>
         <button type="button" class="kn-b-lock" data-action="lockSection" data-section="portrait"
                 data-tooltip="{{#if locks.portrait}}KNAVERY.Builder.Lock{{else}}KNAVERY.Builder.Unlock{{/if}}">
           <i class="fas {{#if locks.portrait}}fa-lock{{else}}fa-lock-open{{/if}}" inert></i></button>

@@ -4,15 +4,19 @@
 
 - The roll windows' buttons stand their d20 alone above the words, centred and clear of them, with full-size, legible roll pills at their feet.
 - The Create Knave chooser is tighter, and the Game Master's Take 5 offer reads at full size.
-- No word is left alone on a line: the Take 5 offer breaks after "hit points,", the choosers' tile hints balance, and every window's text avoids a lone last word.
+- No word is left alone on a line: the choosers' tile titles and hints balance, and every window's text avoids a lone last word.
+- Each builder die shows what it rolls on: two d10s for a d100 table such as Careers or Names, a d6 for the abilities, the hit points' own die, a pair of dice where several rolls go at once.
 - "Place the ability points myself" is a clean toggle while checked: no glyph painted over the track.
 - The builder's small print grew a step: portrait sample names, hints and the dice lines.
 - The Attack window's "Roll damage at the same time" sits in the same accent callout the Defend window's does.
 - A Spreads PDF opens the rulebook on its first spread, sized to fit the sheet, not the cover.
 - Roll Everything arms the knave like a player would: a random weapon when the careers brought none, the best body armor that fits, a shield and helmet while slots allow.
-- A full sack makes room the way a player would: unshootable ammo first, then the rope, torches and rations, each named on the card's Left behind line; a fresh knave never opens Overburdened.
+- A full sack makes room the way a player would: the torches, then the rations, set aside for a weapon and named on the card; a fresh knave never opens Overburdened.
+- Roll Everything takes the coins, the rations, the torches and only the ammo its own weapons shoot, all within its slots.
 - The Game Master can set a coins formula for a start above level 1 (the dashboard's Toggles page), paid once a level after the first.
-- The kit is Knave 2e p4's offer now: every kit row and the coins carry a box in the builder, untick to leave one behind.
+- The kit is Knave 2e p4's offer now: every kit row has a box in the builder, unticked until the player takes it; the coins come ticked.
+- The builder says the Game Master recommends rations and torches, in a hint and a tag on their rows.
+- Nothing in the builder's kit goes past the knave's slots: each weapon and armor option names its slots, what would not fit is greyed out, and a reroll that leaves less room sets the newest picks aside, named.
 - The quiver of 20 arrows is offered to every knave, as p4 has it, no longer only with a missile weapon.
 - A hint under the kit says the coins can buy more in the Marketplace once the sheet opens.
 - The Attack, check and Defend windows' three roll buttons stand the same height, all wear the d20, and each roll sits in a pill at the button's foot.
@@ -21,9 +25,8 @@
 - The builder's Hit points section states the Game Master's offer above its Take 5 and Roll 1d6 radios; taking the 5 shows one line and no reroll die.
 - Hit point lines say what the rule did — "Rolled 5, not above the old maximum: max HP is now 7" — in the builder and on the creation card alike.
 - The creation card says what the three ability dice did: "3d6 rolled 1, 3 and 3 — each die raises its ability: +1 STR, +2 CON".
-- A weapons-and-armor pick past the slots lands anyway and the builder's slot count turns red, as an overloaded mule's does; no more refusal.
 - The Actors sidebar's button is Create Knave now, and asks first: Roll Everything (a whole knave at once), Use the Character Builder (it glows), or the Game Master's Use blank sheet.
-- The chooser says the Take 5 offer in words — "The Game Master's offer: each level gives 5 hit points, or 1d6 if you chance the roll" — above its radios, when that homebrew rule is on.
+- The chooser says the Take 5 offer in words — "Game Master's offer: 5 hit points or roll 1d6 per level" — above its radios, when that homebrew rule is on.
 - The builder's name is Forename and Surname fields, labelled, each with its own die and pick list (the Names and Surnames tables, else the system's own); typing stays free.
 - The builder's portrait names a sample from each gallery the GM has on: click one to use it, double-click to open its gallery in the portrait browser; the big portrait opens the browser too.
 - Knave 2e creation grants any weapons and armor the knave can carry (p4): the builder's Kit offers them as picks from the price list, with a × to put one back.

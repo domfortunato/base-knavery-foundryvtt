@@ -66,13 +66,15 @@ export const postGenerationCard = (actor, title, notes, rolls = []) => ChatMessa
 
 /**
  * Standard kit every PC may take, looked up by name in the gear packs. Knave 2e p4 makes it an
- * offer — "any of the following that you can carry" — so each row carries a take key the
- * builder's boxes and picks.kitTake speak (user, 2026-12-22, "players should be able to select").
+ * offer, whatever the knave can carry, so each row carries a take key the builder's boxes and
+ * picks.kitTake speak (user, 2026-12-22, "players should be able to select").
+ * Nothing is given unasked (user, 2026-12-23): the builder's rows start unticked, and the GM
+ * recommends the rations and torches (`recommended`), which Roll Everything takes.
  */
 export const STANDARD_KIT = [
-  { key: "rations", name: "Rations", quantity: 2 },
+  { key: "rations", name: "Rations", quantity: 2, recommended: true },
   { key: "rope", name: "Rope (50')", quantity: 1 },
-  { key: "torches", name: "Torch", quantity: 2 },
+  { key: "torches", name: "Torch", quantity: 2, recommended: true },
 ];
 
 /** Knave 1e's kit (p1): the weapon is the player's choice, the rest is rolled. */
@@ -97,6 +99,39 @@ export const KIT_AMMO = { arrows: KIND_ITEMS.arrows, "sling-stones": KIND_ITEMS[
 /** How many of each: the book's quiver holds 20 arrows (Knave 2e p4). */
 export const KIT_AMMO_COUNT = 20;
 
+/** The slots a purse of `coins` fills, as the sheet counts them (data-models.js). */
+/**
+ * The kit's ammo kind a ranged weapon shoots: the kind its Ammo names, arrows when it names none;
+ * null for a melee weapon or one shooting the GM's own ammo (Darts), which the kit never brings.
+ */
+export const kitAmmoKind = (w) => {
+  if (w?.type !== "weapon" || w.system?.attackType !== "ranged") return null;
+  const spec = ammoOf(w);
+  const kind = spec ? ammoKind(spec) : "arrows";
+  return KIT_AMMO[kind] ? kind : null;
+};
+
+export const kitCoinSlots = (coins) => (setting("coins-take-slots", true) !== false
+  ? Math.floor(Math.max(0, Number(coins) || 0) / coinsPerSlot()) : 0);
+
+/**
+ * Fit the optional picks into a knave's slots (user, 2026-12-23: the kit "should not allow you to fill more slots than
+ * the PC has available"): `optional` oldest first, each with its `slots`; the newest are set aside until `fixed` plus
+ * the rest fit `max`. What is never optional (careers' items, spellbooks, Knave 1e's kit) is in `fixed`, and may itself
+ * overfill. Pure: returns { kept, dropped }, dropped oldest first.
+ */
+export const fitOptional = (max, fixed, optional) => {
+  const kept = [...optional];
+  const dropped = [];
+  let total = fixed + kept.reduce((n, o) => n + (Number(o.slots) || 0), 0);
+  while (total > max && kept.length) {
+    const o = kept.pop();
+    dropped.unshift(o);
+    total -= Number(o.slots) || 0;
+  }
+  return { kept, dropped };
+};
+
 /**
  * Item packs in lookup order: the world's price list first (Knave 1e's gear-1e, or the rest),
  * so a name both lists know ("Shield") resolves to the price list's item.
@@ -108,22 +143,26 @@ const itemPacks = ({ only = false } = {}) => {
 };
 
 /** Every weapon a new character may choose (Knave 1e kit, Knave 2e p4's grant): world items and the Item compendia, by name. */
-export const weaponChoices = async () => {
-  const seen = new Map();
-  for (const i of game.items.filter((it) => it.type === "weapon")) seen.set(i.name, { name: i.name, img: i.img });
-  // Only the price list's own weapons: a 1e world chooses a dagger or a sword, not "One-Handed Weapon".
-  for (const pack of itemPacks({ only: true })) {
-    for (const e of pack.index.filter((x) => x.type === "weapon")) if (!seen.has(e.name)) seen.set(e.name, { name: e.name, img: e.img });
-  }
-  return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang));
-};
+export const weaponChoices = async () => choicesOfType("weapon");
 
 /** Every armor piece a new knave may take (Knave 2e p4): world items and the price list's pack, by name. */
-export const armorChoices = async () => {
+export const armorChoices = async () => choicesOfType("armor");
+
+/** What a slot count reads in a pack's index, so a pick list can say what fits without loading a document. */
+const SLOT_FIELDS = ["system.slots", "system.quantity", "system.bundle", "system.weightless"];
+
+/**
+ * The world's items of `type` and the price list's own (a 1e world chooses a dagger or a sword, not "One-Handed
+ * Weapon"), by name, each with the slots it fills (user, 2026-12-23: the builder greys out what would not fit).
+ */
+const choicesOfType = async (type) => {
   const seen = new Map();
-  for (const i of game.items.filter((it) => it.type === "armor")) seen.set(i.name, { name: i.name, img: i.img });
+  for (const i of game.items.filter((it) => it.type === type)) seen.set(i.name, { name: i.name, img: i.img, slots: slotsForItem(i) });
   for (const pack of itemPacks({ only: true })) {
-    for (const e of pack.index.filter((x) => x.type === "armor")) if (!seen.has(e.name)) seen.set(e.name, { name: e.name, img: e.img });
+    const index = await pack.getIndex({ fields: SLOT_FIELDS });
+    for (const e of index.filter((x) => x.type === type)) {
+      if (!seen.has(e.name)) seen.set(e.name, { name: e.name, img: e.img, slots: slotsForItem({ type: e.type, system: e.system ?? {} }) });
+    }
   }
   return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang));
 };
@@ -720,19 +759,17 @@ const rollAbilities = async () => {
  * the careers brought none (a knave with a spear spends the slots on armor instead), then the
  * best body armor that fits (the most armor points, then the fewest slots), then a shield and a
  * helmet while they fit. The careers' gear counts against the slots first, and a slot is held
- * back for the purse (`coinSlots`) and for each ammo stack addKitAmmo will add once the knave
- * is made — the quiver for everyone, a kind more per career weapon that shoots something else
- * (the first live draws all opened on the Overburdened banner).
+ * back for the purse (`coinSlots`) and for each ammo stack the knave's ranged weapons will want
+ * (the first live draws all opened on the Overburdened banner). Roll Everything takes ammo only
+ * for a weapon that shoots it (user, 2026-12-23: never "automatically give someone 20 arrows").
  */
 const rollRandomArms = async (con, carried, careers, coinSlots = 0) => {
   let free = SLOT_BASE + Math.max(0, Number(con) || 0) - coinSlots - carried.reduce((n, i) => n + slotsForItem(i), 0);
   let armed = carried.some((i) => i.type === "weapon");
-  const ammoKinds = new Set(["arrows"]);
+  const ammoKinds = new Set();
   const noteAmmo = (d) => {
-    if (d?.type !== "weapon" || d.system?.attackType !== "ranged") return;
-    const spec = ammoOf(d);
-    const kind = spec ? ammoKind(spec) : "arrows";
-    if (KIT_AMMO[kind]) ammoKinds.add(kind);
+    const kind = kitAmmoKind(d);
+    if (kind) ammoKinds.add(kind);
   };
   carried.forEach(noteAmmo);
   for (const c of careers) {
@@ -761,10 +798,10 @@ const rollRandomArms = async (con, carried, careers, coinSlots = 0) => {
     };
     // With no weapon aboard, none of the kit's ammo can be shot: a player would leave
     // the stacks behind, the quiver first, to carry a weapon (one live draw came out
-    // bare-handed holding arrows and no bow) — and after the ammo, the kit's rope,
-    // torches and rations, in that order (another draw's careers and kit filled the
-    // sack exactly, and it opened bare-handed still).
-    const dropOrder = ["rope", "torches", "rations"]
+    // bare-handed holding arrows and no bow) — and after the ammo, the kit's torches and
+    // rations, in that order (another draw's careers and kit filled the sack exactly, and
+    // it opened bare-handed still).
+    const dropOrder = ["torches", "rations"]
       .map((key) => STANDARD_KIT.find((k) => k.key === key)?.name).filter(Boolean);
     while (!await anyFits()) {
       if (ammoKinds.size) {
@@ -891,15 +928,21 @@ export const buildCharacter = async ({ level = 1, abilities = null, rolled = nul
   }
 
   const items = [];
-  // Knave 2e p4 makes the standard kit an offer, each row take-or-leave (user, 2026-12-22);
-  // Knave 1e's kit (p1) is fixed. Absent kitTake (Roll Everything) takes everything.
-  const takeKit = (key) => kit === "knave1e" || !(p.kitTake && p.kitTake[key] === false);
-  const kitLeft = [];
+  // Knave 2e p4 makes the standard kit an offer, each row take-or-leave (user, 2026-12-22), and
+  // nothing comes unasked (user, 2026-12-23): the builder's picks name what was ticked (`true`),
+  // the coins taken unless unticked; Roll Everything, with no window, takes the coins and the
+  // GM-recommended rations and torches. Knave 1e's kit (p1) is fixed.
+  const builder = !!p.kitTake && typeof p.kitTake === "object";
+  const takeOffer = (key) => (builder ? p.kitTake[key] === true : !!STANDARD_KIT.find((k) => k.key === key)?.recommended);
+  const takeCoins = builder ? p.kitTake.coins !== false : true;
+  const offerItems = [];
   for (const k of kit === "knave1e" ? KNAVE_1E_KIT : STANDARD_KIT) {
+    if (kit !== "knave1e" && !takeOffer(k.key)) continue;
     const doc = await findItemByName(k.name);
     if (!doc) continue;
-    if (!takeKit(k.key)) { kitLeft.push(doc.name); continue; }
-    items.push(itemData(doc, { system: { quantity: k.quantity } }));
+    const data = itemData(doc, { system: { quantity: k.quantity } });
+    items.push(data);
+    if (kit !== "knave1e") offerItems.push(data);
   }
   if (Array.isArray(p.spells)) {
     items.push(...p.spells.slice(0, startingInt));
@@ -933,45 +976,84 @@ export const buildCharacter = async ({ level = 1, abilities = null, rolled = nul
   // level-coins formula (a start above level 1, user 2026-12-22) pays out in both editions.
   // A builder's pinned number is the whole purse, validated against both bounds (validCoins).
   let coins;
+  let kitCoins = 0;
   if (p.coins != null) coins = p.coins;
   else {
-    const base = kit === "knave1e" || !takeKit("coins") ? 0 : (await new Roll(STARTING_COINS).evaluate()).total;
-    coins = base + await rollLevelCoins(level);
+    kitCoins = kit === "knave1e" || !takeCoins ? 0 : (await new Roll(STARTING_COINS).evaluate()).total;
+    coins = kitCoins + await rollLevelCoins(level);
   }
 
   // Knave 2e p4: a new knave also takes any armor pieces or weapons they can carry. The builder's
   // picks land here (an empty list is a player who took none); Roll Everything sends no list at
   // all and is armed like a player would be (user, 2026-12-22, rollRandomArms above), with the
-  // coins' slots and the kit's quiver (added later, addKitAmmo) reserved so it never arrives
-  // overburdened (the first live draws all landed one slot over).
+  // coins' slots and its weapons' ammo reserved so it never arrives overburdened (the first live
+  // draws all landed one slot over).
+  const armsItems = [];
+  const setAside = [];
   let ammoLeft = [];
   if (usesCareers() && Array.isArray(p.arms)) {
-    const picked = [];
     for (const n of p.arms.slice(0, ARMS_MAX)) {
       const doc = (await findItemByName(n, "weapon")) ?? (await findItemByName(n, "armor"));
-      if (doc) { items.push(itemData(doc)); picked.push(doc.name); }
+      if (doc) armsItems.push(itemData(doc));
     }
-    if (picked.length) notes.push(F("KNAVERY.Gen.ArmsChosen", { list: listOf(picked) }));
   } else if (usesCareers()) {
-    const coinSlots = setting("coins-take-slots", true) !== false ? Math.floor(coins / coinsPerSlot()) : 0;
-    const armed = await rollRandomArms(values.CON, items, careers, coinSlots);
-    // A kit row set aside for the weapon (the rope first) leaves the sack and the card's
-    // Left behind line names it.
+    const armed = await rollRandomArms(values.CON, items, careers, kitCoinSlots(coins));
+    // A kit row set aside for the weapon (the torches first) leaves the sack, named on the card.
     for (const name of armed.leftKit) {
       const i = items.findIndex((x) => x.name === name);
-      if (i >= 0) { kitLeft.push(items[i].name); items.splice(i, 1); }
+      if (i < 0) continue;
+      setAside.push(items[i].name);
+      offerItems.splice(offerItems.indexOf(items[i]), 1);
+      items.splice(i, 1);
     }
-    if (armed.items.length) {
-      items.push(...armed.items);
-      notes.push(F("KNAVERY.Gen.ArmsChosen", { list: listOf(armed.items.map((i) => i.name)) }));
-    }
+    armsItems.push(...armed.items);
     ammoLeft = armed.leftAmmo;
   }
-  if (!takeKit("coins")) kitLeft.push(L("KNAVERY.Gen.KitCoinsWord"));
-  for (const kind of ["arrows", "sling-stones", "bolts"]) {
-    if (!takeKit(kind) || ammoLeft.includes(kind)) kitLeft.push(KIND_ITEMS[kind]);
+  items.push(...armsItems);
+
+  // The kit's ammo: Knave 2e p4's quiver, offered to every knave; a sling's stones and a crossbow's bolts beside it
+  // (the 2026-12-13 house change). The builder's ticked kinds; Roll Everything's, each kind its ranged weapons shoot
+  // (user, 2026-12-23: never "automatically give someone 20 arrows"). A kind the knave already carries is skipped.
+  const careerItems = [];
+  for (const c of careers) {
+    for (const entry of c.system?.startingItems ?? []) {
+      const d = await resolveStartingItem(entry);
+      if (d) careerItems.push(d);
+    }
   }
-  if (kitLeft.length) notes.push(F("KNAVERY.Gen.KitLeft", { list: listOf(kitLeft) }));
+  const shoots = new Set([...items, ...careerItems].map(kitAmmoKind).filter(Boolean));
+  const ammo = [];
+  if (usesCareers()) {
+    for (const kind of Object.keys(KIT_AMMO)) {
+      const offered = kind === "arrows" || shoots.has(kind);
+      const wanted = builder ? p.kitTake[kind] === true : shoots.has(kind) && !ammoLeft.includes(kind);
+      if (!offered || !wanted || [...items, ...careerItems].some((i) => isAmmoFor(i, kind))) continue;
+      const doc = await findItemByName(KIT_AMMO[kind], "item");
+      if (doc) ammo.push({ kind, name: doc.name, slots: slotsForItem(itemData(doc, { system: { quantity: KIT_AMMO_COUNT } })) });
+    }
+  }
+
+  // Nothing past the slots (user, 2026-12-23): the optional rows, oldest first — the coins, the kit, the arms, the
+  // ammo — lose their newest until the knave can carry them all. The builder never sends more than fits; Roll
+  // Everything and a crafted request are held to it here. What is not optional may still overfill on its own.
+  if (usesCareers()) {
+    const drop = (list, x) => { const i = list.indexOf(x); if (i >= 0) list.splice(i, 1); };
+    const coinsOptional = kitCoins > 0 ? kitCoinSlots(coins) - kitCoinSlots(coins - kitCoins) : 0;
+    const optional = [
+      ...(coinsOptional > 0 ? [{ slots: coinsOptional, name: L("KNAVERY.Gen.KitCoinsWord"), drop: () => { coins -= kitCoins; } }] : []),
+      ...[...offerItems, ...armsItems].map((data) => ({
+        slots: slotsForItem(data), name: data.name, drop: () => { drop(items, data); drop(armsItems, data); },
+      })),
+      ...ammo.map((a) => ({ slots: a.slots, name: a.name, drop: () => drop(ammo, a) })),
+    ];
+    const total = kitCoinSlots(coins) + [...items, ...careerItems].reduce((n, i) => n + slotsForItem(i), 0)
+      + ammo.reduce((n, a) => n + a.slots, 0);
+    const fixed = total - optional.reduce((n, o) => n + o.slots, 0);
+    const { dropped } = fitOptional(SLOT_BASE + Math.max(0, Number(values.CON) || 0), fixed, optional);
+    for (const o of dropped) { o.drop(); setAside.push(o.name); }
+  }
+  if (armsItems.length) notes.push(F("KNAVERY.Gen.ArmsChosen", { list: listOf(armsItems.map((i) => i.name)) }));
+  if (setAside.length) notes.push(F("KNAVERY.Gen.SetAside", { list: listOf(setAside) }));
 
   if (levelCoinsFormula() && level > 1) notes.push(F("KNAVERY.Gen.LevelCoins", { formula: levelCoinsFormula() }));
   const name = p.name || await rollFullName();
@@ -995,37 +1077,23 @@ export const buildCharacter = async ({ level = 1, abilities = null, rolled = nul
     careers,
     items,
     notes,
-    // The kit boxes the builder unticked (p4's offer, user 2026-12-22), plus the ammo the
-    // random arms left for slots; applyBuilt hands the ammo keys on to addKitAmmo.
-    kitTake: (() => {
-      const take = { ...(p.kitTake ?? {}) };
-      for (const k of ammoLeft) take[k] = false;
-      return Object.keys(take).length ? take : null;
-    })(),
+    // The ammo kinds the knave takes, each true or false; applyBuilt hands them on to addKitAmmo.
+    kitTake: Object.fromEntries(Object.keys(KIT_AMMO).map((k) => [k, ammo.some((a) => a.kind === k)])),
   };
 };
 
 /**
- * A kit with careers (Knave 2e's) brings its ammo: the book's quiver of 20 arrows for EVERY
- * knave (Knave 2e p4 offers it to every PC who can carry it; only-with-a-missile-weapon was this
- * system's reading until 2026-12-22), and a stack of 20 for each other kind the knave's ranged
- * weapons shoot (ammo.js ammoOf) — sling stones for a sling, a house change (user ruling
- * 2026-12-13), bolts for a crossbow. Each is an offer: a kind `take` marks false is left behind
- * (user, 2026-12-22, the builder's boxes). The GM's own ammo (Darts) brings nothing, nor a kind
- * the knave already carries a stack of. Knave 1e's kit has no ammo. Returns the rows made.
+ * A kit with careers (Knave 2e's) brings the ammo the build took (buildCharacter's `kitTake`): 20
+ * of each kind marked true — the quiver's arrows (Knave 2e p4 offers it to every PC who can carry
+ * it), sling stones for a sling (a house change, user ruling 2026-12-13), bolts for a crossbow.
+ * Nothing comes unasked (user, 2026-12-23), so no `take` brings nothing; nor does a kind the knave
+ * already carries a stack of. Knave 1e's kit has no ammo. Returns the rows made.
  */
 export const addKitAmmo = async (actor, take = null) => {
-  if (!usesCareers() || !actor) return [];
-  const kinds = new Set(["arrows"]);
-  for (const weapon of actor.items) {
-    if (weapon.type !== "weapon" || weapon.system.attackType !== "ranged") continue;
-    const spec = ammoOf(weapon);
-    const kind = spec ? ammoKind(spec) : "arrows";
-    if (KIT_AMMO[kind]) kinds.add(kind);
-  }
+  if (!usesCareers() || !actor || !take) return [];
   const data = [];
-  for (const kind of kinds) {
-    if (take && take[kind] === false) continue;
+  for (const kind of Object.keys(KIT_AMMO)) {
+    if (take[kind] !== true) continue;
     if (actor.items.some((i) => isAmmoFor(i, kind))) continue;
     const doc = await findItemByName(KIT_AMMO[kind], "item");
     if (doc) data.push(itemData(doc, { system: { quantity: KIT_AMMO_COUNT } }));
@@ -1179,13 +1247,13 @@ const validArms = async (arms) => {
   return arms.slice(0, ARMS_MAX).filter((n) => typeof n === "string" && names.has(n));
 };
 
-/** The kit boxes a player's builder unticked (p4's offer): only known keys, only false. */
-const KIT_TAKE_KEYS = ["coins", "rations", "rope", "torches", "arrows", "sling-stones", "bolts"];
+/** The kit boxes a player's builder ticked or left (p4's offer): only known keys, only true or false. */
+export const KIT_TAKE_KEYS = ["coins", "rations", "rope", "torches", "arrows", "sling-stones", "bolts"];
 export const validKitTake = (t) => {
   if (!t || typeof t !== "object") return null;
   const out = {};
-  for (const k of KIT_TAKE_KEYS) if (t[k] === false) out[k] = false;
-  return Object.keys(out).length ? out : null;
+  for (const k of KIT_TAKE_KEYS) if (typeof t[k] === "boolean") out[k] = t[k];
+  return out;
 };
 
 /**

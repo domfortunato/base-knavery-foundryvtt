@@ -4328,11 +4328,10 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-create-chooser form.dialog-form { gap: 12px; }
 .knavery-create-chooser .kn-create-hp-fields { justify-content: center; margin: 0; }
 /* The Game Master's Take 5 offer, said in words above its radios (user, 2026-12-22), at full
-   size (user, same day: the 12px muted line was "too god damn small"). Its line breaks where the
-   string's \n says, after "hit points," (user, 2026-12-23: "Do not leave one or two words on a
-   second line"); the builder's HP hint, where it fits on one line, reads the \n as a space. The
-   tiles' hints balance their two lines for the same reason. */
-.knavery-create-chooser .kn-create-hp-offer { margin: 0; font-size: 15px; text-align: center; white-space: pre-line; }
+   size (user, same day: the 12px muted line was "too god damn small"), on one line in the
+   user's own words (2026-12-23). The tiles' titles and hints balance their two lines: no word
+   left alone on the second (user, 2026-12-23). */
+.knavery-create-chooser .kn-create-hp-offer { margin: 0; font-size: 15px; text-align: center; }
 /* The recommended way in glows (user, 2026-12-22: "should have a glow!"). */
 .knavery-create-chooser .form-footer button[data-action="builder"] { border-color: var(--kn-accent); box-shadow: 0 0 9px var(--kn-accent); }
 .knavery-create-npc .kn-npc-prompt,
@@ -4348,6 +4347,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
     font-size: 17px; font-weight: bold; line-height: 1.2;
 }
 .knavery-create .form-footer button > i { font-size: 30px; margin: 0; }
+.knavery-create .form-footer button > span:not(.kn-create-sub) { text-wrap: balance; }
 .knavery-create .form-footer button .kn-create-sub { font-size: 12px; font-weight: normal; color: var(--kn-muted); text-wrap: balance; }
 .knavery-create .form-footer button:hover,
 .knavery-create .form-footer button:focus-visible { box-shadow: 0 0 8px var(--kn-accent); }
@@ -5545,6 +5545,13 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .kn-b-head h3 { flex: 1 1 auto; margin: 0; border: none; font-size: var(--font-size-14); }
 .kn-b-head .kn-b-hp-max { font-weight: bold; font-size: var(--font-size-18); }
 .kn-b-die, .kn-b-lock { flex: 0 0 auto; width: 28px; height: 26px; padding: 0; line-height: 1; }
+/* Each die shows what it rolls on (user, 2026-12-23); a d100 is two d10s, the second behind and
+   below the first (the user's pick: Font Awesome has no percentile die). */
+.knavery i.kn-d100 { position: relative; z-index: 0; width: 1.35em; text-align: left; }
+.knavery i.kn-d100::after {
+    content: var(--fa) / ""; position: absolute; z-index: -1; left: 0.5em; top: 0.32em;
+    font-size: 0.78em; opacity: 0.7;
+}
 .kn-b-section.kn-b-locked .kn-b-lock { color: var(--kn-accent-ink); }
 .kn-b-abilities { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
 .kn-b-ab { text-align: center; border: 1px solid var(--kn-line); border-radius: 4px; padding: 2px 0 3px; }
@@ -5589,15 +5596,20 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .kn-b-remove { flex: 0 0 auto; width: 22px; height: 20px; padding: 0; line-height: 1; }
 .kn-b-items { list-style: none; margin: 4px 0 0; padding: 0; }
 .kn-b-items li { display: flex; align-items: center; gap: 6px; padding: 1px 0; }
-/* The kit's offer boxes (Knave 2e p4, user 2026-12-22): untick to leave the row behind. */
+/* The kit's offer boxes (Knave 2e p4): tick to take the row (user, 2026-12-23, nothing given
+   unasked); a row that would not fit the free slots is greyed and its box off. */
 .kn-b-items input.kn-b-take, .kn-b-coins input.kn-b-take { flex: 0 0 auto; --checkbox-size: 16px; margin: 0; }
 .kn-b-items li.kn-b-left img, .kn-b-items li.kn-b-left .kn-b-item-name,
-.kn-b-items li.kn-b-left .kn-b-slots, .kn-b-coins.kn-b-left span { opacity: 0.5; }
+.kn-b-items li.kn-b-left .kn-b-slots, .kn-b-coins.kn-b-left span { opacity: 0.55; }
+.kn-b-items li.kn-b-noroom img, .kn-b-items li.kn-b-noroom .kn-b-item-name { opacity: 0.4; }
+.kn-b-items input.kn-b-take:disabled { cursor: not-allowed; }
+.kn-b-set-aside { color: var(--kn-amber-ink); }
 .kn-b-coins { display: flex; align-items: center; gap: 6px; }
 .kn-b-items img { flex: 0 0 auto; width: 20px; height: 20px; border: none; object-fit: cover; }
 .kn-b-item-name { flex: 1 1 auto; min-width: 0; }
 .kn-b-qty { color: var(--kn-faint); }
 .kn-b-from { flex: 0 0 auto; font-size: 12px; color: var(--kn-faint); }
+.kn-b-from.kn-b-rec { color: var(--kn-accent-ink); }
 .kn-b-slots { flex: 0 0 auto; min-width: 2em; text-align: right; color: var(--kn-faint); font-size: 12px; }
 .kn-b-traits { display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; align-items: center; }
 .kn-b-traits select { min-width: 0; }
