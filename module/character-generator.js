@@ -746,20 +746,42 @@ const rollRandomArms = async (con, carried, careers, coinSlots = 0) => {
   }
   free -= ammoKinds.size;
   const out = [];
+  const leftAmmo = [];
   const add = (doc) => { out.push(itemData(doc)); free -= slotsForItem(doc); };
   if (!armed) {
-    const weapons = [];
-    for (const w of await weaponChoices()) {
-      const doc = await findItemByName(w.name, "weapon");
-      if (doc && slotsForItem(doc) <= free) weapons.push(doc);
+    let weapons = [];
+    const anyFits = async () => {
+      weapons = [];
+      for (const w of await weaponChoices()) {
+        const doc = await findItemByName(w.name, "weapon");
+        if (doc && slotsForItem(doc) <= free) weapons.push(doc);
+      }
+      return weapons.length > 0;
+    };
+    // With no weapon aboard, none of the kit's ammo can be shot: a player would leave
+    // the stacks behind, the quiver first, to carry a weapon (one live draw came out
+    // bare-handed holding arrows and no bow).
+    while (!await anyFits() && ammoKinds.size) {
+      const kind = ammoKinds.has("arrows") ? "arrows" : [...ammoKinds][0];
+      ammoKinds.delete(kind);
+      leftAmmo.push(kind);
+      free += 1;
     }
     if (weapons.length) {
       const pick = weapons[Math.floor(Math.random() * weapons.length)];
       add(pick);
-      // A sling or crossbow pick brings its own stack too (addKitAmmo).
+      // A sling or crossbow pick brings its own stack too (addKitAmmo) — kept only
+      // while a slot is left for it.
       const kinds = ammoKinds.size;
       noteAmmo(pick);
-      free -= ammoKinds.size - kinds;
+      if (ammoKinds.size > kinds) {
+        const kind = [...ammoKinds].pop();
+        if (free >= 1) {
+          free -= 1;
+          const i = leftAmmo.indexOf(kind);
+          if (i >= 0) leftAmmo.splice(i, 1);
+        } else { ammoKinds.delete(kind); leftAmmo.push(kind); }
+      }
     }
   }
   const armor = [];
@@ -775,7 +797,7 @@ const rollRandomArms = async (con, carried, careers, coinSlots = 0) => {
     const piece = armor.find((d) => d.system.armorType === kind && slotsForItem(d) <= free);
     if (piece) add(piece);
   }
-  return out;
+  return { items: out, leftAmmo };
 };
 
 /**
@@ -910,6 +932,7 @@ export const buildCharacter = async ({ level = 1, abilities = null, rolled = nul
   // all and is armed like a player would be (user, 2026-12-22, rollRandomArms above), with the
   // coins' slots and the kit's quiver (added later, addKitAmmo) reserved so it never arrives
   // overburdened (the first live draws all landed one slot over).
+  let ammoLeft = [];
   if (usesCareers() && Array.isArray(p.arms)) {
     const picked = [];
     for (const n of p.arms.slice(0, ARMS_MAX)) {
@@ -920,14 +943,15 @@ export const buildCharacter = async ({ level = 1, abilities = null, rolled = nul
   } else if (usesCareers()) {
     const coinSlots = setting("coins-take-slots", true) !== false ? Math.floor(coins / coinsPerSlot()) : 0;
     const armed = await rollRandomArms(values.CON, items, careers, coinSlots);
-    if (armed.length) {
-      items.push(...armed);
-      notes.push(F("KNAVERY.Gen.ArmsChosen", { list: listOf(armed.map((i) => i.name)) }));
+    if (armed.items.length) {
+      items.push(...armed.items);
+      notes.push(F("KNAVERY.Gen.ArmsChosen", { list: listOf(armed.items.map((i) => i.name)) }));
     }
+    ammoLeft = armed.leftAmmo;
   }
   if (!takeKit("coins")) kitLeft.push(L("KNAVERY.Gen.KitCoinsWord"));
   for (const kind of ["arrows", "sling-stones", "bolts"]) {
-    if (!takeKit(kind)) kitLeft.push(KIND_ITEMS[kind]);
+    if (!takeKit(kind) || ammoLeft.includes(kind)) kitLeft.push(KIND_ITEMS[kind]);
   }
   if (kitLeft.length) notes.push(F("KNAVERY.Gen.KitLeft", { list: listOf(kitLeft) }));
 
@@ -953,9 +977,13 @@ export const buildCharacter = async ({ level = 1, abilities = null, rolled = nul
     careers,
     items,
     notes,
-    // The kit boxes the builder unticked (p4's offer, user 2026-12-22); applyBuilt hands the
-    // ammo keys on to addKitAmmo.
-    kitTake: p.kitTake ?? null,
+    // The kit boxes the builder unticked (p4's offer, user 2026-12-22), plus the ammo the
+    // random arms left for slots; applyBuilt hands the ammo keys on to addKitAmmo.
+    kitTake: (() => {
+      const take = { ...(p.kitTake ?? {}) };
+      for (const k of ammoLeft) take[k] = false;
+      return Object.keys(take).length ? take : null;
+    })(),
   };
 };
 
