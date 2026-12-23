@@ -10,6 +10,10 @@ system does not recolour them. The one exception is `overdrive.svg`, a bare
 glyph used as a CSS mask for the Game Master dashboard's buttons, which takes
 the interface's own colour.
 
+`d100.svg` (two d10s, the character builder's die for a d100 table) is not
+from game-icons.net: it is Base Knavery's own drawing, under the system's own
+licence, used as a mask the same way.
+
 ## Attribution
 
 game-icons.net art is contributed by individual authors, each of whom must be

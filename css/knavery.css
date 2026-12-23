@@ -5545,12 +5545,17 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .kn-b-head h3 { flex: 1 1 auto; margin: 0; border: none; font-size: var(--font-size-14); }
 .kn-b-head .kn-b-hp-max { font-weight: bold; font-size: var(--font-size-18); }
 .kn-b-die, .kn-b-lock { flex: 0 0 auto; width: 28px; height: 26px; padding: 0; line-height: 1; }
-/* Each die shows what it rolls on (user, 2026-12-23); a d100 is two d10s, the second behind and
-   below the first (the user's pick: Font Awesome has no percentile die). */
-.knavery i.kn-d100 { position: relative; z-index: 0; width: 1.35em; text-align: left; }
-.knavery i.kn-d100::after {
-    content: var(--fa) / ""; position: absolute; z-index: -1; left: 0.5em; top: 0.32em;
-    font-size: 0.78em; opacity: 0.7;
+/* Each die shows what it rolls on (user, 2026-12-23); a d100 is two d10s (Font Awesome has no
+   percentile die): this project's own drawing, icons/d100.svg, the user's pick from the mockups
+   ("Use D! It looks good."), a mask filled with the text colour as the Overdrive glyph is. */
+.knavery i.kn-d100 {
+    display: inline-block;
+    width: 1.3em;
+    height: 1.3em;
+    vertical-align: -0.25em;
+    background: currentColor;
+    -webkit-mask: url("../icons/d100.svg") center / contain no-repeat;
+    mask: url("../icons/d100.svg") center / contain no-repeat;
 }
 .kn-b-section.kn-b-locked .kn-b-lock { color: var(--kn-accent-ink); }
 .kn-b-abilities { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
@@ -5624,6 +5629,9 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .kn-b-portrait-name { display: block; padding: 1px 2px 2px; font-size: 12px; line-height: 1.2; text-align: center; color: var(--kn-muted); overflow: hidden; }
 .kn-b-portrait-pick.kn-b-chosen { border-color: var(--kn-accent); outline: 2px solid var(--kn-accent); outline-offset: -2px; }
 .kn-b-portrait-pick:hover, .kn-b-portrait-pick:focus-visible { box-shadow: 0 0 6px var(--kn-accent); }
+/* No word left alone (user, 2026-12-23): the builder's hints and notes balance their lines;
+   pretty alone let "greyed out." hang under the weapons-and-armor hint. */
+.knavery .kn-builder-scroll p { text-wrap: balance; }
 /* The builder's small print reads at arm's length (user, 2026-12-22: "WHY IS THIS text SO SMALL!!"). */
 .kn-b-note, .kn-b-hint { margin: 4px 0 0; font-size: 13px; color: var(--kn-muted); }
 .kn-builder-foot { flex: 0 0 auto; display: flex; flex-direction: column; gap: 6px; padding: 6px 12px 10px; border-top: 1px solid var(--kn-line); }

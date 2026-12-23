@@ -43,9 +43,9 @@ const DIE_FACES = [4, 6, 8, 10, 12, 20, 100];
 /**
  * The icon for a die that rolls on `spec` (user, 2026-12-23: dice "that more closely resemble the total number of
  * items in the table"): a table's formula (one die), or the length of a list with no table. The smallest die that
- * holds it, so a d20 table shows a d20 and a d3 a d4; a d100 is two overlapping d10s (`kn-d100`, the user's pick:
- * Font Awesome has no percentile icon). Past 100 (the book's d200 Names), or several rolls at once, no die looks
- * like it: the two-dice icon, the user's fallback.
+ * holds it, so a d20 table shows a d20 and a d3 a d4; a d100 is two d10s (`kn-d100`, icons/d100.svg, this project's
+ * own drawing, the user's pick: Font Awesome has no percentile icon). Past 100 (the book's d200 Names), or several
+ * rolls at once, no die looks like it: the two-dice icon, the user's fallback.
  */
 export const dieIcon = (spec) => {
   let faces = null;
@@ -58,7 +58,7 @@ export const dieIcon = (spec) => {
   }
   const die = faces > 0 ? DIE_FACES.find((f) => f >= faces) : null;
   if (!die) return "fas fa-dice";
-  return die === 100 ? "fas fa-dice-d10 kn-d100" : `fas fa-dice-d${die}`;
+  return die === 100 ? "kn-d100" : `fas fa-dice-d${die}`;
 };
 
 export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {

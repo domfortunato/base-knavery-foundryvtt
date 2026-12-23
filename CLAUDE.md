@@ -649,9 +649,15 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   The fifth round (user, 2026-12-23, "We have more work to do on the character builder"): each builder die shows
   what it rolls on, "dice icons that more closely resemble the total number of items in the table", else the
   two-dice icon (`character-builder.js` `dieIcon`: a one-die formula's faces or a list's length, shown as the
-  smallest of d4/d6/d8/d10/d12/d20/d100 that holds it, a d100 as `fa-dice-d10 kn-d100`; past 100, such as the
+  smallest of d4/d6/d8/d10/d12/d20/d100 that holds it, a d100 as `kn-d100`; past 100, such as the
   book's d200 Names, or several dice at once, `fa-dice`; the formulas kept at load in `this.dice`). Font Awesome has no percentile die, so the user picked two d10s (mockups
-  shown): `.kn-d100` draws the glyph again in `::after` (`content: var(--fa) / ""`), smaller, behind and below.
+  shown): `.kn-d100` is this project's own drawing, `icons/d100.svg` (one d10 behind, one in front with a gap, no
+  numerals, face lines thick enough for a 14px button), a mask filled with the text colour like the Overdrive
+  glyph. The user's pick (2026-12-23, "Use D! It looks good.") after three Font Awesome stackings (faded copy,
+  outlined copy, copy behind) all read poorly at button size, and aloisdg's two-d10 picture (game-icons issue
+  914, from Skoll's d10) turned to speckle there and has no stated licence. Show mockups before committing a look
+  (the user, same day). The builder's paragraphs take `text-wrap: balance` (`pretty` let "greyed out." hang under
+  the arms hint).
   The Kit only offers, SUPERSEDING round 4's ticked boxes and round 3's arms past the slots landing red (the user:
   "it should not allow you to fill more slots than the PC has available", "should not automatically give someone
   20 arrows", "should not automatically give everyone rope, torches and rations — it should give the OPTION … it
