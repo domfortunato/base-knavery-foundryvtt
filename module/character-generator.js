@@ -34,7 +34,7 @@ import { emit, onSocket } from "./socket.js";
 import { isDutyGM, whenDutyGM } from "./duty.js";
 import { mayEditCareers } from "./edit-gates.js";
 import { traitShown } from "./settings.js";
-import { creationAbilities, currentRules, startingKit, takeFiveHp, usesCareers, usesPrices1e } from "./rules.js";
+import { coinsPerSlot, creationAbilities, currentRules, setting, startingKit, takeFiveHp, usesCareers, usesPrices1e } from "./rules.js";
 import { ammoOf, isAmmoFor, kindOf as ammoKind } from "./ammo.js";
 
 /** A career's art: a tied scroll (user, 2026-11-14). Careers made earlier carry the shattered heart. */
@@ -719,10 +719,11 @@ const rollAbilities = async () => {
  * armed like a player would be — a random weapon that fits what is left of the slots, only when
  * the careers brought none (a knave with a spear spends the slots on armor instead), then the
  * best body armor that fits (the most armor points, then the fewest slots), then a shield and a
- * helmet while they fit. The careers' gear counts against the slots first.
+ * helmet while they fit. The careers' gear counts against the slots first, and `reserve` holds
+ * back the slots the purse and the kit's ammo will take once the knave is made.
  */
-const rollRandomArms = async (con, carried, careers) => {
-  let free = SLOT_BASE + Math.max(0, Number(con) || 0) - carried.reduce((n, i) => n + slotsForItem(i), 0);
+const rollRandomArms = async (con, carried, careers, reserve = 0) => {
+  let free = SLOT_BASE + Math.max(0, Number(con) || 0) - reserve - carried.reduce((n, i) => n + slotsForItem(i), 0);
   let armed = carried.some((i) => i.type === "weapon");
   for (const c of careers) {
     for (const s of c.system?.startingItems ?? []) {
@@ -874,9 +875,22 @@ export const buildCharacter = async ({ level = 1, abilities = null, rolled = nul
     if (gear.names.length) notes.push(F("KNAVERY.Gen.Knave1eGear", { list: listOf(gear.names) }));
   }
 
+  // The purse is settled before the arms, so the random arms can leave room for the coins'
+  // slots: a Knave 1e kit is rolled, not bought — no coins — though the Game Master's
+  // level-coins formula (a start above level 1, user 2026-12-22) pays out in both editions.
+  // A builder's pinned number is the whole purse, validated against both bounds (validCoins).
+  let coins;
+  if (p.coins != null) coins = p.coins;
+  else {
+    const base = kit === "knave1e" || !takeKit("coins") ? 0 : (await new Roll(STARTING_COINS).evaluate()).total;
+    coins = base + await rollLevelCoins(level);
+  }
+
   // Knave 2e p4: a new knave also takes any armor pieces or weapons they can carry. The builder's
   // picks land here (an empty list is a player who took none); Roll Everything sends no list at
-  // all and is armed like a player would be (user, 2026-12-22, rollRandomArms above).
+  // all and is armed like a player would be (user, 2026-12-22, rollRandomArms above), with the
+  // coins' slots and the kit's quiver (added later, addKitAmmo) reserved so it never arrives
+  // overburdened (the first live draws all landed one slot over).
   if (usesCareers() && Array.isArray(p.arms)) {
     const picked = [];
     for (const n of p.arms.slice(0, ARMS_MAX)) {
@@ -885,7 +899,9 @@ export const buildCharacter = async ({ level = 1, abilities = null, rolled = nul
     }
     if (picked.length) notes.push(F("KNAVERY.Gen.ArmsChosen", { list: listOf(picked) }));
   } else if (usesCareers()) {
-    const armed = await rollRandomArms(values.CON, items, careers);
+    const coinSlots = setting("coins-take-slots", true) !== false ? Math.floor(coins / coinsPerSlot()) : 0;
+    const reserve = coinSlots + (takeKit("arrows") ? 1 : 0);
+    const armed = await rollRandomArms(values.CON, items, careers, reserve);
     if (armed.length) {
       items.push(...armed);
       notes.push(F("KNAVERY.Gen.ArmsChosen", { list: listOf(armed.map((i) => i.name)) }));
@@ -897,15 +913,6 @@ export const buildCharacter = async ({ level = 1, abilities = null, rolled = nul
   }
   if (kitLeft.length) notes.push(F("KNAVERY.Gen.KitLeft", { list: listOf(kitLeft) }));
 
-  // A Knave 1e kit is rolled, not bought: no coins — though the Game Master's level-coins
-  // formula (a start above level 1, user 2026-12-22) pays out in both editions. A builder's
-  // pinned number is the whole purse, validated against both parts' bounds (validCoins).
-  let coins;
-  if (p.coins != null) coins = p.coins;
-  else {
-    const base = kit === "knave1e" || !takeKit("coins") ? 0 : (await new Roll(STARTING_COINS).evaluate()).total;
-    coins = base + await rollLevelCoins(level);
-  }
   if (levelCoinsFormula() && level > 1) notes.push(F("KNAVERY.Gen.LevelCoins", { formula: levelCoinsFormula() }));
   const name = p.name || await rollFullName();
 
