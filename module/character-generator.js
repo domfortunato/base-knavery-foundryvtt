@@ -903,7 +903,7 @@ export const buildCharacter = async ({ level = 1, abilities = null, rolled = nul
   const p = picks ?? {};
   const notes = [];
   const lowest = creationAbilities() === "lowest";
-  const placed = lowest ? null : validPoints(abilities, level);
+  const placed = lowest ? null : validPoints(abilities);
   let values;
   if (lowest) {
     const r = validRolled(rolled) ?? await rollLowestAbilities();
@@ -944,8 +944,9 @@ export const buildCharacter = async ({ level = 1, abilities = null, rolled = nul
     notes.push(F("KNAVERY.Gen.HpRoll", { level: 1, rolled: hpMax, max: hpMax }));
   }
   for (let l = 2; l <= level; l++) {
-    // Placed by hand, the placement already covers every level's points (user, 2026-12-22): no raises on top.
-    const raise = placed ? null : p.raises?.[l - 2] ?? randomAbilityPicks(values);
+    // Each level above the first adds 1 to three different abilities (p6), placed points or rolled: the builder's
+    // level rows (user, 2026-12-23), else at random.
+    const raise = p.raises?.[l - 2] ?? randomAbilityPicks(values);
     if (raise) for (const k of raise) values[k] = Math.min(ABILITY_MAX, values[k] + 1);
     // Each level line carries applyHpStep's own note — kept, replaced, or the +1 — so the card
     // says what the rule did (user, 2026-12-22: "HP roll 5, max 7" read as nonsense).
@@ -1189,15 +1190,14 @@ export const applyBuilt = async (actor, built) => {
 };
 
 /**
- * Placed points: whole numbers totalling the starting level's own allowance — 3, and 3 more a
- * level above 1 (user, 2026-12-22, "the number owed by the minimum level") — with no score above
- * the level's cap (level + 2, Char Gen Mode's own line). Otherwise null.
+ * Placed points: the first level's 3, whole numbers, stacked as the player likes (Knave 2e p4), so no score above 3.
+ * A knave starting above level 1 gets each later level's +1 to three different abilities on top, as the raises
+ * (validRaises; p6), never as placed points (user, 2026-12-23, after INT 4 and WIS 2 at level 2). Otherwise null.
  */
-export const validPoints = (abilities, level = 1) => {
+export const validPoints = (abilities) => {
   if (!abilities || typeof abilities !== "object") return null;
-  const l = Math.max(1, Number(level) || 1);
-  const budget = CREATION_POINTS + LEVEL_UP_ABILITIES * (l - 1);
-  const cap = Math.min(ABILITY_MAX, CREATION_POINTS + l - 1);
+  const budget = CREATION_POINTS;
+  const cap = CREATION_POINTS;
   const out = {};
   let total = 0;
   for (const k of ABILITIES) {
@@ -1413,7 +1413,7 @@ export const registerCreationSocket = () => {
         // Players get random characters only: Blank Sheet is the GM's (2026-11-14); their builder's
         // picks ride along as `build` and are validated piece by piece (picksFromRequest).
         mode: "random", level, name: String(msg.name ?? "").slice(0, 80), owner: senderId,
-        abilities: validPoints(msg.abilities, level), rolled: validRolled(msg.rolled),
+        abilities: validPoints(msg.abilities), rolled: validRolled(msg.rolled),
         weapon: typeof msg.weapon === "string" ? msg.weapon.slice(0, 120) : null,
         hp: ["take5", "roll"].includes(msg.hp) ? msg.hp : null,
         picks: msg.build ? await picksFromRequest(msg, level) : null,

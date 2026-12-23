@@ -228,8 +228,11 @@ await withSettings(gm, async () => {
     const r = await writeInPage(gm, async (sys) => {
       const { buildCharacter, createCharacter } = await import(`${sys}/character-generator.js`);
       const one = await buildCharacter({ level: 1, abilities: { STR: 2, INT: 1 } });
-      // Placed points cover the starting level's WHOLE allowance (user, 2026-12-22): nine at level 3.
-      const three = await buildCharacter({ level: 3, abilities: { STR: 3, DEX: 2, CON: 2, INT: 2 } });
+      // Placed points are the first level's 3; each later level adds 1 to three different abilities, the builder's picks
+      // (Knave 2e p4, p6; user, 2026-12-23).
+      const three = await buildCharacter({ level: 3, abilities: { STR: 1, INT: 2 }, picks: { raises: [["STR", "DEX", "CON"], ["DEX", "CON", "WIS"]] } });
+      // The old whole-allowance placement (nine points at level 3) is no first-level spread: the dice decide.
+      const nine = await buildCharacter({ level: 3, abilities: { STR: 3, DEX: 2, CON: 2, INT: 2 } });
       const sum = (s) => Object.values(s.abilities).reduce((n, x) => n + x.value, 0);
       const actor = await createCharacter({ mode: "random", level: 1, name: "Probe Gen", abilities: { STR: 2, INT: 1 } });
       await actor.sheet.close();
@@ -238,6 +241,8 @@ await withSettings(gm, async () => {
         oneVals: Object.fromEntries(Object.entries(one.system.abilities).map(([k, v]) => [k, v.value])),
         threeSum: sum(three.system), threeBooks: three.items.filter((i) => i.type === "spellbook").length,
         threeInt: three.system.abilities.INT.value,
+        threeVals: Object.fromEntries(Object.entries(three.system.abilities).map(([k, x]) => [k, x.value])),
+        nine: nine.notes[0],
         bad: (await buildCharacter({ level: 1, abilities: { STR: 9 } })).notes[0],
         actorStr: actor.system.abilities.STR.value, actorInt: actor.system.abilities.INT.value,
         careers: careers.length,
@@ -245,8 +250,9 @@ await withSettings(gm, async () => {
     }, SYS, { label: "the random characters built" });
     const v = r.oneVals;
     ok(v.STR === 2 && v.INT === 1 && v.DEX === 0 && v.CON === 0 && v.WIS === 0 && v.CHA === 0, "level 1: exactly the points placed", JSON.stringify(v));
-    ok(r.threeSum === 9 && r.threeBooks === 2 && r.threeInt === 2,
-      "level 3: the nine placed points cover every level (no raises on top), and a spellbook per point of starting INT", JSON.stringify(r));
+    ok(r.threeSum === 9 && r.threeBooks === 2 && r.threeInt === 2 && r.threeVals.STR === 2 && r.threeVals.DEX === 2 && r.threeVals.CON === 2 && r.threeVals.WIS === 1,
+      "level 3: the first level's 3 placed points, then each level's three picks on top, and a spellbook per point of starting INT", JSON.stringify(r));
+    ok(/roll|3d6|rolled/i.test(r.nine), "nine points placed at level 3 (the old whole allowance) are refused, and the dice decide", r.nine);
     ok(/roll|3d6|rolled/i.test(r.bad), "points that do not total 3 are refused, and the dice decide", r.bad);
     ok(r.actorStr === 2 && r.actorInt === 1 && r.careers === 2, "a created character carries its points and two careers", JSON.stringify(r));
   });
@@ -10911,7 +10917,9 @@ await withSettings(gm, async () => {
         await app.rollAbilities();
         out.spells3 = app.draft.spells.rows.length === 3;
         await app.render();
-        out.kitRows = app.element.querySelectorAll(".kn-b-items li").length;
+        out.kitRows = app.element.querySelectorAll('[data-section="kit"] .kn-b-items li:not(.kn-b-items-head)').length;
+        // The spellbooks in their own section (round 9), one row each.
+        out.spellRows = app.element.querySelectorAll('[data-section="spells"] li.kn-b-spell:not(.kn-b-spell-open)').length;
         out.careerNames = app.draft.careers.filter(Boolean).map((c) => c.career.name);
         out.careerItems = app.draft.careers.filter(Boolean).every((c) => c.items.length > 0);
         out.hpHead = app.element.querySelector('[data-section="hp"] .kn-b-hp-max')?.textContent.trim() ?? "";
@@ -10970,9 +10978,9 @@ await withSettings(gm, async () => {
     ok(["name", "abilities", "careers", "hp", "kit", "traits", "portrait"].every((x) => r.sections.includes(x)),
       "the builder stacks every section: name, abilities, careers, hit points, kit, traits, portrait", JSON.stringify(r.sections));
     ok(r.lockHeld === true, "a locked section holds through Roll everything unlocked", JSON.stringify({ lockHeld: r.lockHeld }));
-    ok(r.spells3 === true && r.kitRows >= 5 && r.careerNames.length === 2 && r.careerItems,
-      "three points in INT make three spellbooks, and both careers bring their items into the kit list",
-      JSON.stringify({ spells3: r.spells3, kitRows: r.kitRows, careers: r.careerNames, items: r.careerItems }));
+    ok(r.spells3 === true && r.spellRows === 3 && r.kitRows >= 4 && r.careerNames.length === 2 && r.careerItems,
+      "three points in INT make three spellbooks in the Spellbooks section, and both careers bring their items into the kit list",
+      JSON.stringify({ spells3: r.spells3, spellRows: r.spellRows, kitRows: r.kitRows, careers: r.careerNames, items: r.careerItems }));
     ok(Number(r.hpHead) === r.hpShown, "the Hit points section shows the rolled HP", JSON.stringify({ hpHead: r.hpHead, hp: r.hpShown }));
     ok(r.made && r.wrote && r.summaryCard,
       "Create writes exactly what the window showed — abilities, HP, coins, careers, traits, portrait — and whispers the summary card",
@@ -11085,19 +11093,20 @@ await withSettings(gm, async () => {
         out.namePick.took = !!await until(() => el().querySelector('input[name="first-name"]')?.value === pickedName
           && !document.querySelector(".kn-b-name-picker"), 8000);
 
-        // 3. The place box ticks AND unticks (it could never be unticked before), and covers the
-        // starting level's whole allowance (user, 2026-12-22: "the number owed by the minimum level").
-        const LU = await import(`${sys}/level-up.js`);
+        // 3. The place box ticks AND unticks (it could never be unticked before), and places the first level's 3
+        // points; each level above 1 keeps its row of three picks (Knave 2e p4, p6; user, 2026-12-23).
         const place = el().querySelector('input[name="place"]');
         place.checked = true;
         place.dispatchEvent(new Event("change", { bubbles: true }));
         out.placeOn = !!await until(() => app.draft.abilities?.mode === "points" && el().querySelector(".kn-points"), 8000);
-        const want = LU.abilityBudget(app.draft.level).total;
+        const want = 3;
         out.placeBudget = {
           want,
           left: el().querySelector(".kn-points-left")?.textContent.trim() ?? "",
           label: el().querySelector(".kn-b-place")?.textContent.trim() ?? "",
-          raisesGone: app.draft.abilities.raises.length === 0 && !el().querySelector('[data-section="abilities"] .kn-b-note'),
+          level: app.draft.level,
+          raises: app.draft.abilities.raises.length,
+          rows: el().querySelectorAll('[data-section="abilities"] .kn-b-level-row').length,
         };
         const place2 = await until(() => el().querySelector('input[name="place"]:checked'), 8000);
         // A real toggle while checked (user, 2026-12-22, "it should be a toggle!!!"): core paints a
@@ -11294,8 +11303,9 @@ await withSettings(gm, async () => {
       "the forename's pick list opens with the table's names, and a click takes one into the field", JSON.stringify(r.namePick ?? null));
     ok(r.placeOn === true && r.placeOff === true,
       "Place the ability points myself ticks to the steppers and unticks back to rolled scores", JSON.stringify({ on: r.placeOn, off: r.placeOff }));
-    ok(r.placeBudget?.label.includes(String(r.placeBudget?.want)) && r.placeBudget.left.includes(String(r.placeBudget.want)) && r.placeBudget.raisesGone === true,
-      "placing covers the starting level's whole allowance: the box names it, the points left show it, and no rolled raises remain",
+    ok(r.placeBudget?.label.includes("3 first-level") && r.placeBudget.left.includes("3")
+      && r.placeBudget.raises === r.placeBudget.level - 1 && r.placeBudget.rows === r.placeBudget.level - 1,
+      "placing covers the first level's 3 points: the box names them, the points left show them, and each level above 1 keeps its row of picks (Knave 2e p4, p6)",
       JSON.stringify(r.placeBudget ?? null));
     ok(r.placeLook?.after === "none" && r.placeLook.width >= 40 && r.placeLook.isSwitch === true,
       "the place switch is a clean toggle while checked: core's duotone ::after glyph cleared and the 40px track whole (user, 2026-12-22)",
@@ -11378,8 +11388,9 @@ await withSettings(gm, async () => {
           recInk: !!headInk("recommended") && headInk("recommended") !== headInk("kit"),
           rope: !!group("kit")?.querySelector('.kn-kp-row[data-key="rope"]'),
           noAmmo: !group("ammo"),
-          // The Spellbooks group shows the books the knave holds as Taken (round 8): only the offers count here.
-          nothingTaken: !pel()?.querySelector('.kn-kp-group:not([data-group="spells"]) .kn-kp-row.kn-kp-taken'),
+          // The spellbooks left the picker for their own section (round 9): nothing in it starts taken.
+          nothingTaken: !pel()?.querySelector(".kn-kp-row.kn-kp-taken"),
+          noSpellGroup: !group("spells"),
         };
 
         // 2. The picker's + takes rations and torches, the coins' box puts the purse back: the kit list
@@ -11539,8 +11550,8 @@ await withSettings(gm, async () => {
     }, [SYS, TIME_SCALE], { label: "part 54's checks" });
     const of = r.offer ?? {};
     ok(of.noOffers === true && of.coinsOn === true && of.hint === true && of.shopHint === true && of.picker === true && of.rec === true
-      && of.recHead === true && of.recInk === true && of.rope === true && of.noAmmo === true && of.nothingTaken === true,
-    "the kit list starts with no offer and nothing greyed, the coins ticked, the hints naming the GM's rations and torches and the Marketplace; the picker lists rations and torches under Recommended by the GM (its own ink), the rope under Other gear, nothing taken and no ammunition without a weapon that shoots it (user, 2026-12-23)",
+      && of.recHead === true && of.recInk === true && of.rope === true && of.noAmmo === true && of.nothingTaken === true && of.noSpellGroup === true,
+    "the kit list starts with no offer and nothing greyed, the coins ticked, the hints naming the GM's rations and torches and the Marketplace; the picker lists rations and torches under Recommended by the GM (its own ink), the rope under Other gear, nothing taken, no ammunition without a weapon that shoots it and no Spellbooks group (user, 2026-12-23)",
     JSON.stringify(of));
     ok(r.ticked === true && r.look?.listed === true && r.look.rope === true && r.look.coins === true && r.look.zero === true,
       "the picker's + takes the rations and torches into the kit list, each with its ×, no rope; unticking the coins dims their line and the purse reads 0",
@@ -11635,7 +11646,9 @@ await withSettings(gm, async () => {
           want: failedItems.length,
           rows: failedRows.length,
           noSlot: failedRows.every((li) => li.querySelector(".kn-b-slots")?.textContent.trim() === "0"),
-          tagged: failedRows.every((li) => li.querySelector(".kn-b-from.failed-career-tag")?.textContent.includes(", failed")),
+          // The career's name only (user, 2026-12-23: "not that it was failed"), and the note under its row.
+          tagged: failedRows.every((li) => li.querySelector(".kn-b-from.failed-career-tag")?.textContent.trim() === app.draft.careers[1]?.career?.name),
+          note: app.element.querySelector('[data-section="careers"] .kn-b-failed-note')?.textContent.trim() === game.i18n.localize("KNAVERY.Builder.FailedCareerNote"),
         };
         await app.close();
 
@@ -11708,8 +11721,8 @@ await withSettings(gm, async () => {
     "the Failed Career rule off, the builder reads Career 1 and Career 2; on, Career 2 reads Failed Career",
     JSON.stringify({ off: r.builderOff, on: r.builderOn, ruleOn: r.ruleOn }));
     const br = r.builderRows ?? {};
-    ok(br.rows === br.want && br.noSlot === true && br.tagged === true,
-      "the builder's kit rows from the failed career fill no slot and say \"…, failed\"", JSON.stringify(br));
+    ok(br.rows === br.want && br.noSlot === true && br.tagged === true && br.note === true,
+      "the builder's kit rows from the failed career fill no slot and name the career only, and a note under its row says its items take no slot", JSON.stringify(br));
     const k = r.knave ?? {};
     ok(k.failed === "Probe Bard" && k.slots?.anvil === 1 && k.slots.lute === 0 && k.slots.drum === 0 && k.used === 1 && k.layout === true,
       "on its knave, the failed career's items weigh nothing: the lute and drum 0 slots, the anvil 1, one slot used, neither in the wound layout",
@@ -12066,7 +12079,7 @@ await withSettings(gm, async () => {
       "the builder's choice carries the Longsword's one-handed d6, and a grip's damage is the weapon's own when it has none", JSON.stringify({ choice: r.choice, damageFor: r.damageFor }));
   });
 
-  await section("58. The builder's kit, round 8 (user, 2026-12-23): the ammo a weapon aboard shoots is recommended, with a louder GM recommends badge in the Kit and the picker; every row says where it came from in a badge (its career, Spellbook, Rolled gear); what a career, the dice or Knave 1e's kit gave can be left behind and put back from the Left behind line, and stays out of the knave made (by the GM, and through a player's request); a spellbook left stays left, another is picked in the picker (one per point of INT) or drawn by its row's die; the sheet tags a career's items with its name, the failed one's \"…, failed\".", async () => {
+  await section("58. The builder's kit, round 8 (user, 2026-12-23): the ammo a weapon aboard shoots is recommended, with a louder GM recommends badge in the Kit and the picker; every row says where it came from in a badge (its career, Rolled gear); what a career, the dice or Knave 1e's kit gave can be left behind and put back from the Left behind line, and stays out of the knave made (by the GM, and through a player's request); round 9: the spellbooks sit in their own section, where a × leaves an open row that stays open, its die or pick fills it, and a book's pick list replaces it; the sheet tags a career's items with its name, the failed one's too.", async () => {
     const r = await writeInPage(gm, async ([sys, scale]) => {
       const until = async (fn, ms = 10000) => {
         const end = Date.now() + ms * scale;
@@ -12110,19 +12123,26 @@ await withSettings(gm, async () => {
         // made the generator roll fresh abilities, and a fresh INT cut the spellbooks shown.
         app.draft.abilities.base = { STR: 0, DEX: 0, CON: 1, INT: 2, WIS: 0, CHA: 0 };
         await app.rollKit();
+        // The Kit's die no longer draws spellbooks (round 9): Roll everything with all but the Spellbooks locked draws
+        // the two INT 2 gives.
+        app.draft.locks = { abilities: true, careers: true, hp: true, kit: true, name: true, portrait: true, traits: true };
+        await app.rollAll();
+        app.draft.locks = {};
         await app.render();
         const rowOf = (name) => [...el().querySelectorAll(".kn-b-items li")].find((li) => li.querySelector(".kn-b-item-name")?.textContent.trim().startsWith(name));
         const badge = (name) => rowOf(name)?.querySelector(".kn-b-badge")?.textContent.trim() ?? null;
         const slotsUsed = () => el().querySelector(".kn-b-cap-slots .kn-b-cap-val")?.textContent.trim() ?? "";
-        const books = () => [...el().querySelectorAll(".kn-b-items li")].filter((li) => li.querySelector(".kn-b-src-spell"));
+        // The Spellbooks section (round 9): one row per point of first-level INT, each with its die, pick and ×.
+        const books = () => [...el().querySelectorAll('[data-section="spells"] .kn-b-spells li.kn-b-spell')];
 
-        // 1. Badges: each career's name ("…, failed" for Career 2 under the rule), Spellbook with its die; a × on each.
+        // 1. Badges: each career's name (the failed career's name only, round 9); a × on each; no spellbook in the Kit.
         out.badges = {
           wrench: badge("Probe Wrench"), feathers: badge("Probe Feathers"),
-          books: books().length, bookBadge: books().every((li) => li.querySelector(".kn-b-badge")?.textContent.trim() === "Spellbook"),
-          bookDie: books().every((li) => li.querySelector('button.kn-b-spell-die[data-action="rerollSpell"]')),
-          leaves: ["Probe Wrench", "Probe Cog", "Probe Oilcan", "Bow", "Probe Feathers"].every((n) => rowOf(n)?.querySelector('button[data-action="leaveItem"]'))
-            && books().every((li) => li.querySelector('button[data-action="leaveItem"][data-leave^="spell:"]')),
+          books: books().length,
+          bookButtons: books().every((li) => li.querySelector('button[data-action="rerollSpell"]') && li.querySelector('button[data-action="pickSpell"]')
+            && li.querySelector('button[data-action="dropSpell"]')),
+          noKitBooks: !el().querySelector('[data-section="kit"] .kn-b-src-spell, [data-section="kit"] [data-leave^="spell:"]'),
+          leaves: ["Probe Wrench", "Probe Cog", "Probe Oilcan", "Bow", "Probe Feathers"].every((n) => rowOf(n)?.querySelector('button[data-action="leaveItem"]')),
         };
 
         // 2. The Bow aboard: its arrows are recommended, in the picker's Recommended group with the badge; no Ammunition group.
@@ -12172,46 +12192,45 @@ await withSettings(gm, async () => {
         el().querySelector(`.kn-b-left-behind .kn-b-put-back[data-index="${bowAt}"]`)?.click();
         out.bow.back = !!await until(() => rowOf("Bow") && pel()?.querySelector('.kn-kp-row[data-key="arrows"]') && app.draft.kitTake.arrows !== true, 8000);
 
-        // 5. A spellbook left stays left when the spells are synced again (kit locked: Roll everything keeps INT 2 here).
-        const firstBook = app.draft.spells.rows[0];
-        books()[0].querySelector('button[data-action="leaveItem"]').click();
-        await until(() => app.draft.spells.rows.length === 1, 8000);
-        const locks = { ...app.draft.locks };
-        app.draft.locks = { abilities: true, careers: true, hp: true, kit: true, name: true, portrait: true, traits: true };
-        await app.rollAll();
-        await app.render();
-        out.spells = {
-          stays: app.draft.spells.rows.length === 1 && app.draft.left.some((e) => e.row?.id === firstBook.id),
-          lineNamesIt: leftLine().includes(firstBook.item.name),
-        };
-        app.draft.locks = locks;
-        await app.render();
-        // The picker's Spellbooks group: 1 of 2, + on another spell; then full, every + off; the left book's put-back refused.
-        const spellGroup = () => group("spells");
-        out.spells.group = !!await until(() => /Spellbooks: 1 of 2/.test(spellGroup()?.querySelector("h4")?.textContent ?? ""), 8000);
-        const held = new Set(app.draft.spells.rows.map((x) => x.id));
-        // The builder redraws the picker without awaiting it: wait until the unlocked redraw shows an enabled +, then
-        // click the row found afresh by its key (a click on a replaced row reaches no handler).
-        const addOf = (x) => x.querySelector('button[data-action="pickAdd"]');
-        const pickKey = (await until(() => [...(spellGroup()?.querySelectorAll(".kn-kp-row") ?? [])]
-          .find((x) => !held.has(x.dataset.key) && x.dataset.key !== firstBook.id && addOf(x) && !addOf(x).disabled), 8000))?.dataset.key;
-        if (pickKey) addOf(spellGroup().querySelector(`.kn-kp-row[data-key="${pickKey}"]`))?.click();
-        out.spells.picked = !!pickKey && !!await until(() => app.draft.spells.rows.some((x) => x.id === pickKey)
-          && /Spellbooks: 2 of 2/.test(spellGroup()?.querySelector("h4")?.textContent ?? ""), 8000);
-        out.spells.full = [...spellGroup().querySelectorAll(".kn-kp-row:not(.kn-kp-taken)")]
-          .every((x) => x.querySelector('button[data-action="pickAdd"]')?.disabled);
-        const bookAt = app.draft.left.findIndex((e) => e.row?.id === firstBook.id);
-        await app.putBack(bookAt);
-        out.spells.refused = app.draft.spells.rows.length === 2 && app.draft.left.some((e) => e.row?.id === firstBook.id);
-        // Its row's die draws another spell, never one held.
-        const was = app.draft.spells.rows[1].id;
-        const other = app.draft.spells.rows[0].id;
-        el().querySelector('.kn-b-items button.kn-b-spell-die[data-index="1"]')?.click();
-        out.spells.die = !!await until(() => app.draft.spells.rows[1]?.id !== was && app.draft.spells.rows[1]?.id !== other, 8000);
         await app.picker?.close();
 
+        // 5. The Spellbooks section (round 9): a book's × leaves its row open, and it stays open through Roll everything
+        // with the section locked; the open row's die fills it with a spell not held; a book's pick list (spells not
+        // held, each with its description on hover) replaces it; the head counts what is held.
+        const head = () => el().querySelector('[data-section="spells"] .kn-b-spells-held')?.textContent.trim() ?? "";
+        const firstBook = app.draft.spells.rows[0];
+        books()[0].querySelector('button[data-action="dropSpell"]').click();
+        out.spells = {
+          open: !!await until(() => app.draft.spells.rows[0] === null && books()[0]?.classList.contains("kn-b-spell-open")
+            && !books()[0].querySelector('button[data-action="dropSpell"]') && head().startsWith("1"), 8000),
+          noLeftLine: !leftLine().includes(firstBook.item.name),
+        };
+        const locks = { ...app.draft.locks };
+        app.draft.locks = { abilities: true, careers: true, hp: true, kit: true, spells: true, name: true, portrait: true, traits: true };
+        await app.rollAll();
+        await app.render();
+        out.spells.stays = app.draft.spells.rows.length === 2 && app.draft.spells.rows[0] === null;
+        app.draft.locks = locks;
+        await app.render();
+        const heldIds = () => app.draft.spells.rows.filter(Boolean).map((x) => x.id);
+        books()[0].querySelector('button[data-action="rerollSpell"]').click();
+        out.spells.filled = !!await until(() => app.draft.spells.rows[0] && new Set(heldIds()).size === 2 && head().startsWith("2"), 8000);
+        const was = app.draft.spells.rows[1].id;
+        books()[1].querySelector('button[data-action="pickSpell"]').click();
+        const list = await until(() => document.querySelector(".kn-b-name-picker .kn-b-spell-choice"), 8000);
+        const choices = [...document.querySelectorAll(".kn-b-name-picker .kn-b-spell-choice")];
+        out.spells.list = {
+          rows: choices.length,
+          noneHeld: choices.every((b) => !heldIds().includes(b.dataset.id)),
+          tips: choices.length > 0 && choices.every((b) => (b.dataset.tooltipText ?? "").length > 0),
+        };
+        const pickId = list?.dataset.id;
+        list?.click();
+        out.spells.picked = !!pickId && !!await until(() => app.draft.spells.rows[1]?.id === pickId && app.draft.spells.rows[1]?.id !== was
+          && !document.querySelector(".kn-b-name-picker"), 8000);
+
         // 6. Create: the knave lacks what was left; the sheet tags each career's items, the failed one's "…, failed".
-        const keptBooks = app.draft.spells.rows.map((x) => x.item.name).sort().join("|");
+        const keptBooks = app.draft.spells.rows.filter(Boolean).map((x) => x.item.name).sort().join("|");
         app.draft.name = "Probe Left Behind";
         el().querySelector('button[data-action="create"]').click();
         const pc = await until(() => { const a = game.actors.getName("Probe Left Behind"); return a?.items.size > 0 && a.system.generationEnabled === false ? a : null; }, 30000);
@@ -12331,8 +12350,8 @@ await withSettings(gm, async () => {
     }
 
     const b = r.badges ?? {};
-    ok(b.wrench === "Probe Tinker" && b.feathers === "Probe Fletcher, failed" && b.books === 2 && b.bookBadge && b.bookDie && b.leaves,
-      "each kit row says where it came from in a badge: its career (\"Probe Fletcher, failed\" under the Failed Career rule), Spellbook with its own die; every row the kit gave has its ×",
+    ok(b.wrench === "Probe Tinker" && b.feathers === "Probe Fletcher" && b.books === 2 && b.bookButtons && b.noKitBooks && b.leaves,
+      "each kit row says where it came from in a badge, its career's name (the failed career's too, round 9); every row the kit gave has its ×; the two spellbooks sit in their own section, each with its die, pick and ×, none in the Kit",
       JSON.stringify(b));
     const rc = r.rec ?? {};
     ok(rc.arrows && rc.badges && rc.noAmmoGroup && rc.hint && rc.untaken,
@@ -12347,19 +12366,402 @@ await withSettings(gm, async () => {
     const bw = r.bow ?? {};
     ok(bw.took && bw.arrowsGone && bw.back, "the career's Bow left behind takes its taken arrows with it; put back, the arrows are offered again, untaken", JSON.stringify(bw));
     const sp = r.spells ?? {};
-    ok(sp.stays && sp.lineNamesIt && sp.group && sp.picked && sp.full && sp.refused && sp.die,
-      "a spellbook left stays left when the spells sync again; the picker's Spellbooks group (1 of 2) gives another, then every + is off; the left book's put-back is refused at INT; a book's die draws a spell not held",
+    ok(sp.open && sp.noLeftLine && sp.stays && sp.filled && sp.list?.rows > 0 && sp.list.noneHeld && sp.list.tips && sp.picked,
+      "a spellbook's × leaves its row open (1 held), and it stays open through Roll everything with the section locked; the open row's die fills it with a spell not held; a book's pick list shows only spells not held, each with its description on hover, and a click replaces the book",
       JSON.stringify(sp));
     const md = r.made ?? {};
     ok(md.cog === 0 && md.kept && md.books && md.arrows, "Create makes the knave without what was left: no Probe Cog, the other career items, the two spellbooks shown, no arrows untaken", JSON.stringify(md));
     const sh = r.sheet ?? {};
-    ok(sh.wrench === "Probe Tinker" && sh.feathers === "Probe Fletcher, failed" && sh.rations === null,
-      "the sheet's Inventory tags a career's item with the career's name, the failed career's \"Probe Fletcher, failed\", and nothing else", JSON.stringify(sh));
+    ok(sh.wrench === "Probe Tinker" && sh.feathers === "Probe Fletcher" && sh.rations === null,
+      "the sheet's Inventory tags a career's item with the career's name, the failed career's with its name only (round 9), and nothing else", JSON.stringify(sh));
     const k1 = r.k1e ?? {};
     ok(k1.ration && k1.gear >= 1 && k1.made?.rations === 0 && k1.made.gear,
       "Knave 1e: the two rations and a rolled gear row have their ×, and left behind they stay out of the knave", JSON.stringify(k1));
     ok(req?.sent?.skipped || (req?.sent?.left === true && req.made?.tinker && req.made.cog === 0 && req.made.kept),
       "a player's request carries what was left behind: Alice's knave, made by the duty GM, has the Probe Tinker career without its Probe Cog", JSON.stringify(req));
+  });
+
+  await section("59. Abilities by the book (user, 2026-12-23, after a level-2 knave made with INT 4 and WIS 2): only the first level's 3 points may share an ability (Knave 2e p4), each later level adds 1 to three different ones (p6): spreadReachable; the builder's row of six toggles a level, three on and a fourth off, Create warning on a short row and making the rows shown; a player's request follows the book; Char Gen Mode holds back a spread no level reaches.", async () => {
+    const r = await writeInPage(gm, async ([sys, scale]) => {
+      const until = async (fn, ms = 10000) => {
+        const end = Date.now() + ms * scale;
+        for (;;) { const v = fn(); if (v) return v; if (Date.now() > end) return null; await new Promise((res) => setTimeout(res, 150)); }
+      };
+      const wait = (ms) => new Promise((res) => setTimeout(res, ms * scale));
+      const ns = "base-knavery";
+      const LU = await import(`${sys}/level-up.js`);
+      const CB = await import(`${sys}/character-builder.js`);
+      const R = await import(`${sys}/rules.js`);
+      const keep = {
+        rules: Object.keys((await import(`${sys}/config.js`)).RULES_PRESETS["2e"]).map((k) => [k, game.settings.get(ns, k)]),
+        level: game.settings.get(ns, "min-creation-level"),
+        actors: [],
+      };
+      const warns = [];
+      const realWarn = ui.notifications.warn;
+      ui.notifications.warn = function (msg, opts) {
+        warns.push(opts?.format ? game.i18n.format(msg, opts.format) : opts?.localize ? game.i18n.localize(msg) : String(msg));
+        return realWarn.call(this, msg, opts);
+      };
+      const out = {};
+      const builders = () => [...foundry.applications.instances.values()].filter((x) => x.constructor.name === "KnaveryCharacterBuilder");
+      const z = { STR: 0, DEX: 0, CON: 0, INT: 0, WIS: 0, CHA: 0 };
+      const valuesOf = (pc) => Object.fromEntries(Object.keys(z).map((k) => [k, pc.system.abilities[k].value]));
+      try {
+        await R.applyRules("2e");
+        // 1. The rule.
+        const can = (v, level, partial = false) => LU.spreadReachable({ ...z, ...v }, level, { partial });
+        out.rule = {
+          osric: can({ INT: 4, WIS: 2 }, 2), osricPartial: can({ INT: 4, WIS: 2 }, 2, true),
+          threeAndOne: can({ INT: 4, WIS: 1, CON: 1 }, 2), spread: can({ STR: 1, DEX: 2, CON: 2, WIS: 1 }, 2),
+          short: can({ INT: 3, WIS: 1 }, 2), shortPartial: can({ INT: 3, WIS: 1 }, 2, true),
+          first: can({ INT: 3 }, 1), firstFour: can({ INT: 4 }, 1),
+          third: can({ INT: 5, STR: 2, DEX: 2 }, 3), thirdStacked: can({ INT: 5, WIS: 3, STR: 1 }, 3),
+        };
+        await R.applyRules("1e");
+        out.rule.lowest = can({ INT: 9 }, 2);
+        await R.applyRules("2e");
+
+        // 2. The builder at level 3: a row a level above the first, six toggles each, three on, the others off.
+        await game.settings.set(ns, "min-creation-level", 3);
+        await CB.KnaveryCharacterBuilder.open();
+        const app = await until(() => builders().find((x) => x.rendered));
+        const el = () => app.element;
+        const rows = () => [...el().querySelectorAll('[data-section="abilities"] .kn-b-level-row')];
+        const read = () => rows().map((row) => {
+          const b = [...row.querySelectorAll(".kn-b-raise")];
+          return {
+            level: row.dataset.level, label: row.querySelector(".kn-b-level-label")?.textContent.trim() ?? "", buttons: b.length,
+            on: b.filter((x) => x.classList.contains("on")).length,
+            offDisabled: b.filter((x) => !x.classList.contains("on")).every((x) => x.disabled),
+          };
+        });
+        out.rows = read();
+        // Clearing one frees the others; Create with a row of two warns and makes nothing.
+        const cleared = rows()[0]?.querySelector(".kn-b-raise.on")?.dataset.ability ?? null;
+        rows()[0]?.querySelector(".kn-b-raise.on")?.click();
+        await until(() => rows()[0]?.querySelectorAll(".kn-b-raise.on").length === 2, 6000);
+        out.cleared = read()[0];
+        app.draft.name = "Probe Spread Short";
+        warns.length = 0;
+        el().querySelector('button[data-action="create"]')?.click();
+        await wait(1500);
+        out.short = { warns: [...warns], made: !!game.actors.getName("Probe Spread Short") };
+        // The cleared one back; Create makes the first level's scores plus the rows shown.
+        rows()[0]?.querySelector(`.kn-b-raise[data-ability="${cleared}"]`)?.click();
+        await until(() => rows()[0]?.querySelectorAll(".kn-b-raise.on").length === 3, 6000);
+        const a = app.draft.abilities;
+        if (a.mode === "points") a.base = { ...z, INT: 2, WIS: 1 };
+        const want = Object.fromEntries(Object.keys(z).map((k) => [k, Math.min(10, (a.base[k] ?? 0) + a.raises.filter((row) => row.includes(k)).length)]));
+        const shownRaises = a.raises.map((row) => [...row]);
+        app.draft.name = "Probe Spread Rows";
+        el().querySelector('button[data-action="create"]')?.click();
+        const pc = await until(() => { const x = game.actors.getName("Probe Spread Rows"); return x?.system.generationEnabled === false ? x : null; }, 30000);
+        if (pc) keep.actors.push(pc.id);
+        out.made = pc ? { want, got: valuesOf(pc), raises: shownRaises, reachable: LU.spreadReachable(valuesOf(pc), 3), level: pc.system.level } : null;
+
+        // 3. Char Gen Mode on a level-2 sheet: INT 4 stands (3 + 1); WIS 2 beside it is held at 1, with a warning; CON 1 fits.
+        const sheetPc = await Actor.create({ name: "Probe Spread Sheet", type: "character", system: { level: 2, generationEnabled: true } });
+        keep.actors.push(sheetPc.id);
+        await sheetPc.sheet.render({ force: true });
+        await until(() => sheetPc.sheet.rendered && sheetPc.sheet.element.querySelector('input[name="system.abilities.INT.value"]'), 8000);
+        const type = async (k, v) => {
+          const input = sheetPc.sheet.element.querySelector(`input[name="system.abilities.${k}.value"]`);
+          input.value = String(v);
+          input.dispatchEvent(new Event("change", { bubbles: true }));
+          await wait(900);
+        };
+        warns.length = 0;
+        await type("INT", 4);
+        const afterInt = sheetPc._source.system.abilities.INT.value;
+        await type("WIS", 2);
+        out.sheet = {
+          int: afterInt, wis: sheetPc._source.system.abilities.WIS.value,
+          wisField: sheetPc.sheet.element.querySelector('input[name="system.abilities.WIS.value"]')?.value ?? null,
+          warns: [...warns],
+        };
+        await type("CON", 1);
+        out.sheet.con = sheetPc._source.system.abilities.CON.value;
+        await sheetPc.sheet.close();
+        return out;
+      } finally {
+        ui.notifications.warn = realWarn;
+        for (const x of builders()) x.close();
+        for (const [k, v] of keep.rules) if (game.settings.get(ns, k) !== v) await game.settings.set(ns, k, v);
+        await game.settings.set(ns, "min-creation-level", keep.level);
+        for (const id of keep.actors) await game.actors.get(id)?.delete();
+        for (const m of game.messages.contents.slice(-10).filter((m) => /Probe Spread/.test(m.content))) await m.delete();
+      }
+    }, [SYS, TIME_SCALE], { label: "part 59's checks" });
+
+    // 4. A player's request: the old whole-allowance spread (INT 4, WIS 2 placed at level 2) is refused and the dice decide;
+    // the first level's 3 points and one row make exactly INT 4, WIS 1, CHA 1.
+    let req = null;
+    const keepReq = await writeInPage(gm, async () => {
+      const ns = "base-knavery";
+      const k = { level: game.settings.get(ns, "min-creation-level"), allow: game.settings.get(ns, "allow-player-generate") };
+      await game.settings.set(ns, "min-creation-level", 2);
+      await game.settings.set(ns, "allow-player-generate", true);
+      return k;
+    }, null, { label: "part 59's request settings" });
+    try {
+      req = {};
+      for (const [name, abilities, raises] of [
+        ["Probe Spread Old", { STR: 0, DEX: 0, CON: 0, INT: 4, WIS: 2, CHA: 0 }, [["STR", "DEX", "CON"]]],
+        ["Probe Spread New", { STR: 0, DEX: 0, CON: 0, INT: 3, WIS: 0, CHA: 0 }, [["INT", "WIS", "CHA"]]],
+      ]) {
+        await writeInPage(alice, async ([sys, name, abilities, raises]) => {
+          const S = await import(`${sys}/socket.js`);
+          S.emit("generatePC", { mode: "built", level: 2, name, abilities, rolled: null, weapon: null, hp: null, build: { raises, int: abilities.INT } });
+        }, [SYS, name, abilities, raises], { label: `Alice's request for ${name}` });
+        req[name] = await writeInPage(gm, async ([sys, scale, name]) => {
+          const until = async (fn, ms = 10000) => {
+            const end = Date.now() + ms * scale;
+            for (;;) { const v = fn(); if (v) return v; if (Date.now() > end) return null; await new Promise((res) => setTimeout(res, 150)); }
+          };
+          const LU = await import(`${sys}/level-up.js`);
+          const pc = await until(() => { const a = game.actors.getName(name); return a?.items.size > 0 ? a : null; }, 30000);
+          if (!pc) return null;
+          await new Promise((res) => setTimeout(res, 1000 * scale));
+          const v = Object.fromEntries(["STR", "DEX", "CON", "INT", "WIS", "CHA"].map((k) => [k, pc.system.abilities[k].value]));
+          return { values: v, level: pc.system.level, reachable: LU.spreadReachable(v, 2) };
+        }, [SYS, TIME_SCALE, name], { label: `the knave made for ${name}` });
+      }
+    } finally {
+      await writeInPage(alice, async () => {
+        for (const x of [...foundry.applications.instances.values()]) if (x.document?.name?.startsWith?.("Probe Spread")) x.close();
+      });
+      await writeInPage(gm, async (k) => {
+        const ns = "base-knavery";
+        for (const a of game.actors.filter((x) => x.name.startsWith("Probe Spread"))) await a.delete();
+        for (const m of game.messages.contents.slice(-10).filter((m) => /Probe Spread/.test(m.content))) await m.delete();
+        if (k) {
+          await game.settings.set(ns, "min-creation-level", k.level);
+          await game.settings.set(ns, "allow-player-generate", k.allow);
+        }
+      }, keepReq, { label: "part 59's request cleanup" });
+    }
+
+    const ru = r.rule ?? {};
+    ok(ru.osric === false && ru.osricPartial === false && ru.threeAndOne && ru.spread && ru.short === false && ru.shortPartial
+      && ru.first && ru.firstFour === false && ru.third && ru.thirdStacked === false && ru.lowest,
+      "spreadReachable: at level 2 INT 4 with WIS 2 is refused (even partway) and INT 4, WIS 1, CON 1 passes; a short spread passes only partway; level 3's INT 5 + STR 2 + DEX 2 passes and INT 5 + WIS 3 + STR 1 does not; Knave 1e's lowest skips the rule",
+      JSON.stringify(ru));
+    const rw = r.rows ?? [];
+    ok(rw.length === 2 && rw.every((x) => x.buttons === 6 && x.on === 3 && x.offDisabled) && rw[0].level === "2" && rw[1].level === "3"
+      && /Level 2/.test(rw[0].label),
+      "a level-3 builder shows a row for levels 2 and 3, each six toggles with three on and the others off", JSON.stringify(rw));
+    ok(r.cleared?.on === 2 && r.cleared.offDisabled === false, "clearing one of a row's three frees the others", JSON.stringify(r.cleared));
+    ok(r.short?.made === false && r.short.warns.some((w) => /three abilities for level 2/i.test(w)),
+      "Create with a row of two warns to pick three for that level and makes nothing", JSON.stringify(r.short));
+    const md = r.made ?? {};
+    ok(md.level === 3 && JSON.stringify(md.got) === JSON.stringify(md.want) && md.reachable,
+      "Create makes the first level's scores plus the rows shown, a spread the levels reach", JSON.stringify(md));
+    const sh = r.sheet ?? {};
+    ok(sh.int === 4 && sh.wis === 1 && sh.wisField === "1" && sh.con === 1 && sh.warns.some((w) => /three different abilities/.test(w)),
+      "Char Gen Mode on a level-2 sheet: INT 4 stands, WIS 2 beside it is held at 1 with a warning, CON 1 fits", JSON.stringify(sh));
+    const old = req?.["Probe Spread Old"];
+    const neu = req?.["Probe Spread New"];
+    ok(old?.level === 2 && old.reachable && !(old.values.INT === 4 && old.values.WIS === 2)
+      && neu?.level === 2 && JSON.stringify(neu.values) === JSON.stringify({ STR: 0, DEX: 0, CON: 0, INT: 4, WIS: 1, CHA: 1 }),
+      "a player's request follows the book: the old INT 4 and WIS 2 placement is refused for the dice, and 3 first-level points with one row make INT 4, WIS 1, CHA 1",
+      JSON.stringify(req));
+  });
+
+  await section("60. The Failed Career on the Knave page (user, 2026-12-23): under the homebrew rule the first career shows on a Career line and the second on a Failed Career line, the open slot on the line still empty; off, one Careers line as before.", async () => {
+    const r = await writeInPage(gm, async ([scale]) => {
+      const wait = (ms) => new Promise((res) => setTimeout(res, ms * scale));
+      const ns = "base-knavery";
+      const keep = { failed: game.settings.get(ns, "failed-career"), kit: game.settings.get(ns, "starting-kit") };
+      const out = {};
+      let pc = null;
+      try {
+        await game.settings.set(ns, "starting-kit", "careers");
+        await game.settings.set(ns, "failed-career", true);
+        pc = await Actor.create({ name: "Probe Failed Lines", type: "character", system: { generationEnabled: true } });
+        // One at a time, so the second is the second made whatever sort the band order gives it.
+        await pc.createEmbeddedDocuments("Item", [{ name: "Probe Smith", type: "career" }]);
+        await pc.createEmbeddedDocuments("Item", [{ name: "Probe Baker", type: "career" }]);
+        const lines = async () => {
+          await pc.sheet.render({ force: true });
+          await wait(900);
+          return [...pc.sheet.element.querySelectorAll(".knavery-head .career-line")].map((l) => ({
+            label: l.querySelector(".background-label")?.textContent.trim() ?? "",
+            tip: l.querySelector(".background-label")?.dataset.tooltip ?? null,
+            failed: l.classList.contains("failed-career-line"),
+            chips: [...l.querySelectorAll(".career-chip")].map((c) => c.textContent.trim()),
+            slot: !!l.querySelector(".career-slot"),
+          }));
+        };
+        out.two = await lines();
+        await pc.items.getName("Probe Baker").delete();
+        out.one = await lines();
+        await game.settings.set(ns, "failed-career", false);
+        out.off = await lines();
+        await pc.sheet.close();
+        return out;
+      } finally {
+        await game.settings.set(ns, "failed-career", keep.failed);
+        await game.settings.set(ns, "starting-kit", keep.kit);
+        await pc?.delete();
+      }
+    }, [TIME_SCALE], { label: "part 60's checks" });
+    const [a, b] = r.two ?? [];
+    ok(r.two?.length === 2 && a.label === "Career" && JSON.stringify(a.chips) === '["Probe Smith"]' && !a.failed && !a.slot
+      && b.label === "Failed Career" && b.failed && JSON.stringify(b.chips) === '["Probe Baker"]' && b.tip === "KNAVERY.FailedCareerTip" && !b.slot,
+      "two careers: a Career line with the first, a Failed Career line with the second, its tooltip saying what it means", JSON.stringify(r.two));
+    const [c, d] = r.one ?? [];
+    ok(r.one?.length === 2 && c.label === "Career" && JSON.stringify(c.chips) === '["Probe Smith"]' && !c.slot
+      && d.failed && d.chips.length === 0 && d.slot,
+      "one career: the Failed Career line holds the open slot", JSON.stringify(r.one));
+    ok(r.off?.length === 1 && r.off[0].label === "Careers" && !r.off[0].failed && JSON.stringify(r.off[0].chips) === '["Probe Smith"]',
+      "the rule off: one Careers line, as before", JSON.stringify(r.off));
+  });
+
+  await section("61. The builder's Spellbooks section (user, 2026-12-23): shown only while the knave starts with INT, one row a point, and never under Knave 1e.", async () => {
+    const r = await writeInPage(gm, async ([sys, scale]) => {
+      const until = async (fn, ms = 10000) => {
+        const end = Date.now() + ms * scale;
+        for (;;) { const v = fn(); if (v) return v; if (Date.now() > end) return null; await new Promise((res) => setTimeout(res, 150)); }
+      };
+      const ns = "base-knavery";
+      const CB = await import(`${sys}/character-builder.js`);
+      const R = await import(`${sys}/rules.js`);
+      const keep = { rules: Object.keys((await import(`${sys}/config.js`)).RULES_PRESETS["2e"]).map((k) => [k, game.settings.get(ns, k)]) };
+      const out = {};
+      const builders = () => [...foundry.applications.instances.values()].filter((x) => x.constructor.name === "KnaveryCharacterBuilder");
+      const z = { STR: 0, DEX: 0, CON: 0, INT: 0, WIS: 0, CHA: 0 };
+      const ALL = { abilities: true, careers: true, hp: true, kit: true, spells: true, name: true, portrait: true, traits: true };
+      try {
+        await R.applyRules("2e");
+        await game.settings.set(ns, "spell-list", "1e");
+        await CB.KnaveryCharacterBuilder.open();
+        const app = await until(() => builders().find((x) => x.rendered));
+        const section = () => app.element.querySelector('section[data-section="spells"]');
+        const look = async (int) => {
+          app.draft.abilities.base = { ...z, CON: 3 - int, INT: int };
+          app.draft.locks = { ...ALL };
+          await app.rollAll();
+          app.draft.locks = {};
+          await app.render();
+          return { shown: !!section(), rows: section()?.querySelectorAll("li.kn-b-spell").length ?? 0,
+            count: section()?.querySelector(".kn-b-spells-held")?.textContent.trim() ?? null };
+        };
+        out.none = await look(0);
+        out.two = await look(2);
+        out.back = await look(0);
+        for (const x of builders()) await x.close();
+        await R.applyRules("1e");
+        await CB.KnaveryCharacterBuilder.open();
+        const app1 = await until(() => builders().find((x) => x.rendered));
+        out.k1e = { shown: !!app1?.element.querySelector('section[data-section="spells"]'), kit: !!app1?.element.querySelector('section[data-section="kit"]') };
+        return out;
+      } finally {
+        for (const x of builders()) x.close();
+        for (const [k, v] of keep.rules) if (game.settings.get(ns, k) !== v) await game.settings.set(ns, k, v);
+      }
+    }, [SYS, TIME_SCALE], { label: "part 61's checks" });
+    ok(r.none?.shown === false && r.two?.shown && r.two.rows === 2 && /2 of 2/.test(r.two.count ?? "") && r.back?.shown === false,
+      "the Spellbooks section shows only while the knave starts with INT: none at INT 0, two rows at INT 2 ('2 of 2'), gone again at 0",
+      JSON.stringify(r));
+    ok(r.k1e?.kit && r.k1e.shown === false, "a Knave 1e builder has no Spellbooks section", JSON.stringify(r.k1e));
+  });
+
+  await section("62. Roll windows open beside the sheet (user, 2026-12-23: stacked on it was confusing, especially in dark mode): Attack, Defend and a check open right of the sheet, or left of it near the screen's right edge, never over the sheet or its rail; while players roll to defend, Attack and Defend share the Knave page's line as two equal halves.", async () => {
+    const r = await writeInPage(gm, async ([sys, scale]) => {
+      const until = async (fn, ms = 10000) => {
+        const end = Date.now() + ms * scale;
+        for (;;) { const v = fn(); if (v) return v; if (Date.now() > end) return null; await new Promise((res) => setTimeout(res, 150)); }
+      };
+      const wait = (ms) => new Promise((res) => setTimeout(res, ms * scale));
+      const ns = "base-knavery";
+      const keep = { defend: game.settings.get(ns, "defend-roll") };
+      const out = {};
+      let pc = null;
+      const prompts = () => [...foundry.applications.instances.values()]
+        .filter((x) => x instanceof foundry.applications.api.DialogV2 && x.element?.classList.contains("knavery-roll-prompt"));
+      const rect = (e) => { const b = e?.getBoundingClientRect(); return b ? { left: Math.round(b.left), right: Math.round(b.right), top: Math.round(b.top), bottom: Math.round(b.bottom) } : null; };
+      const overlap = (a, b) => !!a && !!b && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+      try {
+        await game.settings.set(ns, "defend-roll", true);
+        pc = await Actor.create({ name: "Probe Beside", type: "character", system: { abilities: { STR: { value: 1 }, CON: { value: 1 }, INT: { value: 1 } } } });
+        await pc.sheet.render({ force: true });
+        await until(() => pc.sheet.rendered && pc.sheet.element.querySelector("#attack-button"), 8000);
+        const el = () => pc.sheet.element;
+        // One window from a click: where it opened, against the sheet and its rail.
+        const open = async (selector) => {
+          const old = new Set(prompts());
+          el().querySelector(selector)?.click();
+          const app = await until(() => prompts().find((x) => !old.has(x) && x.rendered), 10000);
+          await wait(400);
+          const box = rect(app?.element);
+          const sheet = rect(el());
+          const rail = rect(el().querySelector(":scope > .window-content > nav.knavery-tab-rail"));
+          await app?.close();
+          await wait(300);
+          return { opened: !!app, box, sheet, rail, overSheet: overlap(box, sheet), overRail: overlap(box, rail),
+            right: !!box && !!sheet && box.left >= sheet.right, left: !!box && !!sheet && box.right <= sheet.left,
+            topAligned: !!box && !!sheet && Math.abs(box.top - sheet.top) <= 2 };
+        };
+        const all = async () => ({
+          attack: await open("#attack-button"),
+          defend: await open("#defend-button"),
+          check: await open('.knavery-ability-name[data-ability="STR"]'),
+        });
+        pc.sheet.setPosition({ left: 120, top: 60 });
+        await wait(400);
+        out.leftSide = await all();
+        // Near the sidebar: no room right, so left of the sheet, past its rail.
+        const sidebar = ui.sidebar?.element?.getBoundingClientRect().left ?? window.innerWidth;
+        pc.sheet.setPosition({ left: Math.round(sidebar - pc.sheet.position.width - 20), top: 60 });
+        await wait(400);
+        out.rightSide = await all();
+        out.railLeft = el().classList.contains("knavery-rail-left");
+
+        // The Attack and Defend pair: two halves of one line while players roll to defend; off, Attack alone.
+        pc.sheet.setPosition({ left: 120, top: 60 });
+        const pair = () => {
+          const p = el().querySelector(".knavery-vital-buttons .kn-vital-pair");
+          const at = rect(el().querySelector("#attack-button"));
+          const de = rect(el().querySelector("#defend-button"));
+          const rest = rect(el().querySelector("#rest-button"));
+          return {
+            pair: !!p, inPair: !!p?.querySelector("#attack-button") && !!p?.querySelector("#defend-button"),
+            defend: !!de, attack: !!at,
+            sameTop: !!at && !!de && at.top === de.top, sameHeight: !!at && !!de && (at.bottom - at.top) === (de.bottom - de.top),
+            halves: !!at && !!de && Math.abs((at.right - at.left) - (de.right - de.left)) <= 2,
+            restHeight: !!at && !!rest && Math.abs((at.bottom - at.top) - (rest.bottom - rest.top)) <= 1,
+            fits: [...(p?.querySelectorAll("button") ?? [])].every((b) => b.scrollWidth <= b.clientWidth + 1),
+          };
+        };
+        out.on = pair();
+        await game.settings.set(ns, "defend-roll", false);
+        await pc.sheet.render({ force: true });
+        await wait(700);
+        out.off = pair();
+        await pc.sheet.close();
+        return out;
+      } finally {
+        for (const x of prompts()) x.close();
+        await game.settings.set(ns, "defend-roll", keep.defend);
+        await pc?.delete();
+      }
+    }, [SYS, TIME_SCALE], { label: "part 62's checks" });
+    for (const side of ["leftSide", "rightSide"]) {
+      const s = r[side] ?? {};
+      const want = side === "leftSide" ? "right" : "left";
+      for (const kind of ["attack", "defend", "check"]) {
+        const w = s[kind] ?? {};
+        ok(w.opened && !w.overSheet && !w.overRail && w[want] && w.topAligned,
+          `${kind === "check" ? "a check" : kind === "attack" ? "Attack" : "Defend"} opens ${want} of the sheet ${side === "leftSide" ? "with room beside it" : "near the sidebar"}, top-aligned, over neither the sheet nor its rail`,
+          JSON.stringify(w));
+      }
+    }
+    const on = r.on ?? {};
+    ok(on.pair && on.inPair && on.sameTop && on.sameHeight && on.halves && on.restHeight && on.fits,
+      "while players roll to defend, Attack and Defend share one line as two equal halves, as tall as Rest, their words whole", JSON.stringify(on));
+    const off = r.off ?? {};
+    ok(off.pair === false && off.defend === false && off.attack, "with the switch off, Attack stands alone and the Knave page has no Defend", JSON.stringify(off));
   });
 
   // Cleanup.

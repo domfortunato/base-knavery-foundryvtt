@@ -4687,6 +4687,13 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-vital-buttons .attack-button { font-weight: bold; }
 /* The Attack button's splat in red (user, 2026-11-14: the mark, not the whole button). */
 .knavery .knavery-vital-buttons .attack-button i.fa-burst { color: var(--kn-attack); }
+/* While players roll to defend, Attack and Defend share the line (user, 2026-12-23), Defend's shield steel blue as on
+   the rail. */
+.knavery-vital-buttons .kn-vital-pair { display: flex; gap: 3px; }
+.knavery-vital-buttons .kn-vital-pair button { flex: 1 1 50%; min-width: 0; text-align: center; padding-left: 1px; padding-right: 1px; }
+.knavery-vital-buttons .kn-vital-pair button i { margin-right: 4px; }
+.knavery-vital-buttons .defend-button { font-weight: bold; }
+.knavery .knavery-vital-buttons .defend-button i.fa-shield-halved { color: var(--kn-defend); }
 /* The bars' current values: read-only numbers, changed by the + and − under each bar. */
 .knavery .knavery-bar .bar-readout {
     position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
@@ -5576,6 +5583,15 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .kn-b-ab-key { display: block; font-size: var(--font-size-11); color: var(--kn-muted); }
 .kn-b-ab-val { display: block; font-weight: bold; font-size: var(--font-size-16); }
 .kn-b-ab-dice { display: block; font-size: var(--font-size-11); color: var(--kn-faint); }
+/* Each level after the first adds 1 to three different abilities (Knave 2e p6; user, 2026-12-23: "Subsequent levels only
+   allow one point to be assigned per ability"): a row of six toggles a level, three on, the rest off until one clears. */
+.kn-b-level-row { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.kn-b-level-label { flex: 0 0 auto; min-width: 7.5em; font-size: var(--font-size-13); color: var(--kn-muted); white-space: nowrap; }
+.kn-b-level-picks { flex: 1 1 auto; display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.kn-b-raise { height: 24px; min-height: 0; padding: 0; line-height: 1; font-size: var(--font-size-13); font-weight: bold; }
+.kn-b-raise.on { background: var(--kn-accent); border-color: var(--kn-accent); color: var(--kn-on-accent); }
+.kn-b-raise:disabled:not(.on) { opacity: 0.4; cursor: not-allowed; }
+.kn-b-totals { margin-top: 6px; }
 .kn-b-swap, .kn-b-place, .kn-b-career, .kn-b-weapon { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
 /* Place the points myself is an on/off switch, not a checkbox (user's question, 2026-12-22): it
    flips the whole abilities section between rolled and placed. The input stays a checkbox under
@@ -5647,8 +5663,13 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .kn-b-badge i { font-size: var(--font-size-11); }
 .kn-b-badge.failed-career-tag { border-style: dashed; border-color: var(--kn-muted); color: var(--kn-muted); }
 .kn-b-badge.kn-b-rec { background: var(--kn-accent); border-color: var(--kn-accent); color: var(--kn-on-accent); font-weight: bold; }
-/* A spellbook's own die, the row's size (user, 2026-12-23). */
-.kn-b-items .kn-b-spell-die { width: 22px; height: 20px; min-height: 0; font-size: var(--font-size-12); }
+/* The Spellbooks section (user, 2026-12-23): a row per point of first-level INT, each with its die, its pick list and
+   an ×, which leaves the row open. */
+.kn-b-head .kn-b-spells-held { color: var(--kn-muted); font-size: var(--font-size-13); }
+.kn-b-items .kn-b-spell-die, .kn-b-items .kn-b-spell-pick { width: 22px; height: 20px; min-height: 0; font-size: var(--font-size-12); }
+.kn-b-spells .kn-b-spell-open img { opacity: 0.4; }
+.kn-b-spell-none { color: var(--kn-muted); font-style: italic; }
+.kn-b-remove-gap { flex: 0 0 auto; width: 22px; }
 /* What the player took out, each name putting it back (user, 2026-12-23). */
 .kn-b-left-behind { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .kn-b-put-back {

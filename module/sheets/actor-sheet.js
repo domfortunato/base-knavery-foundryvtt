@@ -14,7 +14,9 @@ import { canShareSlot, sharedSlotOf, slotGroups, slotsForItem } from "../documen
 import { levelLadder } from "../data-models.js";
 import { mayEditAbilities, mayEditCareers, mayEditLevelXp, mayEditTransport, mayUseCharGen } from "../edit-gates.js";
 import { KNAVE_PAGE_TRAITS, traitShown } from "../settings.js";
-import { abilityHint, defendRolls, dexRanged, healingRule, sharesSmallItems, usesCareers, usesQuality, usesWounds } from "../rules.js";
+import {
+  abilityHint, defendRolls, dexRanged, failedCareer, healingRule, sharesSmallItems, usesCareers, usesQuality, usesWounds,
+} from "../rules.js";
 import { canRepair, repairAny, repairCost, repairsByQuality } from "../quality.js";
 import { canSell, isEmptied, sellItem } from "../treasure.js";
 import {
@@ -27,7 +29,7 @@ import {
   removeCareer, replaceCareer, rollFullName, rollTraits,
 } from "../character-generator.js";
 import { regenerateCharacter } from "../character-builder.js";
-import { abilityBudget, hpRuleHint, openLevelUp, rollHpForLevel } from "../level-up.js";
+import { abilityBudget, hpRuleHint, openLevelUp, rollHpForLevel, spreadReachable } from "../level-up.js";
 import { canOfferItem, offerFromDrop, promptOfferTarget } from "../item-offer.js";
 import { canDropItem, dropItem } from "../dropped.js";
 import { openMarketplace, playerMarketClosed } from "../marketplace.js";
@@ -398,7 +400,10 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
   /**
    * Clamp raised abilities to what the level leaves: lowering always works, and
    * lowered points are freed first, so a point can move between scores in one
-   * go. A sheet already over (an older one) may lower but not raise.
+   * go. A sheet already over (an older one) may lower but not raise. A raise must
+   * also leave a spread the rules can reach (`spreadReachable`: only the first
+   * level's 3 points stack, each later level adds 1 to three different abilities;
+   * user, 2026-12-23).
    */
   #holdAbilityBudget(form, data) {
     const sent = data.system?.abilities;
@@ -408,6 +413,7 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
     const old = (k) => Number(src[k]?.value) || 0;
     const want = (k) => Math.max(0, Math.round(Number(sent[k].value) || 0));
     let used = ABILITIES.reduce((n, k) => n + old(k), 0);
+    const cur = Object.fromEntries(ABILITIES.map((k) => [k, old(k)]));
     const changed = ABILITIES.filter((k) => sent[k]?.value !== undefined && want(k) !== old(k))
       .sort((a, b) => (want(a) - old(a)) - (want(b) - old(b)));
     let warning = null;
@@ -422,7 +428,11 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
             : P("KNAVERY.Notify.AbilityBudget", room, { level: budget.level, max: budget.total });
           value = top;
         }
+        let held = false;
+        while (value > old(k) && !spreadReachable({ ...cur, [k]: value }, budget.level, { partial: true })) { value--; held = true; }
+        if (held && !warning) warning = F("KNAVERY.Notify.AbilityLevels", { level: budget.level });
       }
+      cur[k] = value;
       used += value - old(k);
       sent[k].value = value;
       // Unchanged data renders nothing, so the field is put right here.
@@ -683,6 +693,17 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
       careerEdit,
       // Two careers (p10): an open slot to roll or pick into while there are fewer.
       careerSlot: careerEdit && careers.length < 2 ? L(careers.length ? "KNAVERY.SecondCareer" : "KNAVERY.FirstCareer") : null,
+      // The Failed Career rule (user, 2026-12-23): "Career" with the first, then a "Failed Career" line with the
+      // second; the open slot sits on the line that has none yet. Null while the rule is off: one Careers line.
+      careerLines: isChar && failedCareer() ? (() => {
+        const kept = careers.filter((c) => !c.failed);
+        return [
+          { label: L(kept.length > 1 ? "KNAVERY.Careers" : "KNAVERY.CareerOne"), careers: kept,
+            slot: careerEdit && !careers.length ? L("KNAVERY.FirstCareer") : null },
+          { label: L("KNAVERY.FailedCareer"), tip: "KNAVERY.FailedCareerTip", failed: true, careers: careers.filter((c) => c.failed),
+            slot: careerEdit && careers.length === 1 ? L("KNAVERY.SecondCareer") : null },
+        ];
+      })() : null,
       abilityPoints,
       coinsTakeSlots: game.settings.get(SETTINGS_NS, "coins-take-slots"),
       abilities,

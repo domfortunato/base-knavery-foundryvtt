@@ -38,6 +38,23 @@ export const abilityBudget = (level) => {
   };
 };
 
+/**
+ * Whether a spread of scores can come of the rules (user, 2026-12-23, after a level-2 knave was made with INT 4 and
+ * WIS 2): Knave 2e p4 lets the first level's 3 points stack ("More than 1 point can be placed in the same score"), and
+ * p6 then adds 1 to three DIFFERENT scores a level. With n levels above the first, every point past n in a score is a
+ * first-level point, so those excesses total at most 3, and the scores total 3 + 3n (at most that while `partial`,
+ * Char Gen Mode's edits on the way). Knave 1e's rolled scores hold no total: always true there.
+ */
+export const spreadReachable = (values, level, { partial = false } = {}) => {
+  if (creationAbilities() === "lowest") return true;
+  const n = Math.max(1, Math.min(MAX_LEVEL, Number(level) || 1)) - 1;
+  const v = ABILITIES.map((k) => Math.max(0, Math.trunc(Number(values?.[k]) || 0)));
+  const total = v.reduce((t, x) => t + x, 0);
+  const full = CREATION_POINTS + LEVEL_UP_ABILITIES * n;
+  const stacked = v.reduce((t, x) => t + Math.max(0, x - n), 0);
+  return (partial ? total <= full : total === full) && stacked <= CREATION_POINTS && v.every((x) => x <= ABILITY_MAX);
+};
+
 /** Three different abilities still under the cap, at random. */
 export const randomAbilityPicks = (values) => {
   const open = ABILITIES.filter((k) => (values[k] ?? 0) < ABILITY_MAX);

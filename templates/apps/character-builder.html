@@ -103,7 +103,31 @@
         <label class="kn-b-place"><input type="checkbox" class="kn-switch" name="place" {{#if placeMode}}checked{{/if}}
                {{#if locks.abilities}}disabled{{/if}} /> {{placeLabel}}</label>
       {{/if}}
-      {{#each raises}}<p class="kn-b-note">{{this}}</p>{{/each}}
+      {{!-- Each level above the first: +1 to three different abilities, picked or at random (Knave 2e p6;
+            user, 2026-12-23). The placed points above are the first level's alone. --}}
+      {{#if levelRows.length}}
+        <p class="kn-b-hint">{{localize "KNAVERY.Builder.LevelRaiseHint"}}</p>
+        {{#each levelRows}}
+        <div class="kn-b-level-row" data-level="{{level}}">
+          <span class="kn-b-level-label">{{label}}</span>
+          <span class="kn-b-level-picks">
+            {{#each picks}}<button type="button" class="kn-b-raise{{#if on}} on{{/if}}" data-action="raiseToggle" data-level="{{../level}}"
+                    data-ability="{{key}}" data-tooltip="{{name}}" aria-label="{{name}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}"
+                    {{#if off}}disabled{{/if}}>{{short}}</button>{{/each}}
+          </span>
+        </div>
+        {{/each}}
+        {{#if placedTotals}}
+        <div class="kn-b-abilities kn-b-totals">
+          {{#each abilityRows}}
+          <div class="kn-b-ab" data-tooltip="{{hint}}">
+            <span class="kn-b-ab-key">{{short}}</span>
+            <span class="kn-b-ab-val">{{value}}</span>
+          </div>
+          {{/each}}
+        </div>
+        {{/if}}
+      {{/if}}
     </section>
 
     {{!-- Careers --}}
@@ -135,6 +159,7 @@
                   data-tooltip="KNAVERY.Builder.Reroll" aria-label="{{localize 'KNAVERY.Builder.Reroll'}}"
                   {{#if @root.locks.careers}}disabled{{/if}}><i class="{{@root.dice.careers}}" inert></i></button>
         </div>
+        {{#if failed}}<p class="kn-b-hint kn-b-failed-note">{{localize "KNAVERY.Builder.FailedCareerNote"}}</p>{{/if}}
         {{/each}}
       {{/if}}
     </section>
@@ -204,10 +229,6 @@
           <span class="kn-b-item-name">{{name}}{{#if qty}} <span class="kn-b-qty">×{{qty}}</span>{{/if}}</span>
           {{!-- Where it came from, a badge (user, 2026-12-23): its career, Spellbook, Rolled gear, Your pick, GM recommends. --}}
           {{#if from}}<span class="kn-b-from kn-b-badge{{#if source}} kn-b-src-{{source}}{{/if}}{{#if rec}} kn-b-rec{{/if}}{{#if failed}} failed-career-tag{{/if}}">{{#if rec}}<i class="fas fa-thumbs-up" inert></i> {{/if}}{{from}}</span>{{/if}}
-          {{#if spellDie}}
-          <button type="button" class="kn-b-die kn-b-spell-die" data-action="rerollSpell" data-index="{{spellIndex}}"
-                  data-tooltip="KNAVERY.Builder.SpellReroll" aria-label="{{localize 'KNAVERY.Builder.SpellReroll'}}"><i class="{{spellDieIcon}}" inert></i></button>
-          {{/if}}
           {{#if canRemove}}
           <button type="button" class="kn-b-remove" data-action="removeArms" data-index="{{armsIndex}}"
                   data-tooltip="KNAVERY.Builder.ArmsRemove" aria-label="{{localize 'KNAVERY.Builder.ArmsRemove'}}"
@@ -233,7 +254,6 @@
       </p>
       {{/if}}
       {{#if setAside}}<p class="kn-b-note kn-b-set-aside">{{setAside}}</p>{{/if}}
-      {{#if spellsMissing}}<p class="kn-b-note">{{localize "KNAVERY.Gen.NoSpellTable"}}</p>{{/if}}
       {{#if coinsLine}}
       <p class="kn-b-note kn-b-coins{{#unless coinsTaken}} kn-b-left{{/unless}}">
         {{#if coinsTake}}<input type="checkbox" class="kn-b-take" data-take="coins" {{#if coinsTaken}}checked{{/if}}
@@ -245,6 +265,47 @@
       {{#if coinsExtraLine}}<p class="kn-b-note">{{coinsExtraLine}}</p>{{/if}}
       {{#if shopHint}}<p class="kn-b-hint">{{localize "KNAVERY.Builder.ShopHint"}}</p>{{/if}}
     </section>
+
+    {{!-- Spellbooks (user, 2026-12-23): their own section after the Kit, one row per point of first-level INT, each
+          with its die, its pick and an ×, which leaves the row open. --}}
+    {{#if spellsOn}}
+    <section class="kn-b-section{{#if locks.spells}} kn-b-locked{{/if}}" data-section="spells">
+      <header class="kn-b-head">
+        <h3>{{localize "KNAVERY.Builder.Spells"}}</h3>
+        <span class="kn-b-spells-held">{{spellsHeld}}</span>
+        <button type="button" class="kn-b-die" data-action="rerollSection" data-section="spells"
+                data-tooltip="KNAVERY.Builder.Reroll" aria-label="{{localize 'KNAVERY.Builder.Reroll'}}"
+                {{#if locks.spells}}disabled{{/if}}><i class="{{dice.spells}}" inert></i></button>
+        <button type="button" class="kn-b-lock" data-action="lockSection" data-section="spells"
+                data-tooltip="{{#if locks.spells}}KNAVERY.Builder.Lock{{else}}KNAVERY.Builder.Unlock{{/if}}">
+          <i class="fas {{#if locks.spells}}fa-lock{{else}}fa-lock-open{{/if}}" inert></i></button>
+      </header>
+      <p class="kn-b-hint">{{localize "KNAVERY.Builder.SpellsHint"}}</p>
+      {{#if spellsMissing}}<p class="kn-b-note">{{localize "KNAVERY.Gen.NoSpellTable"}}</p>{{/if}}
+      <ul class="kn-b-items kn-b-spells">
+        {{#each spellRows}}
+        <li class="kn-b-spell{{#if open}} kn-b-spell-open{{/if}}" data-index="{{index}}">
+          <img src="{{img}}" alt="" />
+          {{#if open}}<span class="kn-b-item-name kn-b-spell-none">{{localize "KNAVERY.Builder.SpellOpen"}}</span>
+          {{else}}<span class="kn-b-item-name"{{#if tip}} data-tooltip-text="{{tip}}"{{/if}}>{{name}}</span>{{/if}}
+          <button type="button" class="kn-b-die kn-b-spell-die" data-action="rerollSpell" data-index="{{index}}"
+                  data-tooltip="KNAVERY.Builder.SpellReroll" aria-label="{{localize 'KNAVERY.Builder.SpellReroll'}}"
+                  {{#unless canRoll}}disabled{{/unless}}><i class="{{@root.dice.spells}}" inert></i></button>
+          <button type="button" class="kn-b-pick kn-b-spell-pick" data-action="pickSpell" data-index="{{index}}"
+                  data-tooltip="KNAVERY.Builder.SpellPick" aria-label="{{localize 'KNAVERY.Builder.SpellPick'}}"
+                  {{#unless canPick}}disabled{{/unless}}><i class="fas fa-list" inert></i></button>
+          {{#unless open}}
+          <button type="button" class="kn-b-remove" data-action="dropSpell" data-index="{{index}}"
+                  data-tooltip="KNAVERY.Builder.SpellDrop" aria-label="{{localize 'KNAVERY.Builder.SpellDrop'}}"
+                  {{#if @root.locks.spells}}disabled{{/if}}><i class="fas fa-xmark" inert></i></button>
+          {{else}}<span class="kn-b-remove-gap"></span>
+          {{/unless}}
+          <span class="kn-b-slots">{{slots}}</span>
+        </li>
+        {{/each}}
+      </ul>
+    </section>
+    {{/if}}
 
     {{!-- Traits --}}
     {{#if traitRows.length}}

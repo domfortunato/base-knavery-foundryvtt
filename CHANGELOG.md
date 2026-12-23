@@ -4,10 +4,16 @@
 
 - The builder recommends the ammunition a weapon aboard shoots, beside the rations and torches.
 - "GM recommends" is a solid teal badge with a thumbs-up, in the Kit and the kit picker.
-- Every kit row says where it came from in a badge: its career, Spellbook, Rolled gear or Your pick.
+- Every kit row says where it came from in a badge: its career, Rolled gear or Your pick.
 - What a career, the dice or Knave 1e's kit gave can be left behind with its ×; the Left behind line puts it back.
-- A spellbook can be removed and another picked in the kit picker's Spellbooks group (one per point of INT), or drawn by its row's die.
-- The sheet's Inventory tags a career's items with the career's name; the failed career's read "Alchemist, failed".
+- Spellbooks have their own builder section after the Kit, one row per point of first-level INT, each with a die, a pick list that shows what each spell does, and an × that leaves the row open.
+- The sheet's Inventory tags a career's items with the career's name, the failed career's in a dashed outline.
+- Abilities follow Knave 2e: only the first level's 3 points can share an ability, and each later level adds 1 to three different ones.
+- The builder has a row per level above the first to pick those three abilities; Char Gen Mode holds the sheet to the same rule.
+- A knave built above level 1 with rolled abilities keeps the scores the builder showed (Create rolled them again).
+- With Failed Career on, the Knave page shows Career and Failed Career on two lines, and the builder notes that a failed career's items take no slot.
+- The Attack, Defend, check and cast-level windows open beside the sheet, not over it.
+- While players roll to defend, Attack and Defend share one line on the Knave page.
 - The kit picker's damage dice, slots and Taken, and the Kit's slot counts, read at the item names' size and grow with Foundry's text size.
 - All of Base Knavery's text grows with Foundry's text-size setting (Font Scale); at the default size nothing changes.
 - The character sheet is a little wider (476px), and its ability taglines break only between their items.

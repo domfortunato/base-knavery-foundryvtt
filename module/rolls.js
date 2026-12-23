@@ -25,6 +25,7 @@ import { isLight } from "./token-light.js";
 import { damageText, signed, weaponMod, withDamageMod } from "./homebrew.js";
 import { damageFor, gripOf, oneHandDamage } from "./weapons.js";
 import { F, L, P, listOf } from "./i18n.js";
+import { besideSheet } from "./sheets/tab-rail.js";
 
 const { DialogV2 } = foundry.applications.api;
 
@@ -59,7 +60,7 @@ const advantageMode = () => rule("advantage-mode");
 export const promptEdge = async ({
   title, reason = "", attack = false, melee = false, difficulty = false,
   defaultDifficulty = DEFAULT_DIFFICULTY, lockDifficulty = false, weapons = null, actor = null, lockEdge = null, modePick = null,
-  gripPick = null, defendFrom = false, hit = null,
+  gripPick = null, defendFrom = false, hit = null, beside = null,
 } = {}) => {
   const mode = advantageMode();
   // The Attack window's Target list: the tokens this user can see on the viewed scene.
@@ -125,7 +126,8 @@ export const promptEdge = async ({
   return DialogV2.wait({
     window: { title, icon: "fas fa-dice-d20" },
     classes: ["knavery", "knavery-roll-prompt"],
-    position: { width: 440 },
+    // Beside the sheet it came from, not over it (user, 2026-12-23).
+    position: besideSheet(beside ?? actor, 440),
     content,
     render: (_event, dialog) => {
       const form = dialog.element.querySelector("form") ?? dialog.element;
@@ -395,7 +397,7 @@ export const rollCheck = async (actor, ability, {
   else {
     choice = await promptEdge({
       title, reason, difficulty: true, lockDifficulty: difficulty !== null,
-      defaultDifficulty: difficulty ?? DEFAULT_DIFFICULTY, lockEdge, hit: actor.abilityBonus(ability),
+      defaultDifficulty: difficulty ?? DEFAULT_DIFFICULTY, lockEdge, hit: actor.abilityBonus(ability), beside: actor,
     });
   }
   if (!choice) return null;
@@ -817,6 +819,7 @@ export const castSpell = async (actor, book) => {
     const chosen = await DialogV2.prompt({
       classes: ["knavery"],
       window: { title: F("KNAVERY.Spell.LevelTitle", { name: book.name }), icon: "fas fa-wand-sparkles" },
+      position: besideSheet(actor, 400),
       content: `<div class="form-group"><label>${L("KNAVERY.Spell.LevelLabel")}</label><div class="form-fields">`
         + `<input type="number" name="level" min="1" max="${int}" value="${int}" autofocus /></div></div>`
         + `<p class="hint">${L("KNAVERY.Spell.LevelHint")}</p>`,

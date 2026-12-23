@@ -109,11 +109,17 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   Its side is each user's setting `rail-side` (scope "user", left by default: user, 2026-12-13), in Configure General
   (user, 2026-12-13), which players open too (the group's `players: true`, registered unrestricted), seeing and saving
   only user-scope settings (`settings.js` `mayChange`, the builder's way); near that edge of the screen it moves to the other side (`railHangsLeft`, the builder's choice).
+  `besideWindow(app, width)` places a window another opens beside it, never over it (user, 2026-12-23: the Attack
+  window "right on top of the sheet is confusing, especially in dark mode"): right of it past a right-hung rail and
+  short of the sidebar, else left past a left rail, else right over the sidebar, else core's place. `besideSheet(actor,
+  width)` is it for the actor's open sheet: `rolls.js` `promptEdge` (Attack, checks; `beside`), the cast-level
+  window, `defend.js` `openDefend`; the builder's kit picker uses `besideWindow`.
   The Knave page carries the head; Inventory, Growth and Description follow.
   A character's sheet is narrow (476px since 2026-12-23, 440px before: abilities | vitals; user
   ruling 2026-11-14); its Attack button opens one window to choose an equipped
-  weapon and the edge (`rolls.js` `openAttack`). NPC sheets keep 640px and their
-  attacks column.
+  weapon and the edge (`rolls.js` `openAttack`); while `defend-roll` is on, Attack and Defend share its line
+  (`.kn-vital-pair`, two halves, the shield steel blue; user, 2026-12-23, the pick A of three mockups). NPC sheets
+  keep 640px and their attacks column.
   Every attack window lists the tokens the user can see as its Target (`visibleTargets`;
   other PCs hidden by default for a character), and the choice becomes the user's target.
   **Show to all** under every sheet's portrait (2026-12-12; `art.js` `showPortrait`): the GM on any sheet, an owner
@@ -528,9 +534,13 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     `failedCareerOf` (a character's second), `isFailedCareerItem` (its `fromCareer` flag names that career, on that
     knave); `documents/actor.js` `slotsForItem` returns 0 for one, so load, wounds and print follow. `addCareer`
     sorts a new career after the others and `replaceCareer` keeps the old one's place (renumbering first when an older
-    knave's careers all sort 0), so Career 2 stays Career 2. Tags: the sheet's careers block and the Inventory rows
-    (`.failed-career-tag`, dashed muted), the builder's Career 2 label and its kit rows ("Alchemist, failed", 0 slots),
-    the creation card (`Gen.CareersFailed`); `buildCharacter` and `rollRandomArms` count those items as 0.
+    knave's careers all sort 0), so Career 2 stays Career 2. Tags: the Knave page's two lines (user, 2026-12-23:
+    "Career" with the first, then "Failed Career" with the second; `actor-sheet.js` `careerLines`, `KNAVERY.CareerOne`;
+    a third career the GM added joins line 1, which then reads "Careers"), the Inventory rows (`.failed-career-tag`,
+    dashed muted, the career's NAME only: the user, "not that it was failed"), the builder's Career 2 label, the note
+    under it (`Builder.FailedCareerNote`, "Items from a Failed Career take no slot.") and its kit rows (the career's name
+    in a dashed badge, 0 slots), the creation card (`Gen.CareersFailed`); `buildCharacter` and `rollRandomArms` count
+    those items as 0.
   - `crossbow-two-slots` (user, 2026-12-23, "a homebrew option for Crossbows taking two vs three slots - a game master
     can always recommend making them slow - meaning that you can't move and attack with them on the same round"; "like
     other two-handed weapons that have reach"): off by default, so a crossbow keeps Knave 1e's three slots (the crossbow
@@ -793,6 +803,33 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   The cause: the user's Font Scale sits above Foundry's default, which grows the names (rem) but not a fixed 12px. The
   picker is 30rem wide (`kitPickerWidth`, 480px at 16px) so its rows stay on one line at any Font Scale. The rest of the
   stylesheet's fixed pixel sizes (232) follow the Font Scale in a separate pass (the user's answer), mockups first.
+  The ninth round (user, 2026-12-23; the user's picks of the mockups: A, A, "build as shown"):
+  Abilities by the book (the user: "Subsequent levels only allow one point to be assigned per ability", after Osric
+  Barrowlack, a level 2 knave with INT 4 and WIS 2; the user's answer "By the book": Knave 2e p4, the first level's 3
+  points may stack; p6, each later level adds 1 to three DIFFERENT abilities, so level 2 reaches 4 only as 3 + 1).
+  `level-up.js` `spreadReachable(values, level, {partial})` (total 3 + 3n, at most when partial; Σ max(0, v − n) ≤ 3;
+  skipped under Knave 1e's lowest). The builder's steppers place the first level's 3 only (`Gen.PlacePoints` "Place the
+  {n} first-level points myself"), SUPERSEDING round 2's "Place the {n} ability points myself covers the starting
+  level's whole allowance"; every level above 1 is a row of six toggles in BOTH modes (`levelRows`, action
+  `raiseToggle`, three per row, a fourth off; the user's answer "A row per level"), random at first, redrawn by the
+  section's die; Create warns `Builder.PickThree`. `validPoints(abilities)` is first-level only (3, cap 3) and
+  `buildCharacter` adds the raises (`p.raises` or random) to placed points too, which also fixed a dice-mode build above
+  level 1 being rolled again on Create (base 3 never matched the old whole-allowance check). Char Gen Mode's
+  `#holdAbilityBudget` holds back a raise `spreadReachable` refuses (`Notify.AbilityLevels`), the GM's too; existing
+  characters are left alone.
+  Spellbooks in their own section (the user: "a separate section of the character builder, right below the Kit
+  section, and only if the character has INT points"; "pickers on their item rows"; "the spell description on hover";
+  the user's answer "Only the new section"), SUPERSEDING round 8's picker group and Kit rows: `data-section="spells"`,
+  lock `spells` (in SECTIONS, so Roll everything unlocked redraws it; the Kit's die no longer does), shown while
+  `#spellCount()` (first-level INT, never Knave 1e) is above 0. `draft.spells.rows` holds `{id, item}` or null, an
+  open row ("No spellbook yet"), so an emptied row is never redrawn; only a rise of INT draws more (`#syncSpells`, open
+  rows dropped first on a fall). Each row: die (`rerollSpell`, never a spell held), pick (`pickSpell` →
+  `#pickSpellDialog`, the name picker's searchable DialogV2, spells not held, each button's `data-tooltip-text` the
+  row's own description, else its linked spellbook's read on first hover through `game.tooltip.activate`; `shortText`
+  cuts at about 300 characters), × (`dropSpell`); `#setSpell` refuses a filled open row past the free slots. The
+  Left behind line has no spellbooks now; `picks.spells`/`build.spells` carry the held books only.
+  The roll windows open beside the sheet and Attack | Defend share the Knave page's line (Layout, `sheets/`).
+  Probe parts 59–62.
 - Item order: a new inventory item is placed by band (weapons, armor, spellbooks, the rest)
   under the last row of its band, whatever sort it brings (`KnaveryItem._preCreateOperation`).
 - Alignment and Background (Knave 1e traits) are hidden unless their switch (`show-alignment`,
@@ -809,7 +846,8 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   also heals one wound; spellbooks reset either way (the sheet's Rest window, `KnaveryActor.rest`).
 - Char Gen Mode holds every sheet's abilities, the GM's too, to the level's points: 3 + 3 per level
   above 1, no score above level + 2 (`level-up.js` `abilityBudget`, enforced in the sheet's
-  `_prepareSubmitData`; user ruling 2026-11-14). With Char Gen Mode off the GM sets any score; players cannot
+  `_prepareSubmitData`; user ruling 2026-11-14), and since 2026-12-23 to a spread the levels can reach: only the first
+  level's 3 may share an ability, each later level adds 1 to three different ones (Knave 2e p4, p6; `spreadReachable`). With Char Gen Mode off the GM sets any score; players cannot
   (asked again 2026-12-13 after a GM-login edit looked like a player's: "Keep the GM's free edit").
 - Random creation rolls 3d6 for the abilities unless the player ticks "Place the 3 ability points
   myself" (user, 2026-11-14).

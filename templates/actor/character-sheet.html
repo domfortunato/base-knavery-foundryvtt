@@ -60,6 +60,25 @@
 
           {{!-- Knave 1e has no careers: the line shows only while the rules give them, or a career is held. --}}
           {{#if showCareers}}
+          {{#if careerLines}}
+          {{!-- The Failed Career rule (user, 2026-12-23): the first career, then the failed one on its own line. --}}
+          {{#each careerLines as |line|}}
+          <div class="career-line{{#if line.failed}} failed-career-line{{/if}}">
+            <span class="background-label"{{#if line.tip}} data-tooltip="{{line.tip}}"{{/if}}>{{line.label}}</span>
+            {{#each line.careers}}
+            <span class="career-chip" data-career-id="{{this.id}}"><a data-action="openCareer">{{this.name}}</a></span>
+            {{else}}
+            {{#unless line.slot}}<span class="career-none">{{localize "KNAVERY.NoCareers"}}</span>{{/unless}}
+            {{/each}}
+            {{#if line.slot}}
+            <span class="career-slot" data-tooltip-text="{{line.slot}}">
+              <a class="background-roll" data-action="rollCareer" data-tooltip="KNAVERY.RollCareer" aria-label="{{localize 'KNAVERY.RollCareer'}}"><i class="fas fa-dice-d20"></i></a>
+              <a class="background-pick" data-action="pickCareer" data-tooltip="KNAVERY.PickCareer" aria-label="{{localize 'KNAVERY.PickCareer'}}"><i class="fas fa-list-ul"></i></a>
+            </span>
+            {{/if}}
+          </div>
+          {{/each}}
+          {{else}}
           <div class="career-line">
             <span class="background-label">{{localize "KNAVERY.Careers"}}</span>
             {{#each careers}}
@@ -75,6 +94,7 @@
             </span>
             {{/if}}
           </div>
+          {{/if}}
           {{/if}}
 
         </div>
@@ -178,9 +198,16 @@
           </div>
 
           <div class="knavery-vital-buttons">
-            {{!-- Always there: an improvised attack needs no weapon. --}}
+            {{!-- Always there: an improvised attack needs no weapon. While players roll to defend, Attack and Defend
+                  share the line (user, 2026-12-23). --}}
+            {{#if defendRoll}}<div class="kn-vital-pair">{{/if}}
             <button id="attack-button" type="button" data-action="attack" data-always-live class="strict-size-button attack-button"
               data-tooltip="{{attackTip}}"><i class="fas fa-burst"></i> {{localize "KNAVERY.Attack"}}</button>
+            {{#if defendRoll}}
+            <button id="defend-button" type="button" data-action="defend" data-always-live class="strict-size-button defend-button"
+              data-tooltip-text="{{defendTip}}"><i class="fas fa-shield-halved"></i> {{localize "KNAVERY.Defend"}}</button>
+            </div>
+            {{/if}}
             <button id="rest-button" type="button" data-action="rest" class="strict-size-button" data-tooltip="KNAVERY.RestTip"><i class="fas fa-campfire"></i> {{localize "KNAVERY.Rest"}}</button>
             <button id="die-of-fate-button" type="button" data-action="dieOfFate" data-always-live class="strict-size-button" data-tooltip="KNAVERY.DieOfFateTip"><i class="fas fa-dice-d6"></i> {{localize "KNAVERY.DieOfFate"}}</button>
           </div>

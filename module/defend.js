@@ -47,6 +47,7 @@ import {
 } from "./rolls.js";
 import { actorFromUuid } from "./damage.js";
 import { esc, F, L } from "./i18n.js";
+import { besideSheet } from "./sheets/tab-rail.js";
 
 const { DialogV2 } = foundry.applications.api;
 
@@ -473,7 +474,8 @@ const promptDefend = async (actor, { list, chosen, quality, request = null }) =>
   return DialogV2.wait({
     window: { title: F("KNAVERY.DefendRoll.WindowTitle", { name: actor.name }), icon: "fas fa-shield-halved" },
     classes: ["knavery", "knavery-roll-prompt", "knavery-defend-prompt"],
-    position: { width: 440 },
+    // Beside the knave's sheet, not over it (user, 2026-12-23).
+    position: besideSheet(actor, 440),
     content,
     render: (_event, dialog) => {
       const root = dialog.element;

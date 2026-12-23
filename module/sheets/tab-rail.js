@@ -99,3 +99,36 @@ export const placeRailSoon = (app) => {
   const view = app?.element?.ownerDocument?.defaultView;
   view?.requestAnimationFrame(() => placeRail(app));
 };
+
+/** The gap between a window and the one it opens beside. */
+const BESIDE_GAP = 8;
+
+/**
+ * Where a window another opens should go: beside that window, never over it (user, 2026-12-23: the Attack and Defend
+ * windows stacked "right on top of the sheet is confusing, especially in dark mode"). Right of it, top-aligned, past
+ * its rail when the rail hangs right and short of the sidebar; else left of it, past a left rail; else right of it
+ * over the sidebar; else core's own place (only the width). Only for a window in the main browser window.
+ * @param {foundry.applications.api.ApplicationV2|null} app  The window to open beside
+ * @param {number} width  The new window's width
+ * @returns {{width: number, top?: number, left?: number}}
+ */
+export const besideWindow = (app, width) => {
+  const frame = app?.rendered && !app.minimized ? app.element : null;
+  if (!frame?.isConnected || frame.ownerDocument !== document) return { width };
+  const box = frame.getBoundingClientRect();
+  const rail = railOf(frame);
+  const railWidth = rail ? (railWidths.get(frame) ?? rail.getBoundingClientRect().width) : 0;
+  const railLeft = frame.classList.contains("knavery-rail-left");
+  const top = Math.max(0, Math.round(box.top));
+  const right = Math.round(box.right + (railLeft ? 0 : railWidth) + BESIDE_GAP);
+  const left = Math.round(box.left - (railLeft ? railWidth : 0) - BESIDE_GAP - width);
+  const sidebar = ui.sidebar?.element?.getBoundingClientRect?.().left;
+  const edge = Number.isFinite(sidebar) && sidebar > 0 ? Math.min(window.innerWidth, sidebar) : window.innerWidth;
+  if (right + width <= edge) return { width, top, left: right };
+  if (left >= 0) return { width, top, left };
+  if (right + width <= window.innerWidth) return { width, top, left: right };
+  return { width };
+};
+
+/** Beside the actor's own sheet while it is open (the Attack, Defend, check and casting windows). */
+export const besideSheet = (actor, width) => besideWindow(actor?.sheet ?? null, width);

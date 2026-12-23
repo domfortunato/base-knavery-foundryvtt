@@ -39,7 +39,7 @@
       {{#each item.tags}}<span class="knavery-item-tag">{{this}}</span>{{/each}}
       {{#if item.broken}}<span class="knavery-item-tag broken-tag">{{localize "KNAVERY.Broken"}}</span>{{/if}}
       {{!-- The career it came from (user, 2026-12-23); the failed one's reads "Alchemist, failed", weightless. --}}
-      {{#if item.failedCareer}}<span class="knavery-item-tag failed-career-tag" data-tooltip="KNAVERY.FailedCareerItemTip">{{#if item.careerName}}{{localize "KNAVERY.Builder.FailedFrom" career=item.careerName}}{{else}}{{localize "KNAVERY.FailedCareer"}}{{/if}}</span>
+      {{#if item.failedCareer}}<span class="knavery-item-tag failed-career-tag" data-tooltip="KNAVERY.FailedCareerItemTip">{{#if item.careerName}}{{item.careerName}}{{else}}{{localize "KNAVERY.FailedCareer"}}{{/if}}</span>
       {{else if item.careerName}}<span class="knavery-item-tag career-tag" data-tooltip-text="{{item.careerTip}}">{{item.careerName}}</span>{{/if}}
       {{#if item.wounded}}<span class="knavery-item-tag wounded-tag" data-tooltip="KNAVERY.UnusableTip">{{localize "KNAVERY.Unusable"}}</span>{{/if}}
       {{#if item.castToday}}<span class="knavery-item-tag">{{localize "KNAVERY.CastToday"}}</span>{{/if}}
