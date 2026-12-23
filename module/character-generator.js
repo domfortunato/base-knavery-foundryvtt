@@ -37,7 +37,7 @@ import { traitShown } from "./settings.js";
 import { coinsPerSlot, creationAbilities, currentRules, failedCareer, setting, startingKit, takeFiveHp, usesCareers, usesPrices1e } from "./rules.js";
 import { ammoOf, isAmmoFor, kindOf as ammoKind } from "./ammo.js";
 import { careersInOrder } from "./homebrew.js";
-import { fromOtherPriceList, isGenericWeapon } from "./weapons.js";
+import { fromOtherPriceList, isGenericWeapon, oneHandDamage } from "./weapons.js";
 
 /** A career's art: a tied scroll (user, 2026-11-14). Careers made earlier carry the shattered heart. */
 export const CAREER_ICON = `${SYS_PATH}/icons/career.svg`;
@@ -157,16 +157,24 @@ const SLOT_FIELDS = ["system.slots", "system.quantity", "system.bundle", "system
 
 /** What the kit picker shows of a weapon (user, 2026-12-23: its damage, and its section: weapons.js), and the generic flag. */
 const CHOICE_FIELDS = [
-  ...SLOT_FIELDS, "system.damage", "system.hands", "system.attackType", "system.ammoType", `flags.${FLAG_SCOPE}.generic`,
+  ...SLOT_FIELDS, "system.damage", "system.hands", "system.attackType", "system.ammoType", "system.oneHandDamage", `flags.${FLAG_SCOPE}.generic`,
 ];
 
-/** One choice: the name, picture and slots, and for a weapon its damage, hands and way of attacking. */
-const choiceOf = (d, slots) => ({
-  name: d.name, img: d.img, slots,
-  ...(d.type === "weapon" ? {
-    damage: String(d.system?.damage ?? ""), hands: Number(d.system?.hands) || 1, attackType: d.system?.attackType ?? "melee",
-  } : {}),
-});
+/**
+ * One choice: the name, picture and slots, and for a weapon its damage, hands, way of attacking and its one-handed
+ * damage (weapons.js: the Longsword's d6), null for none. Its slots are read again each time (from `src`, a world item or
+ * an index entry's fields), so a Homebrew rule switched while the builder is open (Crossbows take two slots) shows at once.
+ */
+const choiceOf = (d, src) => {
+  const choice = {
+    name: d.name, img: d.img,
+    ...(d.type === "weapon" ? {
+      damage: String(d.system?.damage ?? ""), hands: Number(d.system?.hands) || 1, attackType: d.system?.attackType ?? "melee",
+      oneHand: oneHandDamage(d),
+    } : {}),
+  };
+  return Object.defineProperty(choice, "slots", { get: () => slotsForItem(src), enumerable: true });
+};
 
 /**
  * The world's items of `type` and the price list's own (a 1e world chooses a dagger or a sword), by name, each with the
@@ -176,12 +184,12 @@ const choiceOf = (d, slots) => ({
 const choicesOfType = async (type) => {
   const seen = new Map();
   for (const i of game.items.filter((it) => it.type === type && !isGenericWeapon(it) && !fromOtherPriceList(it))) {
-    seen.set(i.name, choiceOf(i, slotsForItem(i)));
+    seen.set(i.name, choiceOf(i, i));
   }
   for (const pack of itemPacks({ only: true })) {
     const index = await pack.getIndex({ fields: CHOICE_FIELDS });
     for (const e of index.filter((x) => x.type === type && !isGenericWeapon(x))) {
-      if (!seen.has(e.name)) seen.set(e.name, choiceOf(e, slotsForItem({ type: e.type, name: e.name, system: e.system ?? {} })));
+      if (!seen.has(e.name)) seen.set(e.name, choiceOf(e, { type: e.type, name: e.name, system: e.system ?? {} }));
     }
   }
   return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang));

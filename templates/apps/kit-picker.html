@@ -2,7 +2,7 @@
 <li class="kn-kp-row{{#if taken}} kn-kp-taken{{/if}}{{#if needs}} kn-kp-noroom{{/if}}" data-search="{{search}}"
     data-kind="{{kind}}" data-key="{{key}}" data-name="{{name}}" {{#if hidden}}hidden{{/if}}>
   <img src="{{img}}" alt="" />
-  <span class="kn-kp-name">{{name}}{{#if qty}} <span class="kn-b-qty">×{{qty}}</span>{{/if}}{{#if both}} <span class="kn-kp-both">{{localize "KNAVERY.Builder.PickBoth"}}</span>{{/if}}</span>
+  <span class="kn-kp-name">{{name}}{{#if qty}} <span class="kn-b-qty">×{{qty}}</span>{{/if}}{{#if both}} <span class="kn-kp-both">{{localize "KNAVERY.Builder.PickBoth"}}</span>{{/if}}{{#if oneHand}} <span class="kn-kp-both">{{localize "KNAVERY.Builder.PickOneHand" damage=oneHand}}</span>{{/if}}</span>
   <span class="kn-kp-dmg"{{#if damage}} data-tooltip="KNAVERY.Builder.PickDamage"{{/if}}>{{damage}}</span>
   <span class="kn-kp-slots">{{#if needs}}{{needs}}{{else}}{{slotsLabel}}{{/if}}</span>
   <span class="kn-kp-count">{{#if taken}}{{localize "KNAVERY.Builder.PickTaken"}}{{else}}{{count}}{{/if}}</span>

@@ -4229,13 +4229,14 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-roll-prompt .kn-attack-weapon.broken strong { text-decoration: line-through; }
 .knavery-roll-prompt .power-group[hidden] { display: none; }
 .knavery-roll-prompt .kn-attack-weapon.improvised strong { font-style: italic; }
-/* A "Melee or ranged" weapon's pair (user, 2026-12-13): Melee or Ranged, each with its ability and bonus. */
-.knavery-roll-prompt .kn-attack-mode {
+/* A "Melee or ranged" weapon's pair (user, 2026-12-13): Melee or Ranged, each with its ability and bonus; a weapon
+   swung in one hand or two (user, 2026-12-23) has the same look for its grip. */
+.knavery-roll-prompt .kn-attack-mode, .knavery-roll-prompt .kn-attack-grip {
     display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 6px; padding: 4px 8px 6px;
     border: 1px solid var(--kn-rule); border-radius: 4px;
 }
-.knavery-roll-prompt .kn-attack-mode[hidden] { display: none; }
-.knavery-roll-prompt .kn-attack-mode legend { padding: 0 4px; font-weight: bold; }
+.knavery-roll-prompt .kn-attack-mode[hidden], .knavery-roll-prompt .kn-attack-grip[hidden] { display: none; }
+.knavery-roll-prompt .kn-attack-mode legend, .knavery-roll-prompt .kn-attack-grip legend { padding: 0 4px; font-weight: bold; }
 .knavery-roll-prompt .kn-attack-way { display: flex; align-items: center; gap: 6px; cursor: pointer; }
 .knavery-roll-prompt .kn-attack-way input { margin: 0; }
 

@@ -76,6 +76,8 @@ export class KnaveryItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       ammo: item.type === "weapon" && s.attackType === "ranged" ? ammoField(item) : null,
       // A claw, bite or touch (natural.js): ticked as it reads, the bestiary's mark for a blank copy of its attacks.
       natural: item.type === "weapon" && isNatural(item),
+      // A two-handed weapon that strikes in melee may be swung in one hand for less damage (weapons.js; the Longsword d6).
+      oneHandBox: item.type === "weapon" && (Number(s.hands) || 1) >= 2 && s.attackType !== "ranged",
       // A ranged attack rolls WIS, or DEX under the Homebrew rule; the GM's To hit and Damage boxes while that rule is
       // on, which only a GM fills (edit-gates.js drops a player's write).
       rangedShort: L(`KNAVERY.AbilityShort.${rangedAbility()}`),

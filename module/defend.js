@@ -39,7 +39,8 @@ import { markWorn, qualityOf, wearItem, wearTaken } from "./quality.js";
 import { isNatural } from "./natural.js";
 import { isTransport } from "./transport.js";
 import { onPcSide } from "./initiative.js";
-import { signed, weaponMod, withDamageMod } from "./homebrew.js";
+import { damageText, signed, weaponMod, withDamageMod } from "./homebrew.js";
+import { attackItemId, GRIP_ONE, oneHandDamage } from "./weapons.js";
 import {
   abilityFor, addDie, attackModeOf, attackRow, bindHidePcs, d20Formula, edgeSubs, improvisedWeapon, isRollable, naturalOf,
   normalizeDice, postRolls, renderCard, rollDamage, speakerFor, tokenName, visibleTargets,
@@ -203,9 +204,20 @@ const attacksOf = (attacker, extra = null) => {
       ...extra,
     };
   };
+  // A weapon swung in one hand or two (user, 2026-12-23: the Longsword; weapons.js) is two attacks here: its own, then
+  // "Longsword, one hand" with its one-handed damage, in melee (the row's id is the weapon's with GRIP_ONE after it).
+  const rowsOf = (w) => {
+    const main = rowFor(w);
+    const one = oneHandDamage(w);
+    if (!one) return [main];
+    return [main, {
+      ...main, id: `${w.id}${GRIP_ONE}`, name: F("KNAVERY.Grip.Named", { weapon: w.name }), damage: one, damageText: damageText(w, "one"),
+      mode: "melee", both: false, grip: "one", tag: wayText("melee", abilityFor(w, "melee"), main.bonus.melee), melee: "", ranged: "",
+    }];
+  };
   const rows = attacker.items.filter((i) => i.type === "weapon" && i.system.equipped).sort((a, b) => a.sort - b.sort)
-    .map((w) => rowFor(w));
-  if (extra?.type === "weapon" && extra.parent === attacker && !rows.some((r) => r.id === extra.id)) rows.unshift(rowFor(extra));
+    .flatMap((w) => rowsOf(w));
+  if (extra?.type === "weapon" && extra.parent === attacker && !rows.some((r) => r.id === extra.id)) rows.unshift(...rowsOf(extra));
   if (attacker.type === "character") rows.push(rowFor(improvisedWeapon(), { improvised: true, hint: L("KNAVERY.ImprovisedHint") }));
   // Another attack: a bite, a gaze, a stat block's line with no weapon item.
   // Its ranged line rolls what a ranged weapon rolls: WIS, or DEX under the Homebrew rule, for every attacker (user,
@@ -251,11 +263,14 @@ export const requestName = (t, actor = t?.actor) => {
 /**
  * What a GM's request says of its attacker (gm-dashboard.js requestDefend): its token on its scene, the attack and the
  * way, and for a player whose canvas lacks the token (another scene, deleted) the name, bonus and damage the window falls
- * back to under Not on the map. `token` a placeable or null; `weapon` one of the attacker's weapons, else its first attack.
+ * back to under Not on the map. `token` a placeable or null; `weapon` one of the attacker's weapons, else its first attack;
+ * `grip` "one" for a weapon swung in one hand (its one-handed row).
  */
-export const defendSpec = (attacker, { token = null, weapon = null, mode = null } = {}) => {
+export const defendSpec = (attacker, { token = null, weapon = null, mode = null, grip = "two" } = {}) => {
   const rows = attacksOf(attacker, weapon);
-  const row = (weapon && rows.find((r) => r.id === weapon.id)) ?? rows[0];
+  // The grip the GM chose (rolls.js letThemDefend): a weapon swung in one hand is its one-handed row.
+  const row = (weapon && grip === "one" && rows.find((r) => r.id === `${weapon.id}${GRIP_ONE}`))
+    ?? (weapon && rows.find((r) => r.id === weapon.id)) ?? rows[0];
   const way = row.both ? (mode === "ranged" ? "ranged" : "melee") : row.mode;
   return {
     attackerId: token?.id ?? "", sceneId: token?.document.parent?.id ?? "",
@@ -314,7 +329,7 @@ const resolveChoice = (defender, choice) => {
   }
   const token = canvas.tokens?.get(choice.attackerId);
   if (!token?.actor || !mayAttack(defender)(token)) return null;
-  const rows = attacksOf(token.actor, token.actor.items.get(choice.attackId ?? ""));
+  const rows = attacksOf(token.actor, token.actor.items.get(attackItemId(choice.attackId)));
   const row = rows.find((r) => r.id === choice.attackId) ?? rows[0];
   const mode = row.both ? (choice.mode === "ranged" ? "ranged" : "melee") : row.mode;
   return {
@@ -429,7 +444,7 @@ const promptDefend = async (actor, { list, chosen, quality, request = null }) =>
   const rowsFor = (id) => {
     if (!cache.has(id)) {
       const token = canvas.tokens?.get(id);
-      const extra = request && id === request.attackerId ? token?.actor?.items.get(request.attackId ?? "") : null;
+      const extra = request && id === request.attackerId ? token?.actor?.items.get(attackItemId(request.attackId)) : null;
       cache.set(id, token?.actor ? attacksOf(token.actor, extra) : []);
     }
     return cache.get(id);

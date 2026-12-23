@@ -19,6 +19,7 @@
 import { ABILITIES, SYS_PATH, TABLES } from "./config.js";
 import { slotsForItem } from "./documents/actor.js";
 import { damageText, signed, weaponMod } from "./homebrew.js";
+import { oneHandDamage } from "./weapons.js";
 import { nextLevelXp } from "./data-models.js";
 import { isLight } from "./hazard.js";
 import { qualityOf } from "./quality.js";
@@ -102,6 +103,8 @@ const itemRow = (item, quality, wounded) => {
     const kind = { ranged: "KNAVERY.Ranged", both: "KNAVERY.MeleeOrRanged" }[s.attackType] ?? "KNAVERY.Melee";
     const parts = [damageText(item), hit ? F("KNAVERY.WeaponMod.HitTag", { n: signed(hit) }) : "", L(kind)];
     if (s.hands === 2) parts.push(L("KNAVERY.PrintSheet.TwoHanded"));
+    // A weapon swung in one hand too (weapons.js): "2h 1h d6".
+    if (oneHandDamage(item)) parts.push(F("KNAVERY.PrintSheet.OneHand", { damage: damageText(item, "one") }));
     tags.push({ text: parts.filter(Boolean).join(" "), lower: true });
   }
   if (item.type === "armor") tags.push({ text: F("KNAVERY.NAp", { n: s.points }) });

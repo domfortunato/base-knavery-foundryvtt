@@ -14,6 +14,7 @@ system:
   hands: 2
   attackType: melee
   cost: 100
+  oneHandDamage: d6
 effects: []
 flags:
   base-knavery:

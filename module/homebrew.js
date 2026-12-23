@@ -6,6 +6,7 @@
 import { FLAG_SCOPE, MAX_ARMOR_POINTS } from "./config.js";
 import { crossbowTwoSlots, failedCareer, weaponMods } from "./rules.js";
 import { ammoOf, kindOf as ammoKind } from "./ammo.js";
+import { damageFor } from "./weapons.js";
 
 /**
  * The failed career (user, 2026-12-23, the Failed Career rule, an homage to Electric Bastionland): every knave's second
@@ -64,10 +65,12 @@ export const withDamageMod = (formula, n) => {
   return n > 0 ? `${formula} + ${n}` : `max(0, ${formula} - ${Math.abs(n)})`;
 };
 
-/** A weapon's damage as its tag shows it: "d6", "d6+1" or "d6-1" while the rule is on. */
-export const damageText = (weapon) => {
+/** A weapon's damage as its tag shows it: "d6", "d6+1" or "d6-1" while the rule is on; `grip` "one" its one-handed
+ *  damage (weapons.js). */
+export const damageText = (weapon, grip = "two") => {
   const n = weaponMod(weapon).damage;
-  return n ? `${weapon.system.damage}${signed(n)}` : weapon.system.damage;
+  const base = damageFor(weapon, grip);
+  return n ? `${base}${signed(n)}` : base;
 };
 
 /** A crossbow: a weapon that shoots bolts (ammo.js), whatever it is called. */

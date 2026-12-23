@@ -56,6 +56,11 @@
       </div></div>
     {{/if}}
     <div class="form-group"><label>{{localize "KNAVERY.Hands"}}</label><input type="number" name="system.hands" value="{{system.hands}}" min="1" max="2" data-dtype="Number" /></div>
+    {{!-- A two-handed weapon swung in one hand (user, 2026-12-23: the Longsword's d6): blank, two hands only. --}}
+    {{#if oneHandBox}}
+    <div class="form-group kn-one-hand-field" data-tooltip="KNAVERY.Grip.FieldTip"><label for="kn-onehand-{{idp}}">{{localize "KNAVERY.Grip.Field"}}</label>
+      <input type="text" id="kn-onehand-{{idp}}" name="system.oneHandDamage" value="{{system.oneHandDamage}}" maxlength="40" placeholder="{{localize 'KNAVERY.Grip.FieldPlaceholder'}}" /></div>
+    {{/if}}
     <div class="form-group"><label>{{localize "KNAVERY.Range"}}</label><input type="text" name="system.range" value="{{system.range}}" /></div>
     {{#if ammo}}
     <div class="form-group kn-ammo-field" data-tooltip="KNAVERY.Ammo.FieldTip"><label for="kn-ammo-{{idp}}">{{localize "KNAVERY.Ammo.Field"}}</label>

@@ -9,6 +9,7 @@ import { emit } from "./socket.js";
 import { whenDutyGM } from "./duty.js";
 import { rollDamage } from "./rolls.js";
 import { weaponMod } from "./homebrew.js";
+import { damageFor } from "./weapons.js";
 import { openWearDialog, wearTaken } from "./quality.js";
 import { L } from "./i18n.js";
 
@@ -140,7 +141,8 @@ export const bindRollCard = (message, html) => {
     // An improvised attack has no weapon item: the card carries its formula and label.
     const weapon = rollBtn.dataset.weapon ? await fromUuid(rollBtn.dataset.weapon) : null;
     const actor = weapon?.actor ?? (await fromUuid(rollBtn.dataset.actor));
-    const formula = weapon?.system.damage ?? rollBtn.dataset.formula;
+    // The grip the attack was swung in: a weapon swung in one hand rolls its one-handed damage (weapons.js).
+    const formula = (weapon ? damageFor(weapon, rollBtn.dataset.grip) : null) || rollBtn.dataset.formula;
     if (!actor || !formula) return;
     if (!actor.isOwner) return ui.notifications.warn("KNAVERY.Notify.NotYourAttack", { localize: true });
     let targets = [];

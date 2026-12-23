@@ -656,7 +656,7 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
       // damage dice").
       return row({
         kind: "arms", key: "", img: o.img, name: o.name, qty: null, rec: false,
-        damage: o.damage || null, both: o.attackType === "both",
+        damage: o.damage || null, both: o.attackType === "both", oneHand: o.oneHand || null,
       }, o.slots ?? 1, { count: n ? `×${n}` : null, canRemove: !locked && n > 0 });
     };
     const offers = all.filter((e) => e.take);

@@ -42,7 +42,7 @@
   <fieldset class="kn-attack-weapons">
     <legend>{{localize "KNAVERY.AttackChoose"}}</legend>
     {{#each weapons}}
-    <label class="kn-attack-weapon{{#if this.broken}} broken{{/if}}{{#if this.improvised}} improvised{{/if}}" data-melee="{{#if this.melee}}1{{else}}0{{/if}}" data-hit-melee="{{this.toHit.melee}}" data-hit-ranged="{{this.toHit.ranged}}"{{#if this.both}} data-both="1" data-melee-tag="{{this.both.melee}}" data-ranged-tag="{{this.both.ranged}}" data-mode="{{this.both.mode}}"{{/if}}{{#if this.hint}} data-tooltip-text="{{this.hint}}"{{/if}}>
+    <label class="kn-attack-weapon{{#if this.broken}} broken{{/if}}{{#if this.improvised}} improvised{{/if}}" data-melee="{{#if this.melee}}1{{else}}0{{/if}}" data-hit-melee="{{this.toHit.melee}}" data-hit-ranged="{{this.toHit.ranged}}"{{#if this.both}} data-both="1" data-melee-tag="{{this.both.melee}}" data-ranged-tag="{{this.both.ranged}}" data-mode="{{this.both.mode}}"{{/if}}{{#if this.grip}} data-grip="1" data-grip-two="{{this.grip.two}}" data-grip-one="{{this.grip.one}}" data-grip-start="{{this.grip.grip}}"{{/if}}{{#if this.hint}} data-tooltip-text="{{this.hint}}"{{/if}}>
       <input type="radio" name="weapon" value="{{this.id}}" {{checked this.checked}} />
       <strong>{{this.name}}</strong>
       {{#if this.both}}<span class="knavery-item-tag">{{this.both.melee}} · {{this.both.ranged}}</span>
@@ -62,6 +62,15 @@
     <legend>{{localize "KNAVERY.AttackMode.Legend"}}</legend>
     <label class="kn-attack-way"><input type="radio" name="attackMode" value="melee" {{checked (eq modeBox.mode "melee")}} /> <span class="kn-mode-melee">{{modeBox.melee}}</span></label>
     <label class="kn-attack-way"><input type="radio" name="attackMode" value="ranged" {{checked (eq modeBox.mode "ranged")}} /> <span class="kn-mode-ranged">{{modeBox.ranged}}</span></label>
+  </fieldset>
+  {{/if}}
+  {{#if gripBox}}
+  {{!-- A two-handed weapon swung in one hand (user, 2026-12-23: the Longsword's d6): Two hands or One hand, each with its
+        damage; shown like the pair above, and only while it strikes in melee. --}}
+  <fieldset class="kn-attack-grip" data-tooltip="KNAVERY.Grip.Tip"{{#unless gripBox.single}} hidden{{/unless}}>
+    <legend>{{localize "KNAVERY.Grip.Legend"}}</legend>
+    <label class="kn-attack-way"><input type="radio" name="attackGrip" value="two" {{checked (eq gripBox.grip "two")}} /> <span class="kn-grip-two">{{gripBox.two}}</span></label>
+    <label class="kn-attack-way"><input type="radio" name="attackGrip" value="one" {{checked (eq gripBox.grip "one")}} /> <span class="kn-grip-one">{{gripBox.one}}</span></label>
   </fieldset>
   {{/if}}
   {{#if difficulty}}

@@ -11837,7 +11837,8 @@ await withSettings(gm, async () => {
           await game.settings.set(ns, "crossbow-two-slots", true);
           await app.render();
           out.rule = {
-            row: !!await until(() => rowIn("ranged", "Crossbow")?.querySelector(".kn-kp-slots")?.textContent.trim() === "2 slots", 8000),
+            // "2 slots", or "needs 2 · n free" when fewer are free: either way it reads two.
+            row: !!await until(() => /^(2 slots|needs 2\b)/.test(rowIn("ranged", "Crossbow")?.querySelector(".kn-kp-slots")?.textContent.trim() ?? ""), 8000),
             other: SL.slotsForItem({ type: "weapon", name: "Probe Arbalest", system: { slots: 4, quantity: 1, attackType: "ranged", ammoType: "bolts" } }),
             bow: SL.slotsForItem({ type: "weapon", name: "Bow", system: { slots: 2, quantity: 1, attackType: "ranged", ammoType: "arrows" } }),
           };
@@ -11916,6 +11917,152 @@ await withSettings(gm, async () => {
     const ol = r.otherList ?? {};
     ok(ol.xbow1e && ol.quality && ol.noShort, "on Knave 1e's prices the 2e folder's copies give way: the Crossbow found is Knave 1e's, with quality, and the 2e names leave the choices",
       JSON.stringify(ol));
+  });
+
+  await section("57. A weapon swung in one hand or two (user, 2026-12-23: \"long sword could be used 1 handed for d6 damage\"): the Longsword's One-handed damage, the item sheet's box, the tags, the Attack window's Grip, the card and its Roll damage, Defend's one-handed attack, the picker's choice.", async () => {
+    const r = await writeInPage(gm, async ([sys, scale]) => {
+      const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+      const until = async (fn, ms) => { const end = Date.now() + ms * scale; let v = await fn(); while (!v && Date.now() < end) { await wait(100); v = await fn(); } return v; };
+      const ns = "base-knavery";
+      const W = await import(`${sys}/weapons.js`);
+      const Rolls = await import(`${sys}/rolls.js`);
+      const D = await import(`${sys}/defend.js`);
+      const G = await import(`${sys}/character-generator.js`);
+      const R = await import(`${sys}/rules.js`);
+      const keep = Object.keys((await import(`${sys}/config.js`)).RULES_PRESETS["2e"]).map((k) => [k, game.settings.get(ns, k)]);
+      const out = {};
+      try {
+        await R.applyRules("2e");
+        // 1. The pack: the Longsword alone carries a one-handed d6, still two hands, 2 slots, d8.
+        const gear = game.packs.get("base-knavery.gear");
+        const idx = await gear.getIndex({ fields: ["system.oneHandDamage", "system.hands", "system.slots", "system.damage", "system.attackType"] });
+        const ls = idx.find((e) => e.name === "Longsword");
+        const mc = idx.find((e) => e.name === "Mace");
+        out.pack = {
+          ls: ls?.system?.oneHandDamage === "d6" && ls.system.hands === 2 && ls.system.slots === 2 && ls.system.damage === "d8",
+          others: idx.filter((e) => e.type === "weapon" && e.system?.oneHandDamage).map((e) => e.name).join(),
+          helper: W.oneHandDamage({ system: { hands: 2, attackType: "melee", oneHandDamage: "d4" } }) === "d4"
+            && W.oneHandDamage({ system: { hands: 1, attackType: "melee", oneHandDamage: "d4" } }) === null
+            && W.oneHandDamage({ system: { hands: 2, attackType: "ranged", oneHandDamage: "d4" } }) === null
+            && W.oneHandDamage({ system: { hands: 2, attackType: "melee", oneHandDamage: "  " } }) === null,
+        };
+        // 2. A knave with the Longsword and a Mace, both equipped; an NPC with a Longsword.
+        const copy = async (id) => { const d = game.items.fromCompendium(await gear.getDocument(id)); d.system.equipped = true; return d; };
+        const knave = await Actor.implementation.create({ name: "Probe Grip Knave", type: "character" });
+        await knave.createEmbeddedDocuments("Item", [await copy(ls._id), await copy(mc._id)]);
+        const foe = await Actor.implementation.create({ name: "Probe Grip Foe", type: "npc" });
+        await foe.createEmbeddedDocuments("Item", [await copy(ls._id)]);
+        const sword = knave.items.find((i) => i.name === "Longsword");
+        const mace = knave.items.find((i) => i.name === "Mace");
+        const foeSword = foe.items.find((i) => i.name === "Longsword");
+        out.tags = { sword: Rolls.itemTags(sword).join(" | "), mace: Rolls.itemTags(mace).join(" | ") };
+        const row = Rolls.attackRow(knave, sword);
+        out.row = { two: row.grip?.two ?? null, one: row.grip?.one ?? null, start: row.grip?.grip ?? null, mace: Rolls.attackRow(knave, mace).grip };
+        // 3. The item sheet: the box on a two-handed weapon, none on a one-handed one.
+        const field = async (item) => {
+          await item.sheet.render({ force: true });
+          const el = await until(() => item.sheet.rendered && item.sheet.element, 8000);
+          const box = el?.querySelector('.kn-one-hand-field input[name="system.oneHandDamage"]');
+          const v = box ? box.value : null;
+          await item.sheet.close();
+          return v;
+        };
+        out.sheet = { sword: await field(sword), mace: await field(mace) };
+        // 4. The Attack window: the Grip pair shows for the Longsword only; One hand rolls the d6.
+        const prompts = () => [...foundry.applications.instances.values()]
+          .filter((x) => x instanceof foundry.applications.api.DialogV2 && x.element?.classList.contains("knavery-roll-prompt"));
+        const attack = async (setup) => {
+          const old = new Set(prompts());
+          const before = new Set(game.messages.contents.map((m) => m.id));
+          const pr = Rolls.openAttack(knave);
+          const app = await until(() => prompts().find((x) => !old.has(x) && x.rendered), 10000);
+          await wait(300 * scale);
+          const dlg = app?.element;
+          if (!dlg) return { dialog: false };
+          const box = dlg.querySelector(".kn-attack-grip");
+          const pick = (n) => { const l = [...dlg.querySelectorAll(".kn-attack-weapon")].find((e) => e.querySelector("strong")?.textContent.trim() === n); const i = l?.querySelector("input"); if (i) { i.checked = true; i.dispatchEvent(new Event("change")); } };
+          const read = () => ({ hidden: box?.hidden ?? null, two: box?.querySelector(".kn-grip-two")?.textContent.trim() ?? null,
+            one: box?.querySelector(".kn-grip-one")?.textContent.trim() ?? null, grip: box?.querySelector('input[name="attackGrip"]:checked')?.value ?? null });
+          const res = await setup({ dlg, box, pick, read });
+          const target = dlg.querySelector('select[name="target"]');
+          if (target) target.value = "";
+          dlg.querySelector('footer button[data-action="normal"]')?.click();
+          await pr;
+          const m = await until(() => game.messages.contents.findLast((x) => !before.has(x.id) && x.getFlag(ns, "attack")), 6000 );
+          return { ...res, m };
+        };
+        const first = await attack(async ({ dlg, box, pick, read }) => {
+          pick("Longsword");
+          const opened = read();
+          pick("Mace");
+          const maceRead = read();
+          pick("Longsword");
+          const back = read();
+          const one = box?.querySelector('input[value="one"]');
+          if (one) { one.checked = true; one.dispatchEvent(new Event("change")); }
+          const dmg = dlg.querySelector('input[name="rollDamage"]');
+          if (dmg) dmg.checked = true;
+          return { opened, maceRead, back };
+        });
+        const f1 = first.m?.getFlag(ns, "attack") ?? null;
+        out.win = { opened: first.opened, mace: first.maceRead, back: first.back };
+        out.card1 = { grip: f1?.grip ?? null, title: first.m ? (await first.m.renderHTML()).querySelector(".card-title h3")?.textContent.trim() ?? null : null,
+          damage: first.m?.rolls?.[1]?.formula ?? null };
+        // Again: the window starts on One hand; no damage in the card, so its Roll damage rolls the one-handed die.
+        const second = await attack(async ({ dlg, read }) => {
+          const start = read();
+          const dmg = dlg.querySelector('input[name="rollDamage"]');
+          if (dmg) dmg.checked = false;
+          return { start };
+        });
+        out.again = second.start;
+        const html = second.m ? await second.m.renderHTML() : null;
+        const btn = html?.querySelector("[data-kn-roll-damage]");
+        out.card2 = { button: !!btn, grip: btn?.dataset.grip ?? null };
+        if (btn) {
+          const before = new Set(game.messages.contents.map((m) => m.id));
+          btn.click();
+          const d = await until(() => game.messages.contents.findLast((x) => !before.has(x.id) && x.getFlag(ns, "damage")), 6000);
+          out.card2.rolled = d?.rolls?.[0]?.formula ?? null;
+        }
+        // 5. Defend: the NPC's Longsword is two attacks, the one-handed one carrying the d6; a GM's request picks it.
+        const two = D.defendSpec(foe, { weapon: foeSword, mode: "melee", grip: "two" });
+        const one = D.defendSpec(foe, { weapon: foeSword, mode: "melee", grip: "one" });
+        out.defend = { two: { id: two.attackId === foeSword.id, damage: two.fallback.damage, attack: two.fallback.attack },
+          one: { id: one.attackId === `${foeSword.id}${W.GRIP_ONE}`, damage: one.fallback.damage, attack: one.fallback.attack },
+          back: W.attackItemId(one.attackId) === foeSword.id };
+        // 6. The builder's choice carries it; the damage formula follows the grip.
+        const choice = (await G.weaponChoices()).find((c) => c.name === "Longsword");
+        out.choice = { oneHand: choice?.oneHand ?? null, damage: choice?.damage ?? null };
+        out.damageFor = { one: W.damageFor(sword, "one"), two: W.damageFor(sword, "two"), mace: W.damageFor(mace, "one") };
+        return out;
+      } finally {
+        for (const [k, v] of keep) if (game.settings.get(ns, k) !== v) await game.settings.set(ns, k, v);
+        for (const x of [...foundry.applications.instances.values()]) {
+          if (x instanceof foundry.applications.api.DialogV2 && x.element?.classList.contains("knavery-roll-prompt")) x.close();
+        }
+      }
+    }, [SYS, TIME_SCALE], { label: "part 57's checks" });
+    const pk = r.pack ?? {};
+    ok(pk.ls === true && pk.others === "Longsword" && pk.helper === true,
+      "the 2e gear's Longsword (d8, two hands, 2 slots) swings in one hand for d6, the only one shipped so; only a two-handed weapon that strikes in melee counts its One-handed damage",
+      JSON.stringify(pk));
+    ok(/One hand d6/.test(r.tags?.sword ?? "") && !/One hand/.test(r.tags?.mace ?? "") && r.row?.two === "Two hands d8" && r.row.one === "One hand d6" && r.row.start === "two" && r.row.mace === null,
+      "the Longsword's row tags read One hand d6 and its attack row names both grips, two hands first; the Mace has none", JSON.stringify({ tags: r.tags, row: r.row }));
+    ok(r.sheet?.sword === "d6" && r.sheet.mace === null, "the item sheet shows One-handed damage on the Longsword, not on the one-handed Mace", JSON.stringify(r.sheet ?? null));
+    const w = r.win ?? {};
+    ok(w.opened?.hidden === false && w.opened.two === "Two hands d8" && w.opened.one === "One hand d6" && w.opened.grip === "two"
+      && w.mace?.hidden === true && w.back?.hidden === false,
+      "the Attack window shows Grip (Two hands d8 | One hand d6, two hands first) while the Longsword is chosen, and hides it for the Mace", JSON.stringify(w));
+    ok(r.card1?.grip === "one" && /\(one hand\)/.test(r.card1.title ?? "") && /^1d6\b/.test(r.card1.damage ?? ""),
+      "One hand: the card's title says so, its flag records the grip, and the damage rolled with it is the d6", JSON.stringify(r.card1 ?? null));
+    ok(r.again?.grip === "one" && r.card2?.button === true && r.card2.grip === "one" && /^1d6\b/.test(r.card2.rolled ?? ""),
+      "the next Attack window starts on the grip last used, and the card's Roll damage rolls that grip's die", JSON.stringify({ again: r.again, card2: r.card2 }));
+    const df = r.defend ?? {};
+    ok(df.two?.id && df.two.damage === "1d8" && df.one?.id && df.one.damage === "1d6" && /Longsword, one hand/.test(df.one.attack ?? "") && df.back,
+      "Defend lists the NPC's Longsword twice, its own d8 and Longsword, one hand at d6, and a GM's request with One hand picks the second", JSON.stringify(df));
+    ok(r.choice?.oneHand === "d6" && r.choice.damage === "d8" && r.damageFor?.one === "d6" && r.damageFor.two === "d8" && r.damageFor.mace === "d6",
+      "the builder's choice carries the Longsword's one-handed d6, and a grip's damage is the weapon's own when it has none", JSON.stringify({ choice: r.choice, damageFor: r.damageFor }));
   });
 
   // Cleanup.

@@ -23,6 +23,7 @@ import { isNatural } from "./natural.js";
 import { isLantern, lanternOil } from "./lights.js";
 import { isLight } from "./token-light.js";
 import { damageText, signed, weaponMod, withDamageMod } from "./homebrew.js";
+import { damageFor, gripOf, oneHandDamage } from "./weapons.js";
 import { F, L, P, listOf } from "./i18n.js";
 
 const { DialogV2 } = foundry.applications.api;
@@ -51,13 +52,14 @@ const advantageMode = () => rule("advantage-mode");
  * @param {boolean} [o.difficulty] show the difficulty field (checks)
  * @param {number} [o.defaultDifficulty]
  * @param {object} [o.modePick]    one "Melee or ranged" weapon's choice: {mode, melee, ranged} (rollAttack)
+ * @param {object} [o.gripPick]    one weapon's grip, two hands or one: {grip, two, one} (rollAttack; weapons.js)
  * @param {boolean} [o.defendFrom] the GM's NPC attack while players roll to defend: offer "Let the player defend"
- * @returns {Promise<null|{edge:string, modifier:number, difficulty:number, rollDamage:boolean, power:boolean, mode:string|null, letDefend:boolean}>}
+ * @returns {Promise<null|{edge:string, modifier:number, difficulty:number, rollDamage:boolean, power:boolean, mode:string|null, grip:string|null, letDefend:boolean}>}
  */
 export const promptEdge = async ({
   title, reason = "", attack = false, melee = false, difficulty = false,
   defaultDifficulty = DEFAULT_DIFFICULTY, lockDifficulty = false, weapons = null, actor = null, lockEdge = null, modePick = null,
-  defendFrom = false, hit = null,
+  gripPick = null, defendFrom = false, hit = null,
 } = {}) => {
   const mode = advantageMode();
   // The Attack window's Target list: the tokens this user can see on the viewed scene.
@@ -94,6 +96,8 @@ export const promptEdge = async ({
     // A "Melee or ranged" weapon's Melee / Ranged pair (user, 2026-12-13): shown at once for one weapon (modePick), or
     // in the Attack window only while such a weapon is chosen, its labels and start filled from that row.
     modeBox: modePick ? { ...modePick, single: true } : (weapons?.some((r) => r.both) ? { mode: "melee", melee: "", ranged: "" } : null),
+    // A weapon swung in one hand or two (user, 2026-12-23: the Longsword): the same, for its Two hands / One hand pair.
+    gripBox: gripPick ? { ...gripPick, single: true } : (weapons?.some((r) => r.grip) ? { grip: "two", two: "", one: "" } : null),
     rangedHint: !!weapons || !!modePick,
     targets: targetList,
     targetsCurrent: targetList && current.length > 1 ? listOf(current.map((t) => tokenName(t))) : null,
@@ -114,6 +118,7 @@ export const promptEdge = async ({
       ideal: attack ? !!f.ideal?.checked : false,
       weaponId: weapons ? (f.weapon?.value ?? null) : null,
       mode: f.attackMode?.value || null,
+      grip: f.attackGrip?.value || null,
       targetId: targetList ? (f.target?.value ?? "") : null,
     };
   };
@@ -163,7 +168,8 @@ export const promptEdge = async ({
       // The Attack window: Power attack shows only while a melee attack is chosen; a "Melee or ranged" weapon's pair
       // shows while it is chosen, starting on the way last used with it.
       const modeBox = form.querySelector(".kn-attack-mode");
-      if (!weapons && !modeBox) return;
+      const gripBox = form.querySelector(".kn-attack-grip");
+      if (!weapons && !modeBox && !gripBox) return;
       const power = form.querySelector(".power-group");
       const ranged = form.querySelector(".kn-ranged-hint");
       const sync = (weaponChanged) => {
@@ -179,8 +185,20 @@ export const promptEdge = async ({
             if (start) start.checked = true;
           }
         }
-        const isMelee = both ? modeBox.querySelector('input[name="attackMode"]:checked')?.value !== "ranged"
-          : (weapons ? row?.dataset.melee === "1" : melee);
+        const meleePicked = both ? modeBox.querySelector('input[name="attackMode"]:checked')?.value !== "ranged" : null;
+        const isMelee = both ? meleePicked : (weapons ? row?.dataset.melee === "1" : melee);
+        // The grip pair shows while a weapon with a one-handed damage is chosen and strikes in melee, starting on the
+        // grip last used with it, two hands the first time.
+        if (gripBox) {
+          const hasGrip = weapons ? row?.dataset.grip === "1" : true;
+          gripBox.hidden = !(hasGrip && (both ? meleePicked : true));
+          if (hasGrip && weapons && weaponChanged) {
+            gripBox.querySelector(".kn-grip-two").textContent = row.dataset.gripTwo;
+            gripBox.querySelector(".kn-grip-one").textContent = row.dataset.gripOne;
+            const start = gripBox.querySelector(`input[value="${row.dataset.gripStart === "one" ? "one" : "two"}"]`);
+            if (start) start.checked = true;
+          }
+        }
         if (power) power.hidden = !isMelee;
         if (!isMelee && power) power.querySelector("input").checked = false;
         if (ranged) ranged.hidden = isMelee || (!!weapons && !chosen);
@@ -492,6 +510,7 @@ export const rollAttack = async (actor, weapon, { reason = "" } = {}) => {
   const choice = await promptEdge({
     title: F("KNAVERY.Roll.AttackTitle", { weapon: weapon.name }), reason, attack: true, melee: melee && canPowerAttack(actor), actor,
     modePick: both ? { mode: lastMode.get(weapon.uuid) ?? "melee", melee: both.melee, ranged: both.ranged } : null,
+    gripPick: row.grip,
     defendFrom,
     // The buttons' live formulas: a "both" weapon follows the way picked; the rest have one number.
     hit: both ? row.toHit : row.toHit[melee ? "melee" : "ranged"],
@@ -522,12 +541,14 @@ const letThemDefend = async (actor, weapon, choice, { reason = "" } = {}) => {
   if (!defendRolls()) return attackWith(actor, weapon, choice, { reason, targets });
   const way = attackModeOf(weapon, choice.mode);
   if (weapon.system.attackType === "both" && weapon.uuid) lastMode.set(weapon.uuid, way);
+  const grip = gripOf(weapon, choice.grip, way);
+  if (oneHandDamage(weapon) && weapon.uuid && way === "melee") lastGrip.set(weapon.uuid, grip);
   // Loaded here: defend.js and gm-dashboard.js import this module.
   const [{ defendSpec, flipEdge }, { requestDefend }] = await Promise.all([import("./defend.js"), import("./gm-dashboard.js")]);
   // The attacking token: the actor's own (an unlinked token's sheet), else the one the GM has selected, else its first.
   const token = actor.token?.object ?? canvas.tokens?.controlled.find((t) => t.actor === actor) ?? actor.getActiveTokens()[0] ?? null;
   await requestDefend([...defenders.values()], {
-    ...defendSpec(actor, { token, weapon, mode: way }), attackerName: token?.document.name ?? actor.name,
+    ...defendSpec(actor, { token, weapon, mode: way, grip }), attackerName: token?.document.name ?? actor.name,
     edge: flipEdge(choice.edge), modifier: -(Number(choice.modifier) || 0), rollDamage: !!choice.rollDamage, ideal: !!choice.ideal,
     reason, lock: true,
   });
@@ -548,6 +569,9 @@ export const abilityFor = (w, mode) => (typeof w.attackAbilityFor === "function"
 /** The way a "Melee or ranged" weapon was last used, per weapon, for this browser session (the pair starts on it). */
 const lastMode = new Map();
 
+/** The grip a weapon with a one-handed damage was last swung in, per weapon, for this browser session. */
+const lastGrip = new Map();
+
 /** One equipped weapon as the sheet and the Attack window show it. */
 export const attackRow = (actor, w) => {
   // The weapon's To hit modifier (Homebrew Rules) joins the ability's bonus, and its Damage the damage shown.
@@ -563,6 +587,10 @@ export const attackRow = (actor, w) => {
   const text = (x) => F("KNAVERY.AttackWay", x);
   // A "Melee or ranged" weapon names both ways: "Melee STR +2", "Ranged WIS +0".
   const both = w.system.attackType === "both" ? { melee: text(way("melee")), ranged: text(way("ranged")), mode: lastMode.get(w.uuid) ?? "melee" } : null;
+  // A two-handed weapon with a one-handed damage names both grips: "Two hands d8", "One hand d6" (weapons.js).
+  const grip = w.uuid && oneHandDamage(w)
+    ? { two: F("KNAVERY.Grip.Two", { damage: damageText(w) }), one: F("KNAVERY.Grip.One", { damage: damageText(w, "one") }), grip: lastGrip.get(w.uuid) ?? "two" }
+    : null;
   return {
     id: w.id, name: w.name, damage: w.uuid ? damageText(w) : w.system.damage, broken: w.system.broken, melee: w.system.attackType !== "ranged",
     kind: main.kind,
@@ -570,6 +598,7 @@ export const attackRow = (actor, w) => {
     bonus: main.bonus,
     toHit,
     both,
+    grip,
     range: w.system.range,
     ammo: attackAmmo(actor, w),
   };
@@ -634,9 +663,15 @@ const attackWith = async (actor, weapon, choice, { reason = "", targets: given =
   const both = weapon.system.attackType === "both";
   const way = attackModeOf(weapon, choice.mode);
   if (both && weapon.uuid) lastMode.set(weapon.uuid, way);
+  // A weapon swung in one hand rolls its one-handed damage (user, 2026-12-23: the Longsword's d6; weapons.js).
+  const grip = gripOf(weapon, choice.grip, way);
+  if (oneHandDamage(weapon) && weapon.uuid && way === "melee") lastGrip.set(weapon.uuid, grip);
+  const weaponDamage = damageFor(weapon, grip);
   const ability = abilityFor(weapon, way);
-  const title = both
-    ? F("KNAVERY.Roll.AttackTitleMode", { weapon: weapon.name, mode: L(way === "ranged" ? "KNAVERY.Ranged" : "KNAVERY.Melee") })
+  const modeWords = [both ? L(way === "ranged" ? "KNAVERY.Ranged" : "KNAVERY.Melee") : null, grip === "one" ? L("KNAVERY.Grip.OneShort") : null]
+    .filter(Boolean);
+  const title = modeWords.length
+    ? F("KNAVERY.Roll.AttackTitleMode", { weapon: weapon.name, mode: modeWords.join(", ") })
     : F("KNAVERY.Roll.AttackTitle", { weapon: weapon.name });
   // The weapon's To hit and Damage modifiers (Homebrew Rules; 0 and 0 while off, and for Improvised).
   const mod = weaponMod(weapon);
@@ -664,9 +699,9 @@ const attackWith = async (actor, weapon, choice, { reason = "", targets: given =
   let damage = null;
   const power = choice.power && anyHit && !quality && way === "melee";
   // A free-text damage entry ("special") posts the attack without a damage roll.
-  const rollableDamage = isRollable(normalizeDice(weapon.system.damage));
+  const rollableDamage = isRollable(normalizeDice(weaponDamage));
   if (choice.rollDamage && anyHit && rollableDamage) {
-    const base = power ? doubleDice(weapon.system.damage) : normalizeDice(weapon.system.damage);
+    const base = power ? doubleDice(weaponDamage) : normalizeDice(weaponDamage);
     const dmgFormula = crit && ideal ? addDie(addDie(base)) : (crit || ideal ? addDie(base) : base);
     const dmgRoll = await new Roll(withDamageMod(dmgFormula, mod.damage)).evaluate();
     rolls.push(dmgRoll);
@@ -714,7 +749,8 @@ const attackWith = async (actor, weapon, choice, { reason = "", targets: given =
     applyTargets: JSON.stringify(hitTargets.map((t) => t.uuid)),
     canRollDamage: !damage && anyHit && rollableDamage,
     weaponUuid: weapon.uuid ?? "",
-    weaponDamage: weapon.system.damage,
+    weaponDamage,
+    weaponGrip: grip,
     weaponName: weapon.name,
     actorUuid: actor.uuid,
     powerFlag: power ? 1 : 0,
@@ -723,7 +759,7 @@ const attackWith = async (actor, weapon, choice, { reason = "", targets: given =
   });
   await postRolls(actor, rolls, content, {
     attack: {
-      weapon: weapon.name, mode: way, total: roll.total, natural, crit, damage: damage?.total ?? null,
+      weapon: weapon.name, mode: way, grip, total: roll.total, natural, crit, damage: damage?.total ?? null,
       ...(shot ? { ammo: { name: shot.name, left: shot.left, none: shot.none } } : {}),
     },
   });
@@ -839,6 +875,7 @@ export const itemTags = (item) => {
     if (hit) tags.push(F("KNAVERY.WeaponMod.HitTag", { n: signed(hit) }));
     tags.push(L(attackTypeLabel(s.attackType)));
     if (s.hands === 2) tags.push(L("KNAVERY.TwoHanded"));
+    if (oneHandDamage(item)) tags.push(F("KNAVERY.Grip.Tag", { damage: damageText(item, "one") }));
   }
   if (item.type === "armor") tags.push(F("KNAVERY.NAp", { n: s.points }));
   const q = usesQuality() ? qualityOf(item) : null;

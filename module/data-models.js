@@ -270,6 +270,11 @@ export class WeaponData extends foundry.abstract.TypeDataModel {
        * Null (blank, a monster brought in before it) reads the bestiary's mark for a copy of one of its attacks.
        */
       natural: new BooleanField({ required: false, nullable: true, initial: null }),
+      /**
+       * A two-handed weapon's damage swung in one hand (user, 2026-12-23: the Longsword's d6; weapons.js oneHandDamage).
+       * Blank: two hands only. The player picks the grip in the Attack window.
+       */
+      oneHandDamage: str(),
       ...quality(),
     };
   }

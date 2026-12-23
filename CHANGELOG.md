@@ -11,6 +11,8 @@
 - The Marketplace and the builder list the named weapons in place of "One-Handed Weapon" and "Two-Handed Weapon".
 - Each world gets a Weapons folder in the Items sidebar, sorted One-handed, Two-handed and Ranged, made once at the Game Master's login.
 - A new homebrew rule, "Crossbows take two slots".
+- The Longsword can be swung in one hand for d6: the Attack window asks the grip.
+- Any two-handed melee weapon's sheet has a One hand box, its damage swung in one hand, for the same choice.
 - The builder's Kit has one button, "Add weapons, armor, or other gear": a picker window with the Slots and Armor Class boxes, a search, and every weapon, armor piece and kit offer, each naming the slots it takes.
 - The kit list shows only what the knave starts with, nothing greyed out; a × puts back each pick.
 - Ammunition is offered only once the knave takes a weapon that shoots it, and goes when that weapon is put back (a house rule: Knave 2e p4 offers the quiver to every knave).

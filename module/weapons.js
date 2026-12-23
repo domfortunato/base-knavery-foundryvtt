@@ -36,6 +36,32 @@ export const weaponSection = (w) => {
   return (Number(s.hands) || 1) >= 2 ? "two" : "one";
 };
 
+/*
+ * A two-handed weapon swung in one hand (user, 2026-12-23: "long sword could be used 1 handed for d6 damage"; the user's
+ * answers: the Longsword ships so, any weapon's sheet has a One-handed damage box, it keeps its 2 slots, and the player
+ * picks the grip in the Attack window). `system.oneHandDamage`, blank for two hands only, counts on a two-handed weapon
+ * that can strike in melee. Nothing tracks hands: a grip only chooses the damage die.
+ */
+
+/** A weapon's one-handed damage ("d6"), or null when it has none: blank, one-handed already, or ranged only. */
+export const oneHandDamage = (w) => {
+  const s = w?.system ?? w ?? {};
+  const d = String(s.oneHandDamage ?? "").trim();
+  return d && (Number(s.hands) || 1) >= 2 && s.attackType !== "ranged" ? d : null;
+};
+
+/** The grip an attack uses: "one" only when chosen, in melee, on a weapon that has one-handed damage; else "two". */
+export const gripOf = (w, chosen = null, way = "melee") => (chosen === "one" && way === "melee" && oneHandDamage(w) ? "one" : "two");
+
+/** The damage formula for a grip: its one-handed damage, else the weapon's own. */
+export const damageFor = (w, grip = "two") => (grip === "one" && oneHandDamage(w)) || (w?.system?.damage ?? "");
+
+/** The Defend window's one-handed row of a weapon: the weapon's id with this after it (item ids hold no dot). */
+export const GRIP_ONE = ".one";
+
+/** The item id behind an attack row's id (a one-handed row's included). */
+export const attackItemId = (id) => String(id ?? "").replace(GRIP_ONE, "");
+
 /** A price list's class item, standing for any weapon of its class: left out where named weapons are listed. */
 export const isGenericWeapon = (d) => d?.flags?.[FLAG_SCOPE]?.generic === true;
 

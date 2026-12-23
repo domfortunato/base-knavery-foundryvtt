@@ -365,7 +365,16 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     wear (1e) for one; `defend.js` gives it no Wear or Break its weapon, and `cardWeapon` refuses one. The generator's
     `NATURAL_ATTACKS` marks the bestiary's, Create NPC's `WEAPONS.punch` its own. `MONSTER_PACK` moved to `config.js`
     (`npc-generator.js` re-exports it)
-  - `weapons.js` (user, 2026-12-23): a weapon's section, `weaponSection` (ranged when it only shoots, else two-handed by
+  - `weapons.js` (user, 2026-12-23): a weapon's grip (the user: "long sword could be used 1 handed for d6 damage"; the
+    user's answers: the Longsword ships so and any weapon's sheet has the box, it keeps 2 slots, the player picks in the
+    Attack window): `system.oneHandDamage` (blank: two hands only), counted by `oneHandDamage` only on a two-handed weapon
+    that strikes in melee (the item sheet's `oneHandBox`, labelled "One hand": "One-handed damage" left "damage" alone on a line); `gripOf(w, chosen, way)` ("one" only in melee), `damageFor`.
+    The Attack window's `.kn-attack-grip` pair (radio `attackGrip`, "Two hands d8" / "One hand d6", `lastGrip` per weapon
+    uuid, two hands first; a row's `data-grip-*`; `rollAttack`'s `gripPick`), the card's title "(one hand)", flag
+    `attack.grip`, the Roll damage button's `data-grip` (damage.js); Defend lists "Longsword, one hand" as its own attack
+    (row id + `GRIP_ONE`, `attackItemId` back to the item; `defendSpec`'s `grip`); tags "One hand d6" (`itemTags`), print
+    "1h d6", the picker's "one hand d6". Nothing tracks hands: a grip only picks the die.
+    A weapon's section, `weaponSection` (ranged when it only shoots, else two-handed by
     `hands` ≥ 2, else one-handed; a melee-or-ranged weapon by its hands), `WEAPON_SECTIONS` (one, two, ranged); the
     price list's class items "One-Handed Weapon" and "Two-Handed Weapon" carry flag `generic` (`isGenericWeapon`), kept in
     the pack and their aisle rows (frozen ids) but skipped by `choicesOfType` (the picker, Roll Everything, `validArms`)
