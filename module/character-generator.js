@@ -719,20 +719,32 @@ const rollAbilities = async () => {
  * armed like a player would be — a random weapon that fits what is left of the slots, only when
  * the careers brought none (a knave with a spear spends the slots on armor instead), then the
  * best body armor that fits (the most armor points, then the fewest slots), then a shield and a
- * helmet while they fit. The careers' gear counts against the slots first, and `reserve` holds
- * back the slots the purse and the kit's ammo will take once the knave is made.
+ * helmet while they fit. The careers' gear counts against the slots first, and a slot is held
+ * back for the purse (`coinSlots`) and for each ammo stack addKitAmmo will add once the knave
+ * is made — the quiver for everyone, a kind more per career weapon that shoots something else
+ * (the first live draws all opened on the Overburdened banner).
  */
-const rollRandomArms = async (con, carried, careers, reserve = 0) => {
-  let free = SLOT_BASE + Math.max(0, Number(con) || 0) - reserve - carried.reduce((n, i) => n + slotsForItem(i), 0);
+const rollRandomArms = async (con, carried, careers, coinSlots = 0) => {
+  let free = SLOT_BASE + Math.max(0, Number(con) || 0) - coinSlots - carried.reduce((n, i) => n + slotsForItem(i), 0);
   let armed = carried.some((i) => i.type === "weapon");
+  const ammoKinds = new Set(["arrows"]);
+  const noteAmmo = (d) => {
+    if (d?.type !== "weapon" || d.system?.attackType !== "ranged") return;
+    const spec = ammoOf(d);
+    const kind = spec ? ammoKind(spec) : "arrows";
+    if (KIT_AMMO[kind]) ammoKinds.add(kind);
+  };
+  carried.forEach(noteAmmo);
   for (const c of careers) {
     for (const s of c.system?.startingItems ?? []) {
       const d = await resolveStartingItem(s);
       if (!d) continue;
       free -= slotsForItem(d);
       if (d.type === "weapon") armed = true;
+      noteAmmo(d);
     }
   }
+  free -= ammoKinds.size;
   const out = [];
   const add = (doc) => { out.push(itemData(doc)); free -= slotsForItem(doc); };
   if (!armed) {
@@ -741,7 +753,14 @@ const rollRandomArms = async (con, carried, careers, reserve = 0) => {
       const doc = await findItemByName(w.name, "weapon");
       if (doc && slotsForItem(doc) <= free) weapons.push(doc);
     }
-    if (weapons.length) add(weapons[Math.floor(Math.random() * weapons.length)]);
+    if (weapons.length) {
+      const pick = weapons[Math.floor(Math.random() * weapons.length)];
+      add(pick);
+      // A sling or crossbow pick brings its own stack too (addKitAmmo).
+      const kinds = ammoKinds.size;
+      noteAmmo(pick);
+      free -= ammoKinds.size - kinds;
+    }
   }
   const armor = [];
   for (const a of await armorChoices()) {
@@ -900,8 +919,7 @@ export const buildCharacter = async ({ level = 1, abilities = null, rolled = nul
     if (picked.length) notes.push(F("KNAVERY.Gen.ArmsChosen", { list: listOf(picked) }));
   } else if (usesCareers()) {
     const coinSlots = setting("coins-take-slots", true) !== false ? Math.floor(coins / coinsPerSlot()) : 0;
-    const reserve = coinSlots + (takeKit("arrows") ? 1 : 0);
-    const armed = await rollRandomArms(values.CON, items, careers, reserve);
+    const armed = await rollRandomArms(values.CON, items, careers, coinSlots);
     if (armed.length) {
       items.push(...armed);
       notes.push(F("KNAVERY.Gen.ArmsChosen", { list: listOf(armed.map((i) => i.name)) }));
