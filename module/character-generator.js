@@ -34,8 +34,9 @@ import { emit, onSocket } from "./socket.js";
 import { isDutyGM, whenDutyGM } from "./duty.js";
 import { mayEditCareers } from "./edit-gates.js";
 import { traitShown } from "./settings.js";
-import { coinsPerSlot, creationAbilities, currentRules, setting, startingKit, takeFiveHp, usesCareers, usesPrices1e } from "./rules.js";
+import { coinsPerSlot, creationAbilities, currentRules, failedCareer, setting, startingKit, takeFiveHp, usesCareers, usesPrices1e } from "./rules.js";
 import { ammoOf, isAmmoFor, kindOf as ammoKind } from "./ammo.js";
+import { careersInOrder } from "./homebrew.js";
 
 /** A career's art: a tied scroll (user, 2026-11-14). Careers made earlier carry the shattered heart. */
 export const CAREER_ICON = `${SYS_PATH}/icons/career.svg`;
@@ -91,9 +92,9 @@ const KIND_ITEMS = {
 
 /**
  * The 2e kit's ammo, by the ammo kind a ranged weapon shoots (ammo.js), looked up by name like the rest of the kit:
- * the book's quiver of arrows for every knave (Knave 2e p4 offers it to every PC who can carry it; addKitAmmo);
- * for a sling the 2e pack's sling stones as well, a house change (user ruling 2026-12-13); for a crossbow (a
- * career's, or the 1e gear's) the 1e shop's bolts.
+ * the quiver's arrows for a bow (Knave 2e p4 offers the quiver to every PC who can carry it; this system offers ammo
+ * only with a weapon that shoots it, the user's house rule of 2026-12-23); for a sling the 2e pack's sling stones, a
+ * house change (user ruling 2026-12-13); for a crossbow (a career's, or the 1e gear's) the 1e shop's bolts.
  */
 export const KIT_AMMO = { arrows: KIND_ITEMS.arrows, "sling-stones": KIND_ITEMS["sling-stones"], bolts: KIND_ITEMS.bolts };
 /** How many of each: the book's quiver holds 20 arrows (Knave 2e p4). */
@@ -383,10 +384,13 @@ const slug = (s) => keyOf(s) || foundry.utils.randomID(6);
  * Add a career Item to an actor. In Char Gen Mode its starting items come too,
  * and each feature field is seeded with its initial value.
  */
-export const addCareer = async (actor, career, { grantItems = null, knNoLog = false } = {}) => {
+export const addCareer = async (actor, career, { grantItems = null, knNoLog = false, sort = null } = {}) => {
   const data = career instanceof Item ? itemData(career) : foundry.utils.deepClone(career);
   data.system ??= {};
   data.system.key ||= slug(data.name);
+  // After the knave's other careers, or the place of the one it replaces, so Career 2 stays Career 2 (the Failed
+  // Career rule, homebrew.js careersInOrder).
+  data.sort = sort ?? (Math.max(0, ...careersInOrder(actor).map((c) => c.sort ?? 0)) + CONST.SORT_INTEGER_DENSITY);
   // `knNoLog` from generation, whose summary card already lists what it gave.
   const [created] = await actor.createEmbeddedDocuments("Item", [data], { knNoLog });
   const seed = {};
@@ -459,8 +463,14 @@ export const removeCareer = async (actor, career) => {
 export const replaceCareer = async (actor, old, replacement) => {
   if (!mayEditCareers(actor)) return ui.notifications.warn("KNAVERY.Notify.CareersLocked", { localize: true });
   if (!old || !replacement) return null;
+  // The replacement takes the old one's place: the careers are numbered apart first (an older knave's may all sort 0).
+  const order = careersInOrder(actor);
+  if (order.some((c, i) => i > 0 && (c.sort ?? 0) <= (order[i - 1].sort ?? 0))) {
+    await actor.updateEmbeddedDocuments("Item", order.map((c, i) => ({ _id: c.id, sort: (i + 1) * CONST.SORT_INTEGER_DENSITY })), { knNoLog: true });
+  }
+  const sort = old.sort;
   await removeCareer(actor, old);
-  return addCareer(actor, replacement, { grantItems: true });
+  return addCareer(actor, replacement, { grantItems: true, sort });
 };
 
 /** The pick-list for careers: career Items everywhere, plus Careers table rows. */
@@ -772,11 +782,12 @@ const rollRandomArms = async (con, carried, careers, coinSlots = 0) => {
     if (kind) ammoKinds.add(kind);
   };
   carried.forEach(noteAmmo);
-  for (const c of careers) {
+  for (const [ci, c] of careers.entries()) {
     for (const s of c.system?.startingItems ?? []) {
       const d = await resolveStartingItem(s);
       if (!d) continue;
-      free -= slotsForItem(d);
+      // The failed career's items weigh nothing on its knave (the Failed Career rule, user 2026-12-23).
+      if (!(ci === 1 && failedCareer())) free -= slotsForItem(d);
       if (d.type === "weapon") armed = true;
       noteAmmo(d);
     }
@@ -918,13 +929,18 @@ export const buildCharacter = async ({ level = 1, abilities = null, rolled = nul
   if (Array.isArray(p.careers)) {
     careers = p.careers.slice(0, 2);
     if (usesCareers() && !careers.length) notes.push(L("KNAVERY.Gen.NoCareerTable"));
-    if (careers.length) notes.push(F("KNAVERY.Gen.Careers", { list: listOf(careers.map((c) => c.name)) }));
   } else {
     for (let i = 0; i < (usesCareers() ? 2 : 0); i++) {
       const r = await drawFrom(TABLES.careers, { warn: false });
       if (!r) { notes.push(L("KNAVERY.Gen.NoCareerTable")); break; }
       careers.push(await careerFromResult(r.result, r.text));
     }
+  }
+  // The second is the failed career while the Failed Career rule is on (user, 2026-12-23), and the card says so.
+  if (careers.length) {
+    notes.push(failedCareer() && careers.length > 1
+      ? F("KNAVERY.Gen.CareersFailed", { career: careers[0].name, failed: careers[1].name })
+      : F("KNAVERY.Gen.Careers", { list: listOf(careers.map((c) => c.name)) }));
   }
 
   const items = [];
@@ -1011,21 +1027,25 @@ export const buildCharacter = async ({ level = 1, abilities = null, rolled = nul
   }
   items.push(...armsItems);
 
-  // The kit's ammo: Knave 2e p4's quiver, offered to every knave; a sling's stones and a crossbow's bolts beside it
-  // (the 2026-12-13 house change). The builder's ticked kinds; Roll Everything's, each kind its ranged weapons shoot
-  // (user, 2026-12-23: never "automatically give someone 20 arrows"). A kind the knave already carries is skipped.
+  // The kit's ammo: offered only for a ranged weapon aboard that shoots it (user, 2026-12-23, a house rule: Knave 2e
+  // p4 offers the quiver to every knave), arrows for a bow, stones for a sling, bolts for a crossbow. The builder's
+  // taken kinds; Roll Everything's, each kind its ranged weapons shoot (user, 2026-12-23: never "automatically give
+  // someone 20 arrows"). A kind the knave already carries is skipped.
   const careerItems = [];
-  for (const c of careers) {
+  const failedItems = new Set();
+  for (const [ci, c] of careers.entries()) {
     for (const entry of c.system?.startingItems ?? []) {
       const d = await resolveStartingItem(entry);
-      if (d) careerItems.push(d);
+      if (!d) continue;
+      careerItems.push(d);
+      if (ci === 1 && failedCareer()) failedItems.add(d);
     }
   }
   const shoots = new Set([...items, ...careerItems].map(kitAmmoKind).filter(Boolean));
   const ammo = [];
   if (usesCareers()) {
     for (const kind of Object.keys(KIT_AMMO)) {
-      const offered = kind === "arrows" || shoots.has(kind);
+      const offered = shoots.has(kind);
       const wanted = builder ? p.kitTake[kind] === true : shoots.has(kind) && !ammoLeft.includes(kind);
       if (!offered || !wanted || [...items, ...careerItems].some((i) => isAmmoFor(i, kind))) continue;
       const doc = await findItemByName(KIT_AMMO[kind], "item");
@@ -1046,7 +1066,7 @@ export const buildCharacter = async ({ level = 1, abilities = null, rolled = nul
       })),
       ...ammo.map((a) => ({ slots: a.slots, name: a.name, drop: () => drop(ammo, a) })),
     ];
-    const total = kitCoinSlots(coins) + [...items, ...careerItems].reduce((n, i) => n + slotsForItem(i), 0)
+    const total = kitCoinSlots(coins) + [...items, ...careerItems].reduce((n, i) => n + (failedItems.has(i) ? 0 : slotsForItem(i)), 0)
       + ammo.reduce((n, a) => n + a.slots, 0);
     const fixed = total - optional.reduce((n, o) => n + o.slots, 0);
     const { dropped } = fitOptional(SLOT_BASE + Math.max(0, Number(values.CON) || 0), fixed, optional);
@@ -1084,8 +1104,8 @@ export const buildCharacter = async ({ level = 1, abilities = null, rolled = nul
 
 /**
  * A kit with careers (Knave 2e's) brings the ammo the build took (buildCharacter's `kitTake`): 20
- * of each kind marked true — the quiver's arrows (Knave 2e p4 offers it to every PC who can carry
- * it), sling stones for a sling (a house change, user ruling 2026-12-13), bolts for a crossbow.
+ * of each kind marked true — the quiver's arrows for a bow (offered only with a weapon that shoots it, the user's
+ * house rule of 2026-12-23), sling stones for a sling (a house change, 2026-12-13), bolts for a crossbow.
  * Nothing comes unasked (user, 2026-12-23), so no `take` brings nothing; nor does a kind the knave
  * already carries a stack of. Knave 1e's kit has no ammo. Returns the rows made.
  */
@@ -1122,8 +1142,8 @@ export const applyBuilt = async (actor, built) => {
   }, { knNoLog: true, knCreation: true });
   for (const c of built.careers) await addCareer(actor, c, { grantItems: true, knNoLog: true });
   if (built.items.length) await actor.addItems(built.items, { knNoLog: true });
-  // The book's quiver of 20 arrows for every knave (Knave 2e p4), a sling's stones and a
-  // crossbow's bolts beside it; each left behind when its builder box was unticked.
+  // The ammo the build took: 20 arrows for a bow, a sling's stones, a crossbow's bolts, each offered only with a
+  // weapon that shoots it (user, 2026-12-23).
   await addKitAmmo(actor, built.kitTake ?? null);
   await postGenerationCard(actor, F("KNAVERY.Gen.Summary", { name: built.name, level: built.system.level }), built.notes);
 };

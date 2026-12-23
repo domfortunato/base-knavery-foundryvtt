@@ -38,6 +38,7 @@
       </a>
       {{#each item.tags}}<span class="knavery-item-tag">{{this}}</span>{{/each}}
       {{#if item.broken}}<span class="knavery-item-tag broken-tag">{{localize "KNAVERY.Broken"}}</span>{{/if}}
+      {{#if item.failedCareer}}<span class="knavery-item-tag failed-career-tag" data-tooltip="KNAVERY.FailedCareerItemTip">{{localize "KNAVERY.FailedCareer"}}</span>{{/if}}
       {{#if item.wounded}}<span class="knavery-item-tag wounded-tag" data-tooltip="KNAVERY.UnusableTip">{{localize "KNAVERY.Unusable"}}</span>{{/if}}
       {{#if item.castToday}}<span class="knavery-item-tag">{{localize "KNAVERY.CastToday"}}</span>{{/if}}
       {{#if item.lit}}<span class="knavery-item-tag lit-tag"><i class="fas fa-fire"></i> {{localize "KNAVERY.Lit"}}</span>{{/if}}

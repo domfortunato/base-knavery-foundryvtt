@@ -14,6 +14,7 @@
     <div class="career-head">
       <img src="{{career.img}}" alt="" />
       <a class="career-name" data-action="openCareer">{{career.name}}</a>
+      {{#if career.failed}}<span class="knavery-item-tag failed-career-tag" data-tooltip="KNAVERY.FailedCareerTip">{{localize "KNAVERY.FailedCareer"}}</span>{{/if}}
       {{#each career.effects}}<span class="knavery-item-tag effect-tag"><i class="fas fa-bolt"></i> {{this}}</span>{{/each}}
       {{#if career.canChange}}
       <a class="career-change" data-action="changeCareer" data-mode="roll" data-tooltip="KNAVERY.ChangeCareerRoll"><i class="fas fa-dice-d20"></i></a>

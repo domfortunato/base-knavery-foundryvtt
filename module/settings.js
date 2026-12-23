@@ -119,7 +119,7 @@ export const SETTING_GROUPS = [
     button: "KNAVERY.Settings.GroupHomebrewButton",
     hint: "KNAVERY.Settings.GroupHomebrewHint",
     icon: "fa-solid fa-mortar-pestle",
-    keys: ["#homebrew2e", "dex-ac", "dex-ranged", "weapon-mods", "#house", "hard-mode-wounds", "ranged-ammo", "hp-take-5"],
+    keys: ["#homebrew2e", "dex-ac", "dex-ranged", "weapon-mods", "failed-career", "#house", "hard-mode-wounds", "ranged-ammo", "hp-take-5"],
   },
   {
     id: "rulebook",
@@ -171,6 +171,9 @@ export const registerSettings = () => {
   reg("dex-ac", { label: "DexAc", type: Boolean, default: false, onChange: homebrewChanged });
   reg("dex-ranged", { label: "DexRanged", type: Boolean, default: false, onChange: homebrewChanged });
   reg("weapon-mods", { label: "WeaponMods", type: Boolean, default: false, onChange: homebrewChanged });
+  // Career 2 is a failed career (user, 2026-12-23, an homage to Electric Bastionland), its items weightless on its
+  // knave: loads are prepared again and sheets redrawn.
+  reg("failed-career", { label: "FailedCareer", type: Boolean, default: false, onChange: homebrewChanged });
   reg("show-traits", { label: "ShowTraits", type: Boolean, default: true, onChange: rerenderActorSheets });
   reg("change-log", { label: "ChangeLog", type: Boolean, default: true });
   // A lit torch, candle or lantern lights its carrier's tokens (token-light.js; user, 2026-12-20), on by default:

@@ -1,0 +1,38 @@
+<div class="kn-kp">
+  {{> "systems/base-knavery/templates/parts/builder-capacity.html"}}
+  <input type="search" class="kn-kp-filter" value="{{query}}" placeholder="{{localize 'KNAVERY.Builder.PickFilter'}}"
+         aria-label="{{localize 'KNAVERY.Builder.PickFilter'}}" />
+  {{#if locked}}<p class="kn-b-hint">{{localize "KNAVERY.Builder.PickLocked"}}</p>{{/if}}
+  <div class="kn-kp-scroll">
+    {{#each groups}}
+    <section class="kn-kp-group" data-group="{{key}}" {{#if hidden}}hidden{{/if}}>
+      <h4>{{label}}</h4>
+      <ul>
+        {{#each rows}}
+        <li class="kn-kp-row{{#if taken}} kn-kp-taken{{/if}}{{#if needs}} kn-kp-noroom{{/if}}" data-search="{{search}}"
+            data-kind="{{kind}}" data-key="{{key}}" data-name="{{name}}" {{#if hidden}}hidden{{/if}}>
+          <img src="{{img}}" alt="" />
+          <span class="kn-kp-name">{{name}}{{#if qty}} <span class="kn-b-qty">×{{qty}}</span>{{/if}}</span>
+          <span class="kn-kp-slots">{{#if needs}}{{needs}}{{else}}{{slotsLabel}}{{/if}}</span>
+          <span class="kn-kp-count">{{#if taken}}{{localize "KNAVERY.Builder.PickTaken"}}{{else}}{{count}}{{/if}}</span>
+          <span class="kn-kp-buttons">
+            {{#if canRemove}}
+            <button type="button" class="kn-kp-btn" data-action="pickRemove" data-kind="{{kind}}" data-key="{{key}}" data-name="{{name}}"
+                    data-tooltip="KNAVERY.Builder.PickRemove" aria-label="{{localize 'KNAVERY.Builder.PickRemove'}}"><i class="fas fa-minus" inert></i></button>
+            {{/if}}
+            {{#unless taken}}
+            <button type="button" class="kn-kp-btn" data-action="pickAdd" data-kind="{{kind}}" data-key="{{key}}" data-name="{{name}}"
+                    data-tooltip="{{#if needs}}KNAVERY.Builder.NoRoom{{else}}KNAVERY.Builder.PickAdd{{/if}}"
+                    aria-label="{{localize 'KNAVERY.Builder.PickAdd'}}" {{#unless canAdd}}disabled{{/unless}}><i class="fas fa-plus" inert></i></button>
+            {{/unless}}
+          </span>
+        </li>
+        {{/each}}
+      </ul>
+    </section>
+    {{/each}}
+  </div>
+  <footer class="kn-kp-foot">
+    <button type="button" data-action="pickDone"><i class="fas fa-check" inert></i> {{localize "KNAVERY.Builder.PickDone"}}</button>
+  </footer>
+</div>

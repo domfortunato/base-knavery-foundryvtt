@@ -10977,7 +10977,7 @@ await withSettings(gm, async () => {
       JSON.stringify({ raises: [r.raisesOk, r.raisesBad], hp: [r.hpStepsOk, r.hpStepsBad], careers: [r.careerResolve, r.careerForged] }));
   });
 
-  await section("53. Create Knave: Roll Everything at once; forename and surname with dice and pick lists; Place the ability points covers the level's allowance and unticks; named portrait samples, double-click to the browser; Knave 2e p4's weapons and armor picks (user, 2026-12-22).", async () => {
+  await section("53. Create Knave: Roll Everything at once; forename and surname with dice and pick lists; Place the ability points covers the level's allowance and unticks; named portrait samples, double-click to the browser; Knave 2e p4's weapons and armor and the kit's offers in the kit picker (user, 2026-12-22 and 2026-12-23).", async () => {
     const r = await writeInPage(gm, async ([sys, scale]) => {
       const until = async (fn, ms = 10000) => {
         const end = Date.now() + ms * scale;
@@ -11105,79 +11105,130 @@ await withSettings(gm, async () => {
         out.placeOff = !!await until(() => app.draft.abilities?.mode !== "points" && !el().querySelector(".kn-points")
           && el().querySelector('input[name="place"]') && !el().querySelector('input[name="place"]:checked'), 8000);
 
-        // 4. Knave 2e p4's weapons and armor: each option names its slots, a pick adds a row with
-        // its ×, what would not fit the free slots is greyed and refused, a reroll that leaves less
-        // room sets the newest picks aside, and the × takes each back (user, 2026-12-23: "it should
-        // not allow you to fill more slots than the PC has available").
+        // 4. The kit picker (user, 2026-12-23): one button, "Add weapons, armor, or other gear", opens a
+        // window with the two boxes and the groups; each row names its slots and a + takes it, the boxes
+        // following; ammo shows only once a weapon that shoots it is taken, and goes with it; what would not
+        // fit has its + off and says what it needs, and a forced + is refused; a reroll that leaves less
+        // room sets the newest picks aside; the kit list's × puts each back; Done and the builder close it.
         const R = await import(`${sys}/rules.js`);
         out.armsOn = R.usesCareers();
-        out.arms = { select: !!el().querySelector('select[name="arms-add"]') };
-        if (out.arms.select) {
+        const addBtn = el().querySelector('button[data-action="openKitPicker"]');
+        out.arms = { button: !!addBtn, select: !!el().querySelector('select[name="arms-add"]') };
+        if (addBtn) {
+          out.arms.label = addBtn.textContent.trim() === game.i18n.localize("KNAVERY.Builder.ArmsAdd")
+            && game.i18n.localize("KNAVERY.Builder.ArmsAdd") === "Add weapons, armor, or other gear";
           // A known slate: no careers, no spellbooks, CON 3 — thirteen slots, the coins under one.
           app.draft.careers = [null, null];
           app.draft.spells = { rows: [], missing: false };
           app.draft.abilities.base.CON = 3;
           await app.render();
-          await until(() => el().querySelector('select[name="arms-add"]'), 8000);
-          const sel = () => el().querySelector('select[name="arms-add"]');
-          const opts = () => [...sel().querySelectorAll("optgroup option")];
-          const fitting = () => opts().filter((o) => !o.disabled).map((o) => o.value);
-          out.arms.labelled = opts().length > 0 && opts().every((o) => /\((no slot|\d+ slots?)\)$/.test(o.textContent.trim()));
-          // The rope, ticked first, is the oldest pick: the set-aside below leaves it.
-          const ropeBox = el().querySelector('input.kn-b-take[data-take="rope"]');
-          if (ropeBox) {
-            ropeBox.checked = true;
-            ropeBox.dispatchEvent(new Event("change", { bubbles: true }));
-            await until(() => app.draft.kitTake.rope === true && el().querySelector('input.kn-b-take[data-take="rope"]')?.checked, 8000);
-          }
-          const add = async (name) => {
-            const n = app.draft.arms.length;
-            sel().value = name;
-            sel().dispatchEvent(new Event("change", { bubbles: true }));
-            return !!await until(() => app.draft.arms.length === n + 1, 8000);
+          // Nothing greyed in the kit list: only what the knave starts with, under its head.
+          out.arms.list = {
+            head: !!el().querySelector(".kn-b-items li.kn-b-items-head"),
+            noBoxes: !el().querySelector(".kn-b-items input.kn-b-take"),
+            noGrey: !el().querySelector(".kn-b-items li.kn-b-left, .kn-b-items li.kn-b-noroom"),
           };
-          const firstPick = fitting()[0];
-          out.arms.option = firstPick ?? null;
-          out.arms.added = !!firstPick && await add(firstPick)
-            && [...el().querySelectorAll(".kn-b-items .kn-b-item-name")].some((n) => n.textContent.trim().startsWith(firstPick));
-          // Fill until an option no longer fits: every pick lands, and the count never turns red.
-          for (let i = 0; i < 16 && fitting().length && !opts().some((o) => o.disabled); i++) {
-            if (!await add(fitting()[0])) break;
+          el().querySelector('button[data-action="openKitPicker"]').click();
+          const picker = await until(() => (app.picker?.rendered ? app.picker : null), 8000);
+          const pel = () => app.picker?.element;
+          const group = (key) => pel()?.querySelector(`.kn-kp-group[data-group="${key}"]`);
+          const row = (sel) => pel()?.querySelector(sel);
+          const capText = (root) => root?.querySelector(".kn-b-cap-slots .kn-b-cap-val")?.textContent.trim() ?? null;
+          const sameBoxes = () => capText(pel()) !== null && capText(pel()) === capText(el())
+            && pel().querySelector(".kn-b-cap-ac .kn-b-cap-val")?.textContent.trim() === el().querySelector(".kn-b-cap-ac .kn-b-cap-val")?.textContent.trim();
+          out.arms.picker = picker ? {
+            boxes: sameBoxes(),
+            groups: ["recommended", "kit", "weapons", "armor"].every((k) => !!group(k)),
+            noAmmo: !group("ammo"),
+            rec: ["rations", "torches"].every((k) => !!group("recommended")?.querySelector(`.kn-kp-row[data-key="${k}"]`)),
+            labelled: [...pel().querySelectorAll(".kn-kp-row .kn-kp-slots")].every((s) => /^(no slot|\d+ slots?|needs \d+ · \d+ free)$/.test(s.textContent.trim())),
+            search: !!pel().querySelector("input.kn-kp-filter"),
+          } : null;
+          if (picker) {
+            const armsRows = () => [...pel().querySelectorAll('.kn-kp-group[data-group="weapons"] .kn-kp-row, .kn-kp-group[data-group="armor"] .kn-kp-row')];
+            const fitting = () => armsRows().filter((r) => r.querySelector('button[data-action="pickAdd"]:not([disabled])')).map((r) => r.dataset.name);
+            const blockedRows = () => armsRows().filter((r) => r.querySelector('button[data-action="pickAdd"][disabled]'));
+            const addArms = async (name) => {
+              const n = app.draft.arms.length;
+              const r = armsRows().find((x) => x.dataset.name === name);
+              r?.querySelector('button[data-action="pickAdd"]')?.click();
+              return !!await until(() => app.draft.arms.length === n + 1 && sameBoxes(), 8000);
+            };
+            // The rope, taken first, is the oldest pick: the set-aside below leaves it.
+            row('.kn-kp-row[data-key="rope"] button[data-action="pickAdd"]')?.click();
+            out.arms.rope = !!await until(() => app.draft.kitTake.rope === true
+              && row('.kn-kp-row[data-key="rope"]')?.classList.contains("kn-kp-taken")
+              && el().querySelector('.kn-b-items button[data-action="removeTake"][data-take="rope"]') && sameBoxes(), 8000);
+            // A Bow brings the ammo offer; taking the arrows, then putting the Bow back, takes the arrows away too.
+            const bowName = armsRows().map((r) => r.dataset.name).find((n) => n === "Bow") ?? null;
+            out.arms.ammo = { bow: bowName };
+            if (bowName && await addArms(bowName)) {
+              out.arms.ammo.offered = !!await until(() => group("ammo")?.querySelector('.kn-kp-row[data-key="arrows"]'), 8000);
+              row('.kn-kp-row[data-key="arrows"] button[data-action="pickAdd"]')?.click();
+              out.arms.ammo.taken = !!await until(() => app.draft.kitTake.arrows === true
+                && el().querySelector('.kn-b-items button[data-action="removeTake"][data-take="arrows"]'), 8000);
+              const n = app.draft.arms.length;
+              armsRows().find((x) => x.dataset.name === bowName)?.querySelector('button[data-action="pickRemove"]')?.click();
+              out.arms.ammo.gone = !!await until(() => app.draft.arms.length === n - 1 && app.draft.kitTake.arrows !== true
+                && !group("ammo") && !el().querySelector('.kn-b-items [data-take="arrows"]'), 8000);
+            }
+            const firstPick = fitting()[0];
+            out.arms.option = firstPick ?? null;
+            out.arms.added = !!firstPick && await addArms(firstPick)
+              && [...el().querySelectorAll(".kn-b-items .kn-b-item-name")].some((x) => x.textContent.trim().startsWith(firstPick))
+              && !!armsRows().find((x) => x.dataset.name === firstPick)?.querySelector(".kn-kp-count")?.textContent.includes("×1");
+            // Fill until a row no longer fits: every pick lands, and the count never turns red.
+            for (let i = 0; i < 16 && fitting().length && !blockedRows().length; i++) {
+              if (!await addArms(fitting()[0])) break;
+            }
+            out.arms.greyed = blockedRows().length > 0
+              && blockedRows().every((r) => /^needs \d+ · \d+ free$/.test(r.querySelector(".kn-kp-slots")?.textContent.trim()));
+            out.arms.neverRed = !el().querySelector(".kn-b-cap-slots.peril") && !pel().querySelector(".kn-b-cap-slots.peril");
+            // A greyed + forced through is refused: nothing lands.
+            const blocked = blockedRows()[0];
+            if (blocked) {
+              const n = app.draft.arms.length;
+              const b = blocked.querySelector('button[data-action="pickAdd"]');
+              b.disabled = false;
+              b.click();
+              await new Promise((res) => setTimeout(res, 1500 * scale));
+              out.arms.refused = app.draft.arms.length === n && !el().querySelector(".kn-b-cap-slots.peril");
+            }
+            // Fill every slot that is left, then take room away (CON 3 to 0): the newest picks are
+            // set aside and named; the rope stays.
+            for (let i = 0; i < 16 && fitting().length; i++) {
+              if (!await addArms(fitting()[0])) break;
+            }
+            const had = app.draft.arms.map((a) => a.name);
+            app.draft.abilities.base.CON = 0;
+            await app.render();
+            const note = await until(() => el().querySelector(".kn-b-set-aside"), 8000);
+            out.arms.setAside = {
+              note: !!note,
+              fewer: app.draft.arms.length < had.length,
+              oldestKept: app.draft.arms.every((a, i) => a.name === had[i]),
+              rope: app.draft.kitTake.rope === true,
+              fits: !el().querySelector(".kn-b-cap-slots.peril"),
+              // The open picker follows the builder's render.
+              follows: !!await until(() => sameBoxes(), 8000),
+            };
+            // Done closes the picker; the button opens it again.
+            pel().querySelector('button[data-action="pickDone"]')?.click();
+            out.arms.done = !!await until(() => !app.picker?.rendered, 8000);
           }
-          out.arms.greyed = opts().some((o) => o.disabled);
-          out.arms.neverRed = !el().querySelector(".kn-b-cap-slots.peril");
-          // A greyed option forced through is refused: nothing lands.
-          const blocked = opts().find((o) => o.disabled)?.value ?? null;
-          if (blocked) {
-            const n = app.draft.arms.length;
-            sel().value = blocked;
-            sel().dispatchEvent(new Event("change", { bubbles: true }));
-            await new Promise((res) => setTimeout(res, 1500 * scale));
-            out.arms.refused = app.draft.arms.length === n && !el().querySelector(".kn-b-cap-slots.peril");
-          }
-          // Fill every slot that is left, then take room away (CON 3 to 0): the newest picks are
-          // set aside and named; the rope stays.
-          for (let i = 0; i < 16 && fitting().length; i++) {
-            if (!await add(fitting()[0])) break;
-          }
-          const had = app.draft.arms.map((a) => a.name);
-          app.draft.abilities.base.CON = 0;
-          await app.render();
-          const note = await until(() => el().querySelector(".kn-b-set-aside"), 8000);
-          out.arms.setAside = {
-            note: !!note,
-            fewer: app.draft.arms.length < had.length,
-            oldestKept: app.draft.arms.every((a, i) => a.name === had[i]),
-            rope: !ropeBox || app.draft.kitTake.rope === true,
-            fits: !el().querySelector(".kn-b-cap-slots.peril"),
-          };
-          // The × takes each back.
+          // The kit list's × takes each back: the weapons and armor, then the rope.
           while (el().querySelector('button[data-action="removeArms"]')) {
             const n = app.draft.arms.length;
             el().querySelector('button[data-action="removeArms"]').click();
             if (!await until(() => app.draft.arms.length === n - 1, 8000)) break;
           }
-          out.arms.removed = app.draft.arms.length === 0 && !el().querySelector('button[data-action="removeArms"]');
+          el().querySelector('button[data-action="removeTake"][data-take="rope"]')?.click();
+          out.arms.removed = !!await until(() => app.draft.arms.length === 0 && app.draft.kitTake.rope !== true
+            && !el().querySelector('button[data-action="removeArms"], button[data-action="removeTake"]'), 8000);
+          // Opened again, the picker closes with the builder (below, app.close()).
+          el().querySelector('button[data-action="openKitPicker"]')?.click();
+          out.arms.reopened = !!await until(() => app.picker?.rendered, 8000);
+          globalThis.knProbePicker = app.picker;
         }
 
         // 5. The portrait samples: at most one NAMED tile per gallery that is on; a click picks it,
@@ -11199,11 +11250,13 @@ await withSettings(gm, async () => {
           await [...foundry.applications.instances.values()].find((x) => x.element?.querySelector?.(".knavery-portrait-gallery"))?.close();
         }
         await app.close();
+        if (out.arms?.reopened) out.arms.closedWithBuilder = !!await until(() => !globalThis.knProbePicker?.rendered, 8000);
+        delete globalThis.knProbePicker;
         return out;
       } finally {
         for (const id of keep.actors) await game.actors.get(id)?.delete();
         for (const x of [...foundry.applications.instances.values()]) {
-          if (x.constructor.name === "KnaveryCharacterBuilder" || x.element?.classList?.contains("kn-b-name-picker")
+          if (x.constructor.name === "KnaveryCharacterBuilder" || x.constructor.name === "KnaveryKitPicker" || x.element?.classList?.contains("kn-b-name-picker")
             || x.element?.querySelector?.(".knavery-portrait-gallery")) x.close();
         }
         for (const m of game.messages.contents.slice(-6).filter((m) => m.getFlag(ns, "generation"))) await m.delete();
@@ -11240,19 +11293,30 @@ await withSettings(gm, async () => {
       "the place switch is a clean toggle while checked: core's duotone ::after glyph cleared and the 40px track whole (user, 2026-12-22)",
       JSON.stringify(r.placeLook ?? null));
     const sa = r.arms?.setAside ?? {};
+    const kp = r.arms?.picker ?? {};
+    const am = r.arms?.ammo ?? {};
     ok(r.armsOn
-      ? (r.arms?.select && r.arms.labelled === true && r.arms.added === true && r.arms.greyed === true && r.arms.neverRed === true
-        && r.arms.refused === true && sa.note && sa.fewer && sa.oldestKept && sa.rope && sa.fits && r.arms.removed === true)
-      : r.arms?.select === false,
-    "Knave 2e p4's weapons and armor: each option names its slots; a pick adds the piece as a row with its ×; what would not fit is greyed and a forced pick refused, the count never red; CON 3 to 0 sets the newest picks aside, named, the oldest and the rope kept; the × takes each back (absent outside a careers kit)",
-    JSON.stringify({ armsOn: r.armsOn, ...r.arms }));
+      ? (r.arms?.button && !r.arms.select && r.arms.label === true && r.arms.list?.head && r.arms.list.noBoxes && r.arms.list.noGrey
+        && kp.boxes && kp.groups && kp.noAmmo && kp.rec && kp.labelled && kp.search)
+      : r.arms?.button === false && r.arms?.select === false,
+    "the Kit's one button reads Add weapons, armor, or other gear and opens the kit picker; the kit list shows only what the knave starts with, under a Starting kit | Slots head, nothing greyed; the picker shows the same Slots and Armor Class boxes, the GM's recommended rations and torches, the rest of the kit, the weapons and armor, each row naming its slots, a search box, and no ammunition while no ranged weapon is taken (user, 2026-12-23; absent outside a careers kit)",
+    JSON.stringify({ armsOn: r.armsOn, ...r.arms, setAside: undefined }));
+    ok(!r.armsOn || (r.arms?.rope === true && (am.bow === null || (am.offered && am.taken && am.gone))),
+      "the picker's + takes the rope (Taken, with its × in the kit list, the boxes following); a Bow brings the arrows offer, the arrows are taken, and putting the Bow back takes the arrows and the offer away (user, 2026-12-23: ammunition only with a weapon that shoots it)",
+      JSON.stringify({ rope: r.arms?.rope, ammo: am }));
+    ok(!r.armsOn || (r.arms?.added === true && r.arms.greyed === true && r.arms.neverRed === true && r.arms.refused === true
+      && sa.note && sa.fewer && sa.oldestKept && sa.rope && sa.fits && sa.follows && r.arms.done === true && r.arms.removed === true
+      && r.arms.reopened === true && r.arms.closedWithBuilder === true),
+    "a weapon or armor pick lands in the kit list (×1 in the picker); what would not fit has its + off and reads \"needs n · m free\", a forced + refused, the count never red; CON 3 to 0 sets the newest picks aside, named, the oldest and the rope kept, the open picker following; Done closes it; the list's × puts each back; the picker closes with the builder",
+    JSON.stringify({ armsOn: r.armsOn, added: r.arms?.added, greyed: r.arms?.greyed, neverRed: r.arms?.neverRed, refused: r.arms?.refused,
+      setAside: sa, done: r.arms?.done, removed: r.arms?.removed, reopened: r.arms?.reopened, closed: r.arms?.closedWithBuilder }));
     ok(r.portrait?.withinOn && r.portrait.named === true && r.portrait.bigOpens === true && r.portrait.picked === true && r.portrait.marked === true
       && r.portrait.gallery === true,
     "the portrait row samples each gallery that is on, named; a click becomes the portrait, marked chosen, and a double-click opens the portrait browser",
     JSON.stringify(r.portrait ?? null));
   });
 
-  await section("54. The kit is Knave 2e p4's offer: every kit row boxed, the quiver offered to every knave; nothing given unasked — the rows start unticked, the coins ticked, the GM recommending rations and torches (user, 2026-12-23); ticked rows arrive at Create; a box that would not fit is greyed and refused; Roll Everything takes the rations, torches and only its own weapons' ammo; the Game Master's coins-per-level formula pays a start above level 1, inside the socket's bounds; a spreads book's viewer URL opens fitted on the first spread.", async () => {
+  await section("54. The kit is Knave 2e p4's offer, taken in the kit picker; ammunition only with a weapon that shoots it; nothing given unasked — the coins ticked, the GM recommending rations and torches (user, 2026-12-23); what was taken arrives at Create; an offer that would not fit is off and refused; Roll Everything takes the rations, torches and only its own weapons' ammo; the Game Master's coins-per-level formula pays a start above level 1, inside the socket's bounds; a spreads book's viewer URL opens fitted on the first spread.", async () => {
     const r = await writeInPage(gm, async ([sys, scale]) => {
       const until = async (fn, ms = 10000) => {
         const end = Date.now() + ms * scale;
@@ -11285,42 +11349,53 @@ await withSettings(gm, async () => {
         const el = () => app.element;
         const kit = () => el().querySelector('[data-section="kit"]');
 
-        // 1. The offer: every kit row boxed — the quiver's arrows row for every knave, missile
-        // weapon or none (p4's own words) — and nothing given unasked (user, 2026-12-23): the rows
-        // start unticked, the coins ticked; a hint and the rations' and torches' tags say the GM
-        // recommends them; the Marketplace hint under them.
-        const boxes = () => [...kit().querySelectorAll("input.kn-b-take")].map((i) => [i.dataset.take, i.checked]);
-        const tagOf = (key) => kit().querySelector(`input.kn-b-take[data-take="${key}"]`)?.closest("li")?.querySelector(".kn-b-from")?.textContent.trim() ?? null;
-        const rec = game.i18n.localize("KNAVERY.Builder.Recommended");
+        // 1. The offer lives in the kit picker (user, 2026-12-23: "it should all be moved to the menu", nothing
+        // greyed out): the kit list starts with no offer row, the coins ticked; the hints say the GM recommends
+        // rations and torches; the picker lists them under Recommended by the GM, the rope under Other gear,
+        // and no ammunition while no weapon that shoots it is taken.
+        const pel = () => app.picker?.element;
+        const group = (key) => pel()?.querySelector(`.kn-kp-group[data-group="${key}"]`);
+        const hints = () => [...kit().querySelectorAll("p.kn-b-hint")].map((p) => p.textContent.trim());
+        kit().querySelector('button[data-action="openKitPicker"]')?.click();
+        const picker = await until(() => (app.picker?.rendered ? app.picker : null), 8000);
+        const headInk = (key) => (group(key) ? getComputedStyle(group(key).querySelector("h4")).color : null);
         out.offer = {
-          boxes: boxes(),
-          offersOff: boxes().filter(([k]) => k !== "coins").every(([, c]) => !c),
-          coinsOn: boxes().some(([k, c]) => k === "coins" && c),
-          hint: [...kit().querySelectorAll("p.kn-b-hint")].some((p) => p.textContent.trim() === game.i18n.localize("KNAVERY.Builder.KitOffer")),
-          tags: { rations: tagOf("rations") === rec, torches: tagOf("torches") === rec, rope: tagOf("rope") !== rec, arrows: tagOf("arrows") !== rec },
-          recInk: kit().querySelector(".kn-b-from.kn-b-rec") ? getComputedStyle(kit().querySelector(".kn-b-from.kn-b-rec")).color
-            !== getComputedStyle(kit().querySelector(".kn-b-from:not(.kn-b-rec)") ?? kit()).color : false,
-          shopHint: [...kit().querySelectorAll("p.kn-b-hint")].some((p) => /Marketplace/.test(p.textContent)),
+          noOffers: !kit().querySelector('.kn-b-items [data-take], .kn-b-items .kn-b-left, .kn-b-items .kn-b-noroom'),
+          coinsOn: !!kit().querySelector('.kn-b-coins input.kn-b-take[data-take="coins"]:checked'),
+          hint: hints().includes(game.i18n.localize("KNAVERY.Builder.KitOffer")),
+          shopHint: hints().some((t) => /Marketplace/.test(t)),
+          picker: !!picker,
+          rec: ["rations", "torches"].every((k) => !!group("recommended")?.querySelector(`.kn-kp-row[data-key="${k}"]`)),
+          recHead: group("recommended")?.querySelector("h4")?.textContent.trim() === game.i18n.localize("KNAVERY.Builder.PickRecommended"),
+          recInk: !!headInk("recommended") && headInk("recommended") !== headInk("kit"),
+          rope: !!group("kit")?.querySelector('.kn-kp-row[data-key="rope"]'),
+          noAmmo: !group("ammo"),
+          nothingTaken: !pel()?.querySelector(".kn-kp-row.kn-kp-taken"),
         };
 
-        // 2. Ticking takes a row, unticking the coins leaves them: the rows taken lose their dimming,
-        // the coins line dims and the purse reads 0, and Create makes exactly that knave.
-        const setBox = async (key, on) => {
-          const box = kit().querySelector(`input.kn-b-take[data-take="${key}"]`);
-          if (!box) return false;
-          box.checked = on;
-          box.dispatchEvent(new Event("change", { bubbles: true }));
-          return !!await until(() => (key === "coins" ? (app.draft.kitTake?.coins !== false) === on : app.draft.kitTake?.[key] === on)
-            && kit().querySelector(`input.kn-b-take[data-take="${key}"]`)?.checked === on, 8000);
+        // 2. The picker's + takes rations and torches, the coins' box puts the purse back: the kit list
+        // shows them with their ×, no rope; the coins line dims and the purse reads 0; Create makes exactly that.
+        const take = async (key) => {
+          pel()?.querySelector(`.kn-kp-row[data-key="${key}"] button[data-action="pickAdd"]`)?.click();
+          return !!await until(() => app.draft.kitTake?.[key] === true
+            && kit().querySelector(`.kn-b-items button[data-action="removeTake"][data-take="${key}"]`)
+            && pel()?.querySelector(`.kn-kp-row[data-key="${key}"]`)?.classList.contains("kn-kp-taken"), 8000);
         };
-        out.ticked = await setBox("rations", true) && await setBox("torches", true) && await setBox("coins", false);
-        // The look lands with the re-render, which is async: wait for the class, not the draft.
+        const coinsBox = () => kit().querySelector('input.kn-b-take[data-take="coins"]');
+        let coinsOff = false;
+        if (coinsBox()) {
+          coinsBox().checked = false;
+          coinsBox().dispatchEvent(new Event("change", { bubbles: true }));
+          coinsOff = !!await until(() => app.draft.kitTake?.coins === false && coinsBox()?.checked === false, 8000);
+        }
+        out.ticked = await take("rations") && await take("torches") && coinsOff;
         out.look = {
-          rations: !!await until(() => kit().querySelector('input.kn-b-take[data-take="rations"]')?.closest("li")?.classList.contains("kn-b-left") === false, 8000),
-          rope: !!kit().querySelector('input.kn-b-take[data-take="rope"]')?.closest("li")?.classList.contains("kn-b-left"),
+          listed: ["rations", "torches"].every((k) => !!kit().querySelector(`.kn-b-items [data-take="${k}"]`)),
+          rope: !kit().querySelector('.kn-b-items [data-take="rope"]'),
           coins: !!await until(() => kit().querySelector(".kn-b-coins.kn-b-left"), 8000),
           zero: app.draft.coins === 0,
         };
+        await app.picker?.close();
         app.draft.name = "Probe Kit Offer";
         el().querySelector('button[data-action="create"]').click();
         const pc = await until(() => { const a = game.actors.getName("Probe Kit Offer"); return a?.items.size > 0 && a.system.generationEnabled === false ? a : null; }, 30000);
@@ -11335,42 +11410,45 @@ await withSettings(gm, async () => {
           lines: !!pcCard && !/Left behind/.test(pcCard.content) && !/Set aside/.test(pcCard.content),
         } : null;
 
-        // 3. A box that would not fit is greyed and refused (user, 2026-12-23): a second window, no
-        // careers or spellbooks, CON 0, weapons and armor picked until no slot is left.
+        // 3. An offer that would not fit has its + off, says what it needs and is refused (user, 2026-12-23): a
+        // second window, no careers or spellbooks, CON 0, weapons and armor taken in its picker until no slot is left.
         await CB.KnaveryCharacterBuilder.open();
         const app2 = await until(() => [...foundry.applications.instances.values()].find((x) => x.constructor.name === "KnaveryCharacterBuilder" && x.rendered && x !== app));
         if (app2) {
-          const kit2 = () => app2.element.querySelector('[data-section="kit"]');
           app2.draft.careers = [null, null];
           app2.draft.spells = { rows: [], missing: false };
           app2.draft.abilities.base.CON = 0;
           await app2.render();
-          const sel = () => app2.element.querySelector('select[name="arms-add"]');
-          const fitting = () => [...(sel()?.querySelectorAll("optgroup option") ?? [])].filter((o) => !o.disabled).map((o) => o.value);
+          app2.element.querySelector('button[data-action="openKitPicker"]')?.click();
+          await until(() => app2.picker?.rendered, 8000);
+          const pel2 = () => app2.picker?.element;
+          const fitting = () => [...(pel2()?.querySelectorAll('.kn-kp-group[data-group="weapons"] .kn-kp-row, .kn-kp-group[data-group="armor"] .kn-kp-row') ?? [])]
+            .filter((r) => r.querySelector('button[data-action="pickAdd"]:not([disabled])'));
           for (let i = 0; i < 16 && fitting().length; i++) {
             const n = app2.draft.arms.length;
-            sel().value = fitting()[0];
-            sel().dispatchEvent(new Event("change", { bubbles: true }));
+            fitting()[0].querySelector('button[data-action="pickAdd"]').click();
             if (!await until(() => app2.draft.arms.length === n + 1, 8000)) break;
           }
-          const box = () => kit2().querySelector('input.kn-b-take[data-take="rations"]');
+          const rowOf = () => pel2()?.querySelector('.kn-kp-row[data-key="rations"]');
+          const btn = () => rowOf()?.querySelector('button[data-action="pickAdd"]');
+          await until(() => btn()?.disabled, 8000);
           out.noRoom = {
-            greyed: box()?.disabled === true && box().closest("li")?.classList.contains("kn-b-noroom"),
-            tip: box()?.dataset.tooltip === "KNAVERY.Builder.NoRoom",
+            greyed: btn()?.disabled === true && rowOf()?.classList.contains("kn-kp-noroom")
+              && /^needs \d+ · \d+ free$/.test(rowOf()?.querySelector(".kn-kp-slots")?.textContent.trim() ?? ""),
+            tip: btn()?.dataset.tooltip === "KNAVERY.Builder.NoRoom",
           };
-          // Forced through anyway, the tick is refused.
-          if (box()) {
-            box().disabled = false;
-            box().checked = true;
-            box().dispatchEvent(new Event("change", { bubbles: true }));
+          // Forced through anyway, the + is refused.
+          if (btn()) {
+            btn().disabled = false;
+            btn().click();
             await new Promise((res) => setTimeout(res, 1500 * scale));
-            out.noRoom.refused = app2.draft.kitTake.rations !== true && box()?.checked === false
+            out.noRoom.refused = app2.draft.kitTake.rations !== true && !app2.element.querySelector('.kn-b-items [data-take="rations"]')
               && !app2.element.querySelector(".kn-b-cap-slots.peril");
           }
           await app2.close();
         }
 
-        // 4. Roll Everything (no boxes): the coins, rations and torches, and only the ammo its own
+        // 4. Roll Everything (no picker): the coins, rations and torches, and only the ammo its own
         // weapons shoot — never the quiver without a bow (user, 2026-12-23) — inside its slots.
         // CON 3 by points leaves room; the arms pinned for the bow and sling cases.
         const SL = await import(`${sys}/documents/actor.js`);
@@ -11445,23 +11523,25 @@ await withSettings(gm, async () => {
         for (const [k, v] of keep.rules) await game.settings.set(ns, k, v);
         await game.settings.set(ns, "level-coins", keep.coins);
         for (const m of game.messages.contents.slice(-8).filter((m) => /Probe Kit Offer/.test(m.content))) await m.delete();
-        [...foundry.applications.instances.values()].find((x) => x.constructor.name === "KnaveryCharacterBuilder")?.close();
+        for (const x of [...foundry.applications.instances.values()]) {
+          if (x.constructor.name === "KnaveryCharacterBuilder" || x.constructor.name === "KnaveryKitPicker") x.close();
+        }
       }
     }, [SYS, TIME_SCALE], { label: "part 54's checks" });
     const of = r.offer ?? {};
-    ok(["rations", "rope", "torches", "arrows", "coins"].every((k) => of.boxes?.some(([t]) => t === k)) && of.offersOff === true && of.coinsOn === true
-      && of.hint === true && Object.values(of.tags ?? {}).every(Boolean) && of.recInk === true && of.shopHint === true,
-    "every kit row carries a box — the quiver's arrows for every knave — unticked until taken, the coins ticked; the hint and the rations' and torches' own tags say the GM recommends them; the Marketplace hint shows",
+    ok(of.noOffers === true && of.coinsOn === true && of.hint === true && of.shopHint === true && of.picker === true && of.rec === true
+      && of.recHead === true && of.recInk === true && of.rope === true && of.noAmmo === true && of.nothingTaken === true,
+    "the kit list starts with no offer and nothing greyed, the coins ticked, the hints naming the GM's rations and torches and the Marketplace; the picker lists rations and torches under Recommended by the GM (its own ink), the rope under Other gear, nothing taken and no ammunition without a weapon that shoots it (user, 2026-12-23)",
     JSON.stringify(of));
-    ok(r.ticked === true && r.look?.rations === true && r.look.rope === true && r.look.coins === true && r.look.zero === true,
-      "ticking the rations and torches takes them, the rope still dimmed; unticking the coins dims their line and the purse reads 0",
+    ok(r.ticked === true && r.look?.listed === true && r.look.rope === true && r.look.coins === true && r.look.zero === true,
+      "the picker's + takes the rations and torches into the kit list, each with its ×, no rope; unticking the coins dims their line and the purse reads 0",
       JSON.stringify({ ticked: r.ticked, ...r.look }));
     ok(r.made?.rations === true && r.made.torch === true && r.made.arrows === false && r.made.rope === false
       && r.made.coins === 0 && r.made.lines === true,
-    "Create makes exactly what was ticked — rations and torches, no rope, no arrows, no coins — and the card has no Left behind or Set aside line",
+    "Create makes exactly what was taken — rations and torches, no rope, no arrows, no coins — and the card has no Left behind or Set aside line",
     JSON.stringify(r.made ?? null));
     ok(r.noRoom?.greyed === true && r.noRoom.tip === true && r.noRoom.refused === true,
-      "with no slot left a kit box is greyed with the No room tip, and a tick forced through is refused (user, 2026-12-23)",
+      "with no slot left the picker's rations row has its + off, reads \"needs n · m free\" with the No room tip, and a + forced through is refused (user, 2026-12-23)",
       JSON.stringify(r.noRoom ?? null));
     const rl = r.roll ?? {};
     const inside = (x) => !!x && (x.used <= x.max || x.setAside.length > 0);
@@ -11481,6 +11561,162 @@ await withSettings(gm, async () => {
     ok(r.spreads?.has && r.spreads.firstSpread && r.spreads.fitted && r.spreads.plain,
       "a spreads layout is told apart, printed page 2 is the first spread, and the viewer URL carries zoom=page-fit only then",
       JSON.stringify(r.spreads ?? null));
+  });
+
+  await section("55. A die per trait and the Failed Career homebrew rule (user, 2026-12-23): each trait row has its own die showing its table (d20 for the Knave 1e traits) that rerolls only that trait; with the rule on, Career 2 reads Failed Career in the builder (its kit rows at no slot, tagged) and on the sheet, its items weigh nothing on that knave (out of the slot count and the wound layout), tagged in the Inventory, weigh again on another knave or with the rule off; a swapped career keeps its place; the creation card names the failed career.", async () => {
+    const r = await writeInPage(gm, async ([sys, scale]) => {
+      const until = async (fn, ms = 10000) => {
+        const end = Date.now() + ms * scale;
+        for (;;) { const v = fn(); if (v) return v; if (Date.now() > end) return null; await new Promise((res) => setTimeout(res, 150)); }
+      };
+      const ns = "base-knavery";
+      const CB = await import(`${sys}/character-builder.js`);
+      const G = await import(`${sys}/character-generator.js`);
+      const R = await import(`${sys}/rules.js`);
+      const SL = await import(`${sys}/documents/actor.js`);
+      const HB = await import(`${sys}/homebrew.js`);
+      const keep = {
+        rules: Object.keys((await import(`${sys}/config.js`)).RULES_PRESETS["2e"]).map((k) => [k, game.settings.get(ns, k)]),
+        failed: game.settings.get(ns, "failed-career"),
+        actors: [], messages: game.messages.map((m) => m.id),
+      };
+      const out = { helpers: typeof HB.failedCareerOf === "function" && typeof HB.isFailedCareerItem === "function" };
+      const builder = async () => {
+        await CB.KnaveryCharacterBuilder.open();
+        return until(() => [...foundry.applications.instances.values()].find((x) => x.constructor.name === "KnaveryCharacterBuilder" && x.rendered));
+      };
+      try {
+        await R.applyRules("2e");
+        await game.settings.set(ns, "failed-career", false);
+
+        // 1. A die per trait: its icon is its table's die, and it rerolls only its own trait.
+        let app = await builder();
+        const dice = () => [...app.element.querySelectorAll('.kn-b-traits button[data-action="rollTrait"]')];
+        out.traits = {
+          rows: app.element.querySelectorAll(".kn-b-traits select[data-trait]").length,
+          dice: dice().length,
+          icons: dice().every((b) => b.querySelector("i")?.className === CB.dieIcon(app.dice.traits[b.dataset.trait])),
+          d20: dice().some((b) => b.querySelector("i")?.className === "fas fa-dice-d20"),
+          pure: CB.dieIcon("1d20") === "fas fa-dice-d20" && CB.dieIcon("1d100") === "kn-d100",
+        };
+        const die = dice().find((b) => !b.disabled);
+        if (die) {
+          const key = die.dataset.trait;
+          const before = { ...app.draft.traits };
+          die.click();
+          out.traits.rolled = !!await until(() => app.draft.traits[key] !== before[key]
+            && app.element.querySelector(`select[data-trait="${key}"]`)?.value === app.draft.traits[key], 8000);
+          out.traits.onlyIt = Object.keys(before).every((k) => k === key || app.draft.traits[k] === before[k]);
+        }
+        // Locked, every trait die is off.
+        app.element.querySelector('button[data-action="lockSection"][data-section="traits"]')?.click();
+        out.traits.locked = !!await until(() => dice().length && dice().every((b) => b.disabled), 8000);
+        // The rule off: Career 2 is "Career 2".
+        out.builderOff = [...app.element.querySelectorAll(".kn-b-career label")].map((l) => l.textContent.trim());
+        await app.close();
+
+        // 2. The rule on: the builder's Career 2 reads Failed Career, its kit rows fill no slot and say so.
+        await game.settings.set(ns, "failed-career", true);
+        out.ruleOn = R.failedCareer();
+        app = await builder();
+        out.builderOn = [...app.element.querySelectorAll(".kn-b-career label")].map((l) => l.textContent.trim());
+        const failedItems = app.draft.careers[1]?.items ?? [];
+        const failedRows = [...app.element.querySelectorAll(".kn-b-items li.kn-b-failed")];
+        out.builderRows = {
+          want: failedItems.length,
+          rows: failedRows.length,
+          noSlot: failedRows.every((li) => li.querySelector(".kn-b-slots")?.textContent.trim() === "0"),
+          tagged: failedRows.every((li) => li.querySelector(".kn-b-from.failed-career-tag")?.textContent.includes(", failed")),
+        };
+        await app.close();
+
+        // 3. A knave with two careers: Career 2's items weigh nothing on it, tagged on the sheet.
+        const knave = await Actor.create({ name: "Probe Failed Career", type: "character", system: { hp: { value: 4, max: 4 } } });
+        keep.actors.push(knave.id);
+        await G.addCareer(knave, { name: "Probe Smith", type: "career", system: { startingItems: ["Probe Anvil"] } }, { grantItems: true, knNoLog: true });
+        const bard = await G.addCareer(knave, { name: "Probe Bard", type: "career", system: { startingItems: ["Probe Lute", "Probe Drum"] } }, { grantItems: true, knNoLog: true });
+        const item = (name, a = knave) => a.items.find((i) => i.name === name);
+        const slotsOf = (name, a = knave) => (item(name, a) ? SL.slotsForItem(item(name, a)) : null);
+        out.knave = {
+          failed: HB.failedCareerOf(knave)?.name ?? null,
+          slots: { anvil: slotsOf("Probe Anvil"), lute: slotsOf("Probe Lute"), drum: slotsOf("Probe Drum") },
+          used: knave.calcSlotsUsed(),
+          layout: ["Probe Lute", "Probe Drum"].every((n) => knave.slotLayout().get(item(n)?.id)?.first === null),
+        };
+        await knave.sheet.render(true);
+        const sheetEl = await until(() => (knave.sheet.rendered ? knave.sheet.element : null), 8000);
+        const careerTag = (name) => !![...(sheetEl?.querySelectorAll(".knavery-career") ?? [])]
+          .find((c) => c.querySelector(".career-name")?.textContent.trim() === name)?.querySelector(".failed-career-tag");
+        const rowTag = (name) => !!sheetEl?.querySelector(`.knavery-items-list-row[data-item-id="${item(name)?.id}"] .failed-career-tag`);
+        out.sheet = {
+          bard: careerTag("Probe Bard"), smith: careerTag("Probe Smith"),
+          lute: rowTag("Probe Lute"), drum: rowTag("Probe Drum"), anvil: rowTag("Probe Anvil"),
+        };
+        await knave.sheet.close();
+
+        // 4. Given to another knave, the lute weighs again; the rule off, it weighs on its own knave too.
+        const other = await Actor.create({ name: "Probe Failed Career Friend", type: "character", system: { hp: { value: 4, max: 4 } } });
+        keep.actors.push(other.id);
+        await other.createEmbeddedDocuments("Item", [item("Probe Lute").toObject()], { knNoLog: true });
+        out.given = slotsOf("Probe Lute", other);
+        await game.settings.set(ns, "failed-career", false);
+        out.off = { lute: slotsOf("Probe Lute"), used: knave.calcSlotsUsed(), failed: HB.failedCareerOf(knave) };
+        await game.settings.set(ns, "failed-career", true);
+
+        // 5. Swapping a career keeps its place: Career 1 swapped stays first, Career 2 swapped is the failed one.
+        const smith = knave.items.find((i) => i.name === "Probe Smith");
+        await G.replaceCareer(knave, smith, { name: "Probe Miller", type: "career", system: { startingItems: [] } });
+        const afterOne = HB.careersInOrder(knave).map((c) => c.name);
+        await G.replaceCareer(knave, knave.items.get(bard.id), { name: "Probe Poet", type: "career", system: { startingItems: ["Probe Quill"] } });
+        out.swap = {
+          afterOne, afterTwo: HB.careersInOrder(knave).map((c) => c.name),
+          failed: HB.failedCareerOf(knave)?.name ?? null, quill: slotsOf("Probe Quill"),
+        };
+
+        // 6. The creation card names the failed career.
+        const built = await G.buildCharacter({ level: 1, picks: {
+          careers: [{ name: "Probe Smith", type: "career", system: { startingItems: [] } }, { name: "Probe Bard", type: "career", system: { startingItems: [] } }],
+        } });
+        out.note = built.notes.some((n) => n.includes("Failed Career: Probe Bard"));
+        return out;
+      } finally {
+        await game.settings.set(ns, "failed-career", keep.failed);
+        for (const [k, v] of keep.rules) if (game.settings.get(ns, k) !== v) await game.settings.set(ns, k, v);
+        for (const id of keep.actors) { await game.actors.get(id)?.sheet?.close(); await game.actors.get(id)?.delete(); }
+        for (const x of [...foundry.applications.instances.values()]) {
+          if (x.constructor.name === "KnaveryCharacterBuilder" || x.constructor.name === "KnaveryKitPicker") x.close();
+        }
+        const fresh = game.messages.filter((m) => !keep.messages.includes(m.id)).map((m) => m.id);
+        if (fresh.length) await ChatMessage.implementation.deleteDocuments(fresh);
+      }
+    }, [SYS, TIME_SCALE], { label: "part 55's checks" });
+    const t = r.traits ?? {};
+    ok(t.rows >= 1 && t.dice === t.rows && t.icons === true && t.d20 === true && t.pure === true && t.rolled === true && t.onlyIt === true && t.locked === true,
+      "each trait row has its own die, showing its table's die (d20 for the Knave 1e traits, d100 for a 1–100 table), rerolling only that trait; locked, every trait die is off",
+      JSON.stringify(t));
+    ok(r.helpers && JSON.stringify(r.builderOff?.slice(0, 2)) === JSON.stringify(["Career 1", "Career 2"]) && r.ruleOn === true
+      && JSON.stringify(r.builderOn?.slice(0, 2)) === JSON.stringify(["Career 1", "Failed Career"]),
+    "the Failed Career rule off, the builder reads Career 1 and Career 2; on, Career 2 reads Failed Career",
+    JSON.stringify({ off: r.builderOff, on: r.builderOn, ruleOn: r.ruleOn }));
+    const br = r.builderRows ?? {};
+    ok(br.rows === br.want && br.noSlot === true && br.tagged === true,
+      "the builder's kit rows from the failed career fill no slot and say \"…, failed\"", JSON.stringify(br));
+    const k = r.knave ?? {};
+    ok(k.failed === "Probe Bard" && k.slots?.anvil === 1 && k.slots.lute === 0 && k.slots.drum === 0 && k.used === 1 && k.layout === true,
+      "on its knave, the failed career's items weigh nothing: the lute and drum 0 slots, the anvil 1, one slot used, neither in the wound layout",
+      JSON.stringify(k));
+    const sh = r.sheet ?? {};
+    ok(sh.bard && !sh.smith && sh.lute && sh.drum && !sh.anvil,
+      "the sheet tags the Failed Career beside Career 2 only, and its items' Inventory rows", JSON.stringify(sh));
+    ok(r.given === 1 && r.off?.lute === 1 && r.off.used === 3 && r.off.failed === null,
+      "given to another knave the lute weighs 1 slot again; with the rule off every career is ordinary, the lute 1 slot, 3 used",
+      JSON.stringify({ given: r.given, off: r.off }));
+    const sw = r.swap ?? {};
+    ok(JSON.stringify(sw.afterOne) === JSON.stringify(["Probe Miller", "Probe Bard"]) && JSON.stringify(sw.afterTwo) === JSON.stringify(["Probe Miller", "Probe Poet"])
+      && sw.failed === "Probe Poet" && sw.quill === 0,
+    "a swapped career keeps its place: Career 1 swapped stays first, Career 2 swapped is the Failed Career, its items weightless",
+    JSON.stringify(sw));
+    ok(r.note === true, "with the rule on, the creation card names the Failed Career", JSON.stringify({ note: r.note }));
   });
 
   // Cleanup.

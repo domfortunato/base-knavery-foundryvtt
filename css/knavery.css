@@ -4125,6 +4125,8 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery .knavery-reorder-hint { display: block; }
 .knavery .wounded-row { background: var(--kn-peril-wash); }
 .knavery .wounded-tag, .knavery .broken-tag { border-color: var(--kn-peril); color: var(--kn-peril); }
+/* The Failed Career homebrew rule (user, 2026-12-23): the career and its weightless items, a dashed muted tag. */
+.knavery .failed-career-tag { border-style: dashed; border-color: var(--kn-muted); color: var(--kn-muted); }
 .knavery .broken-row .knavery-item-title { text-decoration: line-through; }
 .knavery .wound-slot-row .knavery-item-title { color: var(--kn-peril); font-style: italic; }
 .knavery .wound-slot-icon { color: var(--kn-peril); align-self: center; }
@@ -5565,7 +5567,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .kn-b-ab-key { display: block; font-size: 11px; color: var(--kn-muted); }
 .kn-b-ab-val { display: block; font-weight: bold; font-size: var(--font-size-16); }
 .kn-b-ab-dice { display: block; font-size: 11px; color: var(--kn-faint); }
-.kn-b-swap, .kn-b-place, .kn-b-career, .kn-b-weapon, .kn-b-arms { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+.kn-b-swap, .kn-b-place, .kn-b-career, .kn-b-weapon { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
 /* Place the points myself is an on/off switch, not a checkbox (user's question, 2026-12-22): it
    flips the whole abilities section between rolled and placed. The input stays a checkbox under
    the hood; box-shadow cleared per the v14 LIGHT-theme naked-input gotcha. Core paints checked
@@ -5597,19 +5599,24 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .kn-b-name-picker .kn-b-name-filter { width: 100%; margin-bottom: 6px; }
 .kn-b-name-picker .kn-b-name-list { display: flex; flex-direction: column; gap: 2px; max-height: 320px; overflow-y: auto; }
 .kn-b-name-picker .kn-b-name-choice { text-align: left; padding: 2px 8px; }
-.kn-b-career label, .kn-b-weapon label, .kn-b-arms label { flex: 0 0 auto; }
-.kn-b-career select, .kn-b-weapon select, .kn-b-arms select { flex: 1 1 auto; min-width: 0; }
-/* A picked weapon or armor row's × (Knave 2e p4's grant, user 2026-12-22). */
-.kn-b-remove { flex: 0 0 auto; width: 22px; height: 20px; padding: 0; line-height: 1; }
-.kn-b-items { list-style: none; margin: 4px 0 0; padding: 0; }
+.kn-b-career label, .kn-b-weapon label { flex: 0 0 auto; }
+.kn-b-career select, .kn-b-weapon select { flex: 1 1 auto; min-width: 0; }
+/* The Kit's one way in (user, 2026-12-23): "Add weapons, armor, or other gear" opens the kit picker. */
+.kn-b-add-gear { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin: 2px 0 0; }
+/* A taken row's × (an offer, or a weapon or armor piece: Knave 2e p4). */
+.kn-b-remove { flex: 0 0 auto; width: 22px; height: 20px; min-height: 0; padding: 0; line-height: 1; }
+.kn-b-items { list-style: none; margin: 6px 0 0; padding: 0; }
 .kn-b-items li { display: flex; align-items: center; gap: 6px; padding: 1px 0; }
-/* The kit's offer boxes (Knave 2e p4): tick to take the row (user, 2026-12-23, nothing given
-   unasked); a row that would not fit the free slots is greyed and its box off. */
-.kn-b-items input.kn-b-take, .kn-b-coins input.kn-b-take { flex: 0 0 auto; --checkbox-size: 16px; margin: 0; }
-.kn-b-items li.kn-b-left img, .kn-b-items li.kn-b-left .kn-b-item-name,
-.kn-b-items li.kn-b-left .kn-b-slots, .kn-b-coins.kn-b-left span { opacity: 0.55; }
-.kn-b-items li.kn-b-noroom img, .kn-b-items li.kn-b-noroom .kn-b-item-name { opacity: 0.4; }
-.kn-b-items input.kn-b-take:disabled { cursor: not-allowed; }
+/* Only what the knave starts with, under a head naming the right column (user, 2026-12-23: nothing greyed out). */
+.kn-b-items li.kn-b-items-head {
+    justify-content: space-between; padding: 0 0 2px; margin-bottom: 2px; border-bottom: 1px solid var(--kn-line);
+    font-size: 11px; color: var(--kn-muted); text-transform: uppercase; letter-spacing: 0.05em;
+}
+.kn-b-from.failed-career-tag { padding: 0 4px; border: 1px dashed var(--kn-muted); border-radius: 3px; }
+/* The coins' box (Knave 2e p4's purse): they come taken; put back, the line dims. */
+.kn-b-coins input.kn-b-take { flex: 0 0 auto; --checkbox-size: 16px; margin: 0; }
+.kn-b-coins.kn-b-left span { opacity: 0.55; }
+.kn-b-coins input.kn-b-take:disabled { cursor: not-allowed; }
 .kn-b-set-aside { color: var(--kn-amber-ink); }
 .kn-b-coins { display: flex; align-items: center; gap: 6px; }
 .kn-b-items img { flex: 0 0 auto; width: 20px; height: 20px; border: none; object-fit: cover; }
@@ -5618,7 +5625,7 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .kn-b-from { flex: 0 0 auto; font-size: 12px; color: var(--kn-faint); }
 .kn-b-from.kn-b-rec { color: var(--kn-accent-ink); }
 .kn-b-slots { flex: 0 0 auto; min-width: 2em; text-align: right; color: var(--kn-faint); font-size: 12px; }
-.kn-b-traits { display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; align-items: center; }
+.kn-b-traits { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 8px; align-items: center; }
 .kn-b-traits select { min-width: 0; }
 .kn-b-portrait { width: 96px; height: 96px; object-fit: cover; border: 1px solid var(--kn-line); border-radius: 6px; display: block; }
 /* The big portrait is a button into the portrait browser, the sheet's own (user, 2026-12-22). */
@@ -5650,4 +5657,36 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .kn-b-cap.peril { border-color: var(--kn-peril); }
 .kn-b-cap.peril .kn-b-cap-val, .kn-b-cap.peril .kn-b-cap-sub { color: var(--kn-peril); }
 .kn-b-buttons { display: flex; gap: 6px; }
+/* The kit picker (user, 2026-12-23: "a better menu … always keep the player advised as to what slots are being
+   consumed"): the two boxes, a search, the groups; each row its slots, Taken or a count, and its − and +. */
+.kn-b-kit-picker .window-content { padding: 0; }
+.kn-kp { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; height: 100%; padding: 8px 10px 0; }
+.kn-kp > .kn-b-capacity { flex: 0 0 auto; }
+.kn-kp-filter { flex: 0 0 auto; width: 100%; margin: 0 0 6px; }
+.kn-kp > .kn-b-hint { flex: 0 0 auto; margin: 0 0 6px; }
+.kn-kp-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.kn-kp-group { margin: 0 0 8px; }
+.kn-kp-group[hidden], .kn-kp-row[hidden] { display: none; }
+.kn-kp-group h4 {
+    margin: 0 0 2px; padding: 0 0 2px; border-bottom: 1px solid var(--kn-line); font-family: inherit;
+    font-size: 12px; font-weight: bold; color: var(--kn-muted); text-transform: uppercase; letter-spacing: 0.05em;
+}
+.kn-kp-group[data-group="recommended"] h4 { color: var(--kn-accent-ink); border-color: var(--kn-accent); }
+.kn-kp-group ul { list-style: none; margin: 0; padding: 0; }
+.kn-kp-row {
+    display: grid; grid-template-columns: 22px minmax(0, 1fr) auto 3.6em 52px; align-items: center; gap: 6px;
+    padding: 2px 2px; border-radius: 3px;
+}
+.kn-kp-row:hover { background: var(--kn-wash); }
+.kn-kp-row img { width: 22px; height: 22px; border: none; object-fit: cover; }
+.kn-kp-name { min-width: 0; }
+.kn-kp-slots { font-size: 12px; color: var(--kn-muted); text-align: right; white-space: nowrap; }
+.kn-kp-row.kn-kp-noroom .kn-kp-slots { color: var(--kn-peril); }
+.kn-kp-count { font-size: 12px; text-align: center; color: var(--kn-accent-ink); font-weight: bold; }
+.kn-kp-row.kn-kp-taken { background: var(--kn-accent-wash); }
+.kn-kp-buttons { display: flex; justify-content: flex-end; gap: 4px; }
+.kn-kp-btn { flex: 0 0 auto; width: 24px; height: 22px; padding: 0; line-height: 1; }
+.kn-kp-btn:disabled { cursor: not-allowed; opacity: 0.45; }
+.kn-kp-foot { flex: 0 0 auto; display: flex; justify-content: flex-end; padding: 6px 0 10px; border-top: 1px solid var(--kn-line); }
+.kn-kp-foot button { width: auto; padding: 0 16px; }
 .kn-b-buttons .kn-b-create { flex: 1 1 auto; }

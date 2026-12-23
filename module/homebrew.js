@@ -3,8 +3,39 @@
  * `dexRanged`, `weaponMods`, `rangedAbility`): DEX's armor points and a weapon's To hit and Damage modifiers.
  * Pure but for the switches read through rules.js.
  */
-import { MAX_ARMOR_POINTS } from "./config.js";
-import { weaponMods } from "./rules.js";
+import { FLAG_SCOPE, MAX_ARMOR_POINTS } from "./config.js";
+import { failedCareer, weaponMods } from "./rules.js";
+
+/**
+ * The failed career (user, 2026-12-23, the Failed Career rule, an homage to Electric Bastionland): every knave's second
+ * career, in the sheet's order, while the rule is on. Null for anyone else or with the rule off.
+ */
+export const failedCareerOf = (actor) => {
+  if (actor?.type !== "character" || !failedCareer()) return null;
+  return careersInOrder(actor)[1] ?? null;
+};
+
+/**
+ * A character's careers in the sheet's order: by sort, then as made (an older knave's careers may all sort 0). A new
+ * career sorts after the others and a swapped one keeps its place (character-generator.js `addCareer`,
+ * `replaceCareer`), so Career 2 stays Career 2.
+ */
+export const careersInOrder = (actor) => (actor?.items ?? [])
+  .filter((i) => i.type === "career")
+  .map((c, i) => ({ c, i }))
+  .sort((a, b) => ((a.c.sort ?? 0) - (b.c.sort ?? 0)) || (a.i - b.i))
+  .map(({ c }) => c);
+
+/**
+ * An item the failed career gave, carried by the knave who failed at it (the user's answer: weightless only while
+ * that knave carries it, and only while the rule is on). Given to anyone else it weighs again.
+ */
+export const isFailedCareerItem = (item) => {
+  const actor = item?.parent;
+  if (!actor || actor.documentName !== "Actor") return false;
+  const from = item.getFlag?.(FLAG_SCOPE, "fromCareer");
+  return !!from && failedCareerOf(actor)?.id === from;
+};
 
 /** DEX's armor points while no armor is worn: every point counts, at most the armor's own top (user's answer). */
 export const dexArmorPoints = (dex) => Math.min(MAX_ARMOR_POINTS, Math.max(0, Math.trunc(Number(dex)) || 0));

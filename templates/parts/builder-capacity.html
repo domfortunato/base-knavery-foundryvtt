@@ -1,0 +1,13 @@
+{{!-- Slots and Armor Class, two boxes (user, 2026-12-23): atop the builder's Kit and the kit picker. --}}
+<div class="kn-b-capacity">
+  <div class="kn-b-cap kn-b-cap-slots{{#if capacity.over}} peril{{/if}}">
+    <span class="kn-b-cap-key">{{localize "KNAVERY.Builder.SlotsLabel"}}</span>
+    <span class="kn-b-cap-val">{{capacity.used}} / {{capacity.max}}</span>
+    <span class="kn-b-cap-sub">{{capacity.slotsNote}}</span>
+  </div>
+  <div class="kn-b-cap kn-b-cap-ac">
+    <span class="kn-b-cap-key">{{localize "KNAVERY.Builder.AcLabel"}}</span>
+    <span class="kn-b-cap-val">{{capacity.ac}}</span>
+    <span class="kn-b-cap-sub">{{capacity.acNote}}</span>
+  </div>
+</div>

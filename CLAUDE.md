@@ -485,8 +485,9 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   slot's first row moves the slot, another row dragged out leaves it (`actor-sheet.js` `_onSortItem`); the printed
   sheet writes the slot on one line.
 - Rules as Written and Homebrew Rules (user, 2026-12-13): the Rules window (group `hacks`, id kept) is "Rules as
-  Written". A new "Homebrew Rules" window (group `homebrew`), off by default, holds three rules written for Knave 2e,
-  read by `rules.js` `dexAc`, `dexRanged`, `weaponMods`, `rangedAbility`, and by `homebrew.js`:
+  Written". A new "Homebrew Rules" window (group `homebrew`), off by default, holds three rules written for Knave 2e
+  (a fourth since 2026-12-23, `failed-career`, below), read by `rules.js` `dexAc`, `dexRanged`, `weaponMods`,
+  `rangedAbility`, and by `homebrew.js`:
   - `dex-ac`: every point of DEX adds 1 to a character's AC while no armor item is equipped, a shield or helmet
     included (user's answer), at most 7 points (AC 18, user's answer; `dexArmorPoints`, `system.dexAp`).
   - `dex-ranged`: ranged attacks roll DEX in place of WIS (`KnaveryItem.attackAbility`), every attacker's: an NPC with
@@ -501,8 +502,20 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
     relic weapons included, while on. To hit joins the attack bonus (`rolls.js` `attackRow`, `attackWith`); Damage is
     added once after any doubled or extra dice (`withDamageMod`) in every damage roll, never below 0; tags read "d6+1"
     and "+2 to hit" (`itemTags`, print).
+  - `failed-career` (user, 2026-12-23, "rename Career 2 as 'Failed Career' … items from a failed career should always
+    be weightless"; "the failed career homebrew option should reference homage to Electric Bastionland"): every
+    knave's Career 2 is the Failed Career (the user's answer: every knave), and what it gave weighs nothing while that
+    knave carries it and the rule is on (the user's answer). Only the game's name: no Electric Bastionland text, and
+    the weightless items are this system's own rule, never attributed to that book (hint, Guide, CHANGELOG say so).
+    `rules.js` `failedCareer` (careers worlds only); `homebrew.js` `careersInOrder` (sort, then as made),
+    `failedCareerOf` (a character's second), `isFailedCareerItem` (its `fromCareer` flag names that career, on that
+    knave); `documents/actor.js` `slotsForItem` returns 0 for one, so load, wounds and print follow. `addCareer`
+    sorts a new career after the others and `replaceCareer` keeps the old one's place (renumbering first when an older
+    knave's careers all sort 0), so Career 2 stays Career 2. Tags: the sheet's careers block and the Inventory rows
+    (`.failed-career-tag`, dashed muted), the builder's Career 2 label and its kit rows ("Alchemist, failed", 0 slots),
+    the creation card (`Gen.CareersFailed`); `buildCharacter` and `rollRandomArms` count those items as 0.
   - The system's two house rules, `hard-mode-wounds` and `ranged-ammo`, moved there with their defaults (user's
-    answer), so ammo stays on. All five sit outside `RULES_PRESETS` and apply in any world (user's answer).
+    answer), so ammo stays on. All of them sit outside `RULES_PRESETS` and apply in any world (user's answer).
   - The builder's details: rule 1 is characters' only (rule 2 is everyone's, above); rule 3 is any weapon's, NPCs' too; off, the boxes hide
     and the numbers are kept.
 - The Party page (user, 2026-12-13): wounds wear a broken heart (`fa-heart-crack`), on the Party page and the sheet's
@@ -535,7 +548,8 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
 - Every character has an **improvised attack**: d4 with STR, no item, no
   slot, in the Attack window (`rolls.js` `IMPROVISED_ID`; user ruling
   2026-11-14).
-- No failed-career hack: Knave 2e gives two careers (removed 2026-11-14).
+- No failed-career hack: Knave 2e gives two careers (the third-career hack removed 2026-11-14). The Failed Career
+  homebrew rule (2026-12-23, under Rules as Written and Homebrew Rules) is another thing: it renames Career 2.
 - Blank Sheet is the GM's (2026-11-14; now the builder's footer button). "Players create random characters only"
   (2026-11-14) is SUPERSEDED (user, 2026-12-22): the one-window builder gives players the same pick lists the GM has.
 - The one-window character builder (user, 2026-12-22, "improving the character generation process", after studying
@@ -682,8 +696,31 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   ammo; `Gen.SetAside` on the card, `Gen.KitLeft` gone), its returned `kitTake` always explicit;
   `kitAmmoKind` (what a ranged weapon shoots: its Ammo's kind, arrows when it names none, null for the GM's own)
   feeds the builder's offer rows, Roll Everything's take and `rollRandomArms`' slot reserve (empty now unless a
-  ranged weapon is aboard); `addKitAmmo(actor, take)` adds only kinds marked `true`. The quiver is still OFFERED to
-  every knave (p4). The Guide's kit sentence lost a verbatim Knave 2e quote round 4 had put in it (the content policy).
+  ranged weapon is aboard); `addKitAmmo(actor, take)` adds only kinds marked `true`. (The quiver offered to every
+  knave was superseded in round 6.) The Guide's kit sentence lost a verbatim Knave 2e quote round 4 had put in it
+  (the content policy).
+  The sixth round (user, 2026-12-23): the Kit's drop-down and offer boxes are gone, SUPERSEDING round 5's greyed
+  rows ("The recommended stuff should not be grayed out!! It should all be moved to the menu under 'Add weapons,
+  armor, or other gear'"; "we might need a better menu … it should always keep the player advised as to what slots
+  are being consumed"). The user's picks: a picker window; "other gear" is the kit's offers only (free, p4). The
+  Kit has one button, "Add weapons, armor, or other gear" (`Builder.ArmsAdd`, `data-action` `openKitPicker`), and
+  lists only what the knave starts with under a "Starting kit | Slots" head (`.kn-b-items-head`), each taken offer
+  with a × (`removeTake`) and each arms pick with its ×; the coins keep their box. `KnaveryKitPicker`
+  (`templates/apps/kit-picker.html`, id `knavery-kit-picker`, beside the builder) shows the two boxes (the partial
+  `templates/parts/builder-capacity.html`, loaded in `knavery.js`), a search kept across renders, and the groups
+  `pickerData` builds (recommended, kit, ammo, weapons, armor: `.kn-kp-group[data-group]`), each row its slots
+  ("1 slot", "no slot", or "needs 2 · 1 free" with the + off; never on a taken offer), Taken or "×n", − and +; Done
+  closes it, and it closes with the builder, which re-renders it on every render. The builder's public
+  `addArms`, `removeArms` (the newest of that name), `setTake` (the coins' box too) and `#capacity`. Ammunition is
+  offered only once a ranged weapon aboard shoots it, and a taken ammo whose weapon goes is untaken (`#fit`;
+  `buildCharacter`'s `offered` likewise): the user's house rule, SUPERSEDING the quiver for every knave; p4 offers the
+  quiver to every PC, and the Guide calls this the system's house rule, never the book's. Traits (the user: "the
+  appropriate die icon and … a roller die next to each trait"; checked: the ten Knave 1e traits are d20 tables, Knave
+  2e's Personalities p56 and Mannerisms p59 are 1–100): each row has its own die (`rollTrait`, `dieIcon` of its
+  table, off while locked or with one row), drawing another row than the one shown; the section die keeps the pair
+  when d20 and d100 mix. Mockups rendered with a local headless Chrome from the repo's templates were shown first
+  (the extension's screenshots failed), and the user said "commit and deploy to dev". Probe parts 53, 54 (rewritten
+  for the picker) and 55 (trait dice, Failed Career).
 - Item order: a new inventory item is placed by band (weapons, armor, spellbooks, the rest)
   under the last row of its band, whatever sort it brings (`KnaveryItem._preCreateOperation`).
 - Alignment and Background (Knave 1e traits) are hidden unless their switch (`show-alignment`,

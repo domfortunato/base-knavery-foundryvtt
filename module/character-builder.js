@@ -25,7 +25,7 @@ import { slotsForItem } from "./documents/actor.js";
 import { esc, F, L, listOf } from "./i18n.js";
 import { abilityBudget, firstLevelHpFormula, randomAbilityPicks, rollLevelHp } from "./level-up.js";
 import { pairedTokenFor, pickArt, randomPortraitPair, samplePortraitPairs } from "./art.js";
-import { abilityHint, creationAbilities, dexAc, startingKit, takeFiveHp, usesCareers } from "./rules.js";
+import { abilityHint, creationAbilities, dexAc, failedCareer, startingKit, takeFiveHp, usesCareers } from "./rules.js";
 import { dexArmorPoints } from "./homebrew.js";
 import { traitShown } from "./settings.js";
 import { emit } from "./socket.js";
@@ -39,6 +39,15 @@ const SECTIONS = ["abilities", "careers", "hp", "kit", "traits", "name", "portra
 let openBuilder = null;
 
 const DIE_FACES = [4, 6, 8, 10, 12, 20, 100];
+
+/** The kit's ammo offers' keys (buildCharacter's kitTake): each offered only with a weapon that shoots it. */
+const AMMO_TAKES = ["arrows", "sling-stones", "bolts"];
+
+/** The kit picker's width: beside the builder when the screen has room, else to its left. */
+const KIT_PICKER_WIDTH = 420;
+
+/** What a kit row fills: nothing for the failed career's items while the Failed Career rule is on (user, 2026-12-23). */
+const rowSlots = (e) => (e.failed ? 0 : slotsForItem(e.item));
 
 /**
  * The icon for a die that rolls on `spec` (user, 2026-12-23: dice "that more closely resemble the total number of
@@ -77,6 +86,9 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
       rollNamePart: KnaveryCharacterBuilder.#onRollNamePart,
       pickNamePart: KnaveryCharacterBuilder.#onPickNamePart,
       removeArms: KnaveryCharacterBuilder.#onRemoveArms,
+      removeTake: KnaveryCharacterBuilder.#onRemoveTake,
+      openKitPicker: KnaveryCharacterBuilder.#onOpenKitPicker,
+      rollTrait: KnaveryCharacterBuilder.#onRollTrait,
       pickPortrait: KnaveryCharacterBuilder.#onPickPortrait,
       openPortraits: KnaveryCharacterBuilder.#onOpenPortraits,
       create: KnaveryCharacterBuilder.#onCreate,
@@ -146,6 +158,7 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
   async _onClose(options) {
     super._onClose(options);
     if (openBuilder === this) openBuilder = null;
+    this.picker?.close();
   }
 
   /* -------------------------------------------- */
@@ -221,8 +234,9 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
   /**
    * The standard kit (or Knave 1e's rations), resolved once for the kit list and the slot count.
    * A careers kit's rows keep their take keys — Knave 2e p4 offers them, each take-or-leave
-   * (user, 2026-12-22) — and the ammo the kit may bring is loaded beside them: the book's
-   * quiver for every knave (p4), a sling's stones, a crossbow's bolts (addKitAmmo's list).
+   * (user, 2026-12-22), taken in the kit picker — and the ammo the kit may bring is loaded beside
+   * them, offered only with a weapon that shoots it (user, 2026-12-23): a bow's arrows, a sling's
+   * stones, a crossbow's bolts (addKitAmmo's list).
    */
   async #loadKitItems() {
     const rows = [];
@@ -265,6 +279,17 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
     if (!list.length) return;
     this.draft.nameParts[part] = list[Math.floor(Math.random() * list.length)];
     this.#joinName();
+  }
+
+  /**
+   * One trait rolled alone (its own die, user 2026-12-23): a fresh row from its table's list, never the one shown when
+   * the table has another.
+   */
+  rollTrait(key) {
+    const list = this.lists.traits[key] ?? [];
+    const pool = list.length > 1 ? list.filter((t) => t !== this.draft.traits[key]) : list;
+    if (!pool.length) return;
+    this.draft.traits[key] = pool[Math.floor(Math.random() * pool.length)];
   }
 
   #joinName() {
@@ -417,7 +442,8 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
    * The kit as one list: the standard kit (a careers kit's rows take-or-leave, Knave 2e p4's
    * offer), Knave 1e's weapon, each career's items, the p4 weapons and armor the player took
    * (each with its index, for the row's ×), the spellbooks, the 1e gear, and the kit's ammo
-   * offers — the quiver for every knave (p4), stones and bolts when a weapon shoots them.
+   * offers — only a kind a ranged weapon aboard shoots (user, 2026-12-23). While the Failed Career
+   * rule is on, Career 2's items are marked `failed` and fill no slot (`rowSlots`).
    */
   #kitAll() {
     const all = [];
@@ -428,12 +454,15 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
       add(item, careersKit && item.key ? { take: item.key, taken: taken(item.key), recommended: item.recommended } : {});
     }
     if (startingKit() === "knave1e") add(this.weaponItem);
-    for (const slot of this.draft.careers) for (const item of slot?.items ?? []) add(item, { from: slot.career.name });
+    const failed = failedCareer();
+    this.draft.careers.forEach((slot, ci) => {
+      for (const item of slot?.items ?? []) add(item, { from: slot.career.name, failed: failed && ci === 1 });
+    });
     this.draft.arms.forEach(({ item }, i) => add(item, { from: L("KNAVERY.Builder.ArmsFrom"), arms: i }));
     for (const r of this.draft.spells.rows) add(r.item);
     for (const item of this.draft.gear.items) add(item, { from: L("KNAVERY.Builder.Gear1eTag") });
     if (usesCareers()) {
-      const kinds = new Set(["arrows"]);
+      const kinds = new Set();
       for (const { item } of all) {
         const k = kitAmmoKind(item);
         if (k) kinds.add(k);
@@ -461,7 +490,7 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
     const extraSlots = kitCoinSlots(s.coinsExtra);
     const coinsDelta = coinsOffered ? kitCoinSlots(s.coinsBase + s.coinsExtra) - extraSlots : 0;
     const used = extraSlots + (coinsTaken ? coinsDelta : 0)
-      + all.reduce((n, e) => n + (!e.take || e.taken ? slotsForItem(e.item) : 0), 0);
+      + all.reduce((n, e) => n + (!e.take || e.taken ? rowSlots(e) : 0), 0);
     return { max, used, free: max - used, coinsDelta, coinsTaken };
   }
 
@@ -473,7 +502,15 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
    */
   #fit() {
     const s = this.draft;
-    const all = this.#kitAll();
+    let all = this.#kitAll();
+    // Ammo is offered only with a weapon that shoots it (user, 2026-12-23): taken for a weapon since gone, it goes too.
+    const offered = new Set(all.filter((e) => e.take).map((e) => e.take));
+    const gone = Object.keys(s.kitTake).filter((k) => k !== "coins" && s.kitTake[k] === true && !offered.has(k));
+    if (gone.length) {
+      for (const k of gone) s.kitTake[k] = false;
+      s.pickOrder = s.pickOrder.filter((pick) => !gone.includes(pick.take));
+      all = this.#kitAll();
+    }
     const st = this.#slotState(all);
     if (st.used <= st.max) return;
     const optional = [];
@@ -505,18 +542,122 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
     return true;
   }
 
-  /** Take a weapon or armor piece (Knave 2e p4): refused past the free slots (user, 2026-12-23). */
-  async #addArms(name) {
-    if (this.draft.locks.kit || this.draft.arms.length >= ARMS_MAX) return;
+  /** Take a weapon or armor piece (Knave 2e p4), from the kit picker: refused past the free slots (user, 2026-12-23). */
+  async addArms(name) {
+    if (this.draft.locks.kit || this.draft.arms.length >= ARMS_MAX) return false;
     const doc = (await findItemByName(name, "weapon")) ?? (await findItemByName(name, "armor"));
-    if (!doc) return;
+    if (!doc) return false;
     const item = { img: doc.img, name: doc.name, type: doc.type, system: doc.toObject().system };
-    if (this.#noRoom(doc.name, slotsForItem(item))) return this.render();
+    if (this.#noRoom(doc.name, slotsForItem(item))) { await this.render(); return false; }
     const entry = { name: doc.name, item };
     this.draft.arms.push(entry);
     this.draft.pickOrder.push({ arms: entry });
     this.draft.setAside = [];
-    this.render();
+    await this.render();
+    return true;
+  }
+
+  /** Put back the newest weapon or armor piece of that name (the kit picker's −). */
+  async removeArms(name) {
+    const s = this.draft;
+    if (s.locks.kit) return;
+    const i = s.arms.map((a) => a.name).lastIndexOf(name);
+    if (i < 0) return;
+    const [entry] = s.arms.splice(i, 1);
+    s.pickOrder = s.pickOrder.filter((pick) => pick.arms !== entry);
+    s.setAside = [];
+    await this.render();
+  }
+
+  /**
+   * Take or put back a kit offer (Knave 2e p4: rations, rope, torches, the ammo for a weapon aboard) or the coins: from
+   * the kit picker, the kit list's ×, the coins' box. Nothing is given unasked and nothing past the free slots (user,
+   * 2026-12-23); the coins come taken. True when the change was made.
+   */
+  async setTake(key, on) {
+    const s = this.draft;
+    if (s.locks.kit || !key) return false;
+    s.setAside = [];
+    if (on) {
+      const row = key === "coins" ? null : this.#kitAll().find((x) => x.take === key);
+      if (key !== "coins" && !row) return false;
+      const slots = key === "coins" ? this.#slotState().coinsDelta : slotsForItem(row.item);
+      if (this.#noRoom(key === "coins" ? L("KNAVERY.Gen.KitCoinsWord") : row.item.name, slots)) { await this.render(); return false; }
+      s.kitTake[key] = true;
+      if (key !== "coins") s.pickOrder.push({ take: key });
+    } else {
+      s.kitTake[key] = false;
+      s.pickOrder = s.pickOrder.filter((pick) => pick.take !== key);
+    }
+    this.#setCoins();
+    await this.render();
+    return true;
+  }
+
+  /** The Slots and Armor Class boxes (user, 2026-12-23), shared by the Kit section and the kit picker. */
+  #capacity(all = this.#kitAll(), st = this.#slotState(all)) {
+    const armorPoints = Math.min(MAX_ARMOR_POINTS, all
+      .filter(({ item, take, taken }) => item.type === "armor" && !item.system?.broken && !(take && !taken))
+      .reduce((n, { item }) => n + (Number(item.system?.points) || 0), 0));
+    const ap = armorPoints > 0 ? armorPoints : (dexAc() ? dexArmorPoints(this.finalValues().DEX) : 0);
+    return {
+      used: st.used,
+      max: st.max,
+      over: st.used > st.max,
+      slotsNote: st.used > st.max ? F("KNAVERY.Builder.SlotsOver", { n: st.used - st.max })
+        : F("KNAVERY.Builder.SlotsFree", { n: st.max - st.used }),
+      ac: AC_BASE + ap,
+      acNote: L(armorPoints > 0 ? "KNAVERY.Builder.AcWorn" : "KNAVERY.Builder.AcNoArmor"),
+    };
+  }
+
+  /**
+   * The kit picker's rows (user, 2026-12-23: "a better menu … it should always keep the player advised as to what
+   * slots are being consumed"; the user's picks: a picker window, the kit's offers only): the live boxes, then the
+   * GM's recommended offers, the rest of the kit, the ammo a weapon aboard shoots, the weapons and the armor, each
+   * with what it fills and whether it fits.
+   */
+  pickerData() {
+    const s = this.draft;
+    const all = this.#kitAll();
+    const st = this.#slotState(all);
+    const locked = !!s.locks.kit;
+    const free = Math.max(0, st.free);
+    const slotsLabel = (n) => (n === 0 ? L("KNAVERY.Builder.PickSlots0")
+      : F(n === 1 ? "KNAVERY.Builder.PickSlots1" : "KNAVERY.Builder.PickSlotsN", { n }));
+    const row = (base, slots, more) => {
+      const fits = slots <= st.free;
+      return {
+        ...base,
+        slots,
+        slotsLabel: slotsLabel(slots),
+        // What another would need, never on an offer already taken (it is in the slots already).
+        needs: fits || more.taken ? null : F("KNAVERY.Builder.PickNeeds", { n: slots, free }),
+        search: base.name.toLowerCase(),
+        ...more,
+        canAdd: !locked && fits && more.canAdd !== false,
+      };
+    };
+    const qtyOf = (item) => ((item.system?.quantity ?? 1) > 1 ? item.system.quantity : null);
+    const offerRow = (e) => row(
+      { kind: "offer", key: e.take, img: e.item.img, name: e.item.name, qty: qtyOf(e.item), rec: !!e.recommended },
+      slotsForItem(e.item),
+      { taken: !!e.taken, canAdd: !e.taken, canRemove: !locked && !!e.taken },
+    );
+    const armsRow = (o) => {
+      const n = s.arms.filter((a) => a.name === o.name).length;
+      return row({ kind: "arms", key: "", img: o.img, name: o.name, qty: null, rec: false }, o.slots ?? 1,
+        { count: n ? `×${n}` : null, canRemove: !locked && n > 0 });
+    };
+    const offers = all.filter((e) => e.take);
+    const groups = [
+      { key: "recommended", label: L("KNAVERY.Builder.PickRecommended"), rows: offers.filter((e) => e.recommended).map(offerRow) },
+      { key: "kit", label: L("KNAVERY.Builder.PickKit"), rows: offers.filter((e) => !e.recommended && !AMMO_TAKES.includes(e.take)).map(offerRow) },
+      { key: "ammo", label: L("KNAVERY.Builder.PickAmmo"), rows: offers.filter((e) => AMMO_TAKES.includes(e.take)).map(offerRow) },
+      { key: "weapons", label: L("KNAVERY.Builder.ArmsWeapons"), rows: this.lists.arms.weapons.map(armsRow) },
+      { key: "armor", label: L("KNAVERY.Builder.ArmsArmor"), rows: this.lists.arms.armor.map(armsRow) },
+    ].filter((g) => g.rows.length);
+    return { capacity: this.#capacity(all, st), groups, locked };
   }
 
   /* -------------------------------------------- */
@@ -549,49 +690,44 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
     }));
     const swapOptions = ABILITIES.map((k) => ({ value: k, label: L(`KNAVERY.Ability.${k}`) }));
 
+    // While the Failed Career rule is on, Career 2 is the one the knave failed at (user, 2026-12-23).
+    const failed = failedCareer();
     const careers = usesCareers() ? [0, 1].map((i) => ({
       index: i,
       n: i + 1,
+      failed: failed && i === 1,
       value: s.careers[i]?.value ?? "",
       name: s.careers[i]?.career?.name ?? "",
     })) : [];
 
     const all = this.#kitAll();
-    // What an unticked offer row would fill is neither carried nor counted (#slotState).
+    // What an offer not taken would fill is neither carried nor counted (#slotState).
     const st = this.#slotState(all);
-    const kitList = all.map(({ item, from, arms, take, taken, recommended }) => ({
-      img: item.img, name: item.name,
-      // The GM's recommendation, where a career row names its career (user, 2026-12-23).
-      from: recommended ? L("KNAVERY.Builder.Recommended") : from,
-      rec: !!recommended,
-      qty: (item.system?.quantity ?? 1) > 1 ? item.system.quantity : null,
-      slots: slotsForItem(item),
-      canRemove: Number.isInteger(arms),
-      armsIndex: arms,
-      take: take ?? null,
-      taken: take ? !!taken : true,
-      left: !!take && !taken,
-      noRoom: !!take && !taken && slotsForItem(item) > st.free,
+    // Only what the knave starts with (user, 2026-12-23: nothing greyed out): the offers are taken in the kit picker.
+    const kitList = all.filter((e) => !e.take || e.taken).map((e) => ({
+      img: e.item.img, name: e.item.name,
+      from: e.failed ? F("KNAVERY.Builder.FailedFrom", { career: e.from }) : e.recommended ? L("KNAVERY.Builder.Recommended") : e.from,
+      rec: !!e.recommended,
+      failed: !!e.failed,
+      qty: (e.item.system?.quantity ?? 1) > 1 ? e.item.system.quantity : null,
+      slots: rowSlots(e),
+      canRemove: Number.isInteger(e.arms),
+      armsIndex: e.arms,
+      take: e.take ?? null,
     }));
-    const armsOption = (o) => ({
-      name: o.name,
-      label: F(o.slots === 1 ? "KNAVERY.Builder.ArmsOption1" : o.slots ? "KNAVERY.Builder.ArmsOptionN" : "KNAVERY.Builder.ArmsOption0", { name: o.name, n: o.slots }),
-      fits: (o.slots ?? 1) <= st.free,
-    });
-    const armorPoints = Math.min(MAX_ARMOR_POINTS, all
-      .filter(({ item, take, taken }) => item.type === "armor" && !item.system?.broken && !(take && !taken))
-      .reduce((n, { item }) => n + (Number(item.system?.points) || 0), 0));
     const sameDie = (a, b) => (a === b ? a : "fas fa-dice");
     const nameDice = { first: dieIcon(this.dice.first), last: dieIcon(this.dice.last) };
     const traitDice = [...new Set(Object.keys(s.traits).map((k) => dieIcon(this.dice.traits[k])))];
-    const ap = armorPoints > 0 ? armorPoints : (dexAc() ? dexArmorPoints(values.DEX) : 0);
 
+    // Each trait has its own die (user, 2026-12-23), showing its table: the 1e traits' d20, Knave 2e's d100.
     const traitRows = Object.entries(s.traits).map(([key, text]) => ({
       key,
       label: L(`KNAVERY.Trait.${key}`),
       value: text,
       options: this.lists.traits[key] ?? [],
       listed: (this.lists.traits[key] ?? []).includes(text),
+      die: dieIcon(this.dice.traits[key]),
+      canRoll: (this.lists.traits[key] ?? []).length > 1,
     }));
 
     return Object.assign(context, {
@@ -640,8 +776,8 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
       weaponOn: kit === "knave1e",
       weapon: s.weapon,
       weaponOptions: this.lists.weapons,
-      armsOn: usesCareers() && (this.lists.arms.weapons.length || this.lists.arms.armor.length),
-      armsOptions: { weapons: this.lists.arms.weapons.map(armsOption), armor: this.lists.arms.armor.map(armsOption) },
+      // One button into the kit picker (user, 2026-12-23): the offers, the ammo, the weapons and armor.
+      pickerOn: usesCareers(),
       kitOffer: kit !== "knave1e",
       kitList,
       setAside: s.setAside.length ? F("KNAVERY.Builder.SetAside", { list: listOf(s.setAside) }) : null,
@@ -660,15 +796,7 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
         index: i, img: c.img, label: c.label, chosen: c.img === s.portrait?.img,
       })),
       // Slots and Armor Class, two boxes atop the Kit (user, 2026-12-23), where the knave's room is spent.
-      capacity: {
-        used: st.used,
-        max: st.max,
-        over: st.used > st.max,
-        slotsNote: st.used > st.max ? F("KNAVERY.Builder.SlotsOver", { n: st.used - st.max })
-          : F("KNAVERY.Builder.SlotsFree", { n: st.max - st.used }),
-        ac: AC_BASE + ap,
-        acNote: L(armorPoints > 0 ? "KNAVERY.Builder.AcWorn" : "KNAVERY.Builder.AcNoArmor"),
-      },
+      capacity: this.#capacity(all, st),
       createLabel: this.applyTo ? F("KNAVERY.Builder.Apply", { name: this.applyTo.name })
         : F("KNAVERY.Builder.Create", { name: s.name || L("KNAVERY.DefaultCharacterName") }),
     });
@@ -723,34 +851,10 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
       this.weaponItem = await findItemByName(this.draft.weapon, "weapon");
       this.render();
     });
-    on('select[name="arms-add"]', "change", (e) => {
-      const name = e.currentTarget.value;
-      e.currentTarget.value = "";
-      if (name) this.#addArms(name);
-    });
-    // A kit offer's box (Knave 2e p4): ticked takes the row (user, 2026-12-23, nothing given
-    // unasked), refused past the free slots; the coins come ticked.
-    on("input.kn-b-take", "change", (e) => {
-      const s = this.draft;
+    // The coins' box (Knave 2e p4's purse): they come taken, and a box put back is refused past the free slots.
+    on("input.kn-b-take", "change", async (e) => {
       const box = e.currentTarget;
-      const key = box.dataset.take;
-      if (s.locks.kit || !key) return;
-      s.setAside = [];
-      if (box.checked) {
-        const row = key === "coins" ? null : this.#kitAll().find((x) => x.take === key);
-        const slots = key === "coins" ? this.#slotState().coinsDelta : slotsForItem(row?.item ?? { system: {} });
-        if (this.#noRoom(key === "coins" ? L("KNAVERY.Gen.KitCoinsWord") : row?.item.name ?? key, slots)) {
-          box.checked = false;
-          return;
-        }
-        s.kitTake[key] = true;
-        if (key !== "coins") s.pickOrder.push({ take: key });
-      } else {
-        s.kitTake[key] = false;
-        s.pickOrder = s.pickOrder.filter((pick) => pick.take !== key);
-      }
-      this.#setCoins();
-      this.render();
+      if (!(await this.setTake(box.dataset.take, box.checked))) box.checked = !box.checked;
     });
     on("select[data-trait]", "change", (e) => {
       this.draft.traits[e.currentTarget.dataset.trait] = e.currentTarget.value;
@@ -761,6 +865,8 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
       const pick = this.draft.portraitChoices[Number(e.currentTarget.dataset.index)];
       this.#openGallery(pick?.img ?? null);
     });
+    // The kit picker follows every change here: a reroll, a lock, CON, a career swapped.
+    if (this.picker?.rendered) this.picker.render();
   }
 
   /** Swap two of the six Knave 1e scores (p1): the base is always recomputed from the dice. */
@@ -863,6 +969,28 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
     const [entry] = s.arms.splice(Number(target.dataset.index), 1);
     s.pickOrder = s.pickOrder.filter((pick) => pick.arms !== entry);
     s.setAside = [];
+    this.render();
+  }
+
+  /** A taken kit offer's ×: put back. */
+  static #onRemoveTake(_event, target) {
+    this.setTake(target.dataset.take, false);
+  }
+
+  /** "Add weapons, armor, or other gear" (user, 2026-12-23): the kit picker, beside the builder. */
+  static #onOpenKitPicker() {
+    if (this.draft.locks.kit) return;
+    if (this.picker?.rendered) { this.picker.bringToFront(); return; }
+    this.picker = new KnaveryKitPicker({ builder: this });
+    const p = this.position;
+    const left = p.left + p.width + 8;
+    const fits = left + KIT_PICKER_WIDTH <= window.innerWidth;
+    this.picker.render({ force: true, position: { top: p.top, left: fits ? left : Math.max(0, p.left - KIT_PICKER_WIDTH - 8) } });
+  }
+
+  static #onRollTrait(_event, target) {
+    if (this.draft.locks.traits) return;
+    this.rollTrait(target.dataset.trait);
     this.render();
   }
 
@@ -998,6 +1126,88 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
     }
     await this.close();
     return createCharacter({ mode: "random", owner: game.user.id, ...common, picks });
+  }
+}
+
+/**
+ * The kit picker (user, 2026-12-23: "a better menu … it should always keep the player advised as to what slots are
+ * being consumed"; the user's picks: a window, the kit's offers only): the builder's Slots and Armor Class boxes, a
+ * search, then the groups `pickerData` builds — the GM's recommended offers, the rest of the kit, the ammo a weapon
+ * aboard shoots, the weapons and the armor — each row with what it fills and a + (a − once taken). It reads and
+ * writes the builder's draft through the builder's own methods, and the builder redraws it on every render.
+ */
+export class KnaveryKitPicker extends HandlebarsApplicationMixin(ApplicationV2) {
+  static DEFAULT_OPTIONS = {
+    id: "knavery-kit-picker",
+    classes: ["knavery", "kn-b-kit-picker"],
+    window: { title: "KNAVERY.Builder.PickTitle", icon: "fas fa-sack", resizable: true },
+    position: { width: KIT_PICKER_WIDTH, height: 620 },
+    actions: {
+      pickAdd: KnaveryKitPicker.#onAdd,
+      pickRemove: KnaveryKitPicker.#onRemove,
+      pickDone: KnaveryKitPicker.#onDone,
+    },
+  };
+
+  static PARTS = {
+    body: { template: `${SYS_PATH}/templates/apps/kit-picker.html`, scrollable: [".kn-kp-scroll"] },
+  };
+
+  constructor({ builder, ...options } = {}) {
+    super(options);
+    this.builder = builder;
+    /** The search box's text, kept across renders. */
+    this.query = "";
+  }
+
+  async _prepareContext(options) {
+    const context = await super._prepareContext(options);
+    const data = this.builder.pickerData();
+    const q = this.query.trim().toLowerCase();
+    for (const g of data.groups) {
+      for (const r of g.rows) r.hidden = !!q && !r.search.includes(q);
+      g.hidden = g.rows.every((r) => r.hidden);
+    }
+    return Object.assign(context, data, { query: this.query });
+  }
+
+  _onRender(context, options) {
+    super._onRender(context, options);
+    const root = this.element;
+    const filter = root.querySelector(".kn-kp-filter");
+    filter?.addEventListener("input", () => {
+      this.query = filter.value;
+      const q = this.query.trim().toLowerCase();
+      root.querySelectorAll(".kn-kp-group").forEach((g) => {
+        let shown = 0;
+        g.querySelectorAll(".kn-kp-row").forEach((r) => {
+          r.hidden = !!q && !r.dataset.search.includes(q);
+          if (!r.hidden) shown++;
+        });
+        g.hidden = !shown;
+      });
+    });
+  }
+
+  _onClose(options) {
+    super._onClose(options);
+    if (this.builder.picker === this) this.builder.picker = null;
+  }
+
+  static async #onAdd(_event, target) {
+    const { kind, key, name } = target.dataset;
+    if (kind === "offer") await this.builder.setTake(key, true);
+    else await this.builder.addArms(name);
+  }
+
+  static async #onRemove(_event, target) {
+    const { kind, key, name } = target.dataset;
+    if (kind === "offer") await this.builder.setTake(key, false);
+    else await this.builder.removeArms(name);
+  }
+
+  static #onDone() {
+    this.close();
   }
 }
 

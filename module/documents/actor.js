@@ -14,6 +14,7 @@ import { fileInParty } from "../party.js";
 import { isDroppedItems, PILE_IMG, stripPileChanges } from "../dropped.js";
 import { carriersOf, isTransport } from "../transport.js";
 import { burningLight, LIGHT_MARK } from "../token-light.js";
+import { isFailedCareerItem } from "../homebrew.js";
 import { priceForOf } from "../treasure.js";
 import { esc, F, P } from "../i18n.js";
 
@@ -50,6 +51,8 @@ export const slotsForItem = (item) => {
   const s = item.system;
   if (item.type === "career") return 0;
   if (s.weightless) return 0;
+  // The Failed Career rule (user, 2026-12-23): what the failed career gave weighs nothing on its knave.
+  if (isFailedCareerItem(item)) return 0;
   const qty = Math.max(0, s.quantity ?? 1);
   // Rations and torches share a slot by the GM's settings (default 1, as both books read).
   const bundle = hackBundle(item) ?? Math.max(1, s.bundle ?? 1);

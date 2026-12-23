@@ -34,7 +34,7 @@ import { openMarketplace, playerMarketClosed } from "../marketplace.js";
 import { printActorSheet } from "../print.js";
 import { openDefend } from "../defend.js";
 import { placeRail, placeRailSoon } from "./tab-rail.js";
-import { weaponMod } from "../homebrew.js";
+import { careersInOrder, failedCareerOf, isFailedCareerItem, weaponMod } from "../homebrew.js";
 import { enrichForSheet } from "../clean-html.js";
 import { givesLight, isLight } from "../token-light.js";
 import { lightItem, lightTip, putOutLight } from "../lights.js";
@@ -531,6 +531,8 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
         })(),
         wounded: pos?.wounded ?? false,
         broken: item.system.broken,
+        // What the failed career gave: weightless on its knave (the Failed Career rule, user 2026-12-23).
+        failedCareer: isFailedCareerItem(item),
         // An animal or vehicle carries gear and never wields, wears or casts it: no d20, no hand, and a fist only to
         // take off what it wore before it became one (KnaveryItem._preCreate unequips what arrives on it).
         canAttack: !carrier && item.type === "weapon" && item.system.equipped,
@@ -786,7 +788,9 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
   async #careerContext(careerEdit) {
     const s = this.actor.system;
     const out = [];
-    for (const career of this.actor.items.filter((i) => i.type === "career")) {
+    // The Failed Career rule (user, 2026-12-23): the second career in this order is the failed one.
+    const failed = failedCareerOf(this.actor);
+    for (const career of careersInOrder(this.actor)) {
       const ckey = career.system.key || career.id;
       const features = (career.system.features ?? []).filter((f) => f.key).map((f) => {
         const path = `system.features.${ckey}.${f.key}`;
@@ -812,6 +816,7 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
         effects: career.effects.filter((e) => !e.disabled).map((e) => e.name),
         canRemove: careerEdit,
         canChange: careerEdit,
+        failed: failed?.id === career.id,
       });
     }
     return out;

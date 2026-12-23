@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- The builder's Kit has one button, "Add weapons, armor, or other gear": a picker window with the Slots and Armor Class boxes, a search, and every weapon, armor piece and kit offer, each naming the slots it takes.
+- The kit list shows only what the knave starts with, nothing greyed out; a × puts back each pick.
+- Ammunition is offered only once the knave takes a weapon that shoots it, and goes when that weapon is put back (a house rule: Knave 2e p4 offers the quiver to every knave).
+- Each trait has its own die, showing its table (a d20 for the Knave 1e traits, two d10s for a 1–100 table), that rerolls only that trait.
+- A new homebrew rule, "Career 2 is a failed career", an homage to Electric Bastionland's failed careers: every knave's second career reads Failed Career.
+- With it on, by this system's own rule, what the failed career gave weighs nothing while that knave carries it.
 - The roll windows' buttons stand their d20 alone above the words, centred and clear of them, with full-size, legible roll pills at their feet.
 - The Create Knave chooser is tighter, and the Game Master's Take 5 offer reads at full size.
 - No word is left alone on a line: the choosers' tile titles and hints balance, and every window's text avoids a lone last word.
@@ -18,7 +24,6 @@
 - The kit is Knave 2e p4's offer now: every kit row has a box in the builder, unticked until the player takes it; the coins come ticked.
 - The builder says the Game Master recommends rations and torches, in a hint and a tag on their rows.
 - Nothing in the builder's kit goes past the knave's slots: each weapon and armor option names its slots, what would not fit is greyed out, and a reroll that leaves less room sets the newest picks aside, named.
-- The quiver of 20 arrows is offered to every knave, as p4 has it, no longer only with a missile weapon.
 - A hint under the kit says the coins can buy more in the Marketplace once the sheet opens.
 - The Attack, check and Defend windows' three roll buttons stand the same height, all wear the d20, and each roll sits in a pill at the button's foot.
 - A hint hugs its row in the roll windows: no more gap between Power attack and its description.

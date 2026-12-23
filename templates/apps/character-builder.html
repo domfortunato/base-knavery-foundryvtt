@@ -123,7 +123,8 @@
       {{else}}
         {{#each careers}}
         <div class="kn-b-career">
-          <label>{{localize "KNAVERY.Builder.Career" n=n}}</label>
+          {{!-- While the Failed Career rule is on, Career 2 is the one the knave failed at (user, 2026-12-23). --}}
+          <label>{{#if failed}}<span data-tooltip="KNAVERY.FailedCareerTip">{{localize "KNAVERY.FailedCareer"}}</span>{{else}}{{localize "KNAVERY.Builder.Career" n=n}}{{/if}}</label>
           <select data-career="{{index}}" {{#if @root.locks.careers}}disabled{{/if}}>
             {{#unless value}}<option value="" selected>—</option>{{/unless}}
             {{#each @root.careerOptions}}
@@ -178,18 +179,7 @@
           <i class="fas {{#if locks.kit}}fa-lock{{else}}fa-lock-open{{/if}}" inert></i></button>
       </header>
       {{!-- Slots and Armor Class where the kit is chosen (user, 2026-12-23: "the two boxes"). --}}
-      <div class="kn-b-capacity">
-        <div class="kn-b-cap kn-b-cap-slots{{#if capacity.over}} peril{{/if}}">
-          <span class="kn-b-cap-key">{{localize "KNAVERY.Builder.SlotsLabel"}}</span>
-          <span class="kn-b-cap-val">{{capacity.used}} / {{capacity.max}}</span>
-          <span class="kn-b-cap-sub">{{capacity.slotsNote}}</span>
-        </div>
-        <div class="kn-b-cap kn-b-cap-ac">
-          <span class="kn-b-cap-key">{{localize "KNAVERY.Builder.AcLabel"}}</span>
-          <span class="kn-b-cap-val">{{capacity.ac}}</span>
-          <span class="kn-b-cap-sub">{{capacity.acNote}}</span>
-        </div>
-      </div>
+      {{> "systems/base-knavery/templates/parts/builder-capacity.html"}}
       {{#if weaponOn}}
       <div class="kn-b-weapon">
         <label>{{localize "KNAVERY.Gen.WeaponLabel"}}</label>
@@ -198,41 +188,28 @@
         </select>
       </div>
       {{/if}}
-      {{!-- Knave 2e p4: any weapons and armor the knave can carry, the player's picks (user, 2026-12-22). --}}
-      {{#if armsOn}}
-      <div class="kn-b-arms">
-        <label for="kn-b-arms-add">{{localize "KNAVERY.Builder.Arms"}}</label>
-        <select id="kn-b-arms-add" name="arms-add" {{#if locks.kit}}disabled{{/if}}>
-          <option value="" selected>{{localize "KNAVERY.Builder.ArmsAdd"}}</option>
-          {{#if armsOptions.weapons.length}}
-          <optgroup label="{{localize 'KNAVERY.Builder.ArmsWeapons'}}">
-            {{#each armsOptions.weapons}}<option value="{{name}}" {{#unless fits}}disabled{{/unless}}>{{label}}</option>{{/each}}
-          </optgroup>
-          {{/if}}
-          {{#if armsOptions.armor.length}}
-          <optgroup label="{{localize 'KNAVERY.Builder.ArmsArmor'}}">
-            {{#each armsOptions.armor}}<option value="{{name}}" {{#unless fits}}disabled{{/unless}}>{{label}}</option>{{/each}}
-          </optgroup>
-          {{/if}}
-        </select>
-      </div>
+      {{!-- Knave 2e p4's offer and any weapons and armor the knave can carry, taken in the kit picker
+            (user, 2026-12-23: one button, "Add weapons, armor, or other gear"). --}}
+      {{#if pickerOn}}
+      <button type="button" class="kn-b-add-gear" data-action="openKitPicker" {{#if locks.kit}}disabled{{/if}}>
+        <i class="fas fa-plus" inert></i> {{localize "KNAVERY.Builder.ArmsAdd"}}</button>
       <p class="kn-b-hint">{{localize "KNAVERY.Builder.ArmsHint"}}</p>
-      {{/if}}
       {{#if kitOffer}}<p class="kn-b-hint">{{localize "KNAVERY.Builder.KitOffer"}}</p>{{/if}}
+      {{/if}}
       <ul class="kn-b-items">
+        <li class="kn-b-items-head"><span>{{localize "KNAVERY.Builder.KitHead"}}</span><span>{{localize "KNAVERY.Builder.SlotsLabel"}}</span></li>
         {{#each kitList}}
-        {{!-- A kit offer row (Knave 2e p4): tick its box to take it (user, 2026-12-23: nothing given
-              unasked); greyed while it would not fit the free slots. --}}
-        <li class="{{#if left}}kn-b-left{{/if}}{{#if noRoom}} kn-b-noroom{{/if}}">
-          {{#if take}}<input type="checkbox" class="kn-b-take" data-take="{{take}}" {{#if taken}}checked{{/if}}
-                 data-tooltip="{{#if noRoom}}KNAVERY.Builder.NoRoom{{else}}KNAVERY.Builder.TakeTip{{/if}}"
-                 {{#if (or @root.locks.kit noRoom)}}disabled{{/if}} />{{/if}}
+        <li class="{{#if failed}}kn-b-failed{{/if}}">
           <img src="{{img}}" alt="" />
           <span class="kn-b-item-name">{{name}}{{#if qty}} <span class="kn-b-qty">×{{qty}}</span>{{/if}}</span>
-          {{#if from}}<span class="kn-b-from{{#if rec}} kn-b-rec{{/if}}">{{from}}</span>{{/if}}
+          {{#if from}}<span class="kn-b-from{{#if rec}} kn-b-rec{{/if}}{{#if failed}} failed-career-tag{{/if}}">{{from}}</span>{{/if}}
           {{#if canRemove}}
           <button type="button" class="kn-b-remove" data-action="removeArms" data-index="{{armsIndex}}"
                   data-tooltip="KNAVERY.Builder.ArmsRemove" aria-label="{{localize 'KNAVERY.Builder.ArmsRemove'}}"
+                  {{#if @root.locks.kit}}disabled{{/if}}><i class="fas fa-xmark" inert></i></button>
+          {{else if take}}
+          <button type="button" class="kn-b-remove" data-action="removeTake" data-take="{{take}}"
+                  data-tooltip="KNAVERY.Builder.PickRemove" aria-label="{{localize 'KNAVERY.Builder.PickRemove'}}"
                   {{#if @root.locks.kit}}disabled{{/if}}><i class="fas fa-xmark" inert></i></button>
           {{/if}}
           <span class="kn-b-slots">{{slots}}</span>
@@ -272,6 +249,10 @@
           {{#unless listed}}<option value="{{value}}" selected>{{value}}</option>{{/unless}}
           {{#each options}}<option value="{{this}}" {{#if (eq this ../value)}}selected{{/if}}>{{this}}</option>{{/each}}
         </select>
+        {{!-- Each trait's own die (user, 2026-12-23), showing its table: d20, or d100 for Knave 2e's. --}}
+        <button type="button" class="kn-b-die" data-action="rollTrait" data-trait="{{key}}"
+                data-tooltip="KNAVERY.Builder.Reroll" aria-label="{{localize 'KNAVERY.Builder.Reroll'}}"
+                {{#if (or @root.locks.traits (not canRoll))}}disabled{{/if}}><i class="{{die}}" inert></i></button>
         {{/each}}
       </div>
     </section>
