@@ -1,152 +1,86 @@
 # Changelog
 
-## Unreleased
+## 1.1.0
 
-- The builder recommends the ammunition a weapon aboard shoots, beside the rations and torches.
-- "GM recommends" is a solid teal badge with a thumbs-up, in the Kit and the kit picker.
-- Every kit row says where it came from in a badge: its career, Rolled gear or Your pick.
-- What a career, the dice or Knave 1e's kit gave can be left behind with its ×; the Left behind line puts it back.
-- Spellbooks have their own builder section after the Kit, one row per point of the INT the knave starts with (level raises included), each with a die, a pick list that shows what each spell does, and an × that leaves the row open.
-- The Game Master sets the most spellbooks a new knave starts with on the dashboard's Toggles page: one per point of INT, none, or at most 1 to 10.
-- The sheet's Inventory tags a career's items with the career's name, the failed career's in a dashed outline.
-- Abilities follow Knave 2e: only the first level's 3 points can share an ability, and each later level adds 1 to three different ones.
-- The builder has a row per level above the first to pick those three abilities; Char Gen Mode holds the sheet to the same rule.
-- Those rows and the Level Up window say what a click does: Add +1 to the ability, Clear +1, or that the level's three are assigned.
-- A knave built above level 1 with rolled abilities keeps the scores the builder showed (Create rolled them again).
-- With Failed Career on, the Knave page shows Career and Failed Career on two lines, and the builder notes that a failed career's items take no slot.
-- The Attack, Defend, check and cast-level windows open beside the sheet, not over it.
-- While players roll to defend, Attack and Defend share one line on the Knave page.
-- Roll Everything never gives a knave the same career twice.
-- A knave's starting spellbooks are all different spells, however they are drawn.
-- The kit picker's damage dice, slots and Taken, and the Kit's slot counts, read at the item names' size and grow with Foundry's text size.
-- All of Base Knavery's text grows with Foundry's text-size setting (Font Scale); at the default size nothing changes.
-- The character sheet is a little wider (476px), and its ability taglines break only between their items.
-- A new character sheet keeps growing to its full height while its fonts and logo load: it could open short, scrolling.
-- Character and NPC sheets open wider at a larger Foundry text size, so Attack and Defend and the taglines keep their room; at the default size nothing changes.
-- The builder's kit button is solid teal and says "Click here to add weapons, armor, or other gear".
-- The kit picker sorts weapons under Melee · one-handed, Melee · two-handed and Ranged, and shows each weapon's damage die.
-- Named weapons for Knave 2e worlds, at Knave 2e's numbers: 15 one-handed (Club to Warpick) and 13 two-handed (Bardiche to Warhammer, the Messer among them).
-- The Dagger, Hand Axe and Spear can be used in melee or thrown: a ranged attack that uses no ammunition.
-- A ranged weapon with no ammo named is a thrown weapon: the starting kit no longer offers arrows with it.
-- Knave 2e worlds get a Crossbow, Knave 1e's (d8, 3 slots), and Crossbow Bolts, this system's addition.
-- The Marketplace and the builder list the named weapons in place of "One-Handed Weapon" and "Two-Handed Weapon".
-- Each world gets a Weapons folder in the Items sidebar, sorted One-handed, Two-handed and Ranged, made once at the Game Master's login.
-- A new homebrew rule, "Crossbows take two slots".
-- The Longsword can be swung in one hand for d6: the Attack window asks the grip.
-- Any two-handed melee weapon's sheet has a One hand box, its damage swung in one hand, for the same choice.
-- The builder's Kit has one button, "Add weapons, armor, or other gear": a picker window with the Slots and Armor Class boxes, a search, and every weapon, armor piece and kit offer, each naming the slots it takes.
-- The kit list shows only what the knave starts with, nothing greyed out; a × puts back each pick.
-- Ammunition is offered only once the knave takes a weapon that shoots it, and goes when that weapon is put back (a house rule: Knave 2e p4 offers the quiver to every knave).
-- Each trait has its own die, showing its table (a d20 for the Knave 1e traits, two d10s for a 1–100 table), that rerolls only that trait.
-- A new homebrew rule, "Career 2 is a failed career", an homage to Electric Bastionland's failed careers: every knave's second career reads Failed Career.
-- With it on, by this system's own rule, what the failed career gave weighs nothing while that knave carries it.
-- The roll windows' buttons stand their d20 alone above the words, centred and clear of them, with full-size, legible roll pills at their feet.
-- The Create Knave chooser is tighter, and the Game Master's Take 5 offer reads at full size.
-- No word is left alone on a line: the choosers' tile titles and hints balance, and every window's text avoids a lone last word.
-- Each builder die shows what it rolls on: two d10s for a d100 table such as Careers or Names (a longer table too), a d6 for the abilities, the hit points' own die, a pair of dice where several rolls go at once.
-- The builder's Slots and Armor Class sit in two boxes at the top of the Kit, where the slots are spent.
-- "Place the ability points myself" is a clean toggle while checked: no glyph painted over the track.
-- The builder's small print grew a step: portrait sample names, hints and the dice lines.
-- The Attack window's "Roll damage at the same time" sits in the same accent callout the Defend window's does.
-- A Spreads PDF opens the rulebook on its first spread, sized to fit the sheet, not the cover.
-- Roll Everything arms the knave like a player would: a random weapon when the careers brought none, the best body armor that fits, a shield and helmet while slots allow.
-- A full sack makes room the way a player would: the torches, then the rations, set aside for a weapon and named on the card; a fresh knave never opens Overburdened.
-- Roll Everything takes the coins, the rations, the torches and only the ammo its own weapons shoot, all within its slots.
-- The Game Master can set a coins formula for a start above level 1 (the dashboard's Toggles page), paid once a level after the first.
-- The kit is Knave 2e p4's offer now: every kit row has a box in the builder, unticked until the player takes it; the coins come ticked.
-- The builder says the Game Master recommends rations and torches, in a hint and a tag on their rows.
-- Nothing in the builder's kit goes past the knave's slots: each weapon and armor option names its slots, what would not fit is greyed out, and a reroll that leaves less room sets the newest picks aside, named.
-- A hint under the kit says the coins can buy more in the Marketplace once the sheet opens.
-- The Attack, check and Defend windows' three roll buttons stand the same height, all wear the d20, and each roll sits in a pill at the button's foot.
-- A hint hugs its row in the roll windows: no more gap between Power attack and its description.
-- "Place the ability points myself" is an on/off switch now, not a checkbox.
-- The builder's Hit points section states the Game Master's offer above its Take 5 and Roll 1d6 radios; taking the 5 shows one line and no reroll die.
-- Hit point lines say what the rule did — "Rolled 5, not above the old maximum: max HP is now 7" — in the builder and on the creation card alike.
-- The creation card says what the three ability dice did: "3d6 rolled 1, 3 and 3 — each die raises its ability: +1 STR, +2 CON".
-- The Actors sidebar's button is Create Knave now, and asks first: Roll Everything (a whole knave at once), Use the Character Builder (it glows), or the Game Master's Use blank sheet.
-- The chooser says the Take 5 offer in words — "Game Master's offer: 5 hit points or roll 1d6 per level" — above its radios, when that homebrew rule is on.
-- The builder's name is Forename and Surname fields, labelled, each with its own die and pick list (the Names and Surnames tables, else the system's own); typing stays free.
-- The builder's portrait names a sample from each gallery the GM has on: click one to use it, double-click to open its gallery in the portrait browser; the big portrait opens the browser too.
-- Knave 2e creation grants any weapons and armor the knave can carry (p4): the builder's Kit offers them as picks from the price list, with a × to put one back.
-- "Place the ability points myself" covers the starting level's whole allowance: 3 points, 3 more a level above 1, no score above level + 2.
-- "Place the 3 ability points myself" can be unticked again, back to rolled scores, and its box no longer paints over its words.
-- The Defend card's tooltips say "the attacker's difficulty, 11 + the attacker's level" in place of "the target number", and "Advantage raises the attacker's difficulty by 5".
-- The Attack and Defend windows' edge buttons carry their roll on a small second line, live: "d20 +4 + 5" on an attack, "meet or beat 17" on a defend, the two d20s in a 2d20 world.
-- The Defend window's "Roll its damage at the same time" sits in an accent-washed callout row with a die, no longer a plain line.
-- The character builder's two swap dropdowns work again in a Knave 1e world: picking the first no longer resets it before the second is chosen.
-- Create Character is one window now: abilities, careers, hit points, kit, traits, name and portrait, each with its own reroll die and a lock, a Roll everything unlocked button, the knave's HP, slots and AC live at the foot, and nothing written until Create.
-- Players pick in the builder too: a career, a trait or Knave 1e's weapon comes from the same lists the Game Master sees.
-- Roll Character opens the same builder and lands the build on that knave.
-- Actors of a module's own types (a Penny Dreadful mini-game, say) no longer log "Failed data preparation", no longer get Knave's NPC defaults (the monster icon, an HP bar), and no longer post change-log cards.
-- Careers' counted items arrive as the shop's stacks: 10 candles are Candles ×10 in one slot, 20 arrows a stack of 20 to shoot.
-- Careers' lengths arrive as the shop's items: a 50’ rope is the Rope (50'), a 10’ pole the Pole (10').
+- Create Knave (the Actors sidebar) asks first: Roll Everything, the Character Builder, or the Game Master's blank sheet.
+- The Character Builder: one window, each section with its own reroll die and lock, nothing written until Create.
+- Players pick in the builder too, from the lists the Game Master sees; Roll Character opens it for an existing knave.
+- Forename and Surname fields, each with a die and a pick list.
+- Portrait samples from each gallery that is on; a double-click opens that gallery.
+- Each builder die shows its table: d4 to d20, two d10s for a d100 table, a pair of dice for several rolls.
+- Abilities follow Knave 2e: the first level's 3 points may share an ability; each later level adds 1 to three different ones.
+- A row of toggles for each level above the first; Char Gen Mode holds sheets to the same rule.
+- Those toggles and the Level Up window say what a click does: Add +1, Clear +1, or that the level's three are assigned.
+- Place the 3 first-level points yourself with an on/off switch, or roll 3d6.
+- The creation card says what the ability dice and each hit point roll did.
+- New homebrew rule: Take 5 hit points or roll 1d6 each level; the chooser and the builder state the offer.
+- The Kit's Slots and Armor Class sit in two boxes; one button opens a picker of weapons, armor and the kit's offers, each naming its slots.
+- The picker never adds past the knave's slots; rations and torches carry a teal "GM recommends" badge.
+- Ammunition is offered, and recommended, once a weapon aboard shoots it (a house rule: Knave 2e p4 offers the quiver to every knave).
+- Every kit row says where it came from; what a career, the dice or Knave 1e's kit gave can be left behind and put back.
+- Spellbooks have their own section: one per point of the INT the knave starts with, each with a die, a pick list showing the spell, and an ×.
+- On the Toggles page the Game Master sets the most spellbooks a new knave starts with, and coins per level above the first.
+- Each trait has its own die.
+- Roll Everything arms the knave as a player would and takes coins, rations, torches and its weapons' ammo, within its slots.
+- No knave gets the same career twice, or the same spell in two spellbooks.
+- Careers' counted items and lengths arrive as the shop's: 10 candles are Candles ×10, a 50’ rope the Rope (50').
 - On Knave 2e's price list, Knave 1e's starting gear gives its candles, chalk and rope as the shop's items too.
-- Lit torches, candles and lanterns light their carrier's tokens at any time of day: a torch 40 feet, a candle or lantern 20 (a switch in Configure General).
-- A torch, candle or lantern given away, dragged to another sheet or packed on an animal arrives unlit.
-- The hazard die's burn also puts out torches lit on a party member's own token, such as a hireling opened from its token.
+- The Inventory tags a career's items with the career's name.
+- New homebrew rule: "Career 2 is a failed career", an homage to Electric Bastionland; the second career reads Failed Career.
+- With it on, by this system's own rule, the failed career's items weigh nothing on that knave.
+- New homebrew rule: "Crossbows take two slots".
+- Named weapons for Knave 2e worlds, at Knave 2e's numbers: 15 one-handed and 13 two-handed.
+- Knave 2e worlds get Knave 1e's Crossbow (d8, 3 slots) and Crossbow Bolts, this system's addition.
+- The Dagger, Hand Axe and Spear can be thrown; a ranged weapon that names no ammo is a thrown weapon.
+- The Longsword swings in one hand for d6; any two-handed melee weapon can take a One hand damage.
+- Each world gets a Weapons folder in the Items sidebar, sorted One-handed, Two-handed and Ranged.
+- The Marketplace and the builder list the named weapons, not "One-Handed Weapon" and "Two-Handed Weapon".
+- A claw, bite or punch marked Natural attack never breaks or wears on a natural 1.
+- A Knave 1e natural 20 that misses is no critical hit.
+- DEX for ranged attacks (Homebrew Rules) covers NPCs with ability scores.
 - Players roll to defend: a switch in Configure Rules as Written, off by default.
-- With it on, a blue shield under Attack on a character's rail: pick the attacker and its attack, roll d20 + armor, beat 10 + its bonus and it misses.
-- A hit's damage rolls on the defend card, with Apply aimed at the knave, or later with Roll its damage.
-- Defend rolls' natural 1s and 20s follow the edition: Knave 1e's crits and weapon wear; under Knave 2e, by a house rule, a natural 20 breaks the attacker's weapon.
-- Under Knave 2e, a defend total low enough that the attacker's own roll would be 21 or more gives it the free maneuver (a house rule).
-- Bundles sell for half their share of the price: 10 candles bought for 5c sell for 2c, not 25c (an item's new Price for).
-- A claw, bite or punch marked Natural attack (a weapon's new box) never breaks or wears on a natural 1; the bestiary's come marked, and Create NPC's new punches.
-- DEX for ranged attacks (Homebrew Rules) covers NPCs with ability scores, and now says so.
-- A Knave 1e natural 20 that misses no longer calls itself a critical hit.
-- Show to all asks first, with Hide the name ticked: untick it to show the name in the picture's title bar.
-- Drop on an Inventory row: the item goes to Dropped Items, in the Party folder, and chat says who dropped what and where.
-- Anyone takes a thing back from Dropped Items with Take, or by dragging it onto their sheet; no GM needed.
-- Item piles: a new actor type, for Dropped Items and the GM's own heaps.
-- A PC's sheet with no player reads "PC:" before its name, not "Character:".
-- The Game Master can put out a party member's lit light from the Dashboard's Party page.
-- The Wounded and Overburdened banners were white on the parchment: they have their own colours now.
-- Easier to read on the light parchment: chat cards' grey and teal notes under a dark interface, the wounds and NPC HP numbers, raised abilities, the AC for now, equipped, lit and blessed controls, badges, placeholders and small red tags.
-- The Defend window's edge buttons say the attacker's edge: Attacker has Advantage, Straight Roll, Attacker has Disadvantage.
-- The Defend window no longer starts on another player's knave or a hireling; with no other creature in view it starts on Not on the map.
-- The Game Master can send a player the Defend window from the Dashboard's Requests page (Defend roll), picking the attacker and the edge.
-- From a monster's Attack window, Let the player defend sends the knave's player a Defend window set to that monster, its weapon and its edge.
-- The Defend window and card show each book's own number: under Knave 2e attacks the target number of 2e p7 ("Meet or beat 12 and the attack misses."); under Knave 1e's, 1e p4's defense to beat.
-- Under the ±5 advantage rule a defend roll stays d20 + armor: the attacker's advantage raises the target number by 5 (13 becomes 18), its disadvantage lowers it, and the card reads "17 falls short of 18", "13 meets 13" or "15 beats 8".
-- A GM's request that sets the edge leaves one button across the whole window.
-- Dropped Items wears the system's chest, readable on the parchment sidebar.
-- Foundry's white icons sit on a black tile wherever they show on parchment: the sidebar, compendiums, the combat tracker, chat cards and the printed sheet.
-- Lighting a torch or candle takes one off its stack (a house rule); a torch or candle at ×0 won't light.
-- Your last torch or candle burns at ×0, and its empty row goes once it is out; putting a light out gives nothing back.
-- A lit torch or candle shows its count even at ×1, so its row says how many are left.
-- A lantern's oil is its Uses, shown on its row (Oil 1/1): lighting takes one.
-- An empty lantern fills from an Oil Flask or Lamp Oil in your own pack; with none it won't light.
-- The hazard die's burn puts lit torches out without taking another (lighting already took it).
-- A wound adds a Wound row only where it fills an empty slot, numbered; on an item or coins it shows as their Unusable, not as a second row at the bottom.
-- A Wound row is washed red like the other wounded rows.
-- While a knave is wounded, every wounded slot shows a broken heart beside its number, and the names stay lined up.
-- On a narrow sheet, a row's tags wrap under its name, no longer under the slot number and cut off.
-- A torch, candle or lantern that breaks while lit goes out, and a broken one will not light until it is repaired.
-- Dropped Items and other item piles never join a fight; Roll All no longer stops on one, or on a module's own actor.
-- A weapon dragged to the hotbar makes your own macro: the GM no longer gets a player's macro that waits for approval.
-- A hotbar macro from a token's sheet uses that token's own weapon, not the sidebar actor's.
-- An emptied stack (×0) can no longer be given, dropped or dragged to another sheet: Give handed over one from nothing.
-- Give no longer lists item piles, so it warns when there is no one to give to.
-- A drop from a monster names it only as its nameplate shows to everyone, else Unknown creature; a hidden token's drop is told only to the GMs.
-- A double click on a light's flame lights it once, and an empty lantern takes one flask.
-- Gear packed on an animal, a vehicle or a pile can no longer be equipped from its item sheet.
-- A roll a GM requested reaches the GM even when the player's chat is set to Self.
-- Two half-slot items share one slot number, and a wound there makes both Unusable without a second Wound row.
-- The Marketplace's purse and slot count follow the knave while it is open.
-- A token's own light that shines only at some darkness swaps with its carried torch when the scene's darkness changes.
-- A Knave 1e starting-gear table pasted in another language (the importer's Use as) gives the right armor, helmet and shield.
-- The Knave sheets are offered only for characters, NPCs and the system's item types, so a pile can no longer be switched to one it cannot open.
-- "1 was left to place", "1 spell left today" and "1 table read" in the singular; the players' title bar and Forage's fallback rations translate.
-- The licence notes the Knave 1e price list, henchmen and tables stay CC BY, and TRANSLATING.md's item words list lamp oil; the translation check accepts them.
-- Guide: Start Here names the Dice page, and the Drop and Dropped Items paragraphs sit where they belong.
-- With the player marketplace off, a player's sale is refused even from a sheet that still shows the coin.
-- The defend card's free-maneuver line says why: "Its attack comes to 23 — 21 or more, so it also gets a free maneuver."
-- The Defend window's Roll with: Armor, or an ability for an opposed check (a grapple, a shove) against 11 + its level, editable; no damage, naturals or maneuver hang on a check.
-- The Game Master dashboard's buttons wear Lorc's Overdrive glyph in place of the clipboard.
-- A book button in the left toolbar opens the rulebook: the GM's under the dashboard's; a player's appears while the book is shared.
-- A Spreads PDF says so in a strip above the reader, naming the book pages on the sheet shown, so nobody wonders where the missing pages went.
-- Hit points: take 5 or roll (Configure Homebrew Rules, off): each level — random creation and every level up — gives 5 max HP or the player's 1d6 roll, replacing the edition's hit point rules.
-- The Defend window's box reads "Defend with", each ability names your bonus, and a rule separates Armor from them.
-- The light theme's input glow no longer draws a faint square inside the ability circles, the shield, the HP and wounds bars or the trait lines.
+- A steel-blue Defend button beside Attack: pick the attacker and its attack, roll d20 + armor against the edition's number.
+- Under the ±5 rule the attacker's edge moves that number, never the knave's roll.
+- Defend with an ability for an opposed check, against 11 + the creature's level.
+- Defend rolls' naturals follow the edition; under Knave 2e, by a house rule, they can break the attacker's weapon or give it a free maneuver.
+- A hit's damage rolls on the defend card, or later.
+- The Game Master can send a player the Defend window from the Requests page or a monster's Attack window.
+- The roll windows open beside the sheet, not over it.
+- Their edge buttons show what each does: "d20 +4 + 5", "meet or beat 17".
+- While players roll to defend, Attack and Defend share one line on the Knave page.
+- Lit torches, candles and lanterns light their carrier's tokens: a torch 40 feet, a candle or lantern 20 (a switch in Configure General).
+- Lighting a torch or candle takes one off its stack (a house rule); the last one burns at ×0.
+- A lantern's oil is its Uses; an empty one fills from a flask in your pack.
+- A light given, dragged or packed arrives unlit; one that breaks while lit goes out and won't light until repaired.
+- The hazard die's burn puts out lit torches, those on a party member's own token too.
+- The Game Master can put out a party member's light from the Party page.
+- Drop on an Inventory row sends the item to Dropped Items, in the Party folder; anyone can take it back.
+- Item piles: a new actor type, for Dropped Items and the Game Master's own heaps.
+- Bundles sell for half their share of the price (an item's new Price for).
+- A wound adds a Wound row only for an empty slot; wounded slots show a broken heart beside their number.
+- Two half-slot items share one slot number.
+- An emptied stack can no longer be given, dropped or dragged to another sheet.
+- Gear on an animal, vehicle or pile can no longer be equipped.
+- All text grows with Foundry's text size, and the sheets open wider with it.
+- The character sheet is 476px wide at the default size; ability taglines break only between their items.
+- A new sheet keeps growing to its full height while its fonts and logo load.
+- No word is left alone on a line in the system's windows.
+- Easier to read on the light parchment: banners, chat notes, numbers and controls; Foundry's white icons sit on a black tile.
+- A PC's sheet with no player reads "PC:" before its name.
+- Show to all asks first, with Hide the name ticked.
+- The light theme's input glow no longer draws squares in the sheet's circles and bars.
+- The dashboard's buttons wear Lorc's Overdrive glyph.
+- A book button in the left toolbar opens the rulebook; a player's appears while the book is shared.
+- A Spreads PDF opens on its first spread and says which book pages each sheet holds.
+- A module's own actor types no longer fail data preparation, take Knave's NPC defaults or post change-log cards.
+- Item piles and a module's actors never join a fight; Roll All no longer stops on one.
+- A weapon dragged to the hotbar makes your own macro, using a token's own weapon.
+- A roll a Game Master requested reaches them even when the player's chat is set to Self.
+- The Marketplace's purse and slot count follow the knave while open; with the player marketplace off, a player's sale is refused.
+- A token's own light that depends on darkness swaps with its torch when the scene's darkness changes.
+- A Knave 1e starting-gear table pasted in another language gives the right armor.
+- The Knave sheets are offered only for the system's own types.
+- Singular forms and two untranslated strings fixed.
 
 ## 1.0.0
 
