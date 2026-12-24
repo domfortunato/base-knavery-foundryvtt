@@ -15,7 +15,7 @@ import { findByKey } from "./keys.js";
 import { currentRules } from "./rules.js";
 import { ART_CREDITS, BOOKS, CC_BY_URL, WELCOME_BOOKENDS } from "./welcome-data.js";
 import { canReadRulebook, hasRulebook, isClosing, openRulebook, pickLocalRulebook, renderWhenGone } from "./rulebook.js";
-import { F, L } from "./i18n.js";
+import { F, keepTail, L } from "./i18n.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -55,10 +55,11 @@ export class WelcomeWindow extends HandlebarsApplicationMixin(ApplicationV2) {
       disclaimer: L("KNAVERY.Disclaimer"),
       credit: L("KNAVERY.LogoCredit"),
       knave1eHeading: L("KNAVERY.Welcome.Knave1eHeading"),
-      // The licence link is built here: the string carries only its words.
-      knave1eBody: F("KNAVERY.Welcome.Knave1eBody", {
+      // The licence link is built here: the string carries only its words. Eight lines in the side column, too
+      // many for `text-wrap: balance`, so its last three words are glued (keepTail).
+      knave1eBody: keepTail(F("KNAVERY.Welcome.Knave1eBody", {
         license: `<a href="${CC_BY_URL}" target="_blank" rel="noopener">${L("KNAVERY.Welcome.Knave1eLicense")}</a>`,
-      }),
+      })),
       books: BOOKS,
       // A credit's words in the user's language; names, licences and links as they are.
       art: ART_CREDITS.map((a) => ({

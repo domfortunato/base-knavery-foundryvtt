@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1
+
+- The welcome window leaves no word or two alone on a line, at any Foundry text size.
+
 ## 1.1.0
 
 - Create Knave (the Actors sidebar) asks first: Roll Everything, the Character Builder, or the Game Master's blank sheet.

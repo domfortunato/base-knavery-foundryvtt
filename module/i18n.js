@@ -59,6 +59,23 @@ export const keepItems = (text) => {
 };
 
 /**
+ * A text's last `words` words glued with no-break spaces, so a paragraph too long for `text-wrap: balance`
+ * (Chrome balances six lines at most) never ends on one or two words alone (user, 2026-12-24). Only the spaces
+ * after the text's last HTML tag are touched, so a tag's attributes stay as they are.
+ */
+export const keepTail = (html, words = 3) => {
+  const text = String(html ?? "");
+  const cut = text.lastIndexOf(">") + 1;
+  let tail = text.slice(cut).trimEnd();
+  for (let i = 1; i < words; i++) {
+    const at = tail.lastIndexOf(" ");
+    if (at <= 0) break;
+    tail = `${tail.slice(0, at)}\u00a0${tail.slice(at + 1)}`;
+  }
+  return text.slice(0, cut) + tail;
+};
+
+/**
  * At init: {{knPlural "KEY" count a=b}}, {{knNum value}} and {{knKeepItems text}} for the templates, and the page's
  * language on <html> (Foundry leaves it unset): CSS scopes English-only casing with :lang(en),
  * and the browser hyphenates and reads aloud in the right language.

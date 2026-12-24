@@ -7,7 +7,8 @@
  *   character-sheet.png  the character sheet's Knave page, one prepared knave
  *   attack-window.png    the Attack window the player sees
  * The world's rule settings are put back afterwards (withSettings). Shots land in <MB_SHOTS>/listing/;
- * copy the ones that changed into docs/listing/. Its checks only say each shot was taken.
+ * copy the ones that changed into docs/listing/. Its checks say each shot was taken, and that no line of the
+ * welcome holds a word or two alone, its folds open, at Foundry's text sizes 16, 18 and 20px (user, 2026-12-24).
  *
  *   FOUNDRY_URL=http://<your-foundry-host>:30000 node tools/dev/e2e-listing.mjs   (npm run dev:listing; fleet only)
  */
@@ -86,6 +87,42 @@ await withSettings(page, async () => {
   const box = await page.locator("#knavery-welcome .knavery-welcome-rulebook p").innerText();
   ok(/switch this world to 2e rules/.test(box), `the upload box offers the move to 2e ("${box.trim()}")`);
   await shot("#knavery-welcome", "welcome");
+  // No word or two alone on a bullet's or paragraph's last line (css: text-wrap balance; i18n.js keepTail).
+  const lone = await page.evaluate(() => {
+    for (const d of document.querySelectorAll("#knavery-welcome details")) d.open = true;
+    const measure = () => {
+      const out = [];
+      for (const el of document.querySelectorAll("#knavery-welcome .knavery-welcome-body :is(li, p)")) {
+        if (el.querySelector("li, p") || !el.offsetParent) continue;
+        const tops = [];
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) {
+          const node = walker.currentNode;
+          for (const m of node.nodeValue.matchAll(/\S+/g)) {
+            const r = document.createRange();
+            r.setStart(node, m.index); r.setEnd(node, m.index + m[0].length);
+            const rects = r.getClientRects();
+            if (rects.length) tops.push(Math.round(rects[rects.length - 1].top));
+          }
+        }
+        const lines = [...new Set(tops)].sort((a, b) => a - b).filter((t, i, a) => i === 0 || t - a[i - 1] > 3);
+        if (lines.length < 2) continue;
+        const alone = tops.filter((t) => t > lines[lines.length - 1] - 4).length;
+        if (alone <= 2) out.push(`${alone} alone in "…${el.textContent.trim().slice(-40)}"`);
+      }
+      return out;
+    };
+    const root = document.documentElement;
+    const was = root.style.fontSize;
+    const found = [];
+    for (const px of [16, 18, 20]) {
+      root.style.fontSize = `${px}px`;
+      found.push(...measure().map((t) => `${px}px: ${t}`));
+    }
+    root.style.fontSize = was;
+    return found;
+  });
+  ok(lone.length === 0, "the welcome leaves no word or two alone on a line (16, 18 and 20px)", `\n    ${lone.join("\n    ")}`);
   await writeInPage(page, () => foundry.applications.instances.get("knavery-welcome")?.close(), null, { label: "the welcome window closed" });
 
   await writeInPage(page, async (x) => { await game.actors.get(x)?.delete(); }, id, { label: "the listing's knave deleted" });

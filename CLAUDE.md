@@ -698,6 +698,9 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   `text-wrap: balance` (the GM's three tiles had left "Builder" alone); and every `.knavery p` and `.hint` takes
   `text-wrap-style: pretty` (the longhand: the shorthand would also force wrapping on a line kept whole). Short
   centred lines get `balance`. Probe part 51 measures each tile line's last-line word count.
+  The welcome window too (user, 2026-12-24, after the 1.1.0 listing picture; 1.1.1): its bullets and paragraphs
+  balance, and the Knave 1e licence, eight lines (Chrome balances six at most), glues its last three words
+  (`i18n.js` `keepTail`); the listing probe checks every line, folds open, at 16, 18 and 20px.
   The fifth round (user, 2026-12-23, "We have more work to do on the character builder"): each builder die shows
   what it rolls on, "dice icons that more closely resemble the total number of items in the table", else the
   two-dice icon (`character-builder.js` `dieIcon`: a one-die formula's faces or a list's length, shown as the
