@@ -45,13 +45,16 @@ const setStyle = (mode, root) => page.evaluate(async ([m, r]) => {
   if (m === "rem") {
     window.knFontRem ??= await (async () => {
       const css = await (await fetch("/systems/base-knavery/css/knavery.css")).text();
+      // Nothing left to convert (the stylesheet is rem since 2026-12-23): the page keeps the stylesheet as its Foundry
+      // build loads it. Swapping in an inlined copy changed the cascade on 14.369 (its 16px check read 14px as 16px).
+      if (!/font-size: *[0-9.]+px/.test(css)) return "";
       const VARS = new Set([10, 11, 12, 13, 14, 15, 16, 18, 20, 24, 28, 32]);
       const converted = css
         .replace(/font-size: *([0-9.]+)px/g, (_, n) => (VARS.has(Number(n)) ? `font-size: var(--font-size-${n})` : `font-size: ${Number(n) / 16}rem`))
         .replaceAll('url("../../../ui/', 'url("/ui/').replaceAll('url("../', 'url("/systems/base-knavery/');
       return `@layer system {\n${converted}\n}`;
     })();
-    st.textContent = window.knFontRem;
+    st.textContent = window.knFontRem || window.knFontOriginal;
   } else st.textContent = window.knFontOriginal;
   document.documentElement.style.fontSize = `${r}px`;
   await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
