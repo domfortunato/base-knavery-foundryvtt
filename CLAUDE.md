@@ -79,7 +79,8 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
 - `module/knavery.js`: entry point; hooks, the `game.knavery` API. The Knave sheets are registered for their own types
   only (actor: character, npc; item: the six), so a pile or a module's type never gets one (review #5). A weapon or
   spellbook dragged to the hotbar makes `game.knavery.rollItemMacro("<item uuid>")` (an unlinked token's own copy; the
-  old `(actorId, itemId)` form still runs), reusing a macro only one this user owns and may run (`canExecute`).
+  old `(actorId, itemId)` form still runs), reusing a macro only one this user wrote or whose ownership names them (or everyone) as owner, and may run
+  (`canExecute`): never a player's that a GM owns only by being a GM (14.370 asks no approval, and the GM got Alice's).
 - `module/config.js`: every mechanics number (levels, AC, slots…);
   `RULES_PRESETS`, each edition's value for every rule setting; the NPC lines
   (`HIRELINGS`, `NPC_PERSON`, `HENCHMEN_1E`); `SYSTEM_TABLE_NAMES`, the system's

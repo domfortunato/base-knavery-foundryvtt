@@ -314,10 +314,14 @@ Hooks.on("hotbarDrop", (_bar, data, slot) => {
   (async () => {
     // By the item's uuid: an unlinked token's copy, not the sidebar actor's (review #5).
     const command = `game.knavery.rollItemMacro("${item.uuid}");`;
-    // Reused only when this user owns it and may run it: a plain Player's script macro runs for others only once a GM
+    // Reused only when it is this user's own and they may run it: one they wrote, or one whose ownership names them (or
+    // everyone) as owner, never one a GM owns only by being a GM (a player's: on 14.370, which asks no approval, the GM
+    // got Alice's macro, which she may edit or delete). A plain Player's script macro runs for others only once a GM
     // approves it (14.371, client/documents/macro.mjs canUserExecute), and core's own drop never reuses one. Their own
     // first.
-    const usable = (m) => m.command === command && m.isOwner && m.canExecute;
+    const OWNER = CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER;
+    const theirs = (m) => m.isAuthor || (m.ownership?.[game.user.id] ?? -1) >= OWNER || (m.ownership?.default ?? -1) >= OWNER;
+    const usable = (m) => m.command === command && theirs(m) && m.canExecute;
     let macro = game.macros.find((m) => usable(m) && m.isAuthor) ?? game.macros.find(usable);
     macro ??= await Macro.create({ name: `${item.actor.name}: ${item.name}`, type: "script", img: item.img, command });
     if (macro) await game.user.assignHotbarMacro(macro, slot);
