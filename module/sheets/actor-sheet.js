@@ -504,19 +504,24 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
 
   /**
    * The title bar set again when the ownership or the knave it belongs to changes, as core does for a rename. A sheet
-   * reopened after the Font Scale changed takes the new text size in proportion, a resize the user made kept: an actor
-   * keeps one sheet, sized when it was made (`textScale`).
+   * reopened after the Font Scale changed takes the new text size (`textScale`): an actor keeps one sheet, sized when it
+   * was made. The width follows in proportion (a resize the user made kept; one never resized lands on the exact size);
+   * a character's height starts again at the opening height, for `#fitKnavePage` to fit, and an NPC's follows in
+   * proportion.
    */
   _configureRenderOptions(options) {
     const askedSize = options.position?.width !== undefined || options.position?.height !== undefined;
     super._configureRenderOptions(options);
     if (options.isFirstRender && !askedSize) {
       const scale = textScale();
-      if (Math.abs(scale - this.#sizedFor) > 0.001) {
-        const ratio = scale / this.#sizedFor;
-        const p = options.position ?? {};
-        const by = (v) => (Number.isFinite(Number(v)) ? Math.round(Number(v) * ratio) : v);
-        options.position = { ...p, width: by(p.width), height: by(p.height) };
+      const was = this.#sizedFor;
+      const p = options.position ?? {};
+      if (Math.abs(scale - was) > 0.001 && Number.isFinite(p.width) && Number.isFinite(p.height)) {
+        const npc = this.actor.type === "npc";
+        const base = npc ? NPC_SHEET_SIZE : { width: CHARACTER_SHEET_WIDTH, height: CHARACTER_SHEET_HEIGHT };
+        const width = Math.abs(p.width - Math.round(base.width * was)) <= 1 ? base.width * scale : p.width * (scale / was);
+        const height = npc ? p.height * (scale / was) : base.height * scale;
+        options.position = { ...p, width: Math.round(width), height: Math.round(height) };
         this.#sizedFor = scale;
       }
     }
