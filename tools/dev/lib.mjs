@@ -245,8 +245,8 @@ export async function withHookOff(page, hook, fnName, fn) {
  * socket dropped and nothing crashed: Playwright's wording for the inspector's "Promise was collected", the awaited
  * promise taken by a garbage collection. The probe fleet calls it the collected-promise flake and reruns any probe whose
  * log carries the sentence. DB Mythic and Air Bladder met it first and contain it with this helper, mechanism for
- * mechanism; the root cause is still unknown. Here it struck e2e-chargen's part 12 (2026-12-13) and part 45
- * (2026-12-20).
+ * mechanism; the root cause is still unknown. Here it struck the chargen probe's part 12 (2026-12-13) and part 45
+ * (2026-12-20), now in e2e-growth and e2e-combat.
  *
  * `fn(arg)` is started by one short evaluate that returns at once, its promise held by the page in
  * `globalThis.__knWrites[token]`, where no collection can reach it, and the result is read back by polling. `fn` is sent
@@ -257,8 +257,8 @@ export async function withHookOff(page, hook, fnName, fn) {
  * @param {import("playwright").Page} page
  * @param {Function} fn
  * @param {*} arg
- * @param {{timeout?: number, label?: string}} [options]  timeout in ms, scaled by MB_TIME_SCALE; by default e2e-chargen's
- *   hang guard for a part (240 s), so a stall is reported as that part's hang, as a plain evaluate's was
+ * @param {{timeout?: number, label?: string}} [options]  timeout in ms, scaled by MB_TIME_SCALE; by default the part probes'
+ *   hang guard for a part (240 s, parts.mjs), so a stall is reported as that part's hang, as a plain evaluate's was
  */
 export async function writeInPage(page, fn, arg, { timeout = 240000, label = "a write in the page" } = {}) {
   const token = `w${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;

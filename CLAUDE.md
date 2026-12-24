@@ -431,10 +431,15 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
 - A probe's page call that awaits a document write, a window's render or close, or a compendium load goes through
   `writeInPage` (`tools/dev/lib.mjs`, as in DB Mythic and Air Bladder): a plain `page.evaluate` awaiting one can lose its
   promise to a garbage collection, which Playwright reports as "Execution context was destroyed" with no navigation (the
-  collected-promise flake, met in e2e-chargen's parts 12 and 45; the fleet reruns such a probe once). Every such call in
+  collected-promise flake, met in the chargen probe's parts 12 and 45; the fleet reruns such a probe once). Every such call in
   every probe uses it (2026-12-20), lib.mjs's helpers too; the plain evaluates left are reads, timers, element evaluates
-  and the join flow (a navigation would leave writeInPage waiting). Its default wait is e2e-chargen's hang guard for a
+  and the join flow (a navigation would leave writeInPage waiting). Its default wait is the part probes' hang guard for a
   part (240 s). A part that throws prints the probe lines it threw from.
+- The part probes (2026-12-24, the user's "split the chargen probe": its 13,000 lines became five): `e2e-growth`
+  (parts 1–21), `e2e-rules` (22–37), `e2e-items` (38–41m), `e2e-combat` (42–50), `e2e-builder` (51–63), sharing
+  `tools/dev/parts.mjs` (the three browsers, the two probe knaves, the part runner, the cleanup). A part keeps its old
+  number, so "probe part 53" here still names it; a new part goes, numbered on, in the probe that fits. Each joins as
+  Alice and Bob, so the fresh-world row skips all five.
 - `npm run check` (manifest, fields, i18n, readme, ids, babele) and `npm run lint` run locally.
 
 ## Git and releases
@@ -1302,7 +1307,7 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
 - `FilePathField({categories: []})` throws in init; use `type: String` with
   `filePicker: "folder"`.
 - From 14.369 the server makes a create's documents in a `Promise.all` over new ids, so a create of several may return
-  them out of order (part 50 of e2e-chargen took the wrong rows by position, 2026-12-22): find them by name, never by
+  them out of order (part 50, now in e2e-combat, took the wrong rows by position, 2026-12-22): find them by name, never by
   position.
 - On 14.368 to 14.370 core hands every document made without `ownership` the same initial object, so an
   `updateSource` into `ownership` leaks into later documents. Replace `this._source.ownership` with a new

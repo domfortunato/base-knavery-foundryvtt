@@ -631,7 +631,11 @@ changes world settings in `withSettings`, which restores them even when the prob
 | `dev:players` | [e2e-players.mjs](../tools/dev/e2e-players.mjs) | Three browsers: a requested save, an item offer, the change log, print, creation through the GM, showing a rulebook page |
 | `dev:screens` | [e2e-screens.mjs](../tools/dev/e2e-screens.mjs) | Every main window in both colour schemes; careers |
 | `dev:fixes` | [e2e-fixes.mjs](../tools/dev/e2e-fixes.mjs) | Regression checks for the first code review's findings |
-| `dev:chargen` | [e2e-chargen.mjs](../tools/dev/e2e-chargen.mjs) | The largest: edit gates, level-up, HP rules, creation, the Attack window, rest, hazards, morale, wages, the Knave 1e rules, treasure, the dashboard. New feature checks usually go here as a numbered part |
+| `dev:growth` | [e2e-growth.mjs](../tools/dev/e2e-growth.mjs) | Parts 1–21: edit gates, level-up, HP rules, creation, traits, careers, the Attack window, rest, Create NPC |
+| `dev:rules` | [e2e-rules.mjs](../tools/dev/e2e-rules.mjs) | Parts 22–37: time and hazards, morale, wages, the Knave 1e rules, the Party tab, treasure, the dashboard, combat by side, Create Item |
+| `dev:items` | [e2e-items.mjs](../tools/dev/e2e-items.mjs) | Parts 38–41m: keys, maneuvers, Post to chat, relics, animals and vehicles, AC for now, Homebrew Rules, shared slots, melee or ranged |
+| `dev:combat` | [e2e-combat.mjs](../tools/dev/e2e-combat.mjs) | Parts 42–50: ammo, career items, lit lights on tokens, Defend rolls, stack prices, natural attacks |
+| `dev:builder` | [e2e-builder.mjs](../tools/dev/e2e-builder.mjs) | Parts 51–63: Create Knave, the character builder and its kit picker. New feature checks go as a numbered part in the probe that fits, all five sharing [parts.mjs](../tools/dev/parts.mjs) |
 | `dev:print` | [e2e-print.mjs](../tools/dev/e2e-print.mjs) | Prints four knaves to real PDFs on Letter and A4 and asserts one page each |
 | `dev:fresh` | [e2e-fresh.mjs](../tools/dev/e2e-fresh.mjs) | A world no GM has opened: the 1e stamp, then a table build from a real PDF and the switch to 2e. Needs its own fresh world with the PDF staged |
 | `dev:i18n` | [e2e-i18n.mjs](../tools/dev/e2e-i18n.mjs) | A marked pseudo-language: finds English left outside the language file and clipped labels; plurals |
