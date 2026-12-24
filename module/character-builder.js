@@ -1145,6 +1145,10 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
     });
     await dialog.render(true);
     const root = dialog.element;
+    // A row's tooltip would stay on screen until the pointer next moves: the row it hangs on is gone.
+    dialog.addEventListener("close", () => {
+      if (game.tooltip.element && root.contains(game.tooltip.element)) game.tooltip.deactivate();
+    }, { once: true });
     root.querySelectorAll(".kn-b-name-choice").forEach((b, i) => {
       b.addEventListener("click", async () => {
         if (await onPick(rows[i])) {
