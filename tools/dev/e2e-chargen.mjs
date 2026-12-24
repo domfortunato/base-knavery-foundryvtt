@@ -12766,6 +12766,105 @@ await withSettings(gm, async () => {
     ok(off.pair === false && off.defend === false && off.attack, "with the switch off, Attack stands alone and the Knave page has no Defend", JSON.stringify(off));
   });
 
+  await section("63. No repeats (user, 2026-12-23, \"stop the repeats\"): Roll Everything draws two different careers; a spellbook draw never gives a spell twice, nor does the GM's check of a player's spell rows. And the cleanup's shared pieces: compendium.js drawRowExcept, the builder's hit points through rollHpForLevel, the kit's ammo stack (kitAmmoData).", async () => {
+    const r = await writeInPage(gm, async ([sys, scale]) => {
+      const until = async (fn, ms = 10000) => {
+        const end = Date.now() + ms * scale;
+        for (;;) { const v = fn(); if (v) return v; if (Date.now() > end) return null; await new Promise((res) => setTimeout(res, 150)); }
+      };
+      const ns = "base-knavery";
+      const C = await import(`${sys}/compendium.js`);
+      const G = await import(`${sys}/character-generator.js`);
+      const CB = await import(`${sys}/character-builder.js`);
+      const R = await import(`${sys}/rules.js`);
+      const keep = {
+        rules: Object.keys((await import(`${sys}/config.js`)).RULES_PRESETS["2e"]).map((k) => [k, game.settings.get(ns, k)]),
+        level: game.settings.get(ns, "min-creation-level"),
+        five: game.settings.get(ns, "hp-take-5"),
+        tables: [],
+      };
+      const out = {};
+      const builders = () => [...foundry.applications.instances.values()].filter((x) => x.constructor.name === "KnaveryCharacterBuilder");
+      const rows = (names) => names.map((n, i) => ({ type: "text", name: n, description: n, range: [i + 1, i + 1], weight: 1 }));
+      try {
+        await R.applyRules("2e");
+        // 1. drawRowExcept on a three-row table: avoiding two always gives the third; avoiding all three, nothing.
+        const t = await RollTable.create({ name: "Probe Draw Except", formula: "1d3", results: rows(["Probe A", "Probe B", "Probe C"]) });
+        keep.tables.push(t.id);
+        const ids = t.results.contents.map((x) => x.id);
+        const thirds = [];
+        for (let i = 0; i < 8; i++) thirds.push((await C.drawRowExcept("Probe Draw Except", ids.slice(0, 2)))?.result.id ?? null);
+        out.except = { third: thirds.every((x) => x === ids[2]), none: (await C.drawRowExcept("Probe Draw Except", ids)) === null };
+
+        // 2. Spellbooks from the world's spell list: no spell twice; a list shorter than the count gives what it has; a
+        // held row is never drawn; the GM's check of a player's rows draws a repeated id afresh.
+        const spellTable = await C.findTable(C.spellTableName());
+        const n = spellTable ? C.realResults(spellTable).length : 0;
+        out.spellN = n;
+        if (n) {
+          const want = n <= 3 ? n + 1 : 3;
+          const drawn = await G.drawSpellRows(want);
+          const got = drawn.rows.map((x) => x.id);
+          const held = got.slice(0, 1);
+          const more = await G.drawSpellRows(Math.min(2, n - 1), held);
+          out.spells = {
+            want, got: got.length, distinct: new Set(got).size === got.length, count: got.length === Math.min(want, n), missing: drawn.missing,
+            notHeld: more.rows.every((x) => !held.includes(x.id)),
+          };
+          if (n >= 2) {
+            const items = await G.validSpellRows([got[0], got[0]], 2);
+            out.spells.valid = { count: items.length, distinct: new Set(items.map((i) => i.name)).size === items.length };
+          }
+        }
+
+        // 3. Roll Everything's two careers differ: on a two-row Careers table (made here when the world has none), every time.
+        let careers = game.tables.getName("Careers");
+        out.ownCareers = !careers;
+        if (!careers) {
+          careers = await RollTable.create({ name: "Careers", formula: "1d2", results: rows(["Probe Ox: yoke", "Probe Cat: bell"]) });
+          keep.tables.push(careers.id);
+        }
+        const pairs = [];
+        for (let i = 0; i < (out.ownCareers ? 4 : 2); i++) pairs.push((await G.buildCharacter({ level: 1 })).careers.map((c) => c.name));
+        out.careers = { pairs, distinct: pairs.every((p) => p.length === 2 && p[0] !== p[1]) };
+
+        // 4. The builder's hit points come from rollHpForLevel: a level-3 knave's three steps, each with its line, the last
+        // step's max the section's.
+        await game.settings.set(ns, "min-creation-level", 3);
+        await game.settings.set(ns, "hp-take-5", false);
+        await CB.KnaveryCharacterBuilder.open();
+        const app = await until(() => builders().find((x) => x.rendered));
+        await app.rollHp();
+        const st = app.draft.hp.steps;
+        out.hp = {
+          levels: st.map((s) => s.level), lines: st.every((s) => typeof s.line === "string" && s.line.length > 0),
+          rolled: st.every((s) => Number.isInteger(s.rolled)), max: app.draft.hp.max === st.at(-1)?.max,
+        };
+
+        // 5. The kit's ammo stack: twenty arrows as item data; an unknown kind, nothing.
+        const arrows = await G.kitAmmoData("arrows");
+        out.ammo = { qty: arrows?.system?.quantity ?? null, type: arrows?.type ?? null, none: (await G.kitAmmoData("probe-nothing")) === null };
+        return out;
+      } finally {
+        for (const x of builders()) x.close();
+        for (const [k, v] of keep.rules) if (game.settings.get(ns, k) !== v) await game.settings.set(ns, k, v);
+        await game.settings.set(ns, "min-creation-level", keep.level);
+        await game.settings.set(ns, "hp-take-5", keep.five);
+        for (const id of keep.tables) await game.tables.get(id)?.delete();
+      }
+    }, [SYS, TIME_SCALE], { label: "part 63's checks" });
+    ok(r.except?.third && r.except.none, "drawRowExcept gives a row not avoided (the third of three, every time) and nothing when every row is avoided", JSON.stringify(r.except));
+    const sp = r.spells ?? {};
+    ok(r.spellN === 0 || (sp.distinct && sp.count && sp.missing === false && sp.notHeld && (r.spellN < 2 || (sp.valid?.count === 2 && sp.valid.distinct))),
+      "a spellbook draw never gives a spell twice (a list shorter than the count gives what it has), never a held one, and the GM's check of a player's rows draws a repeated spell afresh",
+      JSON.stringify({ n: r.spellN, ...sp }));
+    ok(r.careers?.distinct, `Roll Everything draws two different careers${r.ownCareers ? " (a two-row table, four times)" : ""}`, JSON.stringify(r.careers));
+    const hp = r.hp ?? {};
+    ok(JSON.stringify(hp.levels) === "[1,2,3]" && hp.lines && hp.rolled && hp.max,
+      "the builder's hit points come from rollHpForLevel: a level-3 knave has three steps, each with its line, the last one's max the section's", JSON.stringify(hp));
+    ok(r.ammo?.qty === 20 && r.ammo.type === "item" && r.ammo.none, "kitAmmoData gives the kit's twenty arrows as item data, and nothing for an unknown kind", JSON.stringify(r.ammo));
+  });
+
   // Cleanup.
   await writeInPage(gm, async (tables) => {
     for (const app of [...foundry.applications.instances.values()]) if (app.id !== "sidebar") app.close?.();

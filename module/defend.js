@@ -4,10 +4,10 @@
  * against the defense of the attacker's ability) and Knave 2e p7 (d20 + armor points against 11 + the attacker's level).
  * The rail's Defend opens the window (templates/dialog/defend-prompt.html): the attacker and its attack, then the edge
  * in the attacker's words (user, 2026-12-20): Attacker has Advantage | Straight Roll | Attacker has Disadvantage, the
- * attacker's advantage rolling the knave's d20 with disadvantage (`defendButtons`). The card (roll-card.html kind
- * "defend", flag `defend`) says whether the attack hits, against each book's own number (user, 2026-12-22): under
- * Knave 2e attacks, p7's target number, 11 + the attacker's bonus, reached or not; under Knave 1e's, p4's defense,
- * 10 + the bonus, beaten or not. The same odds: above 10 + b is 11 + b or more.
+ * attacker's advantage rolling the knave's d20 with disadvantage (`DEFEND_BUTTONS`, through rolls.js `edgeButtons`).
+ * The card (roll-card.html kind "defend", flag `defend`) says whether the attack hits, against each book's own number
+ * (user, 2026-12-22): under Knave 2e attacks, p7's target number, 11 + the attacker's bonus, reached or not; under
+ * Knave 1e's, p4's defense, 10 + the bonus, beaten or not. The same odds: above 10 + b is 11 + b or more.
  *
  * The GM may send the window to a knave's players (user, 2026-12-20, "the point is to make the players feel like they
  * are defending themselves"): from the dashboard's Requests page (the attacker the GM picks, which the player may change)
@@ -42,8 +42,8 @@ import { onPcSide } from "./initiative.js";
 import { damageText, signed, weaponMod, withDamageMod } from "./homebrew.js";
 import { attackItemId, GRIP_ONE, oneHandDamage } from "./weapons.js";
 import {
-  abilityFor, addDie, attackModeOf, attackRow, bindHidePcs, d20Formula, edgeSubs, improvisedWeapon, isRollable, naturalOf,
-  normalizeDice, postRolls, renderCard, rollDamage, speakerFor, tokenName, visibleTargets,
+  abilityFor, addDie, attackModeOf, attackRow, bindHidePcs, d20Formula, edgeButtons, edgeSubs, improvisedWeapon, isRollable, naturalOf,
+  normalizeDice, postRolls, renderCard, rollDamage, setButtonTips, speakerFor, tokenName, visibleTargets,
 } from "./rolls.js";
 import { actorFromUuid } from "./damage.js";
 import { esc, F, L } from "./i18n.js";
@@ -151,26 +151,14 @@ const DEFEND_BUTTONS = {
   advantage: { action: "attackerDisadvantage", label: "KNAVERY.DefendRoll.AttackerDisadvantage", icon: "fas fa-dice-d20" },
 };
 
-/**
- * Attacker has Advantage | Straight Roll | Attacker has Disadvantage (the user's order), each calling `read(edge)`'s
- * callback with the defender's edge; with `lockEdge` (a GM's request) only that one. Only Straight Roll submits, as in
- * rolls.js edgeButtons: Enter in a field submits through the first submit button.
- */
-const defendButtons = (read, lockEdge = null) => (lockEdge ? [lockEdge] : ["disadvantage", "normal", "advantage"])
-  .map((edge) => ({ ...DEFEND_BUTTONS[edge], callback: read(edge), ...(lockEdge || edge === "normal" ? { default: true } : { type: "button" }) }));
-
 /** Each button's tooltip says what it does to the knave's roll, by the GM's paradigm (±5, or two d20s). */
 const defendTips = (root) => {
   const twoD20 = rule("advantage-mode") === "2d20";
-  const tips = {
+  setButtonTips(root, {
     attackerAdvantage: twoD20 ? "KNAVERY.DefendRoll.TipAttackerAdv2d20" : "KNAVERY.DefendRoll.TipAttackerAdvRaw",
     normal: "KNAVERY.Roll.TipStraight",
     attackerDisadvantage: twoD20 ? "KNAVERY.DefendRoll.TipAttackerDis2d20" : "KNAVERY.DefendRoll.TipAttackerDisRaw",
-  };
-  for (const [action, key] of Object.entries(tips)) {
-    const button = root?.querySelector(`footer button[data-action="${action}"]`);
-    if (button) button.dataset.tooltip = F(key, { n: ADVANTAGE_BONUS });
-  }
+  });
 };
 
 /** The card's and the Requests log's edge, in the attacker's words, from the defender's edge ("" for a straight roll). */
@@ -191,10 +179,10 @@ const wayText = (mode, ability, bonus) => F("KNAVERY.AttackWay", {
  * attacks with any). Each row: {id, name, item, damage, bonus: {melee, ranged}, mode, both, tag, ...}.
  */
 const attacksOf = (attacker, extra = null) => {
-  const bonusFor = (w, mode) => attacker.abilityBonus(abilityFor(w, mode)) + weaponMod(w).hit;
   const rowFor = (w, extra = {}) => {
     const shown = attackRow(attacker, w);
-    const bonus = { melee: bonusFor(w, "melee"), ranged: bonusFor(w, "ranged") };
+    // The Attack window's own numbers: the ability's bonus and the weapon's To hit, for each way.
+    const bonus = { ...shown.toHit };
     const both = w.system.attackType === "both";
     const mode = attackModeOf(w);
     return {
@@ -626,7 +614,9 @@ const promptDefend = async (actor, { list, chosen, quality, request = null }) =>
       levelInput?.addEventListener("input", update);
       fill();
     },
-    buttons: defendButtons(read, request?.edge ?? null),
+    // Attacker has Advantage | Straight Roll | Attacker has Disadvantage (the user's order), keyed by the defender's
+    // own edge; only Straight Roll submits, as in the edge prompt.
+    buttons: edgeButtons(read, request?.edge ?? null, DEFEND_BUTTONS),
     rejectClose: false,
   });
 };

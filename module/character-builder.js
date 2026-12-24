@@ -16,17 +16,17 @@ import {
   ABILITIES, ABILITY_MAX, AC_BASE, CREATION_POINTS, LEVEL_UP_ABILITIES, MAX_ARMOR_POINTS, SETTINGS_NS, SLOT_BASE, STARTING_COINS,
   SYS_PATH, TABLES,
 } from "./config.js";
-import { drawFrom, findTable, plainText, realResults, resultText, spellTableName } from "./compendium.js";
+import { drawRowExcept, drawUntil, findTable, plainText, realResults, resultText, spellTableName } from "./compendium.js";
 import {
   applyBuilt, ARMS_MAX, armorChoices, buildCharacter, careerChoiceList, careerFromResult, createCharacter,
-  drawKnave1eGearRows, drawSpellRows, facesBumps, findItemByName, fitOptional, gearFromRows, KIT_AMMO, KIT_AMMO_COUNT,
-  kitAmmoKind, KIT_TAKE_KEYS, kitCoinSlots, KNAVE_1E_KIT, levelCoinsFormula, levelLine, resolveCareerChoice, resolveStartingItem, rollLevelCoins,
-  rollNameParts, rollLowestAbilities, rollTraits, spellbookFromRow, STANDARD_KIT, startLevel, weaponChoices,
+  drawKnave1eGearRows, drawSpellRows, facesBumps, findItemByName, fitOptional, gearFromRows, KIT_AMMO, kitAmmoData,
+  kitAmmoKind, KIT_TAKE_KEYS, kitCoinSlots, KNAVE_1E_KIT, levelCoinsFormula, levelLine, resolveCareerChoice, resolveStartingItem, rollDiceAbilities,
+  rollLevelCoins, rollNameParts, rollLowestAbilities, rollTraits, spellbookFromRow, STANDARD_KIT, startLevel, weaponChoices,
 } from "./character-generator.js";
 import { FAMILY, GIVEN } from "./names.js";
 import { slotsForItem } from "./documents/actor.js";
 import { esc, F, L, listOf } from "./i18n.js";
-import { firstLevelHpFormula, randomAbilityPicks, rollLevelHp } from "./level-up.js";
+import { firstHpDie, randomAbilityPicks, rollHpForLevel } from "./level-up.js";
 import { pairedTokenFor, pickArt, randomPortraitPair, samplePortraitPairs } from "./art.js";
 import { abilityHint, creationAbilities, dexAc, failedCareer, startingKit, takeFiveHp, usesCareers } from "./rules.js";
 import { dexArmorPoints } from "./homebrew.js";
@@ -292,9 +292,9 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
     this.lists.kit = rows;
     if (!usesCareers()) return;
     const ammo = [];
-    for (const [kind, name] of Object.entries(KIT_AMMO)) {
-      const doc = await findItemByName(name, "item");
-      if (doc) ammo.push({ kind, item: { img: doc.img, name: doc.name, type: doc.type, system: { ...doc.toObject().system, quantity: KIT_AMMO_COUNT } } });
+    for (const kind of Object.keys(KIT_AMMO)) {
+      const item = await kitAmmoData(kind);
+      if (item) ammo.push({ kind, item });
     }
     this.lists.ammo = ammo;
   }
@@ -355,10 +355,7 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
     } else if (this.draft.abilities?.mode === "points") {
       // Placing by hand: the steppers are the choice; only the level raises reroll (#rollRaises, below).
     } else {
-      const roll = await new Roll("3d6").evaluate();
-      const faces = roll.dice[0].results.map((x) => x.result);
-      const base = Object.fromEntries(ABILITIES.map((k) => [k, 0]));
-      for (const f of faces) base[ABILITIES[f - 1]] = Math.min(ABILITY_MAX, base[ABILITIES[f - 1]] + 1);
+      const { values: base, faces } = await rollDiceAbilities();
       this.draft.abilities = { mode: "dice", base, rolls: null, swap: null, faces, raises: [] };
     }
     this.#rollRaises();
@@ -398,13 +395,10 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
   /** Draw one career slot from the Careers table (or the pick list when there is no table). */
   async rollCareer(index) {
     const avoid = this.draft.careers.filter((c, i) => c && i !== index).map((c) => c.career.name);
-    let slot = null;
-    for (let tries = 0; tries < 12 && !slot; tries++) {
-      const r = await drawFrom(TABLES.careers, { warn: false });
-      if (!r) break;
+    let slot = await drawUntil(TABLES.careers, async (r) => {
       const career = await careerFromResult(r.result, r.text);
-      if (!avoid.includes(career.name)) slot = { value: `row:${r.result.id}`, career };
-    }
+      return avoid.includes(career.name) ? null : { value: `row:${r.result.id}`, career };
+    });
     if (!slot) {
       const options = this.lists.careers.filter((o) => !avoid.includes(o.label));
       const pick = options[Math.floor(Math.random() * options.length)];
@@ -431,27 +425,10 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
     this.draft.left = this.draft.left.filter((e) => !test(e));
   }
 
+  /** Hit points the generator's way (level-up.js rollHpForLevel): each step's line keeps the rule's own words. */
   async rollHp() {
-    const five = takeFiveHp();
     const choice = this.draft.hp?.choice ?? "take5";
-    const take5 = five && choice === "take5";
-    const steps = [];
-    let max;
-    if (take5) {
-      max = 5;
-      steps.push({ level: 1, rolled: 5, took: true, max });
-    } else {
-      const roll = await new Roll(five ? "1d6" : firstLevelHpFormula()).evaluate();
-      max = roll.total;
-      steps.push({ level: 1, rolled: max, max, line: F("KNAVERY.Gen.HpRoll", { level: 1, rolled: max, max }) });
-    }
-    for (let l = 2; l <= this.draft.level; l++) {
-      const s = await rollLevelHp(l, max, { take5 });
-      // Each line keeps the rule's own words (user, 2026-12-22, "makes no sense"): applyHpStep's
-      // note says what the roll did — kept, replaced, or the +1.
-      steps.push({ level: l, rolled: s.rolled, took: s.took, max: s.max, line: F("KNAVERY.Gen.HpLevel", { level: l, hp: s.note }) });
-      max = s.max;
-    }
+    const { steps, max } = await rollHpForLevel(this.draft.level, { take5: choice === "take5" });
     this.draft.hp = { choice, steps, max };
   }
 
@@ -499,7 +476,7 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
     }
     const sp = this.draft.spells;
     if (count > sp.rows.length) {
-      const more = await drawSpellRows(count - sp.rows.length);
+      const more = await drawSpellRows(count - sp.rows.length, this.#spellsHeld().map((r) => r.id));
       sp.rows.push(...more.rows);
       sp.missing = more.missing;
     }
@@ -534,14 +511,8 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
   /** A spellbook row's own die (user, 2026-12-23): another row of the spell list, never one the knave already holds. */
   async rerollSpell(index) {
     if (this.draft.locks.spells) return false;
-    const held = new Set(this.#spellsHeld().map((r) => r.id));
-    for (let tries = 0; tries < 12; tries++) {
-      const r = await drawFrom(spellTableName(), { warn: false });
-      if (!r) return false;
-      if (held.has(r.result.id)) continue;
-      return this.#setSpell(index, r.result, r.text);
-    }
-    return false;
+    const r = await drawRowExcept(spellTableName(), this.#spellsHeld().map((x) => x.id));
+    return r ? this.#setSpell(index, r.result, r.text) : false;
   }
 
   /** A spellbook row's ×: the row stays, open, for its die or its pick (user, 2026-12-23). */
@@ -720,10 +691,17 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
     if (s.locks.kit) return;
     const i = s.arms.map((a) => a.name).lastIndexOf(name);
     if (i < 0) return;
+    this.#dropArmsAt(i);
+    await this.render();
+  }
+
+  /** Put back the weapon or armor pick at `i`, with its place in the pick order. */
+  #dropArmsAt(i) {
+    const s = this.draft;
     const [entry] = s.arms.splice(i, 1);
+    if (!entry) return;
     s.pickOrder = s.pickOrder.filter((pick) => pick.arms !== entry);
     s.setAside = [];
-    await this.render();
   }
 
   /**
@@ -842,9 +820,8 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
     const kit = startingKit();
     const placeMode = a.mode === "points";
     const placed = ABILITIES.reduce((n, k) => n + (a.base[k] ?? 0), 0);
-    // The first level's 3 points, stacked as the player likes (Knave 2e p4); each later level is a row of its own
-    // (user, 2026-12-23: "Subsequent levels only allow one point to be assigned per ability").
-    const budget = { total: CREATION_POINTS, cap: CREATION_POINTS };
+    // The first level's 3 points, stacked as the player likes (Knave 2e p4), none above 3; each later level is a row
+    // of its own (user, 2026-12-23: "Subsequent levels only allow one point to be assigned per ability").
 
     const abilityRows = ABILITIES.map((k) => ({
       key: k,
@@ -855,7 +832,7 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
       base: a.base[k] ?? 0,
       dice: lowest && a.rolls ? a.rolls[k].join("·") : null,
       stepDown: placeMode && (a.base[k] ?? 0) > 0,
-      stepUp: placeMode && placed < budget.total && (a.base[k] ?? 0) < budget.cap,
+      stepUp: placeMode && placed < CREATION_POINTS && (a.base[k] ?? 0) < CREATION_POINTS,
     }));
     const swapOptions = ABILITIES.map((k) => ({ value: k, label: L(`KNAVERY.Ability.${k}`) }));
 
@@ -932,7 +909,7 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
         ...nameDice,
         abilities: "fas fa-dice-d6",
         careers: dieIcon(this.dice.careers),
-        hp: dieIcon(takeFiveHp() ? "1d6" : firstLevelHpFormula()),
+        hp: dieIcon(firstHpDie()),
         kit: "fas fa-dice",
         spells: dieIcon(this.spellTable?.formula ?? this.lists.spells.length),
         traits: traitDice.length === 1 ? traitDice[0] : "fas fa-dice",
@@ -944,11 +921,11 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
       lowest,
       placeAllowed: !lowest,
       placeMode,
-      placeLabel: F("KNAVERY.Gen.PlacePoints", { n: budget.total }),
+      placeLabel: F("KNAVERY.Gen.PlacePoints", { n: CREATION_POINTS }),
       // Placing by hand, the die redraws the level rows alone: nothing to roll at level 1.
       abilitiesRerollOff: !!s.locks.abilities || (placeMode && !a.raises.length),
-      pointsLeft: budget.total - placed,
-      pointsHint: F("KNAVERY.Gen.PointsBody", { n: budget.total, cap: budget.cap }),
+      pointsLeft: CREATION_POINTS - placed,
+      pointsHint: F("KNAVERY.Gen.PointsBody", { n: CREATION_POINTS, cap: CREATION_POINTS }),
       abilityRows,
       // The scores the knave starts with, under the level rows while placing above level 1.
       placedTotals: placeMode && a.raises.length > 0,
@@ -1148,29 +1125,35 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
     this.#pickName(target.dataset.part === "last" ? "last" : "first");
   }
 
-  /** The pick list (user, 2026-12-22, "use the picker icon"): the table's names, searchable; click one to take it. */
-  async #pickName(part) {
-    const list = part === "last" ? this.lists.names.last : this.lists.names.first;
-    if (!list.length) return;
-    const title = L(part === "last" ? "KNAVERY.Builder.LastName" : "KNAVERY.Builder.FirstName");
-    const rows = list.map((n) => `<button type="button" class="kn-b-name-choice" data-name="${esc(n)}">${esc(n)}</button>`).join("");
+  /**
+   * A searchable pick list, the name parts' and the spellbooks': a filter box, one button per row ({name, id?, tip?}),
+   * Close. A click calls `onPick(row)`; true closes the list and redraws the builder. `onHover(row, button)` runs as
+   * the pointer enters a button; `tipDirection` places the rows' tooltips.
+   */
+  async #listPicker({ title, icon, rows, choiceClass = "", tipDirection = null, onPick, onHover = null }) {
+    const buttons = rows.map((o) => `<button type="button" class="kn-b-name-choice${choiceClass ? ` ${choiceClass}` : ""}"`
+      + `${o.id ? ` data-id="${esc(o.id)}"` : ""} data-name="${esc(o.name)}"${o.tip ? ` data-tooltip-text="${esc(o.tip)}"` : ""}`
+      + `${tipDirection ? ` data-tooltip-direction="${tipDirection}"` : ""}>${esc(o.name)}</button>`).join("");
     const dialog = new foundry.applications.api.DialogV2({
-      window: { title, icon: "fas fa-list" },
+      window: { title, icon },
       classes: ["knavery", "kn-b-name-picker"],
       position: { width: 320 },
       content: `<input type="search" class="kn-b-name-filter" placeholder="${esc(L("KNAVERY.Builder.PickFilter"))}"
           aria-label="${esc(L("KNAVERY.Builder.PickFilter"))}" />
-        <div class="kn-b-name-list">${rows}</div>`,
+        <div class="kn-b-name-list">${buttons}</div>`,
       buttons: [{ action: "close", label: "KNAVERY.Close", default: true }],
     });
     await dialog.render(true);
     const root = dialog.element;
-    root.querySelectorAll(".kn-b-name-choice").forEach((b) => b.addEventListener("click", () => {
-      this.draft.nameParts[part] = b.dataset.name;
-      this.#joinName();
-      dialog.close();
-      this.render();
-    }));
+    root.querySelectorAll(".kn-b-name-choice").forEach((b, i) => {
+      b.addEventListener("click", async () => {
+        if (await onPick(rows[i])) {
+          dialog.close();
+          this.render();
+        }
+      });
+      if (onHover) b.addEventListener("pointerenter", () => onHover(rows[i], b));
+    });
     const filter = root.querySelector(".kn-b-name-filter");
     filter?.addEventListener("input", () => {
       const q = filter.value.trim().toLowerCase();
@@ -1179,12 +1162,25 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
     filter?.focus();
   }
 
+  /** The pick list (user, 2026-12-22, "use the picker icon"): the table's names, searchable; click one to take it. */
+  async #pickName(part) {
+    const list = part === "last" ? this.lists.names.last : this.lists.names.first;
+    if (!list.length) return;
+    await this.#listPicker({
+      title: L(part === "last" ? "KNAVERY.Builder.LastName" : "KNAVERY.Builder.FirstName"),
+      icon: "fas fa-list",
+      rows: list.map((name) => ({ name })),
+      onPick: (row) => {
+        this.draft.nameParts[part] = row.name;
+        this.#joinName();
+        return true;
+      },
+    });
+  }
+
   static #onRemoveArms(_event, target) {
-    const s = this.draft;
-    if (s.locks.kit) return;
-    const [entry] = s.arms.splice(Number(target.dataset.index), 1);
-    s.pickOrder = s.pickOrder.filter((pick) => pick.arms !== entry);
-    s.setAside = [];
+    if (this.draft.locks.kit) return;
+    this.#dropArmsAt(Number(target.dataset.index));
     this.render();
   }
 
@@ -1228,42 +1224,21 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
     const held = new Set(this.#spellsHeld().map((r) => r.id));
     const list = this.lists.spells.filter((o) => !held.has(o.id));
     if (!list.length) return;
-    const rows = list.map((o) => `<button type="button" class="kn-b-name-choice kn-b-spell-choice" data-id="${esc(o.id)}"
-        data-name="${esc(o.name)}"${o.description ? ` data-tooltip-text="${esc(o.description)}"` : ""}
-        data-tooltip-direction="RIGHT">${esc(o.name)}</button>`).join("");
-    const dialog = new foundry.applications.api.DialogV2({
-      window: { title: L("KNAVERY.Builder.SpellPickTitle"), icon: "fas fa-book" },
-      classes: ["knavery", "kn-b-name-picker"],
-      position: { width: 320 },
-      content: `<input type="search" class="kn-b-name-filter" placeholder="${esc(L("KNAVERY.Builder.PickFilter"))}"
-          aria-label="${esc(L("KNAVERY.Builder.PickFilter"))}" />
-        <div class="kn-b-name-list">${rows}</div>`,
-      buttons: [{ action: "close", label: "KNAVERY.Close", default: true }],
-    });
-    await dialog.render(true);
-    const root = dialog.element;
-    root.querySelectorAll(".kn-b-spell-choice").forEach((b) => {
-      b.addEventListener("click", async () => {
-        if (await this.pickSpell(index, b.dataset.id)) {
-          dialog.close();
-          this.render();
-        }
-      });
-      b.addEventListener("pointerenter", async () => {
+    await this.#listPicker({
+      title: L("KNAVERY.Builder.SpellPickTitle"),
+      icon: "fas fa-book",
+      rows: list.map((o) => ({ name: o.name, id: o.id, tip: o.description, spell: o })),
+      choiceClass: "kn-b-spell-choice",
+      tipDirection: "RIGHT",
+      onPick: (row) => this.pickSpell(index, row.id),
+      onHover: async ({ spell: o }, b) => {
         if (b.dataset.tooltipText !== undefined) return;
-        const o = list.find((x) => x.id === b.dataset.id);
-        const doc = o?.uuid ? await fromUuid(o.uuid).catch(() => null) : null;
+        const doc = o.uuid ? await fromUuid(o.uuid).catch(() => null) : null;
         o.description = shortText(doc?.system?.description);
         b.dataset.tooltipText = o.description;
         if (o.description && b.matches(":hover")) game.tooltip.activate(b, { text: o.description, direction: "RIGHT" });
-      });
+      },
     });
-    const filter = root.querySelector(".kn-b-name-filter");
-    filter?.addEventListener("input", () => {
-      const q = filter.value.trim().toLowerCase();
-      root.querySelectorAll(".kn-b-name-choice").forEach((b) => { b.hidden = !!q && !b.dataset.name.toLowerCase().includes(q); });
-    });
-    filter?.focus();
   }
 
   /** "Add weapons, armor, or other gear" (user, 2026-12-23): the kit picker, beside the builder. */
@@ -1326,11 +1301,9 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
     const a = this.draft.abilities;
     if (a?.mode !== "points" || this.draft.locks.abilities) return;
     const k = target.dataset.ability;
-    const total = CREATION_POINTS;
-    const cap = CREATION_POINTS;
     const next = (a.base[k] ?? 0) + Number(target.dataset.delta);
     const placed = ABILITIES.reduce((n, key) => n + (a.base[key] ?? 0), 0);
-    if (next < 0 || next > cap || (Number(target.dataset.delta) > 0 && placed >= total)) return;
+    if (next < 0 || next > CREATION_POINTS || (Number(target.dataset.delta) > 0 && placed >= CREATION_POINTS)) return;
     a.base[k] = next;
     this.#syncSpells().then(() => this.render());
   }

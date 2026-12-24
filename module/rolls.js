@@ -214,21 +214,32 @@ export const promptEdge = async ({
   });
 };
 
+/** The edge prompt's three buttons, keyed by the edge each rolls. All three wear the d20 (user, 2026-12-22). */
+const EDGE_BUTTONS = {
+  disadvantage: { action: "disadvantage", label: "KNAVERY.Roll.WithDisadvantage", icon: "fas fa-dice-d20" },
+  normal: { action: "normal", label: "KNAVERY.Roll.Straight", icon: "fas fa-dice-d20" },
+  advantage: { action: "advantage", label: "KNAVERY.Roll.WithAdvantage", icon: "fas fa-dice-d20" },
+};
+
 /**
  * The three edge buttons, Disadvantage / Straight Roll / Advantage, each calling `read(edge)`'s callback; with
  * `lockEdge` (a GM's request) only that one. Only Straight Roll is a submit button: Enter in the Modifier or
  * Difficulty field submits through the first submit button in the form, so the edges are plain buttons (DialogV2
- * still runs their callbacks on click). Shared by the edge prompt and the Defend window (defend.js).
+ * still runs their callbacks on click). `defs` keys each button by its edge: the Defend window passes its own
+ * (defend.js `DEFEND_BUTTONS`, the attacker's words).
  */
-export const edgeButtons = (read, lockEdge = null) => (lockEdge
-  ? [{ action: lockEdge, label: `KNAVERY.Roll.${{ advantage: "WithAdvantage", disadvantage: "WithDisadvantage" }[lockEdge] ?? "Straight"}`,
-    icon: "fas fa-dice-d20", default: true, callback: read(lockEdge) }]
-  : [
-    // All three wear the d20 (user, 2026-12-22, "missing D20 icons like the normal flat roll has").
-    { action: "disadvantage", type: "button", label: "KNAVERY.Roll.WithDisadvantage", icon: "fas fa-dice-d20", callback: read("disadvantage") },
-    { action: "normal", label: "KNAVERY.Roll.Straight", icon: "fas fa-dice-d20", default: true, callback: read("normal") },
-    { action: "advantage", type: "button", label: "KNAVERY.Roll.WithAdvantage", icon: "fas fa-dice-d20", callback: read("advantage") },
-  ]);
+export const edgeButtons = (read, lockEdge = null, defs = EDGE_BUTTONS) => {
+  const edges = lockEdge ? [defs[lockEdge] ? lockEdge : "normal"] : ["disadvantage", "normal", "advantage"];
+  return edges.map((edge) => ({ ...defs[edge], callback: read(edge), ...(lockEdge || edge === "normal" ? { default: true } : { type: "button" }) }));
+};
+
+/** Each footer button's tooltip, `tips` keyed by the button's action: a key formatted with the edge's ±n. */
+export const setButtonTips = (root, tips) => {
+  for (const [action, key] of Object.entries(tips)) {
+    const button = root?.querySelector(`footer button[data-action="${action}"]`);
+    if (button) button.dataset.tooltip = F(key, { n: ADVANTAGE_BONUS });
+  }
+};
 
 /**
  * Each edge button's live formula (user, 2026-12-22, "it would be cool for the player to see what
@@ -278,15 +289,9 @@ export const edgeSubTexts = (total, mode = advantageMode()) => {
 };
 
 /** Each edge button's tooltip says what it does to the roll, by the GM's paradigm (±5, or two d20s). */
-export const edgeTips = (root, mode = advantageMode()) => {
-  const tips = mode === "2d20"
-    ? { disadvantage: "KNAVERY.Roll.TipDis2d20", normal: "KNAVERY.Roll.TipStraight", advantage: "KNAVERY.Roll.TipAdv2d20" }
-    : { disadvantage: "KNAVERY.Roll.TipDisRaw", normal: "KNAVERY.Roll.TipStraight", advantage: "KNAVERY.Roll.TipAdvRaw" };
-  for (const [action, key] of Object.entries(tips)) {
-    const button = root?.querySelector(`footer button[data-action="${action}"]`);
-    if (button) button.dataset.tooltip = F(key, { n: ADVANTAGE_BONUS });
-  }
-};
+export const edgeTips = (root, mode = advantageMode()) => setButtonTips(root, mode === "2d20"
+  ? { disadvantage: "KNAVERY.Roll.TipDis2d20", normal: "KNAVERY.Roll.TipStraight", advantage: "KNAVERY.Roll.TipAdv2d20" }
+  : { disadvantage: "KNAVERY.Roll.TipDisRaw", normal: "KNAVERY.Roll.TipStraight", advantage: "KNAVERY.Roll.TipAdvRaw" });
 
 /**
  * "Hide other player characters": while `box` is ticked the `select`'s player characters (options marked data-pc) are

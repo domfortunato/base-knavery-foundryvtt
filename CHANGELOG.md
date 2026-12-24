@@ -14,6 +14,8 @@
 - With Failed Career on, the Knave page shows Career and Failed Career on two lines, and the builder notes that a failed career's items take no slot.
 - The Attack, Defend, check and cast-level windows open beside the sheet, not over it.
 - While players roll to defend, Attack and Defend share one line on the Knave page.
+- Roll Everything never gives a knave the same career twice.
+- A knave's starting spellbooks are all different spells, however they are drawn.
 - The kit picker's damage dice, slots and Taken, and the Kit's slot counts, read at the item names' size and grow with Foundry's text size.
 - All of Base Knavery's text grows with Foundry's text-size setting (Font Scale); at the default size nothing changes.
 - The character sheet is a little wider (476px), and its ability taglines break only between their items.

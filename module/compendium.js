@@ -111,6 +111,36 @@ export const drawFrom = async (name, { warn = true } = {}) => {
   return { result, text: plainText(resultText(result)), table, roll };
 };
 
+/**
+ * Draw from the table `name` until `take(draw)` gives something (at most 12 tries): what it gave, or null when the
+ * table is missing, an empty shell, or no try was taken. The careers' and spellbooks' "not one already held".
+ */
+export const drawUntil = async (name, take) => {
+  for (let i = 0; i < 12; i++) {
+    const r = await drawFrom(name, { warn: false });
+    if (!r) return null;
+    const got = await take(r);
+    if (got) return got;
+  }
+  return null;
+};
+
+/**
+ * A row of the table `name` whose id is not in `avoid` (user, 2026-12-23: no spellbook twice): the table's own dice,
+ * then, after 12 tries that all hit `avoid`, any row left, at random. {result, text}, or null when the table is
+ * missing, an empty shell, or every row is in `avoid`.
+ */
+export const drawRowExcept = async (name, avoid = []) => {
+  const skip = new Set(avoid);
+  const r = await drawUntil(name, (x) => (skip.has(x.result.id) ? null : x));
+  if (r) return r;
+  const table = await findTable(name);
+  const left = table ? realResults(table).filter((x) => !skip.has(x.id)) : [];
+  if (!left.length) return null;
+  const result = left[Math.floor(Math.random() * left.length)];
+  return { result, text: plainText(resultText(result)), table, roll: null };
+};
+
 /** The system's own copy of a table, by key then name: its compendium's, never a world table. */
 const shippedTable = async (name) => {
   for (const pack of tablePacks().filter((p) => p.metadata.packageType === "system" && p.metadata.packageName === game.system.id)) {

@@ -126,35 +126,36 @@ export const rollLevelHp = async (level, oldMax, { take5 = false } = {}) => {
   return { ...applyHpStep(level, oldMax, roll.total), roll };
 };
 
+/** The first level's HP die: a d6 under Take 5 hit points, whatever the first-level rule says (the option replaces it). */
+export const firstHpDie = () => (takeFiveHp() ? "1d6" : firstLevelHpFormula());
+
 /**
- * Max HP for a character of `level`, rolled the generator's way: the
- * first-level die, then each level by the GM's rule. Returns the max, the
- * rolls and one line per level.
+ * Max HP for a character of `level`, rolled the generator's way: the first-level die, then each level by the GM's
+ * rule. Returns the max, the rolls, one line per level (`notes`), and `steps`, each level's {level, rolled, max, line,
+ * took?} (the character builder's HP section, whose rolled values ride a player's request).
  */
 export const rollHpForLevel = async (level, { take5 = false } = {}) => {
-  const five = takeFiveHp();
   const rolls = [];
-  const notes = [];
+  const steps = [];
   let max;
-  if (five && take5) {
+  if (takeFiveHp() && take5) {
     max = 5;
-    notes.push(F("KNAVERY.Gen.HpTook", { level: 1, max }));
+    steps.push({ level: 1, rolled: 5, took: true, max, line: F("KNAVERY.Gen.HpTook", { level: 1, max }) });
   } else {
-    // Under Take 5 hit points the die is a d6, whatever the first-level rule says (the option replaces it).
-    const first = await new Roll(five ? "1d6" : firstLevelHpFormula()).evaluate();
+    const first = await new Roll(firstHpDie()).evaluate();
     max = first.total;
     rolls.push(first);
-    notes.push(F("KNAVERY.Gen.HpRoll", { level: 1, rolled: first.total, max }));
+    steps.push({ level: 1, rolled: max, max, line: F("KNAVERY.Gen.HpRoll", { level: 1, rolled: max, max }) });
   }
   for (let l = 2; l <= level; l++) {
     const hp = await rollLevelHp(l, max, { take5 });
     if (hp.roll) rolls.push(hp.roll);
     // The step's own note says what the rule did with the roll (user, 2026-12-22: "HP roll 5,
     // max 7" read as nonsense under the keep-or-+1 rules).
-    notes.push(F("KNAVERY.Gen.HpLevel", { level: l, hp: hp.note }));
+    steps.push({ level: l, rolled: hp.rolled, took: hp.took, max: hp.max, line: F("KNAVERY.Gen.HpLevel", { level: l, hp: hp.note }) });
     max = hp.max;
   }
-  return { max, rolls, notes };
+  return { max, rolls, notes: steps.map((s) => s.line), steps };
 };
 
 /** One sentence: how max HP will change on reaching `level` from `max`. */

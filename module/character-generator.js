@@ -23,11 +23,13 @@ import {
   ABILITIES, ABILITY_MAX, CREATION_POINTS, FLAG_SCOPE, GEAR_1E_PACK, LEVEL_UP_ABILITIES, LEVELS, LOWEST_DIE_MAX, SETTINGS_NS,
   SLOT_BASE, STARTING_COINS, SYS_PATH, SYSTEM_ID, TABLES,
 } from "./config.js";
-import { drawFrom, englishRowText, isPlaceholder, pickFromList, plainText, realResults, findTable, resultText, spellTableName } from "./compendium.js";
+import {
+  drawFrom, drawRowExcept, drawUntil, englishRowText, isPlaceholder, pickFromList, plainText, realResults, findTable, resultText, spellTableName,
+} from "./compendium.js";
 import { docKey, keyOf, kindOfWords } from "./keys.js";
 import { hackBundle, slotsForItem } from "./documents/actor.js";
 import { esc, F, L, listOf } from "./i18n.js";
-import { applyHpStep, firstLevelHpFormula, hpStepBounds, randomAbilityPicks, rollLevelHp } from "./level-up.js";
+import { applyHpStep, firstHpDie, hpStepBounds, randomAbilityPicks, rollLevelHp } from "./level-up.js";
 import { levelLadder } from "./data-models.js";
 import { randomPortraitPair } from "./art.js";
 import { emit, onSocket } from "./socket.js";
@@ -468,15 +470,10 @@ export const careerFromResult = async (result, text) => {
 };
 
 /** A career from the Careers table whose name is not in `avoid`, or null. */
-export const drawCareerExcept = async (avoid = []) => {
-  for (let i = 0; i < 12; i++) {
-    const r = await drawFrom(TABLES.careers, { warn: false });
-    if (!r) return null;
-    const c = await careerFromResult(r.result, r.text);
-    if (!avoid.includes(c.name)) return c;
-  }
-  return null;
-};
+export const drawCareerExcept = (avoid = []) => drawUntil(TABLES.careers, async (r) => {
+  const c = await careerFromResult(r.result, r.text);
+  return avoid.includes(c.name) ? null : c;
+});
 
 /** Remove a career, its feature values and the items it gave that the Knave still carries. */
 export const removeCareer = async (actor, career) => {
@@ -701,15 +698,18 @@ export const spellbookFromRow = async (result, text) => {
 };
 
 /**
- * Draw `count` spellbooks from the spell list: {rows: [{id, item}], missing} — missing true when the
- * table ran out (an empty shell), the builder's cue for the "no spellbooks rolled" line.
+ * Draw `count` spellbooks from the spell list, no spell twice and none of the rows in `held` (user, 2026-12-23):
+ * {rows: [{id, item}], missing} — missing true when the table is missing or an empty shell, the builder's cue for the
+ * "no spellbooks rolled" line. A list shorter than the count gives what it has.
  */
-export const drawSpellRows = async (count) => {
+export const drawSpellRows = async (count, held = []) => {
   const name = spellTableName();
   const rows = [];
+  const avoid = [...held];
   for (let i = 0; i < count; i++) {
-    const r = await drawFrom(name, { warn: false });
-    if (!r) return { rows, missing: true };
+    const r = await drawRowExcept(name, avoid);
+    if (!r) return { rows, missing: !rows.length && !held.length };
+    avoid.push(r.result.id);
     rows.push({ id: r.result.id, item: await spellbookFromRow(r.result, r.text) });
   }
   return { rows, missing: false };
@@ -721,12 +721,19 @@ export const validSpellRows = async (ids, count) => {
   const table = await findTable(spellTableName());
   if (!table || !realResults(table).length) return [];
   const items = [];
+  // No spell twice (user, 2026-12-23): a repeated id is drawn afresh, as an unknown one is.
+  const held = [];
   for (const id of ids.slice(0, count)) {
-    const result = typeof id === "string" ? table.results.get(id) : null;
-    if (result && !isPlaceholder(result)) items.push(await spellbookFromRow(result, plainText(resultText(result))));
-    else {
-      const r = await drawFrom(spellTableName(), { warn: false });
-      if (r) items.push(await spellbookFromRow(r.result, r.text));
+    const result = typeof id === "string" && !held.includes(id) ? table.results.get(id) : null;
+    if (result && !isPlaceholder(result)) {
+      held.push(result.id);
+      items.push(await spellbookFromRow(result, plainText(resultText(result))));
+    } else {
+      const r = await drawRowExcept(spellTableName(), held);
+      if (r) {
+        held.push(r.result.id);
+        items.push(await spellbookFromRow(r.result, r.text));
+      }
     }
   }
   return items;
@@ -785,8 +792,8 @@ export const facesBumps = (faces) => {
   return listOf(ABILITIES.filter((k) => n[k]).map((k) => `+${n[k]} ${L(`KNAVERY.AbilityShort.${k}`)}`));
 };
 
-/** 3d6, each face raising its ability (Knave 2e). Returns {values, faces}. */
-const rollAbilities = async () => {
+/** 3d6, each face raising its ability (Knave 2e). Returns {values, faces}. The character builder's dice too. */
+export const rollDiceAbilities = async () => {
   const roll = await new Roll("3d6").evaluate();
   const faces = roll.dice[0].results.map((r) => r.result);
   const values = Object.fromEntries(ABILITIES.map((k) => [k, 0]));
@@ -922,7 +929,7 @@ export const buildCharacter = async ({ level = 1, abilities = null, rolled = nul
       list: listOf(ABILITIES.filter((k) => placed[k]).map((k) => F("KNAVERY.AbilityValue", { ability: L(`KNAVERY.AbilityShort.${k}`), value: placed[k] }))),
     }));
   } else {
-    const rolled = await rollAbilities();
+    const rolled = await rollDiceAbilities();
     values = rolled.values;
     notes.push(F("KNAVERY.Gen.AbilityRoll", { faces: listOf(rolled.faces), list: facesBumps(rolled.faces) }));
   }
@@ -940,7 +947,7 @@ export const buildCharacter = async ({ level = 1, abilities = null, rolled = nul
     hpMax = 5;
     notes.push(F("KNAVERY.Gen.HpTook", { level: 1, max: hpMax }));
   } else {
-    hpMax = steps ? steps[0] : (await new Roll(takeFiveHp() ? "1d6" : firstLevelHpFormula()).evaluate()).total;
+    hpMax = steps ? steps[0] : (await new Roll(firstHpDie()).evaluate()).total;
     notes.push(F("KNAVERY.Gen.HpRoll", { level: 1, rolled: hpMax, max: hpMax }));
   }
   for (let l = 2; l <= level; l++) {
@@ -950,8 +957,7 @@ export const buildCharacter = async ({ level = 1, abilities = null, rolled = nul
     if (raise) for (const k of raise) values[k] = Math.min(ABILITY_MAX, values[k] + 1);
     // Each level line carries applyHpStep's own note — kept, replaced, or the +1 — so the card
     // says what the rule did (user, 2026-12-22: "HP roll 5, max 7" read as nonsense).
-    const hpStep = take5 ? { took: true, rolled: 5, max: hpMax + 5, note: F("KNAVERY.LevelUpHpTook", { max: hpMax + 5 }) }
-      : steps ? applyHpStep(l, hpMax, steps[l - 1]) : await rollLevelHp(l, hpMax, { take5 });
+    const hpStep = steps ? applyHpStep(l, hpMax, steps[l - 1]) : await rollLevelHp(l, hpMax, { take5 });
     notes.push(raise
       ? F("KNAVERY.Gen.LevelStep", { level: l, abilities: listOf(raise.map((k) => L(`KNAVERY.AbilityShort.${k}`))), hp: hpStep.note })
       : F("KNAVERY.Gen.HpLevel", { level: l, hp: hpStep.note }));
@@ -963,10 +969,14 @@ export const buildCharacter = async ({ level = 1, abilities = null, rolled = nul
     careers = p.careers.slice(0, 2);
     if (usesCareers() && !careers.length) notes.push(L("KNAVERY.Gen.NoCareerTable"));
   } else {
+    // Two different careers (user, 2026-12-23), as the builder and a player's request draw them.
     for (let i = 0; i < (usesCareers() ? 2 : 0); i++) {
-      const r = await drawFrom(TABLES.careers, { warn: false });
-      if (!r) { notes.push(L("KNAVERY.Gen.NoCareerTable")); break; }
-      careers.push(await careerFromResult(r.result, r.text));
+      const c = await drawCareerExcept(careers.map((x) => x.name));
+      if (!c) {
+        if (!careers.length) notes.push(L("KNAVERY.Gen.NoCareerTable"));
+        break;
+      }
+      careers.push(c);
     }
   }
   // The second is the failed career while the Failed Career rule is on (user, 2026-12-23), and the card says so.
@@ -998,12 +1008,9 @@ export const buildCharacter = async ({ level = 1, abilities = null, rolled = nul
   if (Array.isArray(p.spells)) {
     items.push(...p.spells.slice(0, startingInt));
   } else {
-    const spellTable = spellTableName();
-    for (let i = 0; i < startingInt; i++) {
-      const r = await drawFrom(spellTable, { warn: false });
-      if (!r) { notes.push(L("KNAVERY.Gen.NoSpellTable")); break; }
-      items.push(await spellbookFromRow(r.result, r.text));
-    }
+    const drawn = await drawSpellRows(startingInt);
+    items.push(...drawn.rows.map((r) => r.item));
+    if (drawn.missing) notes.push(L("KNAVERY.Gen.NoSpellTable"));
   }
 
   if (kit === "knave1e") {
@@ -1086,8 +1093,8 @@ export const buildCharacter = async ({ level = 1, abilities = null, rolled = nul
       const offered = shoots.has(kind);
       const wanted = builder ? p.kitTake[kind] === true : shoots.has(kind) && !ammoLeft.includes(kind);
       if (!offered || !wanted || [...items, ...careerItems].some((i) => isAmmoFor(i, kind))) continue;
-      const doc = await findItemByName(KIT_AMMO[kind], "item");
-      if (doc) ammo.push({ kind, name: doc.name, slots: slotsForItem(itemData(doc, { system: { quantity: KIT_AMMO_COUNT } })) });
+      const data = await kitAmmoData(kind);
+      if (data) ammo.push({ kind, name: data.name, slots: slotsForItem(data) });
     }
   }
 
@@ -1141,6 +1148,12 @@ export const buildCharacter = async ({ level = 1, abilities = null, rolled = nul
   };
 };
 
+/** The kit's stack of an ammo kind (20 arrows, sling stones or bolts), as item data; null when its item is missing. */
+export const kitAmmoData = async (kind) => {
+  const doc = KIT_AMMO[kind] ? await findItemByName(KIT_AMMO[kind], "item") : null;
+  return doc ? itemData(doc, { system: { quantity: KIT_AMMO_COUNT } }) : null;
+};
+
 /**
  * A kit with careers (Knave 2e's) brings the ammo the build took (buildCharacter's `kitTake`): 20
  * of each kind marked true — the quiver's arrows for a bow (offered only with a weapon that shoots it, the user's
@@ -1154,8 +1167,8 @@ export const addKitAmmo = async (actor, take = null) => {
   for (const kind of Object.keys(KIT_AMMO)) {
     if (take[kind] !== true) continue;
     if (actor.items.some((i) => isAmmoFor(i, kind))) continue;
-    const doc = await findItemByName(KIT_AMMO[kind], "item");
-    if (doc) data.push(itemData(doc, { system: { quantity: KIT_AMMO_COUNT } }));
+    const d = await kitAmmoData(kind);
+    if (d) data.push(d);
   }
   return data.length ? actor.addItems(data, { knNoLog: true }) : [];
 };

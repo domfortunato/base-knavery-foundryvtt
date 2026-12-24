@@ -1,19 +1,27 @@
 {{!-- The one-window character builder (user, 2026-12-22). One root element: an AppV2 part must render exactly one. --}}
+{{!-- Each section's head: its title, anything the section adds (the block), its die (`off` disables it, `noDie`
+      leaves it out) and its lock. --}}
+{{#*inline "knBHead"}}
+      <header class="kn-b-head">
+        <h3>{{localize title}}</h3>
+        {{#if @partial-block}}{{> @partial-block}}{{/if}}
+        {{#unless noDie}}
+        <button type="button" class="kn-b-die" data-action="rerollSection" data-section="{{section}}"
+                data-tooltip="KNAVERY.Builder.Reroll" aria-label="{{localize 'KNAVERY.Builder.Reroll'}}"
+                {{#if off}}disabled{{/if}}><i class="{{die}}" inert></i></button>
+        {{/unless}}
+        <button type="button" class="kn-b-lock" data-action="lockSection" data-section="{{section}}"
+                data-tooltip="{{#if locked}}KNAVERY.Builder.Lock{{else}}KNAVERY.Builder.Unlock{{/if}}">
+          <i class="fas {{#if locked}}fa-lock{{else}}fa-lock-open{{/if}}" inert></i></button>
+      </header>
+{{/inline}}
 <div class="kn-builder-body">
   <div class="kn-builder-scroll">
     <p class="kn-create-level">{{levelLine}}</p>
 
     {{!-- Name --}}
     <section class="kn-b-section{{#if locks.name}} kn-b-locked{{/if}}" data-section="name">
-      <header class="kn-b-head">
-        <h3>{{localize "KNAVERY.Builder.Name"}}</h3>
-        <button type="button" class="kn-b-die" data-action="rerollSection" data-section="name"
-                data-tooltip="KNAVERY.Builder.Reroll" aria-label="{{localize 'KNAVERY.Builder.Reroll'}}"
-                {{#if locks.name}}disabled{{/if}}><i class="{{dice.name}}" inert></i></button>
-        <button type="button" class="kn-b-lock" data-action="lockSection" data-section="name"
-                data-tooltip="{{#if locks.name}}KNAVERY.Builder.Lock{{else}}KNAVERY.Builder.Unlock{{/if}}">
-          <i class="fas {{#if locks.name}}fa-lock{{else}}fa-lock-open{{/if}}" inert></i></button>
-      </header>
+      {{> knBHead section="name" title="KNAVERY.Builder.Name" die=dice.name off=locks.name locked=locks.name}}
       {{!-- Forename and surname, each with its own die and pick list (user, 2026-12-22: "the pick lists don't work" — datalists hid every name once one was typed). --}}
       <div class="kn-b-name-fields">
         <div class="kn-b-name-field">
@@ -47,15 +55,7 @@
 
     {{!-- Abilities --}}
     <section class="kn-b-section{{#if locks.abilities}} kn-b-locked{{/if}}" data-section="abilities">
-      <header class="kn-b-head">
-        <h3>{{localize "KNAVERY.Builder.Abilities"}}</h3>
-        <button type="button" class="kn-b-die" data-action="rerollSection" data-section="abilities"
-                data-tooltip="KNAVERY.Builder.Reroll" aria-label="{{localize 'KNAVERY.Builder.Reroll'}}"
-                {{#if abilitiesRerollOff}}disabled{{/if}}><i class="{{dice.abilities}}" inert></i></button>
-        <button type="button" class="kn-b-lock" data-action="lockSection" data-section="abilities"
-                data-tooltip="{{#if locks.abilities}}KNAVERY.Builder.Lock{{else}}KNAVERY.Builder.Unlock{{/if}}">
-          <i class="fas {{#if locks.abilities}}fa-lock{{else}}fa-lock-open{{/if}}" inert></i></button>
-      </header>
+      {{> knBHead section="abilities" title="KNAVERY.Builder.Abilities" die=dice.abilities off=abilitiesRerollOff locked=locks.abilities}}
       {{#if placeMode}}
         <p class="kn-b-hint">{{pointsHint}}</p>
         <div class="kn-points">
@@ -133,15 +133,7 @@
     {{!-- Careers --}}
     {{#if careersOn}}
     <section class="kn-b-section{{#if locks.careers}} kn-b-locked{{/if}}" data-section="careers">
-      <header class="kn-b-head">
-        <h3>{{localize "KNAVERY.Builder.Careers"}}</h3>
-        <button type="button" class="kn-b-die" data-action="rerollSection" data-section="careers"
-                data-tooltip="KNAVERY.Builder.Reroll" aria-label="{{localize 'KNAVERY.Builder.Reroll'}}"
-                {{#if locks.careers}}disabled{{/if}}><i class="{{dice.careers}}" inert></i></button>
-        <button type="button" class="kn-b-lock" data-action="lockSection" data-section="careers"
-                data-tooltip="{{#if locks.careers}}KNAVERY.Builder.Lock{{else}}KNAVERY.Builder.Unlock{{/if}}">
-          <i class="fas {{#if locks.careers}}fa-lock{{else}}fa-lock-open{{/if}}" inert></i></button>
-      </header>
+      {{> knBHead section="careers" title="KNAVERY.Builder.Careers" die=dice.careers off=locks.careers locked=locks.careers}}
       {{#if noCareers}}
         <p class="kn-b-note">{{localize "KNAVERY.Gen.NoCareerTable"}}</p>
       {{else}}
@@ -167,19 +159,10 @@
 
     {{!-- Hit points --}}
     <section class="kn-b-section{{#if locks.hp}} kn-b-locked{{/if}}" data-section="hp">
-      <header class="kn-b-head">
-        <h3>{{localize "KNAVERY.Builder.Hp"}}</h3>
+      {{#> knBHead section="hp" title="KNAVERY.Builder.Hp" die=dice.hp off=locks.hp locked=locks.hp noDie=hpTook}}
         <span class="kn-b-hp-max">{{hpMax}}</span>
         {{!-- No die while the 5 is taken (user, 2026-12-22, "rerolling Hit points makes no sense"): nothing rolls. --}}
-        {{#unless hpTook}}
-        <button type="button" class="kn-b-die" data-action="rerollSection" data-section="hp"
-                data-tooltip="KNAVERY.Builder.Reroll" aria-label="{{localize 'KNAVERY.Builder.Reroll'}}"
-                {{#if locks.hp}}disabled{{/if}}><i class="{{dice.hp}}" inert></i></button>
-        {{/unless}}
-        <button type="button" class="kn-b-lock" data-action="lockSection" data-section="hp"
-                data-tooltip="{{#if locks.hp}}KNAVERY.Builder.Lock{{else}}KNAVERY.Builder.Unlock{{/if}}">
-          <i class="fas {{#if locks.hp}}fa-lock{{else}}fa-lock-open{{/if}}" inert></i></button>
-      </header>
+      {{/knBHead}}
       {{#if hpFive}}
       <p class="kn-b-hint">{{localize "KNAVERY.Chooser.HpOffer"}}</p>
       <div class="kn-create-hp-fields" data-tooltip="KNAVERY.Settings.HpTake5Hint">
@@ -194,15 +177,7 @@
 
     {{!-- Kit --}}
     <section class="kn-b-section{{#if locks.kit}} kn-b-locked{{/if}}" data-section="kit">
-      <header class="kn-b-head">
-        <h3>{{localize "KNAVERY.Builder.Kit"}}</h3>
-        <button type="button" class="kn-b-die" data-action="rerollSection" data-section="kit"
-                data-tooltip="KNAVERY.Builder.Reroll" aria-label="{{localize 'KNAVERY.Builder.Reroll'}}"
-                {{#if locks.kit}}disabled{{/if}}><i class="{{dice.kit}}" inert></i></button>
-        <button type="button" class="kn-b-lock" data-action="lockSection" data-section="kit"
-                data-tooltip="{{#if locks.kit}}KNAVERY.Builder.Lock{{else}}KNAVERY.Builder.Unlock{{/if}}">
-          <i class="fas {{#if locks.kit}}fa-lock{{else}}fa-lock-open{{/if}}" inert></i></button>
-      </header>
+      {{> knBHead section="kit" title="KNAVERY.Builder.Kit" die=dice.kit off=locks.kit locked=locks.kit}}
       {{!-- Slots and Armor Class where the kit is chosen (user, 2026-12-23: "the two boxes"). --}}
       {{> "systems/base-knavery/templates/parts/builder-capacity.html"}}
       {{#if weaponOn}}
@@ -270,16 +245,9 @@
           with its die, its pick and an ×, which leaves the row open. --}}
     {{#if spellsOn}}
     <section class="kn-b-section{{#if locks.spells}} kn-b-locked{{/if}}" data-section="spells">
-      <header class="kn-b-head">
-        <h3>{{localize "KNAVERY.Builder.Spells"}}</h3>
+      {{#> knBHead section="spells" title="KNAVERY.Builder.Spells" die=dice.spells off=locks.spells locked=locks.spells}}
         <span class="kn-b-spells-held">{{spellsHeld}}</span>
-        <button type="button" class="kn-b-die" data-action="rerollSection" data-section="spells"
-                data-tooltip="KNAVERY.Builder.Reroll" aria-label="{{localize 'KNAVERY.Builder.Reroll'}}"
-                {{#if locks.spells}}disabled{{/if}}><i class="{{dice.spells}}" inert></i></button>
-        <button type="button" class="kn-b-lock" data-action="lockSection" data-section="spells"
-                data-tooltip="{{#if locks.spells}}KNAVERY.Builder.Lock{{else}}KNAVERY.Builder.Unlock{{/if}}">
-          <i class="fas {{#if locks.spells}}fa-lock{{else}}fa-lock-open{{/if}}" inert></i></button>
-      </header>
+      {{/knBHead}}
       <p class="kn-b-hint">{{localize "KNAVERY.Builder.SpellsHint"}}</p>
       {{#if spellsMissing}}<p class="kn-b-note">{{localize "KNAVERY.Gen.NoSpellTable"}}</p>{{/if}}
       <ul class="kn-b-items kn-b-spells">
@@ -310,15 +278,7 @@
     {{!-- Traits --}}
     {{#if traitRows.length}}
     <section class="kn-b-section{{#if locks.traits}} kn-b-locked{{/if}}" data-section="traits">
-      <header class="kn-b-head">
-        <h3>{{localize "KNAVERY.Builder.Traits"}}</h3>
-        <button type="button" class="kn-b-die" data-action="rerollSection" data-section="traits"
-                data-tooltip="KNAVERY.Builder.Reroll" aria-label="{{localize 'KNAVERY.Builder.Reroll'}}"
-                {{#if locks.traits}}disabled{{/if}}><i class="{{dice.traits}}" inert></i></button>
-        <button type="button" class="kn-b-lock" data-action="lockSection" data-section="traits"
-                data-tooltip="{{#if locks.traits}}KNAVERY.Builder.Lock{{else}}KNAVERY.Builder.Unlock{{/if}}">
-          <i class="fas {{#if locks.traits}}fa-lock{{else}}fa-lock-open{{/if}}" inert></i></button>
-      </header>
+      {{> knBHead section="traits" title="KNAVERY.Builder.Traits" die=dice.traits off=locks.traits locked=locks.traits}}
       <div class="kn-b-traits">
         {{#each traitRows}}
         <label for="kn-b-trait-{{key}}">{{label}}</label>
@@ -337,15 +297,7 @@
 
     {{!-- Portrait --}}
     <section class="kn-b-section{{#if locks.portrait}} kn-b-locked{{/if}}" data-section="portrait">
-      <header class="kn-b-head">
-        <h3>{{localize "KNAVERY.Builder.Portrait"}}</h3>
-        <button type="button" class="kn-b-die" data-action="rerollSection" data-section="portrait"
-                data-tooltip="KNAVERY.Builder.Reroll" aria-label="{{localize 'KNAVERY.Builder.Reroll'}}"
-                {{#if locks.portrait}}disabled{{/if}}><i class="{{dice.portrait}}" inert></i></button>
-        <button type="button" class="kn-b-lock" data-action="lockSection" data-section="portrait"
-                data-tooltip="{{#if locks.portrait}}KNAVERY.Builder.Lock{{else}}KNAVERY.Builder.Unlock{{/if}}">
-          <i class="fas {{#if locks.portrait}}fa-lock{{else}}fa-lock-open{{/if}}" inert></i></button>
-      </header>
+      {{> knBHead section="portrait" title="KNAVERY.Builder.Portrait" die=dice.portrait off=locks.portrait locked=locks.portrait}}
       {{#if portrait}}
         <button type="button" class="kn-b-portrait-open" data-action="openPortraits"
                 data-tooltip="KNAVERY.Builder.Browse" aria-label="{{localize 'KNAVERY.Builder.Browse'}}"

@@ -830,6 +830,16 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   Left behind line has no spellbooks now; `picks.spells`/`build.spells` carry the held books only.
   The roll windows open beside the sheet and Attack | Defend share the Knave page's line (Layout, `sheets/`).
   Probe parts 59–62.
+  No repeats and a cleanup (user, 2026-12-23, "do the cleanup batch and stop the repeats", after a duplicate-code
+  report): Roll Everything draws two different careers (`drawCareerExcept`, as the builder and a player's request
+  already did), and no spell twice among the starting spellbooks however drawn: `drawSpellRows(count, held)`, the
+  builder's die, Roll Everything and `validSpellRows` (a repeated id drawn afresh), through `compendium.js`
+  `drawUntil(name, take)` (12 tries) and `drawRowExcept(name, avoid)` (then any row left at random; a list shorter than
+  the count gives what it has). Merged copies: the builder's two pick lists (`#listPicker`), its arms removal
+  (`#dropArmsAt`), its 3d6 (`rollDiceAbilities`), hit points (level-up.js `rollHpForLevel` returns `steps`), the first
+  HP die (`firstHpDie`), the kit's ammo stack (`kitAmmoData`), the edge buttons (rolls.js `edgeButtons(read, lock,
+  defs)` with defend.js `DEFEND_BUTTONS`) and their tips (`setButtonTips`), Defend's bonuses (`attackRow`'s `toHit`),
+  and the builder template's section heads (inline partial `knBHead`, the same markup). Probe part 63.
 - Item order: a new inventory item is placed by band (weapons, armor, spellbooks, the rest)
   under the last row of its band, whatever sort it brings (`KnaveryItem._preCreateOperation`).
 - Alignment and Background (Knave 1e traits) are hidden unless their switch (`show-alignment`,
