@@ -323,6 +323,8 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
 
   #expandedRows = new Set();
   #fitOnOpen = false;
+  /** The text size the sheet's size was last set for (`textScale`; `_configureRenderOptions`). */
+  #sizedFor = textScale();
   #traitsCollapsed = false;
   #dragDrop = null;
 
@@ -500,9 +502,24 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
     return F("KNAVERY.TitlePlayers", { players: listOf(names), name: this.document.name || this.document.id });
   }
 
-  /** The title bar set again when the ownership or the knave it belongs to changes, as core does for a rename. */
+  /**
+   * The title bar set again when the ownership or the knave it belongs to changes, as core does for a rename. A sheet
+   * reopened after the Font Scale changed takes the new text size in proportion, a resize the user made kept: an actor
+   * keeps one sheet, sized when it was made (`textScale`).
+   */
   _configureRenderOptions(options) {
+    const askedSize = options.position?.width !== undefined || options.position?.height !== undefined;
     super._configureRenderOptions(options);
+    if (options.isFirstRender && !askedSize) {
+      const scale = textScale();
+      if (Math.abs(scale - this.#sizedFor) > 0.001) {
+        const ratio = scale / this.#sizedFor;
+        const p = options.position ?? {};
+        const by = (v) => (Number.isFinite(Number(v)) ? Math.round(Number(v) * ratio) : v);
+        options.position = { ...p, width: by(p.width), height: by(p.height) };
+        this.#sizedFor = scale;
+      }
+    }
     const data = options.renderData;
     if (this.hasFrame && options.renderContext && data && typeof data === "object"
       && ("ownership" in data || foundry.utils.hasProperty(data, "system.employer"))) {
