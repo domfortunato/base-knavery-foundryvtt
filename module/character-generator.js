@@ -205,6 +205,27 @@ export const ARMS_MAX = 16;
  * Pumpkin Coach; before, a lowest and a highest under Configure Settings, and the player chose between them). Its key
  * stays `min-creation-level`, so a world keeps the lowest level it had.
  */
+/**
+ * The GM's limit on a new knave's spellbooks (user, 2026-12-24; the Toggles page's select, setting
+ * `starting-spellbooks`): a whole number 0 to 10, or null for none (one per point of INT).
+ */
+export const spellbookLimit = () => {
+  const v = Number(game.settings.get(SETTINGS_NS, "starting-spellbooks"));
+  return Number.isInteger(v) && v >= 0 ? v : null;
+};
+
+/**
+ * How many spellbooks a new knave starts with: one per point of the INT it starts with, its level raises included
+ * (user, 2026-12-24: "created with 4 int but was only [given] three"; Knave 2e p4 gives a level-1 knave one per point),
+ * at most the GM's limit; Knave 1e's kit none (p1). `limited` when the limit cut the count.
+ */
+export const startingSpellCount = (int) => {
+  if (startingKit() === "knave1e") return { n: 0, limited: false };
+  const want = Math.max(0, Number(int) || 0);
+  const cap = spellbookLimit();
+  return cap !== null && cap < want ? { n: cap, limited: true } : { n: want, limited: false };
+};
+
 export const startLevel = () => Math.min(LEVELS.length, Math.max(1, Number(game.settings.get(SETTINGS_NS, "min-creation-level")) || 1));
 
 /**
@@ -933,10 +954,7 @@ export const buildCharacter = async ({ level = 1, abilities = null, rolled = nul
     values = rolled.values;
     notes.push(F("KNAVERY.Gen.AbilityRoll", { faces: listOf(rolled.faces), list: facesBumps(rolled.faces) }));
   }
-  // One spellbook per point of INT the character STARTS with: a point of INT
-  // gained at a later level brings no book. Knave 1e starts without one (p1).
   const kit = startingKit();
-  const startingInt = kit === "knave1e" ? 0 : values.INT;
 
   // Take 5 hit points (user, 2026-12-22): while the Homebrew switch is on, each level — the first included — gives 5
   // max HP, or a 1d6 roll, the player's one choice for the whole build. Off, the edition's rules as before.
@@ -963,6 +981,11 @@ export const buildCharacter = async ({ level = 1, abilities = null, rolled = nul
       : F("KNAVERY.Gen.HpLevel", { level: l, hp: hpStep.note }));
     hpMax = hpStep.max;
   }
+  // One spellbook per point of the INT the knave starts with, its level raises included, up to the GM's limit
+  // (startingSpellCount); the card says when the limit cut it.
+  const spellCount = startingSpellCount(values.INT);
+  const startingInt = spellCount.n;
+  if (spellCount.limited) notes.push(F("KNAVERY.Gen.SpellLimit", { n: startingInt, int: values.INT }));
 
   let careers = [];
   if (Array.isArray(p.careers)) {
@@ -1362,7 +1385,8 @@ const picksFromRequest = async (msg, level) => {
     careerLeave: careerPicks ? careerPicks.from.map((pos) => (pos == null ? [] : validLeave(b.careerLeave?.[pos]))) : null,
     arms: usesCareers() ? await validArms(b.arms) : null,
     kitTake,
-    spells: kit === "knave1e" ? null : await validSpellRows(b.spells, Number(b.int) || 0),
+    // At most ten rows are read; buildCharacter keeps only as many as the knave's own INT and the GM's limit allow.
+    spells: kit === "knave1e" ? null : await validSpellRows(b.spells, Math.min(ABILITY_MAX, Math.max(0, Number(b.int) || 0))),
     gear: kit === "knave1e" || kit === "careers-1e-gear" ? await rowsOrNull(await validGearRows(b.gear), validLeave(b.gearLeave)) : null,
     coins: await validCoins(b.coins, level, kitTake),
     traits: validTraits(b.traits),

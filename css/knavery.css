@@ -4558,10 +4558,11 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .directory .entry .kn-own-star { flex: 0 0 auto; align-self: center; margin: 0 8px 0 4px; font-size: var(--font-size-14); color: var(--kn-own, var(--kn-gold)); }
 .directory .entry .kn-own-who { flex: 0 1 auto; align-self: center; max-width: 40%; margin-left: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--font-size-11); color: var(--kn-own, var(--kn-gold)); }
 .knavery-head-counters { grid-template-columns: 1fr 1fr; margin-top: auto; align-self: stretch; }
-/* The narrow character head: a smaller portrait, pronouns under the name, lines that wrap. */
-.knavery.sheet.actor:not(.knavery-npc-sheet) .knavery-head { grid-template-columns: 104px 1fr; }
-.knavery.sheet.actor:not(.knavery-npc-sheet) .knavery-head .portrait { height: 104px; }
-.knavery.sheet.actor:not(.knavery-npc-sheet) .knavery-identity { min-height: 104px; }
+/* The narrow character head: a smaller portrait, pronouns under the name, lines that wrap. In rem (104px at the default
+   text size), as the sheet's width is (actor-sheet.js textScale; user, 2026-12-24). */
+.knavery.sheet.actor:not(.knavery-npc-sheet) .knavery-head { grid-template-columns: 6.5rem 1fr; }
+.knavery.sheet.actor:not(.knavery-npc-sheet) .knavery-head .portrait { height: 6.5rem; }
+.knavery.sheet.actor:not(.knavery-npc-sheet) .knavery-identity { min-height: 6.5rem; }
 .knavery.sheet.actor:not(.knavery-npc-sheet) .level-line { flex-wrap: wrap; row-gap: 2px; }
 .knavery .pronouns-line { display: flex; flex: 0 0 auto; }
 .knavery .pronouns-line .pronouns-input {
@@ -4669,8 +4670,9 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .knavery-vital-buttons .strict-size-button:disabled { opacity: 0.45; }
 .knavery .knavery-vital-buttons .use-abilities-toggle { font-size: var(--font-size-12); display: flex; align-items: center; gap: 4px; }
 
-/* A character's Knave page: abilities | vitals. Attacks are the Attack button's window. */
-.knavery.sheet.actor:not(.knavery-npc-sheet) .knavery-body { grid-template-columns: minmax(0, 1fr) 172px; }
+/* A character's Knave page: abilities | vitals. Attacks are the Attack button's window. The vitals column in rem (172px at
+   the default text size), so Attack | Defend keep their room as the text grows (user, 2026-12-24). */
+.knavery.sheet.actor:not(.knavery-npc-sheet) .knavery-body { grid-template-columns: minmax(0, 1fr) 10.75rem; }
 /* A character's vitals read large: AC, armor points, max HP and wounds, the bars and the buttons. */
 .knavery.sheet.actor:not(.knavery-npc-sheet) .knavery-shield { width: 66px; height: 72px; }
 .knavery.sheet.actor:not(.knavery-npc-sheet) .knavery-shield label { font-size: var(--font-size-13); }
@@ -5590,7 +5592,8 @@ header.character-generator.directory-header .header-actions > button:not(.knaver
 .kn-b-level-picks { flex: 1 1 auto; display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
 .kn-b-raise { height: 24px; min-height: 0; padding: 0; line-height: 1; font-size: var(--font-size-13); font-weight: bold; }
 .kn-b-raise.on { background: var(--kn-accent); border-color: var(--kn-accent); color: var(--kn-on-accent); }
-.kn-b-raise:disabled:not(.on) { opacity: 0.4; cursor: not-allowed; }
+.kn-b-raise:disabled:not(.on),
+.kn-b-raise.full:not(.on) { opacity: 0.4; cursor: not-allowed; }
 .kn-b-totals { margin-top: 6px; }
 .kn-b-swap, .kn-b-place, .kn-b-career, .kn-b-weapon { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
 /* Place the points myself is an on/off switch, not a checkbox (user's question, 2026-12-22): it

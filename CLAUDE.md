@@ -116,7 +116,7 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   window, `defend.js` `openDefend`; the builder's kit picker uses `besideWindow`.
   The Knave page carries the head; Inventory, Growth and Description follow.
   A character's sheet is narrow (476px since 2026-12-23, 440px before: abilities | vitals; user
-  ruling 2026-11-14); its Attack button opens one window to choose an equipped
+  ruling 2026-11-14; at the default text size: both sheets grow with it since 2026-12-24, `textScale`); its Attack button opens one window to choose an equipped
   weapon and the edge (`rolls.js` `openAttack`); while `defend-roll` is on, Attack and Defend share its line
   (`.kn-vital-pair`, two halves, the shield steel blue; user, 2026-12-23, the pick A of three mockups). NPC sheets
   keep 640px and their attacks column.
@@ -821,7 +821,7 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   section, and only if the character has INT points"; "pickers on their item rows"; "the spell description on hover";
   the user's answer "Only the new section"), SUPERSEDING round 8's picker group and Kit rows: `data-section="spells"`,
   lock `spells` (in SECTIONS, so Roll everything unlocked redraws it; the Kit's die no longer does), shown while
-  `#spellCount()` (first-level INT, never Knave 1e) is above 0. `draft.spells.rows` holds `{id, item}` or null, an
+  `#spellCount()` (the starting INT since round 10, never Knave 1e) is above 0. `draft.spells.rows` holds `{id, item}` or null, an
   open row ("No spellbook yet"), so an emptied row is never redrawn; only a rise of INT draws more (`#syncSpells`, open
   rows dropped first on a fall). Each row: die (`rerollSpell`, never a spell held), pick (`pickSpell` →
   `#pickSpellDialog`, the name picker's searchable DialogV2, spells not held, each button's `data-tooltip-text` the
@@ -840,6 +840,27 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   HP die (`firstHpDie`), the kit's ammo stack (`kitAmmoData`), the edge buttons (rolls.js `edgeButtons(read, lock,
   defs)` with defend.js `DEFEND_BUTTONS`) and their tips (`setButtonTips`), Defend's bonuses (`attackRow`'s `toHit`),
   and the builder template's section heads (inline partial `knBHead`, the same markup). Probe part 63.
+  The tenth round (user, 2026-12-24; the user's answers in brackets):
+  The level rows say what a click does ("Add +1" when not checked, "Clear +1" when checked, "something about all three
+  being assigned"; [name the ability], [Level Up too]): `levelRows`' picks carry `tip` (`Builder.RaiseAdd`, `RaiseClear`,
+  `RaiseFull` with the level, `RaiseLocked`); a full row's spare buttons are `full` with `aria-disabled`, NOT disabled (a
+  disabled button shows no tooltip; the handler refuses the click), only a locked section disables them; `_onRender`
+  hands a tooltip left on a replaced button to its twin (same `data-level`, `data-ability`), so it flips under the
+  pointer. Level Up's `sync()` sets each label's `data-tooltip-text` the same way, plus `RaiseCapped` at 10.
+  Spellbooks follow the INT the knave STARTS with, level raises included (the user's Lavinia, level 2, INT 3 + 1, had
+  three; Knave 2e p4 covers only level 1, the starting level is this system's): character-generator.js
+  `startingSpellCount(int)` ({n, limited}; Knave 1e's kit 0), read by `buildCharacter` after the raises, the builder's
+  `#spellCount` (`finalValues`, so a row's INT toggle syncs the rows) and the request's `int` (the final INT;
+  `buildCharacter` slices `p.spells` to the real count whatever a request claims). The GM's limit ("in dashboard where
+  level is set"; [a list]): world setting `starting-spellbooks` (-1 one a point, the default; 0 none; 1-10 at most n;
+  `spellbookLimit`), the Toggles page's select under Coins per level; its `onChange` calls every open window's
+  `followSpellLimit` (the builder's: sync and render), a player's too. Cut by it, the section says so
+  (`Builder.SpellsLimited`, shown even at 0 rows) and the card notes it (`Gen.SpellLimit`).
+  A new sheet keeps fitting (the user's screenshot, the dropped short-sheet report back with evidence): `#fitKnavePage`
+  reads layout before `fonts.ready`, fits, then checks every 150 ms for 3 s (`FIT_FOLLOW_MS`), growing while the window
+  is the height it set, on the Knave page, not minimized. Probe parts 59, 61 and `fontscale` (a sheet opened afresh at
+  18px does not scroll; Attack | Defend unclipped; 536px wide). The width growing with the text size is under "Text
+  grows with Foundry's text size".
 - Item order: a new inventory item is placed by band (weapons, armor, spellbooks, the rest)
   under the last row of its band, whatever sort it brings (`KnaveryItem._preCreateOperation`).
 - Alignment and Background (Knave 1e traits) are hidden unless their switch (`show-alignment`,
@@ -870,7 +891,8 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   - Level Up needs only the XP, not Char Gen Mode. Its Level Up with nothing ticked warns ("Choose 3 different
     abilities, or press Random"); only the Random button picks at random (user, 2026-12-13, review #4).
   - One starting level for every new character, on the dashboard's Toggles page (setting key
-    `min-creation-level`, kept for old worlds; the highest-level setting is gone).
+    `min-creation-level`, kept for old worlds; the highest-level setting is gone). Beside it since 2026-12-24 the most
+    spellbooks a new knave starts with (`starting-spellbooks`, the builder ruling's tenth round).
   - A character carrying a lit light shows a flame on its thumb-tab rail, to the Inventory page.
 
 - Combat (0.3.0, user rulings 2026-11-14): a power attack is declared in the Attack window (the tick stays;
@@ -1154,7 +1176,11 @@ repository mirrors publicly. Those details live in the maintainer's notes outsid
   18px a step up: game.mjs `configureUI`), so a fixed 12px stayed small while core's text grew. At 16px nothing moved.
   The probe `fontscale` (`e2e-fontscale.mjs`) shoots the main windows at an 18px root, checks the default is unchanged
   and fails on any fixed px font size; its shots of a green run stay on the fleet's GPU box. Window widths stay fixed
-  (the user's pick), but the kit picker's, 30rem.
+  (the user's pick), but the kit picker's, 30rem, and since 2026-12-24 the actor sheets' (user, "Grow with text size",
+  after Defend was clipped two steps up, the mockups at 16, 18 and 20px "as shown"): `actor-sheet.js` `textScale` reads
+  the root at open and scales the character's 476 × 660 and the NPC's 640 × 780 (`NPC_SHEET_SIZE`) unless the caller
+  gives a size; the character sheet's head (6.5rem, 104px) and vitals column (10.75rem, 172px) are rem to match. A
+  sheet already open keeps its size when the Font Scale changes.
   The ability taglines (user, same day, "fix the tagline lines too"): a tagline breaks only between its items on even
   lines (`i18n.js` `keepItems`, helper `knKeepItems`: an item of up to three words in a nowrap `.kn-hint-item`, the
   hint `text-wrap: balance`), and the character sheet is 476px wide, not 440 (the user: "make the sheet 476px and put

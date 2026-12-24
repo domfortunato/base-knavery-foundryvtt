@@ -198,7 +198,7 @@ const employerChoices = (actor) => {
 };
 
 /**
- * A character sheet's width. NPCs keep DEFAULT_OPTIONS' 640. 476px since 2026-12-23 (440 before; the user's pick): the
+ * A character sheet's width at Foundry's default text size. 476px since 2026-12-23 (440 before; the user's pick): the
  * extra width goes to the abilities column, where the taglines then break cleanly between their items.
  */
 const CHARACTER_SHEET_WIDTH = 476;
@@ -207,11 +207,22 @@ const CHARACTER_SHEET_WIDTH = 476;
  * and no more; the longer pages scroll (user, 2026-11-14).
  */
 const CHARACTER_SHEET_HEIGHT = 660;
+/** An NPC sheet's opening size at the default text size (its attacks column keeps it wider). */
+const NPC_SHEET_SIZE = { width: 640, height: 780 };
+/**
+ * The sheets grow with Foundry's text size (user, 2026-12-24, "Grow with text size", after Defend was cut off a step or
+ * two up): core sets the page's root from each user's Font Scale (16px by default), and a sheet's size is read at open
+ * in those units, 29.75rem for a character's, so a larger text keeps the proportions the default has. The stylesheet
+ * sizes the character sheet's head and vitals columns in rem to match.
+ */
+const textScale = () => (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16;
+/** How long a new sheet keeps growing to its Knave page after the first fit (`#fitKnavePage`), in milliseconds. */
+const FIT_FOLLOW_MS = 3000;
 
 export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static DEFAULT_OPTIONS = {
     classes: ["knavery", "sheet", "actor", "knavery-railed"],
-    position: { width: 640, height: 780 },
+    position: { ...NPC_SHEET_SIZE },
     window: { resizable: true },
     form: { submitOnChange: true },
     actions: {
@@ -317,9 +328,14 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
 
   _initializeApplicationOptions(options) {
     const applied = super._initializeApplicationOptions(options);
-    if (options.document?.type === "npc") applied.classes.push("knavery-npc-sheet");
-    // A character's sheet is as wide as its abilities and vitals (user, 2026-11-14); attacks are a window.
-    else Object.assign(applied.position, { width: CHARACTER_SHEET_WIDTH, height: CHARACTER_SHEET_HEIGHT });
+    const scale = textScale();
+    const npc = options.document?.type === "npc";
+    if (npc) applied.classes.push("knavery-npc-sheet");
+    // A character's sheet is as wide as its abilities and vitals (user, 2026-11-14); attacks are a window. Both kinds
+    // follow the text size (textScale), unless the caller asked for a size.
+    const size = npc ? NPC_SHEET_SIZE : { width: CHARACTER_SHEET_WIDTH, height: CHARACTER_SHEET_HEIGHT };
+    if (options.position?.width === undefined) applied.position.width = Math.round(size.width * scale);
+    if (options.position?.height === undefined) applied.position.height = Math.round(size.height * scale);
     return applied;
   }
 
@@ -899,13 +915,30 @@ export class KnaveryActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
    * Opening on the Knave page, the sheet grows to show all of it: a fixed height stopped fitting as the page grew
    * (the Attack and Rest buttons, careers on two lines, the traits). Foundry keeps the window on the screen, and a
    * screen too short still scrolls. Measured once the fonts are in, since the headings' font sets their height.
+   *
+   * Then it follows the page for a few seconds (user, 2026-12-24: a new sheet opened short, scrolling, its footer cut):
+   * a face the page uses starts loading only when layout first asks for it, so `fonts.ready` can settle before it is
+   * asked (hence the layout read first); the footer's logo has no set height; a late render can lengthen the page. A
+   * check every few frames rather than a ResizeObserver, since a render replaces the nodes one would watch. It stops
+   * once the window is not the height it set (the user resized it), shows another page, or closes.
    */
   async #fitKnavePage() {
-    await document.fonts?.ready;
     const content = this.element?.querySelector(".window-content");
+    void content?.scrollHeight;
+    await document.fonts?.ready;
     if (!this.rendered || !content || this.tabGroups.primary !== "knave") return;
-    const extra = content.scrollHeight - content.clientHeight;
-    if (extra > 1) this.setPosition({ height: this.position.height + extra });
+    const grow = () => {
+      const extra = content.scrollHeight - content.clientHeight;
+      if (extra > 1) this.setPosition({ height: this.position.height + extra });
+      return this.position.height;
+    };
+    let fitted = grow();
+    const until = Date.now() + FIT_FOLLOW_MS;
+    const follow = setInterval(() => {
+      const on = this.rendered && !this.minimized && this.tabGroups.primary === "knave" && content.isConnected;
+      if (!on || this.position.height !== fitted || Date.now() > until) return clearInterval(follow);
+      fitted = grow();
+    }, 150);
   }
 
   /** The backstory's word counter: the saved text, then live while the editor is open. */

@@ -12386,7 +12386,7 @@ await withSettings(gm, async () => {
       "a player's request carries what was left behind: Alice's knave, made by the duty GM, has the Probe Tinker career without its Probe Cog", JSON.stringify(req));
   });
 
-  await section("59. Abilities by the book (user, 2026-12-23, after a level-2 knave made with INT 4 and WIS 2): only the first level's 3 points may share an ability (Knave 2e p4), each later level adds 1 to three different ones (p6): spreadReachable; the builder's row of six toggles a level, three on and a fourth off, Create warning on a short row and making the rows shown; a player's request follows the book; Char Gen Mode holds back a spread no level reaches.", async () => {
+  await section("59. Abilities by the book (user, 2026-12-23, after a level-2 knave made with INT 4 and WIS 2): only the first level's 3 points may share an ability (Knave 2e p4), each later level adds 1 to three different ones (p6): spreadReachable; the builder's row of six toggles a level, three on and a fourth off, Create warning on a short row and making the rows shown; a player's request follows the book; Char Gen Mode holds back a spread no level reaches. Each toggle's tooltip says what a click does (user, 2026-12-24), in Level Up too.", async () => {
     const r = await writeInPage(gm, async ([sys, scale]) => {
       const until = async (fn, ms = 10000) => {
         const end = Date.now() + ms * scale;
@@ -12433,20 +12433,49 @@ await withSettings(gm, async () => {
         const app = await until(() => builders().find((x) => x.rendered));
         const el = () => app.element;
         const rows = () => [...el().querySelectorAll('[data-section="abilities"] .kn-b-level-row')];
+        // Each button's tooltip says what a click does (user, 2026-12-24): Add +1 to, Clear +1 from, or the row is full.
+        const nameOf = (x) => game.i18n.localize(`KNAVERY.Ability.${x.dataset.ability}`);
+        const wantTip = (x, level) => x.disabled ? game.i18n.localize("KNAVERY.Builder.RaiseLocked")
+          : x.classList.contains("on") ? game.i18n.format("KNAVERY.Builder.RaiseClear", { ability: nameOf(x) })
+            : x.classList.contains("full") ? game.i18n.format("KNAVERY.Builder.RaiseFull", { level })
+              : game.i18n.format("KNAVERY.Builder.RaiseAdd", { ability: nameOf(x) });
         const read = () => rows().map((row) => {
           const b = [...row.querySelectorAll(".kn-b-raise")];
+          const off = b.filter((x) => !x.classList.contains("on"));
           return {
             level: row.dataset.level, label: row.querySelector(".kn-b-level-label")?.textContent.trim() ?? "", buttons: b.length,
             on: b.filter((x) => x.classList.contains("on")).length,
-            offDisabled: b.filter((x) => !x.classList.contains("on")).every((x) => x.disabled),
+            // A full row's others are marked, not disabled, so their tooltip still shows.
+            offFull: off.length > 0 && off.every((x) => x.classList.contains("full") && x.getAttribute("aria-disabled") === "true" && !x.disabled),
+            tips: b.every((x) => x.dataset.tooltipText === wantTip(x, Number(row.dataset.level))),
+            sample: b.map((x) => x.dataset.tooltipText),
           };
         });
         out.rows = read();
-        // Clearing one frees the others; Create with a row of two warns and makes nothing.
+        // A full row refuses a fourth: the click changes nothing.
+        const spare = rows()[0]?.querySelector(".kn-b-raise.full");
+        const spareKey = spare?.dataset.ability ?? null;
+        spare?.click();
+        await wait(800);
+        out.refused = { on: rows()[0]?.querySelectorAll(".kn-b-raise.on").length ?? 0,
+          spareOn: !!rows()[0]?.querySelector(`.kn-b-raise.on[data-ability="${spareKey}"]`) };
+        // Clearing one frees the others, and the tooltip under the pointer flips with it; Create with a row of two warns.
         const cleared = rows()[0]?.querySelector(".kn-b-raise.on")?.dataset.ability ?? null;
-        rows()[0]?.querySelector(".kn-b-raise.on")?.click();
+        const hovered = rows()[0]?.querySelector(".kn-b-raise.on");
+        game.tooltip.activate(hovered);
+        hovered?.click();
         await until(() => rows()[0]?.querySelectorAll(".kn-b-raise.on").length === 2, 6000);
-        out.cleared = read()[0];
+        await wait(300);
+        const tipEl = game.tooltip.element;
+        out.cleared = { ...read()[0], flipped: !!tipEl?.isConnected && tipEl.dataset.ability === cleared
+          && game.tooltip.tooltip.textContent.trim() === game.i18n.format("KNAVERY.Builder.RaiseAdd", { ability: game.i18n.localize(`KNAVERY.Ability.${cleared}`) }) };
+        game.tooltip.deactivate();
+        // Locked, every button is off and says so.
+        app.draft.locks.abilities = true;
+        await app.render();
+        out.locked = { disabled: rows().every((row) => [...row.querySelectorAll(".kn-b-raise")].every((x) => x.disabled)), tips: read().every((x) => x.tips) };
+        app.draft.locks.abilities = false;
+        await app.render();
         app.draft.name = "Probe Spread Short";
         warns.length = 0;
         el().querySelector('button[data-action="create"]')?.click();
@@ -12488,6 +12517,33 @@ await withSettings(gm, async () => {
         await type("CON", 1);
         out.sheet.con = sheetPc._source.system.abilities.CON.value;
         await sheetPc.sheet.close();
+
+        // 4. Level Up's boxes say the same (user, 2026-12-24): Add, Clear once ticked, the level's three assigned on the
+        // others once three are ticked, and an ability at 10 capped.
+        const lvPc = await Actor.create({ name: "Probe Spread LevelUp", type: "character", system: { level: 1, xp: 100000, abilities: { STR: { value: 10 } } } });
+        keep.actors.push(lvPc.id);
+        LU.openLevelUp(lvPc);
+        const lvDlg = await until(() => document.querySelector(".kn-levelup")?.closest(".application") ?? null);
+        const labels = () => [...(lvDlg?.querySelectorAll(".kn-levelup-ability") ?? [])];
+        const lvTip = (label) => {
+          const b = label.querySelector("input");
+          const name = game.i18n.localize(`KNAVERY.Ability.${b.value}`);
+          return label.classList.contains("capped") ? game.i18n.format("KNAVERY.Builder.RaiseCapped", { ability: name, max: 10 })
+            : b.checked ? game.i18n.format("KNAVERY.Builder.RaiseClear", { ability: name })
+              : b.disabled ? game.i18n.format("KNAVERY.Builder.RaiseFull", { level: 2 })
+                : game.i18n.format("KNAVERY.Builder.RaiseAdd", { ability: name });
+        };
+        const lvRead = () => ({ ok: labels().length === 6 && labels().every((l) => l.dataset.tooltipText === lvTip(l)), tips: labels().map((l) => l.dataset.tooltipText) });
+        out.levelUp = { found: !!lvDlg, before: lvRead() };
+        for (const k of ["DEX", "CON", "INT"]) {
+          const b = lvDlg?.querySelector(`input[name="pick"][value="${k}"]`);
+          if (!b) continue;
+          b.checked = true;
+          b.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        out.levelUp.after = lvRead();
+        out.levelUp.full = labels().filter((l) => { const b = l.querySelector("input"); return !b.checked && b.disabled && !l.classList.contains("capped"); }).length;
+        await [...foundry.applications.instances.values()].find((x) => x.element?.querySelector?.(".kn-levelup"))?.close();
         return out;
       } finally {
         ui.notifications.warn = realWarn;
@@ -12553,10 +12609,20 @@ await withSettings(gm, async () => {
       "spreadReachable: at level 2 INT 4 with WIS 2 is refused (even partway) and INT 4, WIS 1, CON 1 passes; a short spread passes only partway; level 3's INT 5 + STR 2 + DEX 2 passes and INT 5 + WIS 3 + STR 1 does not; Knave 1e's lowest skips the rule",
       JSON.stringify(ru));
     const rw = r.rows ?? [];
-    ok(rw.length === 2 && rw.every((x) => x.buttons === 6 && x.on === 3 && x.offDisabled) && rw[0].level === "2" && rw[1].level === "3"
+    ok(rw.length === 2 && rw.every((x) => x.buttons === 6 && x.on === 3 && x.offFull) && rw[0].level === "2" && rw[1].level === "3"
       && /Level 2/.test(rw[0].label),
-      "a level-3 builder shows a row for levels 2 and 3, each six toggles with three on and the others off", JSON.stringify(rw));
-    ok(r.cleared?.on === 2 && r.cleared.offDisabled === false, "clearing one of a row's three frees the others", JSON.stringify(r.cleared));
+      "a level-3 builder shows a row for levels 2 and 3, each six toggles with three on and the others marked full", JSON.stringify(rw));
+    ok(rw.length === 2 && rw.every((x) => x.tips),
+      "each toggle's tooltip says what a click does: Clear +1 from the ability when on, the level's three assigned when the row is full",
+      JSON.stringify(rw.map((x) => x.sample)));
+    ok(r.refused?.on === 3 && r.refused.spareOn === false, "a full row refuses a fourth ability", JSON.stringify(r.refused));
+    ok(r.cleared?.on === 2 && r.cleared.offFull === false && r.cleared.tips, "clearing one of a row's three frees the others, each now Add +1 to its ability", JSON.stringify(r.cleared));
+    ok(r.cleared?.flipped, "the tooltip under the pointer flips to Add +1 when its ability is cleared", JSON.stringify(r.cleared));
+    ok(r.locked?.disabled && r.locked.tips, "locked, every toggle is disabled and its tooltip says the abilities are locked", JSON.stringify(r.locked));
+    const lvu = r.levelUp ?? {};
+    ok(lvu.found && lvu.before?.ok && lvu.after?.ok && lvu.full === 2 && /\b10\b/.test(lvu.before.tips?.[0] ?? ""),
+      "Level Up's abilities say the same: Add +1 to, Clear +1 from once ticked, the level's three assigned on the other two, and STR at 10 capped",
+      JSON.stringify(lvu));
     ok(r.short?.made === false && r.short.warns.some((w) => /three abilities for level 2/i.test(w)),
       "Create with a row of two warns to pick three for that level and makes nothing", JSON.stringify(r.short));
     const md = r.made ?? {};
@@ -12623,7 +12689,7 @@ await withSettings(gm, async () => {
       "the rule off: one Careers line, as before", JSON.stringify(r.off));
   });
 
-  await section("61. The builder's Spellbooks section (user, 2026-12-23): shown only while the knave starts with INT, one row a point, and never under Knave 1e.", async () => {
+  await section("61. The builder's Spellbooks section (user, 2026-12-23): shown only while the knave starts with INT, one row a point, and never under Knave 1e; the INT counted is the one the knave starts with, level raises included, up to the GM's limit (user, 2026-12-24).", async () => {
     const r = await writeInPage(gm, async ([sys, scale]) => {
       const until = async (fn, ms = 10000) => {
         const end = Date.now() + ms * scale;
@@ -12632,7 +12698,11 @@ await withSettings(gm, async () => {
       const ns = "base-knavery";
       const CB = await import(`${sys}/character-builder.js`);
       const R = await import(`${sys}/rules.js`);
-      const keep = { rules: Object.keys((await import(`${sys}/config.js`)).RULES_PRESETS["2e"]).map((k) => [k, game.settings.get(ns, k)]) };
+      const G = await import(`${sys}/character-generator.js`);
+      const keep = {
+        rules: Object.keys((await import(`${sys}/config.js`)).RULES_PRESETS["2e"]).map((k) => [k, game.settings.get(ns, k)]),
+        level: game.settings.get(ns, "min-creation-level"), limit: game.settings.get(ns, "starting-spellbooks"),
+      };
       const out = {};
       const builders = () => [...foundry.applications.instances.values()].filter((x) => x.constructor.name === "KnaveryCharacterBuilder");
       const z = { STR: 0, DEX: 0, CON: 0, INT: 0, WIS: 0, CHA: 0 };
@@ -12640,6 +12710,8 @@ await withSettings(gm, async () => {
       try {
         await R.applyRules("2e");
         await game.settings.set(ns, "spell-list", "1e");
+        await game.settings.set(ns, "min-creation-level", 1);
+        await game.settings.set(ns, "starting-spellbooks", -1);
         await CB.KnaveryCharacterBuilder.open();
         const app = await until(() => builders().find((x) => x.rendered));
         const section = () => app.element.querySelector('section[data-section="spells"]');
@@ -12656,6 +12728,53 @@ await withSettings(gm, async () => {
         out.two = await look(2);
         out.back = await look(0);
         for (const x of builders()) await x.close();
+
+        // The INT the knave starts with (user, 2026-12-24, a level-2 knave with INT 4 given three): at level 2, INT 3
+        // placed and a level row's INT make four rows; the row's INT cleared drops one.
+        await game.settings.set(ns, "min-creation-level", 2);
+        await CB.KnaveryCharacterBuilder.open();
+        const app2 = await until(() => builders().find((x) => x.rendered));
+        const sec2 = () => app2.element.querySelector('section[data-section="spells"]');
+        const read2 = () => ({ shown: !!sec2(), rows: sec2()?.querySelectorAll("li.kn-b-spell").length ?? 0,
+          count: sec2()?.querySelector(".kn-b-spells-held")?.textContent.trim() ?? null,
+          note: sec2()?.querySelector(".kn-b-note")?.textContent.trim() ?? null });
+        const raise = (k) => app2.element.querySelector(`[data-section="abilities"] .kn-b-level-row .kn-b-raise[data-ability="${k}"]`);
+        app2.draft.abilities.base = { ...z, INT: 3 };
+        app2.draft.abilities.raises = [["STR", "DEX", "CON"]];
+        app2.draft.locks = { ...ALL };
+        await app2.rollAll();
+        app2.draft.locks = {};
+        await app2.render();
+        out.l2 = { three: read2() };
+        raise("CON")?.click();
+        await until(() => app2.draft.abilities.raises[0].length === 2, 6000);
+        raise("INT")?.click();
+        out.l2.four = await until(() => (read2().rows === 4 ? read2() : null), 8000) ?? read2();
+        raise("INT")?.click();
+        out.l2.back = await until(() => (read2().rows === 3 ? read2() : null), 8000) ?? read2();
+        raise("INT")?.click();
+        await until(() => read2().rows === 4, 8000);
+        // The GM's limit (the Toggles page): 2 caps the four rows at once, with a note; None leaves the section to say so.
+        await game.settings.set(ns, "starting-spellbooks", 2);
+        out.l2.limit = await until(() => (read2().rows === 2 ? read2() : null), 8000) ?? read2();
+        await game.settings.set(ns, "starting-spellbooks", 0);
+        out.l2.none = await until(() => (read2().rows === 0 ? read2() : null), 8000) ?? read2();
+        await game.settings.set(ns, "starting-spellbooks", -1);
+        for (const x of builders()) await x.close();
+        // Made from five books with INT 3: three; under a limit of 2, two, and the card's note says why.
+        const five = (await G.drawSpellRows(5)).rows.map((x) => x.item);
+        const made = async () => (await G.buildCharacter({ level: 1, abilities: { ...z, INT: 3 }, picks: { spells: five } }));
+        const plain = await made();
+        await game.settings.set(ns, "starting-spellbooks", 2);
+        const capped = await made();
+        out.build = {
+          offered: five.length,
+          plain: plain.items.filter((i) => i.type === "spellbook").length,
+          capped: capped.items.filter((i) => i.type === "spellbook").length,
+          note: capped.notes.find((n) => /limit/i.test(n)) ?? null,
+        };
+        await game.settings.set(ns, "starting-spellbooks", -1);
+        await game.settings.set(ns, "min-creation-level", 1);
         await R.applyRules("1e");
         await CB.KnaveryCharacterBuilder.open();
         const app1 = await until(() => builders().find((x) => x.rendered));
@@ -12664,12 +12783,26 @@ await withSettings(gm, async () => {
       } finally {
         for (const x of builders()) x.close();
         for (const [k, v] of keep.rules) if (game.settings.get(ns, k) !== v) await game.settings.set(ns, k, v);
+        await game.settings.set(ns, "min-creation-level", keep.level);
+        await game.settings.set(ns, "starting-spellbooks", keep.limit);
       }
     }, [SYS, TIME_SCALE], { label: "part 61's checks" });
     ok(r.none?.shown === false && r.two?.shown && r.two.rows === 2 && /2 of 2/.test(r.two.count ?? "") && r.back?.shown === false,
       "the Spellbooks section shows only while the knave starts with INT: none at INT 0, two rows at INT 2 ('2 of 2'), gone again at 0",
       JSON.stringify(r));
     ok(r.k1e?.kit && r.k1e.shown === false, "a Knave 1e builder has no Spellbooks section", JSON.stringify(r.k1e));
+    const l2 = r.l2 ?? {};
+    ok(l2.three?.rows === 3 && l2.four?.rows === 4 && /4 of 4/.test(l2.four.count ?? "") && l2.back?.rows === 3,
+      "at level 2 the INT counted is the starting one: INT 3 placed gives three rows, a level row's INT a fourth ('4 of 4'), cleared again three",
+      JSON.stringify(l2));
+    ok(l2.limit?.rows === 2 && /2 of 2/.test(l2.limit.count ?? "") && /limit is 2/.test(l2.limit.note ?? "")
+      && l2.none?.shown && l2.none.rows === 0 && /limit is 0/.test(l2.none.note ?? ""),
+      "the GM's limit follows at once in an open builder: 2 leaves two rows with a note naming it, None no rows and the note",
+      JSON.stringify({ limit: l2.limit, none: l2.none }));
+    const bd = r.build ?? {};
+    ok(bd.offered === 5 && bd.plain === 3 && bd.capped === 2 && /limit/i.test(bd.note ?? ""),
+      "a knave made from five offered books gets one per point of INT (3), and under a limit of 2 two, the card's note saying why",
+      JSON.stringify(bd));
   });
 
   await section("62. Roll windows open beside the sheet (user, 2026-12-23: stacked on it was confusing, especially in dark mode): Attack, Defend and a check open right of the sheet, or left of it near the screen's right edge, never over the sheet or its rail; while players roll to defend, Attack and Defend share the Knave page's line as two equal halves.", async () => {

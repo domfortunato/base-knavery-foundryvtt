@@ -6,10 +6,12 @@
 - "GM recommends" is a solid teal badge with a thumbs-up, in the Kit and the kit picker.
 - Every kit row says where it came from in a badge: its career, Rolled gear or Your pick.
 - What a career, the dice or Knave 1e's kit gave can be left behind with its ×; the Left behind line puts it back.
-- Spellbooks have their own builder section after the Kit, one row per point of first-level INT, each with a die, a pick list that shows what each spell does, and an × that leaves the row open.
+- Spellbooks have their own builder section after the Kit, one row per point of the INT the knave starts with (level raises included), each with a die, a pick list that shows what each spell does, and an × that leaves the row open.
+- The Game Master sets the most spellbooks a new knave starts with on the dashboard's Toggles page: one per point of INT, none, or at most 1 to 10.
 - The sheet's Inventory tags a career's items with the career's name, the failed career's in a dashed outline.
 - Abilities follow Knave 2e: only the first level's 3 points can share an ability, and each later level adds 1 to three different ones.
 - The builder has a row per level above the first to pick those three abilities; Char Gen Mode holds the sheet to the same rule.
+- Those rows and the Level Up window say what a click does: Add +1 to the ability, Clear +1, or that the level's three are assigned.
 - A knave built above level 1 with rolled abilities keeps the scores the builder showed (Create rolled them again).
 - With Failed Career on, the Knave page shows Career and Failed Career on two lines, and the builder notes that a failed career's items take no slot.
 - The Attack, Defend, check and cast-level windows open beside the sheet, not over it.
@@ -19,6 +21,8 @@
 - The kit picker's damage dice, slots and Taken, and the Kit's slot counts, read at the item names' size and grow with Foundry's text size.
 - All of Base Knavery's text grows with Foundry's text-size setting (Font Scale); at the default size nothing changes.
 - The character sheet is a little wider (476px), and its ability taglines break only between their items.
+- A new character sheet keeps growing to its full height while its fonts and logo load: it could open short, scrolling.
+- Character and NPC sheets open wider at a larger Foundry text size, so Attack and Defend and the taglines keep their room; at the default size nothing changes.
 - The builder's kit button is solid teal and says "Click here to add weapons, armor, or other gear".
 - The kit picker sorts weapons under Melee · one-handed, Melee · two-handed and Ranged, and shows each weapon's damage die.
 - Named weapons for Knave 2e worlds, at Knave 2e's numbers: 15 one-handed (Club to Warpick) and 13 two-handed (Bardiche to Warhammer, the Messer among them).

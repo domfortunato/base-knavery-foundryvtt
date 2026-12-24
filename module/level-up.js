@@ -237,11 +237,24 @@ const levelUpWindow = async (actor) => {
     content,
     render: (_e, dialog) => {
       const boxes = [...dialog.element.querySelectorAll('input[name="pick"]')];
+      // Each label says what a click does, as the builder's level rows do (user, 2026-12-24): on the label, since a
+      // box goes disabled once three are ticked.
       const sync = () => {
         const n = boxes.filter((b) => b.checked).length;
-        for (const b of boxes) if (!b.checked && !b.closest(".capped")) b.disabled = n >= LEVEL_UP_ABILITIES;
+        for (const b of boxes) {
+          const label = b.closest(".kn-levelup-ability");
+          const name = L(`KNAVERY.Ability.${b.value}`);
+          const capped = label.classList.contains("capped");
+          if (!b.checked && !capped) b.disabled = n >= LEVEL_UP_ABILITIES;
+          label.dataset.tooltipText = capped ? F("KNAVERY.Builder.RaiseCapped", { ability: name, max: ABILITY_MAX })
+            : b.checked ? F("KNAVERY.Builder.RaiseClear", { ability: name })
+            : b.disabled ? F("KNAVERY.Builder.RaiseFull", { level: s.level + 1 })
+            : F("KNAVERY.Builder.RaiseAdd", { ability: name });
+          if (game.tooltip.element === label) game.tooltip.activate(label);
+        }
       };
       boxes.forEach((b) => b.addEventListener("change", sync));
+      sync();
     },
     buttons: [
       // A plain button: Enter on a ticked box submits through the first submit

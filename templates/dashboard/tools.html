@@ -28,6 +28,16 @@
     </div>
     <p class="hint">{{localize "KNAVERY.Dashboard.LevelCoinsHint"}}</p>
   </div>
+  {{!-- The most spellbooks a new knave starts with (user, 2026-12-24): one a point of INT, none, or at most n. --}}
+  <div class="form-group dash-starting-spellbooks">
+    <label for="kn-starting-spellbooks">{{localize "KNAVERY.Dashboard.StartingSpellbooks"}}</label>
+    <div class="form-fields">
+      <select name="startingSpellbooks" id="kn-starting-spellbooks">
+        {{#each startingSpellbooks}}<option value="{{this.value}}"{{#if this.selected}} selected{{/if}}>{{this.label}}</option>{{/each}}
+      </select>
+    </div>
+    <p class="hint">{{localize "KNAVERY.Dashboard.StartingSpellbooksHint"}}</p>
+  </div>
   <h3>{{localize "KNAVERY.Dashboard.Galleries"}}</h3>
   <div class="dash-toggles">
     {{#each galleries}}

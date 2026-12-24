@@ -3,7 +3,7 @@
  * (ported from Air Bladder's SettingsGroupMenu). Every setting is `config:
  * false`; the order a GM sees is each group's `keys`.
  */
-import { ADVANTAGE_MODES, FIRST_LEVEL_HP, LEVEL_HP_RULES, MAX_LEVEL, RULEBOOK, RULES_PRESETS, SETTINGS_NS, SYS_PATH, TABLES } from "./config.js";
+import { ABILITY_MAX, ADVANTAGE_MODES, FIRST_LEVEL_HP, LEVEL_HP_RULES, MAX_LEVEL, RULEBOOK, RULES_PRESETS, SETTINGS_NS, SYS_PATH, TABLES } from "./config.js";
 import { currentRules, RULE_KEYS, rulesFor, setting as worldSetting, usesCareers } from "./rules.js";
 import { worldTable } from "./keys.js";
 import { GALLERIES, galleryOn, setGalleries } from "./art.js";
@@ -230,6 +230,18 @@ export const registerSettings = () => {
   // Set beside the starting level on the dashboard's Toggles page (character-generator.js
   // levelCoinsFormula).
   reg("level-coins", { label: "LevelCoins", type: String, default: "" });
+  // The most spellbooks a new knave starts with (user, 2026-12-24), beside the starting level on the Toggles page:
+  // -1 one for each point of the INT the knave starts with (the default), 0 none, else at most that many
+  // (character-generator.js startingSpellCount). Knave 1e's creation gives none whatever this says.
+  reg("starting-spellbooks", {
+    label: "StartingSpellbooks", type: Number, default: -1,
+    // An open Character Builder's rows follow at once, a player's too.
+    onChange: () => { for (const app of foundry.applications.instances.values()) app.followSpellLimit?.(); },
+    choices: {
+      "-1": "KNAVERY.Dashboard.SpellbooksPerInt", 0: "KNAVERY.Dashboard.SpellbooksNone",
+      ...Object.fromEntries(Array.from({ length: ABILITY_MAX }, (_, i) => [i + 1, String(i + 1)])),
+    },
+  });
   reg("custom-portrait-folder", {
     label: "CustomPortraitFolder", type: String, filePicker: "folder", default: "knavery-portraits",
   });

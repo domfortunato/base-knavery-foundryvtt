@@ -21,7 +21,8 @@ import {
   applyBuilt, ARMS_MAX, armorChoices, buildCharacter, careerChoiceList, careerFromResult, createCharacter,
   drawKnave1eGearRows, drawSpellRows, facesBumps, findItemByName, fitOptional, gearFromRows, KIT_AMMO, kitAmmoData,
   kitAmmoKind, KIT_TAKE_KEYS, kitCoinSlots, KNAVE_1E_KIT, levelCoinsFormula, levelLine, resolveCareerChoice, resolveStartingItem, rollDiceAbilities,
-  rollLevelCoins, rollNameParts, rollLowestAbilities, rollTraits, spellbookFromRow, STANDARD_KIT, startLevel, weaponChoices,
+  rollLevelCoins, rollNameParts, rollLowestAbilities, rollTraits, spellbookFromRow, STANDARD_KIT, startingSpellCount, startLevel,
+  weaponChoices,
 } from "./character-generator.js";
 import { FAMILY, GIVEN } from "./names.js";
 import { slotsForItem } from "./documents/actor.js";
@@ -456,9 +457,12 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
     this.draft.coins = base + this.draft.coinsExtra;
   }
 
-  /** How many spellbooks the knave may start with: one per point of the INT it starts with; Knave 1e none (p1). */
+  /**
+   * How many spellbooks the knave may start with: one per point of the INT it starts with, its level raises included
+   * (user, 2026-12-24), up to the GM's limit; Knave 1e none (p1). character-generator.js `startingSpellCount`.
+   */
   #spellCount() {
-    return startingKit() === "knave1e" ? 0 : Math.max(0, this.draft.abilities?.base?.INT ?? 0);
+    return startingSpellCount(this.finalValues().INT).n;
   }
 
   /**
@@ -484,6 +488,11 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
       const open = sp.rows.lastIndexOf(null);
       sp.rows.splice(open >= 0 ? open : sp.rows.length - 1, 1);
     }
+  }
+
+  /** The GM changed the spellbook limit while this window was open (settings.js): the rows follow at once. */
+  followSpellLimit() {
+    if (this.rendered) this.#syncSpells().then(() => this.render());
   }
 
   /** The spellbooks the knave holds, open rows left out. */
@@ -866,9 +875,10 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
       take: e.take ?? null,
       leave: e.leave ?? null,
     }));
-    // The Spellbooks section (user, 2026-12-23): one row per point of first-level INT, a book or an open row, each
-    // with its die and pick; a book's name carries its description.
-    const spellCount = this.#spellCount();
+    // The Spellbooks section (user, 2026-12-23): one row per point of the INT the knave starts with (user, 2026-12-24),
+    // up to the GM's limit, a book or an open row, each with its die and pick; a book's name carries its description.
+    const spellLimit = startingSpellCount(this.finalValues().INT);
+    const spellCount = spellLimit.n;
     const spellRolls = !s.locks.spells && this.lists.spells.length > 0;
     const spellRows = Array.from({ length: spellCount }, (_, i) => {
       const r = s.spells.rows[i];
@@ -937,12 +947,18 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
       levelRows: a.raises.map((r, i) => ({
         level: i + 2,
         label: F("KNAVERY.Builder.LevelRaise", { level: i + 2 }),
+        // Each button says what a click does (user, 2026-12-24, "Add +1" / "Clear +1" / all three assigned). A full row's
+        // spare buttons stay enabled (aria-disabled) so their tooltip shows; the handler refuses the click.
         picks: ABILITIES.map((k) => {
           const on = r.includes(k);
-          return {
-            key: k, short: L(`KNAVERY.AbilityShort.${k}`), name: L(`KNAVERY.Ability.${k}`), on,
-            off: !!s.locks.abilities || (!on && r.length >= LEVEL_UP_ABILITIES),
-          };
+          const name = L(`KNAVERY.Ability.${k}`);
+          const locked = !!s.locks.abilities;
+          const full = !locked && !on && r.length >= LEVEL_UP_ABILITIES;
+          const tip = locked ? L("KNAVERY.Builder.RaiseLocked")
+            : on ? F("KNAVERY.Builder.RaiseClear", { ability: name })
+            : full ? F("KNAVERY.Builder.RaiseFull", { level: i + 2 })
+            : F("KNAVERY.Builder.RaiseAdd", { ability: name });
+          return { key: k, short: L(`KNAVERY.AbilityShort.${k}`), name, on, locked, full, tip };
         }),
       })),
       careersOn: usesCareers(),
@@ -976,9 +992,13 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
       coinsExtraLine: s.coinsExtra > 0 ? F("KNAVERY.Gen.LevelCoins", { formula: levelCoinsFormula() }) : null,
       // The purse buys more once the sheet opens (user, 2026-12-22, the Marketplace reminder).
       shopHint: kit !== "knave1e" && (game.user.isGM || !!game.settings.get(SETTINGS_NS, "allow-player-marketplace")),
-      spellsOn: spellCount > 0,
+      // Shown with INT; a GM's limit of none still shows the section, to say so.
+      spellsOn: spellCount > 0 || spellLimit.limited,
       spellRows,
       spellsHeld: F("KNAVERY.Builder.SpellsCount", { n: this.#spellsHeld().length, max: spellCount }),
+      spellsLimited: spellLimit.limited
+        ? F("KNAVERY.Builder.SpellsLimited", { n: spellCount, int: this.finalValues().INT })
+        : null,
       spellsMissing: s.spells.missing || (spellCount > 0 && !this.lists.spells.length),
       traitRows,
       portrait: s.portrait?.img ?? null,
@@ -995,6 +1015,14 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
   _onRender(context, options) {
     super._onRender(context, options);
     const root = this.element;
+    // A level-row click re-renders the builder, replacing the hovered button: its tooltip moves to the new one, so it
+    // flips from "Add +1" to "Clear +1" at once instead of keeping the old text until the pointer moves.
+    const tipOn = game.tooltip.element;
+    if (tipOn && !tipOn.isConnected && tipOn.matches?.(".kn-b-raise")) {
+      const twin = root.querySelector(`.kn-b-raise[data-level="${tipOn.dataset.level}"][data-ability="${tipOn.dataset.ability}"]`);
+      if (twin) game.tooltip.activate(twin);
+      else game.tooltip.deactivate();
+    }
     const on = (selector, event, fn) => root.querySelectorAll(selector).forEach((el) => el.addEventListener(event, fn));
     const nameTyped = () => {
       this.#joinName();
@@ -1312,7 +1340,10 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
     this.#syncSpells().then(() => this.render());
   }
 
-  /** A level row's ability (user, 2026-12-23): on or off, three different a level, a fourth only once one is cleared. */
+  /**
+   * A level row's ability (user, 2026-12-23): on or off, three different a level, a fourth only once one is cleared.
+   * INT raised or cleared here adds or drops a spellbook (user, 2026-12-24).
+   */
   static #onRaiseToggle(_event, target) {
     const a = this.draft.abilities;
     if (!a || this.draft.locks.abilities) return;
@@ -1324,7 +1355,8 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
     else if (row.length < LEVEL_UP_ABILITIES) row.push(k);
     else return;
     row.sort((x, y) => ABILITIES.indexOf(x) - ABILITIES.indexOf(y));
-    this.render();
+    if (k === "INT") this.#syncSpells().then(() => this.render());
+    else this.render();
   }
 
   static async #onCreate() {
@@ -1375,7 +1407,7 @@ export class KnaveryCharacterBuilder extends HandlebarsApplicationMixin(Applicat
           careerLeave,
           arms: s.arms.map((x) => x.name),
           kitTake,
-          int: s.abilities.base.INT ?? 0,
+          int: this.finalValues().INT ?? 0,
           spells: this.#spellsHeld().map((r) => r.id),
           gear: s.gearRows.map(({ t, id }) => ({ t, id })),
           gearLeave,

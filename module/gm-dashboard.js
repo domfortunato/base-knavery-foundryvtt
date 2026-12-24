@@ -22,7 +22,7 @@
  *   Tables    roll any table, import rows, the rulebook.
  */
 import {
-  ABILITIES, CHECK_BASE, DEFAULT_DIFFICULTY, FLAG_SCOPE, LEVELS, SAVE_CATEGORIES, SETTINGS_NS, SYS_PATH, SYSTEM_TABLE_NAMES, TABLES,
+  ABILITIES, ABILITY_MAX, CHECK_BASE, DEFAULT_DIFFICULTY, FLAG_SCOPE, LEVELS, SAVE_CATEGORIES, SETTINGS_NS, SYS_PATH, SYSTEM_TABLE_NAMES, TABLES,
 } from "./config.js";
 import { emit, onSocket } from "./socket.js";
 import { isRollable, rollCheck, rollHazard, rollMorale, rollSave } from "./rolls.js";
@@ -308,6 +308,16 @@ export class GmDashboard extends HandlebarsApplicationMixin(ApplicationV2) {
       })),
       // Coins per level for a start above level 1 (user, 2026-12-22): a roll formula, blank = nothing.
       levelCoins: String(game.settings.get(SETTINGS_NS, "level-coins") ?? ""),
+      // The most spellbooks a new knave starts with (user, 2026-12-24; character-generator.js startingSpellCount).
+      startingSpellbooks: (() => {
+        const now = Number(game.settings.get(SETTINGS_NS, "starting-spellbooks"));
+        return [-1, ...Array.from({ length: ABILITY_MAX + 1 }, (_, i) => i)].map((value) => ({
+          value, selected: value === now,
+          label: value < 0 ? L("KNAVERY.Dashboard.SpellbooksPerInt")
+            : value === 0 ? L("KNAVERY.Dashboard.SpellbooksNone")
+              : F("KNAVERY.Dashboard.SpellbooksAtMost", { n: value }),
+        }));
+      })(),
       // Toggles: the portrait galleries and where random portraits come from (art.js).
       galleries: GALLERIES.map((g) => ({ ...g, on: galleryOn(g.id) })),
       randomSource: {
@@ -359,6 +369,9 @@ export class GmDashboard extends HandlebarsApplicationMixin(ApplicationV2) {
       });
       this.element.querySelector('select[name="startLevel"]')?.addEventListener("change", (e) => {
         setWorldSetting("min-creation-level", Number(e.target.value)).then((done) => { if (!done) this.render({ parts: ["tools"] }); });
+      });
+      this.element.querySelector('select[name="startingSpellbooks"]')?.addEventListener("change", (e) => {
+        setWorldSetting("starting-spellbooks", Number(e.target.value)).then((done) => { if (!done) this.render({ parts: ["tools"] }); });
       });
       // The coins formula for a start above level 1 (user, 2026-12-22): kept only when Roll parses it.
       this.element.querySelector('input[name="levelCoins"]')?.addEventListener("change", (e) => {

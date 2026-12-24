@@ -111,9 +111,9 @@
         <div class="kn-b-level-row" data-level="{{level}}">
           <span class="kn-b-level-label">{{label}}</span>
           <span class="kn-b-level-picks">
-            {{#each picks}}<button type="button" class="kn-b-raise{{#if on}} on{{/if}}" data-action="raiseToggle" data-level="{{../level}}"
-                    data-ability="{{key}}" data-tooltip="{{name}}" aria-label="{{name}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}"
-                    {{#if off}}disabled{{/if}}>{{short}}</button>{{/each}}
+            {{#each picks}}<button type="button" class="kn-b-raise{{#if on}} on{{/if}}{{#if full}} full{{/if}}" data-action="raiseToggle" data-level="{{../level}}"
+                    data-ability="{{key}}" data-tooltip-text="{{tip}}" aria-label="{{name}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}"
+                    {{#if full}}aria-disabled="true"{{/if}} {{#if locked}}disabled{{/if}}>{{short}}</button>{{/each}}
           </span>
         </div>
         {{/each}}
@@ -241,14 +241,15 @@
       {{#if shopHint}}<p class="kn-b-hint">{{localize "KNAVERY.Builder.ShopHint"}}</p>{{/if}}
     </section>
 
-    {{!-- Spellbooks (user, 2026-12-23): their own section after the Kit, one row per point of first-level INT, each
-          with its die, its pick and an ×, which leaves the row open. --}}
+    {{!-- Spellbooks (user, 2026-12-23): their own section after the Kit, one row per point of the INT the knave starts
+          with, up to the GM's limit (2026-12-24), each with its die, its pick and an ×, which leaves the row open. --}}
     {{#if spellsOn}}
     <section class="kn-b-section{{#if locks.spells}} kn-b-locked{{/if}}" data-section="spells">
       {{#> knBHead section="spells" title="KNAVERY.Builder.Spells" die=dice.spells off=locks.spells locked=locks.spells}}
         <span class="kn-b-spells-held">{{spellsHeld}}</span>
       {{/knBHead}}
       <p class="kn-b-hint">{{localize "KNAVERY.Builder.SpellsHint"}}</p>
+      {{#if spellsLimited}}<p class="kn-b-note">{{spellsLimited}}</p>{{/if}}
       {{#if spellsMissing}}<p class="kn-b-note">{{localize "KNAVERY.Gen.NoSpellTable"}}</p>{{/if}}
       <ul class="kn-b-items kn-b-spells">
         {{#each spellRows}}

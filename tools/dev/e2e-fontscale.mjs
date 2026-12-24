@@ -13,7 +13,9 @@
  * Checks: the stylesheet has no fixed px font size left; each shot was taken; at the default 16px root the conversion
  * changes no element's computed font size, so nobody at the default Font Scale sees a change; on the character sheet, in
  * both editions at 16px and 18px, each ability's defense sits right of its name and tagline, and no tagline of four
- * words or more ends on a word or two alone (or runs past its column); no console errors.
+ * words or more ends on a word or two alone (or runs past its column); a sheet opened afresh at 18px fits its Knave page
+ * with no scrolling, 536px wide (476px grown with the text), and shows Attack and Defend whole (2026-12-24); no console
+ * errors.
  *
  *   FOUNDRY_URL=http://<your-foundry-host>:30000 node tools/dev/e2e-fontscale.mjs   (npm run dev:fontscale; fleet only)
  */
@@ -66,6 +68,7 @@ const sizesIn = (selector) => page.evaluate((sel) => {
 const taken = [];
 const same16 = [];
 const taglines = [];
+let fresh = null;
 const shoot = async (selector, name) => {
   await page.mouse.move(2, 2);
   // At the default root the conversion must change nothing.
@@ -155,6 +158,25 @@ await withSettings(page, async () => {
       }, [edition, root]));
     }
   }
+  // A sheet opened afresh a step up (user, 2026-12-24: a new sheet opened short and scrolling, Defend cut off): with the
+  // root already at 18px and players rolling to defend, it fits its Knave page once the fit has followed the late fonts
+  // and logo (actor-sheet.js #fitKnavePage, about 3 s), and Attack | Defend each show their whole label.
+  await writeInPage(page, async (x) => {
+    await game.settings.set("base-knavery", "defend-roll", true);
+    await game.actors.get(x).sheet.close();
+  }, ids.pc, { label: "players roll to defend; the sheet closed" });
+  await setStyle("now", 18);
+  await writeInPage(page, async (x) => { await game.actors.get(x).sheet.render(true); }, ids.pc, { label: "the sheet opened afresh at 18px" });
+  await page.waitForTimeout(3600);
+  fresh = await page.evaluate(() => {
+    const sheet = [...document.querySelectorAll(".knavery.sheet.actor")].at(-1);
+    const content = sheet?.querySelector(".window-content");
+    return {
+      width: sheet ? Math.round(sheet.getBoundingClientRect().width) : null,
+      extra: content ? content.scrollHeight - content.clientHeight : null,
+      pair: [...(sheet?.querySelectorAll(".kn-vital-pair button") ?? [])].map((b) => ({ id: b.id, scroll: b.scrollWidth, client: b.clientWidth })),
+    };
+  });
   await setStyle("now", 16);
   await writeInPage(page, async (x) => { game.actors.get(x).sheet.changeTab("inventory", "primary"); }, ids.pc, { label: "the Inventory page shown" });
   await shoot(".knavery.sheet.actor", "sheet-inventory");
@@ -204,6 +226,12 @@ ok(taglines.length === 24 && taglines.every((t) => t.beside),
 ok(taglines.length === 24 && !taglines.some((t) => t.tail || t.over),
   "no tagline of four words or more ends on a word or two alone or keeps a one-word line, and none runs past its column (user, 2026-12-23)",
   JSON.stringify(taglines.filter((t) => t.tail || t.over).map((t) => `${t.at}: ${t.text}${t.over ? " (over)" : ""}`)));
+ok(Math.abs((fresh?.width ?? 0) - 536) <= 1,
+  "a character sheet opened at 18px is 536px wide, 476px grown with the text (user, 2026-12-24)", JSON.stringify(fresh));
+ok(fresh?.extra !== null && fresh?.extra !== undefined && fresh.extra <= 1,
+  "a sheet opened afresh at 18px fits its Knave page: no scrolling once its fonts and logo are in (user, 2026-12-24)", JSON.stringify(fresh));
+ok(fresh?.pair.length === 2 && fresh.pair.every((b) => b.scroll <= b.client),
+  "at 18px Attack and Defend each show their whole label (user, 2026-12-24)", JSON.stringify(fresh?.pair));
 ok(taken.length === 12, `the 12 screenshots were taken (${OUT})`, `only: ${taken.join(", ")}`);
 for (const [name, diff] of same16) {
   ok(diff.length === 0, `at the default 16px root, the converted stylesheet leaves ${name}'s font sizes as they are`, diff.slice(0, 6).join("; "));
