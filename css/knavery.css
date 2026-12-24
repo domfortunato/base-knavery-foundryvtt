@@ -2295,8 +2295,9 @@
 #knavery-welcome .window-content { padding: 14px 20px; overflow-y: auto; min-height: 0; container-type: inline-size; }
 .knavery-welcome-body { display: flex; flex-direction: column; gap: 8px; color: var(--kn-ink); }
 /* No word or two alone on a line (user, 2026-12-24, after the 1.1.0 listing picture): every bullet and
-   paragraph balances its lines; one too long to balance glues its last words (i18n.js keepTail). */
-.knavery-welcome-body :is(li, p) { text-wrap: balance; }
+   paragraph balances its lines; one too long to balance glues its last words (i18n.js keepTail). Not the world
+   line: it stays on one line (user, 2026-11-14), and text-wrap here would outrank its white-space: nowrap. */
+.knavery-welcome-body :is(li, p):not(.knavery-welcome-world) { text-wrap: balance; }
 /* The head: two knaves by Lydia Comer as book ends either side of the title, each facing in toward it
    (user, 2026-11-14). Her line art on the light theme, her white-filled versions on the dark. */
 .knavery-welcome-head { display: flex; align-items: center; justify-content: center; gap: 20px; }

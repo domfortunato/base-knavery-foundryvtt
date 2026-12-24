@@ -1821,6 +1821,11 @@ await partProbe("e2e-builder.mjs", async ({ gm, alice, ok, SYS, sheet, ids, made
   });
 
   await section("59. Abilities by the book (user, 2026-12-23, after a level-2 knave made with INT 4 and WIS 2): only the first level's 3 points may share an ability (Knave 2e p4), each later level adds 1 to three different ones (p6): spreadReachable; the builder's row of six toggles a level, three on and a fourth off, Create warning on a short row and making the rows shown; a player's request follows the book; Char Gen Mode holds back a spread no level reaches. Each toggle's tooltip says what a click does (user, 2026-12-24), in Level Up too.", async () => {
+    // The tooltip check below hands the tooltip to a button from the page. The page's real pointer is parked in a corner
+    // first: left over the builder by an earlier click, a re-render can put a tooltip-less element under it, and core's
+    // tooltip manager then starts its 500 ms deactivation before the check reads (the likely cause of this check's one
+    // failure, the first run after the split, 2026-12-24).
+    await gm.mouse.move(2, 2);
     const r = await writeInPage(gm, async ([sys, scale]) => {
       const until = async (fn, ms = 10000) => {
         const end = Date.now() + ms * scale;

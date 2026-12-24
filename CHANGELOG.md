@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The welcome window's line naming the world's rules stays on one line again (1.1.1 let it wrap).
+
 ## 1.1.1
 
 - The welcome window leaves no word or two alone on a line, at any Foundry text size.
