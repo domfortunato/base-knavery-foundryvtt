@@ -48,7 +48,7 @@ items:
     _stats:
       coreVersion: '14.365'
       systemId: base-knavery
-      systemVersion: 1.1.0
+      systemVersion: 1.1.1
   - _id: JPJ7zKfHtcYRbWW5
     _key: '!actors.items!YkzcjbIuNstdzdc2.JPJ7zKfHtcYRbWW5'
     name: Bite
@@ -68,10 +68,10 @@ items:
     _stats:
       coreVersion: '14.365'
       systemId: base-knavery
-      systemVersion: 1.1.0
+      systemVersion: 1.1.1
 effects: []
 flags: {}
 _stats:
   coreVersion: '14.365'
   systemId: base-knavery
-  systemVersion: 1.1.0
+  systemVersion: 1.1.1
