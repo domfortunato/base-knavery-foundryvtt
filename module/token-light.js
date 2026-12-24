@@ -130,6 +130,13 @@ const layCarriedLight = (token) => {
   const AE = foundry.documents.ActiveEffect.implementation;
   const overrides = {};
   for (const [key, value] of Object.entries(values)) {
+    // A null (a lantern's steady animation) has nothing to cast, and 14.368's cast made it the string "null" (the
+    // fleet's 14.368 row): written as it is, prepared data only.
+    if (value === null) {
+      foundry.utils.setProperty(token, `light.${key}`, null);
+      overrides[`light.${key}`] = null;
+      continue;
+    }
     // Core's casting and validation, as for an effect's override; it writes the prepared value, never the source.
     const result = AE.applyChange(token, { key: `light.${key}`, value, type: "override", phase: "final", priority: 0 });
     if (foundry.utils.isPlainObject(result)) Object.assign(overrides, result);
