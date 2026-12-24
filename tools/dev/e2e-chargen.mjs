@@ -10893,6 +10893,9 @@ await withSettings(gm, async () => {
         // A 2e world at level 1, with a Careers table of this part's own: deterministic careers and spellbooks.
         await R.applyRules("2e");
         await game.settings.set(ns, "min-creation-level", 1);
+        // The 100 Knave 1e spells: the probe world's own Spells table holds two, and starting spellbooks never repeat a
+        // spell, so INT 3 would make only two books (keep.rules restores spell-list, one of the edition presets).
+        await game.settings.set(ns, "spell-list", "1e");
         const rows = ["Tinker: hammer, twine", "Falconer: falcon, glove", "Gravedigger: shovel, lantern"];
         const existing = game.tables.getName("Careers");
         const table = existing ?? await RollTable.create({
